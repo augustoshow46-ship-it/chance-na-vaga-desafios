@@ -117,6 +117,71 @@ provedor pedir, `CONFIRM_WEBHOOK_TOKEN`) apontando para o serviço de envio —
 sem isso, a Área do Participante fica fechada por segurança (o painel não
 depende dela).
 
+## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
+
+Pedido das empresas parceiras (via Augusto, 21 dez 2026): unidades do
+mesmo grupo empresarial (ex.: escritórios em 16 capitais) precisam "se
+conversar" — um alerta de **não contratar** registrado por uma unidade
+(processou a empresa, roubou, crime) tem que aparecer para **todas as
+unidades do grupo** na consulta pelo código, e só para elas.
+Especificação completa: **ALERTA-GRUPO-EMPRESARIAL.md** (neste pacote).
+Resumo do desenho implementado no pacote local:
+
+- **Grupo = raiz do CNPJ** (8 primeiros dígitos) da identificação do
+  usuário; matriz e filiais caem no mesmo grupo sozinhas. Cadastro do
+  grupo (`panel:group:<raiz>`: CNPJs + unidades com nome fantasia,
+  centro de custo e `regimePadrao`) alimentado a cada identificação
+  salva.
+- **Alerta vermelho** (`panel:galert:<raiz>:<codigo>`): um por
+  (grupo, candidato), motivo de lista fechada + texto curto, aparece
+  ANTES de qualquer ação no cartão (banner pulsante) e como selo nos
+  cartões-resumo — só dentro do grupo; nunca na Área do Participante.
+  Alterar/remover: só quem registrou ou o admin (409/403 nomeando o
+  dono, mesmo padrão das outras travas); remoção suave com trilha.
+  Admin pode endereçar o grupo pela raiz (válvula a pedido da empresa).
+- **Observações do grupo** (`panel:gobs:<raiz>:<codigo>`): desempenho/
+  experiência (com dias), visíveis ao grupo, separadas do alerta e da
+  observação privada (que continua só de quem escreveu).
+- **Contratação** ganha `cnpj`, `centroCusto` e a fotografia
+  `regimePadraoUnidade` do cadastro do grupo.
+- **Exclusão definitiva** apaga alerta/observações em todos os grupos
+  (índice `panel:galert:bycode:<codigo>`).
+- **Importação em massa da lista do grupo** (desdobramento pedido pela
+  Aline, RH de grupo com 14 empresas, em 21 dez 2026 — especificação na
+  seção 9 de ALERTA-GRUPO-EMPRESARIAL.md): a empresa manda um arquivo
+  com **nome+celular (sem CPF)** de ex-funcionários que não podem ser
+  contratados; o admin importa endereçando o grupo pela raiz. Cada
+  número vira entrada **dormente** por (grupo, celular)
+  (`panel:gimport:<raiz>:<celular>`, lotes em `panel:gimportbatch:*`) —
+  não cria participante nem notifica ninguém. O casamento é na consulta
+  pelo código: banner de **atenção** âmbar com o **nome da lista** (a
+  lista pode ter número reciclado — o recrutador confere a identidade e
+  pode descartar o aviso para aquele código, descarte registrado na
+  entrada). Normalização de números antigos (máscara, 55, nono dígito;
+  fixo/DDD inválido voltam no relatório para a empresa corrigir — só as
+  linhas inválidas são ecoadas). Empresa pode pedir a retirada de um
+  lote ou substituir a lista; a exclusão definitiva do participante
+  apaga também a entrada importada do celular dele (índice
+  `panel:gimport:bycel:<celular>`). Testes:
+  `test/teste-importacao-grupo.mjs` **39 PASS · 0 FAIL**; bateria
+  completa do pacote **240 PASS · 0 FAIL**.
+- Testes: `test/teste-grupo-empresarial.mjs` **32 PASS · 0 FAIL**;
+  bateria antiga completa sem regressão (**169 PASS · 0 FAIL**).
+- **Estrutura real de um grupo (planilha da Aline, 21 dez 2026):** o
+  primeiro cadastro concreto de grupo está em
+  `seed/grupo-aline-estruturado.json` — 3 empresas contratantes
+  (Nova Brasil = PJ; MX e MX7 = CLT), 5 escritórios e 24 centros de
+  custo/equipes ativos; no desenho, unidade e centro de custo viram
+  **seleção dessa lista** na identificação e no Registrar contratação
+  (não texto livre), e o regime aponta a empresa contratante pela
+  regra do grupo. Especificação: seção 10 de
+  ALERTA-GRUPO-EMPRESARIAL.md (inclui as pendências de confirmação com
+  a Aline: MX × MX7 por equipe e o escritório da Equipe Jurídico
+  Comercial; e a observação de que as 3 empresas têm raízes de CNPJ
+  diferentes — primeiro caso da fusão manual de grupos).
+- **NÃO publicado**: publicar só com a palavra do Augusto, junto com a
+  atualização da Política de Privacidade.
+
 ## Etapa 3 — Área do Participante (construída em 18 dez 2026, mesmo pacote)
 - `api/participante.js` — função irmã, lê o MESMO KV do painel. Ações:
   `solicitarConfirmacao` e `confirmarCodigo` (confirmação de posse do celular,
