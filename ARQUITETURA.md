@@ -117,6 +117,45 @@ provedor pedir, `CONFIRM_WEBHOOK_TOKEN`) apontando para o serviço de envio —
 sem isso, a Área do Participante fica fechada por segurança (o painel não
 depende dela).
 
+## Etapa 5 — Currículo na ferramenta + triagem automática (21 dez 2026, PUBLICADO com a palavra dele)
+
+Autorização do Augusto em 21 dez 2026 ("subir tudo"), no mesmo dia da virada
+do domínio. Especificação: **CURRICULO-UPLOAD-TRIAGEM.md**. Resumo do que
+entrou no ar:
+
+- **Armazenamento**: a sonda de ambiente mostrou que o projeto NÃO tem
+  Vercel Blob (`BLOB_READ_WRITE_TOKEN` ausente) e ninguém aqui cria store
+  novo sem a conta dele. O arquivo fica no **próprio KV, em pedaços
+  base64** (`panel:cvfile:<codigo>:<n>`, meta em `panel:cvmeta:<codigo>`,
+  índice `panel:cv:index`) — mesmo cofre do painel. Limite prático: a
+  requisição da função corta em ~4,5 MB, então pelo navegador o envio é
+  de arquivos até ~3,2 MB (a página avisa antes e oferece o WhatsApp); o
+  servidor valida o limite oficial da spec (4 páginas ou 5 MB) sobre o
+  arquivo decodificado.
+- **Envio** (`api/participante.js`, ações `enviarCurriculo`/`meuCurriculo`):
+  só com a sessão da confirmação de posse + código de participação; um
+  botão grande na Área com "Tirar foto" (câmera) ou "Anexar arquivo";
+  foto cai em "foto — conferir à mão". Caminho `vaga` (com a vaga escrita)
+  ou `banco` (Banco de Oportunidades) — **sem a área, o envio pro Banco
+  não completa** (regra dele). Nada é recusado por conteúdo.
+- **Triagem** (`api/_curriculo.js`, zero dependências): extração de texto
+  própria para PDF (streams Flate + strings), DOCX (ZIP + document.xml) e
+  DOC (varredura UTF-16LE/latin1); contagem de páginas de PDF e DOCX.
+  Semáforo: 🟢 verde 7/7 · 🟡 amarelo faltam 1–2 · 🟠 **orientar o
+  candidato** (faltam 3+ OU tem CPF/RG/endereço completo) · 📷 foto ·
+  ❔ não-lido. **Vermelho não existe na triagem** (é só o alerta do grupo).
+- **Painel**: aba **Currículos Recepcionados** (contadores recebidos ·
+  varridos · verdes · amarelos · orientar · fotos · banco + filtros), o
+  selo acompanha o candidato na consulta pelo código e nos cartões-resumo,
+  e o **download** é um GET (`/api/panel?action=downloadCurriculo`) que
+  exige a sessão do painel — arquivo nunca sai por link solto.
+- **Exclusão definitiva** apaga arquivo + triagem junto (em
+  `excluirDefinitivo`, via `apagarCurriculo`).
+- **Página do desafio**: botão **"👉 Acompanhe seu andamento"** visível na
+  tela inicial e na tela do código (resultado), levando a `/participante/`.
+- Testes: `test/teste-curriculo.mjs` **31 PASS · 0 FAIL**; bateria
+  completa do pacote **271 PASS · 0 FAIL**.
+
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
 Pedido das empresas parceiras (via Augusto, 21 dez 2026): unidades do
