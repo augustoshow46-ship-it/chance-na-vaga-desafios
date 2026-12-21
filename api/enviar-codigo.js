@@ -89,7 +89,9 @@ module.exports = async (req, res) => {
 
     // 5) Tradução para o formato da Infobip e envio.
     const sender = process.env.INFOBIP_SENDER || 'InfoSMS';
-    const texto = `Chance na Vaga: seu código de confirmação é ${codigo}. Vale por 10 minutos. Não compartilhe.`;
+    // Sem acentos de propósito: com acentos o SMS vira 2 partes e cobra o
+    // dobro (visto no teste de 20 dez 2026); assim cabe numa parte só.
+    const texto = `Chance na Vaga: seu codigo de confirmacao e ${codigo}. Vale por 10 minutos. Nao compartilhe.`;
     let resp;
     try {
       resp = await fetch(`https://${base}/sms/3/messages`, {
