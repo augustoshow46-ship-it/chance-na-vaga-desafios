@@ -43,6 +43,10 @@
   .interruptor{display:flex;gap:10px;align-items:flex-start;background:#fffdf4;border:1px solid var(--borda);border-radius:12px;padding:12px;margin-top:12px}
   .interruptor input{width:24px;height:24px;flex:0 0 auto;margin-top:2px}
   .passo{display:inline-block;background:var(--azul);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+  .cv-botao{display:block;cursor:pointer;border-radius:10px;padding:16px 20px;font-size:18px;font-weight:700;background:var(--dourado);color:#3a2c00;text-align:center;flex:1;min-width:220px}
+  .cv-botao.secundaria{background:var(--azul2);color:#fff}
+  .cv-opcao{display:flex;gap:10px;align-items:flex-start;background:#fffdf4;border:1px solid var(--borda);border-radius:12px;padding:12px;margin-top:10px}
+  .cv-opcao input{width:24px;height:24px;flex:0 0 auto;margin-top:2px}
   @media (max-width:560px){ header h1{font-size:22px} }
 </style>
 </head>
@@ -101,6 +105,39 @@
       <div id="bloco-mensagem"></div>
       <h2 style="margin-top:20px">Quem viu seu currículo 👀</h2>
       <div id="lista-visualizacoes"><p class="muted">Por enquanto, nenhuma empresa parceira visualizou seu currículo por aqui. Assim que alguém olhar, aparece nesta tela.</p></div>
+    </div>
+
+    <div class="cartao" id="cartao-curriculo">
+      <h2>📎 Envie seu currículo por aqui</h2>
+      <p class="muted">Além do WhatsApp, você pode anexar o currículo <strong>direto nesta página</strong>: arquivo PDF ou Word (até 4 páginas ou 5 MB) ou uma <strong>foto do currículo</strong>. Ele fica guardado junto do seu código de participação, e só as empresas parceiras veem.</p>
+      <div id="cv-atual"></div>
+      <p style="font-weight:600;margin:14px 0 4px">Este currículo é para…</p>
+      <div class="cv-opcao">
+        <input type="radio" name="cv-caminho" id="cv-caminho-vaga" value="vaga" checked />
+        <label for="cv-caminho-vaga" style="margin:0">Uma vaga que eu quero
+          <span class="muted pequeno" style="display:block;font-weight:400">Depois de anexar, escreva qual é a vaga aqui embaixo.</span></label>
+      </div>
+      <div id="cv-vaga-box">
+        <label for="cv-vaga">Qual vaga?</label>
+        <input id="cv-vaga" maxlength="120" placeholder="Ex.: auxiliar de estoque, atendente…" />
+      </div>
+      <div class="cv-opcao">
+        <input type="radio" name="cv-caminho" id="cv-caminho-banco" value="banco" />
+        <label for="cv-caminho-banco" style="margin:0">Banco de Oportunidades
+          <span class="muted pequeno" style="display:block;font-weight:400">Deixar meu currículo guardado para futuras indicações. A área de interesse é obrigatória neste caminho.</span></label>
+      </div>
+      <div id="cv-banco-box" class="escondido">
+        <label for="cv-area">Sua área de interesse (obrigatório)</label>
+        <input id="cv-area" maxlength="80" placeholder="Ex.: vendas, logística, atendimento…" />
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+        <label class="cv-botao" for="cv-foto">📷 Tirar foto do currículo</label>
+        <label class="cv-botao secundaria" for="cv-arquivo">📁 Anexar arquivo</label>
+      </div>
+      <input type="file" id="cv-foto" accept="image/*" capture="environment" class="escondido" />
+      <input type="file" id="cv-arquivo" accept=".pdf,.doc,.docx,image/*" class="escondido" />
+      <div id="cv-msg"></div>
+      <p class="muted pequeno" style="margin-top:10px">Prefere pelo WhatsApp? Pode mandar também no <strong>(11) 2450-7806</strong>, com seu nome e seu código. Seus dados servem só para o processo das vagas.</p>
     </div>
 
     <div class="cartao">
@@ -248,10 +285,74 @@
         ${p.vaga ? `<div class="muted" style="margin-top:4px">Vaga: ${esc(p.vaga)}</div>` : ''}
       </div>`).join('');
     $('avisos').checked = Boolean(r.avisosCelular);
+    mostrarCvAtual(r.curriculo);
     $('tela-consulta').classList.add('escondido');
     $('tela-resultado').classList.remove('escondido');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+
+  // ---- Envio do currículo pela ferramenta ----
+  function caminhoCv() {
+    const el = document.querySelector('input[name="cv-caminho"]:checked');
+    return el ? el.value : 'vaga';
+  }
+  document.querySelectorAll('input[name="cv-caminho"]').forEach((r) => {
+    r.addEventListener('change', () => {
+      const banco = caminhoCv() === 'banco';
+      $('cv-banco-box').classList.toggle('escondido', !banco);
+      $('cv-vaga-box').classList.toggle('escondido', banco);
+    });
+  });
+  function mostrarCvAtual(cv) {
+    if (!cv) { $('cv-atual').innerHTML = ''; return; }
+    const quando = cv.enviadoEm ? new Date(cv.enviadoEm).toLocaleString('pt-BR') : '';
+    $('cv-atual').innerHTML = `<div class="ok">📄 Currículo já guardado aqui: <strong>${esc(cv.nomeArquivo)}</strong>${quando ? ` (enviado em ${esc(quando)})` : ''}. Se enviar outro, ele substitui este.</div>`;
+  }
+  async function enviarArquivoCv(file) {
+    erro($('cv-msg'), ''); okMsg($('cv-msg'), '');
+    if (!file) return;
+    // Trava prática do envio pelo navegador (a função corta a requisição
+    // em ~4,5 MB e o arquivo viaja em base64): acima de ~3,2 MB a gente
+    // avisa ANTES, com a saída do WhatsApp — nunca deixa a pessoa no vazio.
+    if (file.size > 3.2 * 1024 * 1024) {
+      erro($('cv-msg'), 'Este arquivo é grande demais para enviar por aqui. Envie um menor (até 3 MB) — ou mande este pelo WhatsApp (11) 2450-7806, com seu nome e seu código.');
+      return;
+    }
+    const caminho = caminhoCv();
+    if (caminho === 'banco' && !$('cv-area').value.trim()) {
+      erro($('cv-msg'), 'Para o Banco de Oportunidades, escreva primeiro a sua área de interesse — sem ela o envio não completa.');
+      return;
+    }
+    okMsg($('cv-msg'), 'Enviando… um instante.');
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsDataURL(file);
+      });
+      const r = await api('enviarCurriculo', {
+        token: sessao.token, codigo: sessao.codigo,
+        caminho, vagaTexto: $('cv-vaga').value.trim(), areaInteresse: $('cv-area').value.trim(),
+        nomeArquivo: file.name, arquivoBase64: String(dataUrl).split(',')[1] || '',
+      });
+      mostrarCvAtual(r.curriculo);
+      const cv = r.curriculo || {};
+      if (cv.status === 'foto') {
+        okMsg($('cv-msg'), '✅ Recebemos a foto do seu currículo! A equipe confere à mão. Obrigado!');
+      } else if (cv.status === 'verde') {
+        okMsg($('cv-msg'), '✅ Recebemos seu currículo — e ele está completinho! Obrigado!');
+      } else if (cv.faltantes && cv.faltantes.length) {
+        okMsg($('cv-msg'), `✅ Recebemos seu currículo! Quando puder, complete nele: <strong>${cv.faltantes.map(esc).join(', ')}</strong> — isso ajuda as empresas a falarem com você.`);
+      } else {
+        okMsg($('cv-msg'), '✅ Recebemos seu currículo! Obrigado!');
+      }
+    } catch (e) {
+      if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('cv-msg'), e.message); }
+    }
+  }
+  $('cv-foto').addEventListener('change', (e) => { enviarArquivoCv(e.target.files[0]); e.target.value = ''; });
+  $('cv-arquivo').addEventListener('change', (e) => { enviarArquivoCv(e.target.files[0]); e.target.value = ''; });
 
   $('avisos').addEventListener('change', async () => {
     okMsg($('ok-avisos'), '');
