@@ -38,6 +38,15 @@
   .tag{display:inline-block;background:#eef4ff;color:var(--azul);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;margin:2px 4px 2px 0}
   .tag.alerta{background:#fff3cd;color:#7a5b00}
   .tag.verde{background:#e8f8ef;color:#145c33}
+  .tag.grupo{background:#fdecec;color:#8c1f1f}
+  .alerta-grupo{background:#fdecec;border:2px solid var(--vermelho);border-radius:12px;padding:12px 14px;margin:10px 0;color:#8c1f1f}
+  .alerta-importado{background:#fff7e0;border:2px solid #d9a400;border-radius:12px;padding:12px 14px;margin:10px 0;color:#6b5200}
+  .alerta-importado .titulo{font-size:17px;font-weight:800}
+  .tag.importado{background:#fff7e0;color:#6b5200}
+  .alerta-grupo .titulo{font-size:18px;font-weight:800;animation:pulsar 1.2s ease-in-out infinite}
+  @keyframes pulsar{0%,100%{opacity:1}50%{opacity:.45}}
+  .grupo-obs{border-top:1px solid var(--borda);padding-top:10px;margin-top:10px}
+  .grupo-obs .item{background:#f7f9fc;border:1px solid #e3e9f2;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:15px}
   .detalhe{white-space:pre-wrap;background:#f7f9fc;border:1px dashed #c9cede;border-radius:10px;padding:10px;font-size:14px}
   .abas{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
   .abas button{background:#eef1f5;color:var(--texto)}
@@ -218,7 +227,7 @@ function cartaoParticipante(p, clicavel = true) {
   return `<div class="participante">
     <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
     <div>📱 ${esc(mascaraCel(p.celular))} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
-    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'}</div>
+    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
 }
@@ -301,11 +310,68 @@ async function consultar() {
          ${p.nivel ? `<p class="muted">Níveis: ${esc(p.nivel)}</p>` : ''}</div>`
       : '<p class="muted" style="margin-top:12px">Detalhe das questões não coletado na versão anterior da página.</p>';
 
+    // --- Grupo empresarial (recurso de 21 dez 2026): alerta vermelho +
+    // observações do grupo. O servidor só devolve groupAlert e
+    // groupObservations do grupo de quem consulta (chave pela raiz do
+    // CNPJ); empresa de fora recebe null/[] e nada disto aparece para ela.
+    const ga = r.groupAlert;
+    const alertaBannerHtml = ga ? `
+      <div class="alerta-grupo">
+        <div class="titulo">🔴 ALERTA DO GRUPO — NÃO CONTRATAR</div>
+        <div><strong>${esc(ga.motivoLabel)}</strong>${ga.texto ? ` — ${esc(ga.texto)}` : ''}</div>
+        <div class="muted" style="color:#8c1f1f">Registrado por ${esc(ga.registradoPor ? ga.registradoPor.nome : '')} · ${esc(ga.registradoPor ? ga.registradoPor.nomeFantasia : '')}${ga.registradoPor && ga.registradoPor.centroCusto ? ` · ${esc(ga.registradoPor.centroCusto)}` : ''} · ${esc(new Date(ga.ts).toLocaleString('pt-BR'))} · Vale para todas as unidades do grupo</div>
+      </div>` : '';
+    // --- Lista importada do grupo (item 10): banner de ATENÇÃO (não é
+    // certeza — é cruzamento por número, e número antigo pode ter sido
+    // reciclado). O nome da lista vem em destaque para o recrutador
+    // conferir a identidade ANTES de decidir; se não for a mesma pessoa,
+    // ele descarta o aviso para este código e o descarte fica registrado.
+    const gi = r.groupImportAlert;
+    const importadoBannerHtml = gi ? `
+      <div class="alerta-importado">
+        <div class="titulo">⚠️ ATENÇÃO — CONSTA NA LISTA DE NÃO-CONTRATAÇÃO DO GRUPO</div>
+        <div>Nome na lista da empresa: <strong>${esc(gi.nomeLista)}</strong></div>
+        <div class="muted" style="color:#6b5200">Origem: ${esc(gi.origem)} · O número deste candidato bate com um número da lista. Como a lista pode ter números antigos, o número pode ser hoje de OUTRA pessoa: <strong>confira se o nome da lista é o nome do candidato antes de decidir</strong>. Se não for a mesma pessoa, descarte o aviso abaixo.</div>
+        <p style="margin:8px 0 0"><button class="cinza" onclick="descartarImportado()">Não é esta pessoa (número reciclado)</button></p>
+        <div id="gi-erro"></div>
+      </div>` : '';
+    const podeMexerAlerta = ga && (ga.meu || (eu && eu.role === 'admin'));
+    const alertaFormHtml = ga
+      ? (podeMexerAlerta
+          ? '<p><button class="perigo" onclick="removerAlertaGrupo()">Remover alerta do grupo</button></p><div id="ga-erro"></div>'
+          : '<p class="muted">Só quem registrou o alerta (ou o Augusto, admin) pode alterar ou remover.</p>')
+      : `<div class="pasta">
+          <strong>🔴 Alerta do grupo (não contratar)</strong>
+          <p class="muted">Vale para TODAS as unidades do seu grupo empresarial e só aparece para o seu grupo. O sistema só avisa se alguém do grupo registrar — registre somente com certeza.</p>
+          <div class="linha">
+            <select id="ga-motivo"><option value="">Motivo…</option><option value="processou-empresa">Processou a empresa</option><option value="furto-ou-dano">Furto ou dano à empresa</option><option value="conduta-grave">Conduta grave</option><option value="nao-contratar-outro">Não contratar (outro motivo)</option></select>
+            <input id="ga-texto" placeholder="Observação importante (curta)" maxlength="500" />
+          </div>
+          <p><button class="perigo" onclick="registrarAlertaGrupo()">Registrar alerta do grupo</button></p>
+          <div id="ga-erro"></div>
+        </div>`;
+    const obsItens = (r.groupObservations || []).map((o) => `<div class="item">${esc(o.texto)}<div class="muted">${esc(o.registradoPor ? o.registradoPor.nome : '')} · ${esc(o.registradoPor ? o.registradoPor.nomeFantasia : '')} · ${esc(new Date(o.ts).toLocaleString('pt-BR'))}${o.tipo === 'experiencia' && o.diasExperiencia ? ` · experiência: ${esc(String(o.diasExperiencia))} dias` : ''}</div></div>`).join('');
+    const grupoObsHtml = `
+      <div class="grupo-obs">
+        <strong>Observações do grupo</strong>
+        <p class="muted">Desempenho e experiência deste candidato, visíveis para todas as unidades do seu grupo (diferente da sua observação privada, acima).</p>
+        ${obsItens || '<p class="muted">Nenhuma observação do grupo ainda.</p>'}
+        <textarea id="gobs-texto" rows="2" placeholder="Ex.: foi bem no atendimento; reprovou na experiência com 10 dias…"></textarea>
+        <div class="linha">
+          <select id="gobs-tipo"><option value="geral">Geral</option><option value="desempenho">Desempenho</option><option value="experiencia">Experiência</option></select>
+          <input id="gobs-dias" type="number" min="1" placeholder="Dias de experiência (se for o caso)" />
+        </div>
+        <p><button class="cinza" onclick="salvarObsGrupo()">Salvar observação do grupo</button></p>
+        <div id="gobs-erro"></div>
+      </div>`;
+
     $('resultado').innerHTML = `
       <div class="participante">
         <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
         <div>📱 ${esc(mascaraCel(p.celular))} · 🎯 ${esc(p.area || '—')} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
         <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · Respondidas: ${esc(p.questoes_respondidas || '—')}/${esc(p.total_questoes || '—')} · Acertos: ${esc(p.acertos || '—')} · ${esc(p.data_hora || '')} · Origem: ${esc(p.origem || '—')}</div>
+        ${alertaBannerHtml}
+        ${importadoBannerHtml}
         <p>${tags.join(' ')}</p>
         ${wppNumero ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
         <p class="linha">${pastasBtns}</p>
@@ -315,6 +381,8 @@ async function consultar() {
         <label>Minha observação privada (só eu vejo)</label>
         <textarea id="nota" rows="2">${esc(r.myNote || '')}</textarea>
         <p><button class="cinza" onclick="salvarNota()">Salvar observação</button></p>
+        ${alertaFormHtml}
+        ${grupoObsHtml}
         <div class="pasta">
           <strong>Registrar contratação</strong>
           <div class="linha">
@@ -345,6 +413,38 @@ async function alternarReserva(on) {
 async function salvarNota() {
   await api('saveNote', { codigo: window._codigoAtual, texto: $('nota').value });
   await consultar();
+}
+async function registrarAlertaGrupo() {
+  erro($('ga-erro'), '');
+  try {
+    await api('setGroupAlert', {
+      codigo: window._codigoAtual, on: true,
+      motivo: $('ga-motivo').value, texto: $('ga-texto').value,
+    });
+    await consultar();
+  } catch (e) { erro($('ga-erro'), e.message); }
+}
+async function removerAlertaGrupo() {
+  try { await api('setGroupAlert', { codigo: window._codigoAtual, on: false }); await consultar(); }
+  catch (e) { erro($('consulta-erro'), e.message); }
+}
+async function descartarImportado() {
+  // Número reciclado: o recrutador conferiu o nome da lista x nome do
+  // candidato e não é a mesma pessoa. O servidor registra o descarte
+  // na entrada (com quem descartou) e o aviso some para este código.
+  try { await api('dismissImportAlert', { codigo: window._codigoAtual }); await consultar(); }
+  catch (e) { erro($('gi-erro') || $('consulta-erro'), e.message); }
+}
+async function salvarObsGrupo() {
+  erro($('gobs-erro'), '');
+  try {
+    await api('addGroupObservation', {
+      codigo: window._codigoAtual, texto: $('gobs-texto').value,
+      tipo: $('gobs-tipo').value,
+      diasExperiencia: $('gobs-dias').value ? Number($('gobs-dias').value) : undefined,
+    });
+    await consultar();
+  } catch (e) { erro($('gobs-erro'), e.message); }
 }
 async function registrarContratacao() {
   erro($('ct-erro'), '');
