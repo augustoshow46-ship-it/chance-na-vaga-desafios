@@ -133,7 +133,7 @@ const firstName = (nome) => String(nome || '').trim().split(/\s+/)[0] || '';
 const FOLDERS = ['consultados', 'aprovados', 'reprovados', 'entrevista', 'entrevistados', 'banco'];
 const ERRO_NEUTRO = 'Não encontrei esse código com esse celular. Confira os dois e tente de novo.';
 const ERRO_SESSAO = 'Confirme o seu celular com o código de confirmação para continuar.';
-const MSG_SEM_PROVEDOR = 'A confirmação por código no celular está sendo ativada. Por enquanto, fale com a gente no WhatsApp (11) 2450-7370.';
+const MSG_SEM_PROVEDOR = 'A confirmação por código no celular está sendo ativada. Por enquanto, fale com a gente no WhatsApp (11) 2450-7806.';
 
 function soDigitos(v) {
   let n = String(v || '').replace(/\D/g, '');
@@ -204,7 +204,7 @@ async function statusDoParticipante(codigo) {
 async function excluirDefinitivo(p) {
   const codigo = String(p.codigo);
   const celular = soDigitos(p.celular);
-  const resumo = { participacoes: 0, consultas: 0, convites: 0, pastas: 0 };
+  const resumo = { participacoes: 0, consultas: 0, convites: 0, pastas: 0, gruposLimpos: 0, importsLimpos: 0 };
 
   // 1) Lápides PRIMEIRO: a partir daqui, sincronização e leituras ignoram o
   //    código e o celular, mesmo se uma escrita antiga chegar atrasada.
@@ -225,6 +225,39 @@ async function excluirDefinitivo(p) {
   resumo.consultas = (cross.consultations || []).length;
   resumo.convites = (cross.invites || []).length;
   await kvCmd(['DEL', `panel:cross:${codigo}`]);
+
+  // 3b) ALERTA e OBSERVAÇÕES dos grupos empresariais sobre este código
+  // (recurso de 21 dez 2026, ver ALERTA-GRUPO-EMPRESARIAL.md): a exclusão
+  // definitiva apaga também o que os grupos registraram sobre a pessoa,
+  // em TODOS os grupos — não fica acusação órfã apontando para alguém que
+  // não existe mais na base. O índice por código diz quais grupos têm
+  // alguma coisa gravada neste código.
+  const gruposDoCodigo = await kvCmd(['SMEMBERS', `panel:galert:bycode:${codigo}`]);
+  for (const g of gruposDoCodigo) {
+    await kvCmd(['DEL', `panel:galert:${g}:${codigo}`]);
+    await kvCmd(['DEL', `panel:gobs:${g}:${codigo}`]);
+    if (celular) await kvCmd(['DEL', `panel:galertcel:${g}:${celular}`]);
+    resumo.gruposLimpos++;
+  }
+  await kvCmd(['DEL', `panel:galert:bycode:${codigo}`]);
+
+  // 3c) LISTA IMPORTADA dos grupos (item 10 do painel): se o celular do
+  // participante casava com entradas importadas de algum grupo, a
+  // exclusão definitiva apaga também essas entradas — o cruzamento não
+  // sobrevive à exclusão. O índice por celular diz quais grupos têm
+  // entrada neste número; a entrada sai também do conjunto do lote dela.
+  if (celular) {
+    const gruposImport = await kvCmd(['SMEMBERS', `panel:gimport:bycel:${celular}`]);
+    for (const g of gruposImport) {
+      const entrada = await kvGetJson(`panel:gimport:${g}:${celular}`, null);
+      if (entrada && entrada.batchId) {
+        await kvCmd(['SREM', `panel:gimportbatchcel:${g}:${entrada.batchId}`, celular]);
+      }
+      await kvCmd(['DEL', `panel:gimport:${g}:${celular}`]);
+      resumo.importsLimpos = (resumo.importsLimpos || 0) + 1;
+    }
+    await kvCmd(['DEL', `panel:gimport:bycel:${celular}`]);
+  }
 
   // 4) Pastas, notas e histórico de CADA recrutador: sai o código e qualquer
   //    menção a ele no diálogo (o histórico novo já não guarda nome; isto
