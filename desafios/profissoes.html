@@ -796,7 +796,7 @@
         <div class="card codigo-card">
           <div class="codigo-label">SEU CÓDIGO DE PARTICIPAÇÃO</div>
           <div class="codigo-numero" id="codigoNumero">Confirme abaixo 👇</div>
-          <p>Guarde esse código! Se você enviou seu currículo pra gente, avise no WhatsApp (11) 2450-7806 com seu nome e seu código.</p>
+          <p id="codigoTextoAviso">Guarde esse código! Se você enviou seu currículo pra gente, avise no WhatsApp (11) 2450-7806 com seu nome e seu código.</p>
           <div class="btn-row">
             <a class="btn whats" id="btnWhatsCodigo" href="https://wa.me/551124507806" target="_blank" rel="noopener">Avisar no WhatsApp</a>
             <a class="btn andamento" href="/participante/">👉 Acompanhe seu andamento</a>
@@ -1087,17 +1087,33 @@
         if(errCb) errCb();
       });
     }
+    /* SÓ PARTICIPOU (decisão do Augusto, 21 dez 2026, noite): quem escolheu
+       "Ainda não sei a vaga" só faz o desafio — na tela final, o código vem
+       com a orientação "guarde seu código" e o passo de avisar no WhatsApp
+       NÃO é apresentado para esse caminho. Os caminhos vaga e Banco de
+       Oportunidades seguem com o fluxo normal (com WhatsApp). */
+    function anmSoParticipou(){
+      return ((($("vaga1") && $("vaga1").value) || "").trim().indexOf("Ainda não sei a vaga") === 0);
+    }
+    var ANM_TEXTO_SO_PARTICIPOU = "Guarde esse código! Você escolheu só participar desta vez: não precisa avisar nada pelo WhatsApp. Se um dia quiser enviar seu currículo, volte aqui e toque em “Acompanhe seu andamento”, logo abaixo.";
+    var ANM_TEXTO_AVISO_WHATS = "Guarde esse código! Se você enviou seu currículo pra gente, avise no WhatsApp (11) 2450-7806 com seu nome e seu código.";
     function anmMostrarCodigo(codigo){
       var nome = ($("name1").value || "").trim();
       var saud = $("codigoSaudacao");
       if(saud) saud.textContent = nome ? "Parabéns, " + nome + "!" : "Parabéns!";
       var num = $("codigoNumero");
       if(num) num.textContent = codigo;
+      var soPart = anmSoParticipou();
+      var txtAviso = $("codigoTextoAviso");
+      if(txtAviso) txtAviso.textContent = soPart ? ANM_TEXTO_SO_PARTICIPOU : ANM_TEXTO_AVISO_WHATS;
       var msg = nome
         ? "Olá! Sou " + nome + ", participei do Desafio das Profissões e meu código é " + codigo + "."
         : "Olá! Participei do Desafio das Profissões e meu código é " + codigo + ".";
       var btn = $("btnWhatsCodigo");
-      if(btn) btn.href = "https://wa.me/551124507806?text=" + encodeURIComponent(msg);
+      if(btn){
+        if(soPart){ btn.style.display = "none"; }
+        else { btn.style.display = ""; btn.href = "https://wa.me/551124507806?text=" + encodeURIComponent(msg); }
+      }
     }
     /* REGISTRO AUTOMÁTICO COM AVISO (aprovado em 17 dez, ~13:59; REVISÃO 18 dez): a
        pontuação é registrada JUNTO com a participação, automaticamente — o aviso fixo
@@ -1189,7 +1205,9 @@
               "<div class='codigo-numero'>" + codigo + "</div>" +
               "<p>Este é o seu código único: ele vale para o desafio e para todas as áreas que você concluir com este celular. " +
               "Sua pontuação desta área foi registrada junto com a participação. " +
-              "Guarde o código e avise no WhatsApp (11) 2450-7806 com seu nome e seu código.</p>" +
+              (anmSoParticipou()
+                ? "Guarde esse código! Você escolheu só participar desta vez: não precisa avisar nada pelo WhatsApp.</p>"
+                : "Guarde o código e avise no WhatsApp (11) 2450-7806 com seu nome e seu código.</p>") +
             "</div>" + anmBlocoTalentosFinal(pend.dados.area);
         }
         if(!sim) anmMostrarCodigo(codigo);
@@ -3071,5 +3089,6 @@
 </script>
 </body>
 </html>
+
 
 
