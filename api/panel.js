@@ -113,6 +113,46 @@
 //     aparecer nas pastas manuais onde um recrutador a tiver guardado.
 //     A consulta direta pelo código continua achando todo mundo, com o
 //     selo discreto "só participou — sem currículo".
+// 12) IMPORTAÇÃO DE CURRÍCULOS DE OUTRAS BASES (pedido do Augusto em
+//     21 dez 2026, noite): empresas (e o próprio Augusto, com a base
+//     histórica da LA Brasil / Chance na Vaga) têm currículos guardados
+//     FORA da ferramenta. Eles entram por uma pasta SEPARADA — "📥
+//     Currículos Importados" — e passam pela MESMA triagem automática
+//     dos recepcionados (módulo api/_curriculo.js, coleção cvimp*).
+//     Desenho:
+//     - Importar é função de nível MASTER: o admin (Augusto) ou usuário
+//       com a marca `master` no registro (a Aline, diretora de RH, é a
+//       primeira master — decisão dele: "a Aline vai ter uma senha
+//       diferente da do Danilo, da de todo mundo"). Recrutador comum
+//       NÃO vê o botão e a API recusa com 403, mesmo com sessão válida.
+//     - A pasta é VISÍVEL para todos os recrutadores (pesquisa/consulta
+//       e download com sessão, igual aos recepcionados); cada item
+//       mostra QUEM importou e QUANDO — responsabilidade registrada.
+//     - Cada importado guarda: origem "importado", quem importou,
+//       data/hora, nome do arquivo, o selo da triagem e os dados
+//       extraídos do texto (nome/celular/e-mail/CEP/cidade/UF) para a
+//       busca. NÃO tem código de participação e NÃO aparece na Área do
+//       Participante — mas TEM código próprio, de OUTRA série: a série
+//       IMP ("IMP-0001", "IMP-0002", ...), de um contador atômico
+//       (panel:cvimp:seq) que só anda para a frente: código de importado
+//       nunca é reutilizado e a origem fica óbvia em qualquer consulta
+//       ou relatório, sem colidir com os códigos numéricos dos
+//       participantes (que são SÓ números, regra de segurança nº 6).
+//       O id interno aleatório ("imp-...") continua sendo a chave de
+//       armazenamento/download; o código IMP é o identificador humano,
+//       indexado em panel:cvimp:bycode:<codigo>.
+//       O celular fica indexado (panel:cvimp:bycel:*) —
+//       se o mesmo celular participar do desafio um dia, o cruzamento
+//       na consulta é etapa futura (nada é fundido automaticamente).
+//     - Limites: por arquivo, os mesmos da spec do candidato (formato
+//       da lista, até 4 páginas OU 5 MB — a trava é por arquivo e NÃO
+//       derruba o lote: arquivo recusado volta no relatório do envio
+//       com o motivo). Por operação na tela: até 50 arquivos; por
+//       requisição à API: até 10 arquivos (a requisição de uma função
+//       na Vercel corta em ~4,5 MB — a tela envia os arquivos um a um,
+//       em sequência, com progresso). Busca nesta etapa: texto livre
+//       (nome/cargo/profissão/cidade) + UF; a busca por RAIO DE CEP
+//       fica para a etapa seguinte (o CEP já fica guardado).
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -146,6 +186,19 @@ const DDDS_VALIDOS = new Set([
   '91', '92', '93', '94', '95', '96', '97', '98', '99',
 ]);
 const IMPORT_MAX_LINHAS = 20000;
+// ------------------------------------------------- importação de CVs (item 12)
+// Lote = a operação na tela (o master escolhe vários arquivos de uma
+// vez): até 50 arquivos. Requisição = cada chamada à API: até 10
+// arquivos, porque a requisição de uma função na Vercel corta em
+// ~4,5 MB e cada arquivo vai em base64 (infla ~33%) — a tela envia os
+// arquivos um a um, em sequência, somando até o limite do lote.
+const CV_IMPORT_LOTE_MAX = 50;
+const CV_IMPORT_POR_ENVIO_MAX = 10;
+// Nível MASTER: admin (Augusto) ou usuário com a marca master no
+// registro (hoje: a Aline). É o portão da importação de currículos.
+function isMaster(user) {
+  return Boolean(user && (user.role === 'admin' || user.master === true));
+}
 // Normaliza um celular brasileiro de lista antiga (até 15 anos: formatos
 // com máscara, com 55, e SEM o nono dígito) para DDD+9 dígitos (11 no
 // total). Devolve { ok, celular } ou { ok:false, motivo } — o motivo vai
@@ -429,6 +482,12 @@ function ipDo(req) {
 // panel:gimportbatch:<raiz>:<lote> metadados do lote de importação (contagens)
 // panel:gimportbatchcel:<raiz>:<lote> SET de celulares daquele lote
 // panel:gimport:index:<raiz>       SET de lotes do grupo
+// panel:cvimpmeta:<id>       currículo IMPORTADO (metadados + triagem)
+// panel:cvimpfile:<id>:<n>   pedaço n do arquivo importado (base64)
+// panel:cvimp:index          SET de ids de currículos importados
+// panel:cvimp:bycel:<cel>    SET de ids importados com aquele celular
+// panel:cvimp:seq            contador da série IMP (código do importado)
+// panel:cvimp:bycode:<IMP-N> id do importado dono daquele código IMP
 async function getUser(id) { return kvGetJson(`panel:user:${id}`, null); }
 async function saveUser(user) {
   await kvSetJson(`panel:user:${user.id}`, user);
@@ -569,18 +628,35 @@ module.exports = async (req, res) => {
   };
   try {
     if (req.method === 'GET') {
-      // DOWNLOAD DO CURRÍCULO — o único GET do painel (lote do currículo,
-      // 21 dez 2026). Exige a sessão do painel no parâmetro `token` (a
-      // mesma sessão de 12h do login) e código SÓ NUMÉRICO: arquivo de
-      // candidato só abre para recrutador LOGADO, nunca por link solto.
+      // DOWNLOADS DE CURRÍCULO — os únicos GETs do painel (lotes do
+      // currículo, 21 dez 2026). Exigem a sessão do painel no parâmetro
+      // `token` (a mesma sessão de 12h do login): arquivo de candidato
+      // só abre para recrutador LOGADO, nunca por link solto.
+      // - downloadCurriculo: pelo CÓDIGO do participante (só numérico).
+      // - downloadCurriculoImportado: pelo ID do importado ("imp-...").
       const q = new URL(req.url || '', 'http://local').searchParams;
-      if (q.get('action') !== 'downloadCurriculo') return send(405, { error: 'Use POST.' });
+      const acaoGet = q.get('action') || '';
+      if (acaoGet !== 'downloadCurriculo' && acaoGet !== 'downloadCurriculoImportado') return send(405, { error: 'Use POST.' });
       const dlToken = q.get('token') || '';
       const dlSession = dlToken ? await kvGetJson(`panel:session:${dlToken}`, null) : null;
       if (!dlSession) return send(401, { error: 'Sessão ausente ou vencida. Entre no painel de novo.' });
       const dlUser = await getUser(dlSession.userId);
       if (!dlUser) return send(401, { error: 'Usuário não encontrado.' });
       if (dlUser.blocked) return send(403, { error: 'Acesso bloqueado.' });
+      if (acaoGet === 'downloadCurriculoImportado') {
+        // Importado não é participante: não tem lápide nem código — o id
+        // é gerado pelo servidor na importação e validado no formato.
+        const dlId = String(q.get('id') || '');
+        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(dlId)) return send(400, { error: 'Identificador de currículo importado inválido.' });
+        const arqImp = await curriculo.lerArquivoCurriculoImportado(dlId);
+        if (!arqImp) return send(404, { error: 'Currículo importado não encontrado.' });
+        const nomeSeguroImp = String(arqImp.meta.nomeArquivo || `curriculo-importado-${dlId}`).replace(/[^\w.\- ]+/g, '_');
+        res.statusCode = 200;
+        res.setHeader('Content-Type', curriculo.MIME[arqImp.meta.tipo] || 'application/octet-stream');
+        res.setHeader('Content-Disposition', `attachment; filename="${nomeSeguroImp}"`);
+        res.setHeader('Content-Length', String(arqImp.buffer.length));
+        return res.end(arqImp.buffer);
+      }
       const dlCodigo = codigoNumerico(q.get('codigo'));
       if (!dlCodigo) return send(400, { error: ERRO_CODIGO });
       if (await isTombstoned(dlCodigo)) return send(404, { error: 'Participante não encontrado.' });
@@ -633,14 +709,18 @@ module.exports = async (req, res) => {
           if (!atual) {
             await saveUser({
               id: u.id, label: u.label || u.id, role: u.role === 'admin' ? 'admin' : 'recruiter',
+              master: Boolean(u.master),
               pwHash: u.pwHash, blocked: false, ident: null,
             });
             created++;
           } else {
             // Re-seed (ex.: troca de senhas) atualiza rótulo/papel/hash e
-            // PRESERVA identificação e estado de bloqueio.
+            // PRESERVA identificação e estado de bloqueio. A marca MASTER
+            // só muda quando o seed a informa explicitamente (booleano):
+            // seed antigo, sem o campo, não derruba o nível de ninguém.
             atual.label = u.label || atual.label;
             atual.role = u.role === 'admin' ? 'admin' : 'recruiter';
+            if (typeof u.master === 'boolean') atual.master = u.master;
             atual.pwHash = u.pwHash;
             await saveUser(atual);
             updated++;
@@ -718,6 +798,7 @@ module.exports = async (req, res) => {
       await kvSetJson(`panel:session:${token}`, { userId: user.id, createdAt: now() }, SESSION_TTL_S);
       return send(200, {
         ok: true, token, userId: user.id, label: user.label, role: user.role,
+        master: isMaster(user), canImportCurriculos: isMaster(user),
         needsIdentification: !user.ident, ident: publicIdent(user),
       });
     }
@@ -746,6 +827,7 @@ module.exports = async (req, res) => {
       case 'me': {
         return send(200, {
           ok: true, userId: user.id, label: user.label, role: user.role,
+          master: isMaster(user), canImportCurriculos: isMaster(user),
           needsIdentification: !user.ident,
           ident: user.ident ? { ...user.ident } : null,
         });
@@ -807,6 +889,101 @@ module.exports = async (req, res) => {
           itens.push(r);
         }
         return send(200, { ok: true, contadores: curriculo.contadoresDeMetas(metas), itens });
+      }
+      case 'importCurriculos': {
+        // IMPORTAÇÃO DE CURRÍCULOS DE OUTRAS BASES (item 12 do
+        // cabeçalho): função de nível MASTER — admin ou usuário com a
+        // marca master. Recrutador comum recebe 403 MESMO com sessão
+        // válida (a tela nem mostra o botão para ele, mas a trava de
+        // verdade é esta). Cada arquivo passa pela MESMA triagem dos
+        // recepcionados; a trava da spec (formato/páginas/tamanho) é
+        // POR ARQUIVO: o arquivo recusado volta no relatório do envio
+        // com o motivo e NÃO derruba os demais do lote.
+        if (!isMaster(user)) {
+          return send(403, { error: 'Importar currículos é função de nível master (o Augusto, admin, ou usuário master).' });
+        }
+        const arquivos = Array.isArray(body.arquivos) ? body.arquivos : [];
+        if (!arquivos.length) return send(400, { error: 'Nenhum arquivo chegou. Escolha os currículos e tente de novo.' });
+        if (arquivos.length > CV_IMPORT_POR_ENVIO_MAX) {
+          return send(400, { error: `Muitos arquivos de uma vez: no máximo ${CV_IMPORT_POR_ENVIO_MAX} por envio (a tela manda em sequência, até ${CV_IMPORT_LOTE_MAX} por importação).` });
+        }
+        const lote = `lote-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+        const importadoPor = {
+          userId: user.id, nome: firstName(user.ident.nome),
+          nomeFantasia: user.ident.nomeFantasia, centroCusto: user.ident.centroCusto,
+        };
+        const resultados = [];
+        for (const a of arquivos) {
+          const nomeArquivo = String((a && a.nomeArquivo) || 'curriculo').slice(0, 120);
+          const b64 = String((a && a.arquivoBase64) || '').replace(/^data:[^,]*,/, '').replace(/\s/g, '');
+          let buf = Buffer.alloc(0);
+          if (b64) { try { buf = Buffer.from(b64, 'base64'); } catch { buf = Buffer.alloc(0); } }
+          if (!buf.length) {
+            resultados.push({ nomeArquivo, ok: false, erro: 'vazio', mensagem: 'O arquivo chegou vazio.' });
+            continue;
+          }
+          const r = curriculo.triarCurriculoCompleto(buf, { nomeArquivo });
+          if (!r.ok) {
+            const mensagens = {
+              formato: 'Formato não aceito aqui. Importe PDF, Word (DOC ou DOCX) ou foto do currículo (JPG ou PNG).',
+              tamanho: `Arquivo maior que ${Math.floor(curriculo.MAX_BYTES / (1024 * 1024))} MB — o limite por arquivo é o mesmo do candidato.`,
+              paginas: `Este arquivo tem ${r.paginas} páginas — o limite é ${curriculo.MAX_PAGINAS} páginas por currículo.`,
+            };
+            resultados.push({ nomeArquivo, ok: false, erro: r.erro, mensagem: mensagens[r.erro] || 'Arquivo não aceito.' });
+            continue;
+          }
+          const id = `imp-${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}`;
+          // Código do importado na SÉRIE IMP (item 12): contador atômico
+          // — único, crescente, nunca reutilizado, e impossível de
+          // confundir com código de participante (que é só número).
+          // Só arquivo GUARDADO consome número da série.
+          const seqImp = await kvCmd(['INCR', 'panel:cvimp:seq']);
+          const codigoImp = `IMP-${String(seqImp).padStart(4, '0')}`;
+          const meta = await curriculo.salvarCurriculoImportado(id, buf, {
+            nomeArquivo, tipo: r.tipo, tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
+            origem: 'importado', enviadoPor: 'importacao', codigo: codigoImp,
+            importadoEm: now(), importadoPor, lote,
+            triagem: r.triagem, dados: r.dados, textoBusca: r.textoBusca,
+          });
+          const resumo = curriculo.resumoImportado(meta);
+          resultados.push({ nomeArquivo, ok: true, id, codigo: codigoImp, status: resumo.status, rotulo: resumo.rotulo, dados: resumo.dados });
+        }
+        const importados = resultados.filter((x) => x.ok).length;
+        const recusados = resultados.length - importados;
+        const st = await loadState();
+        // Histórico registra a AÇÃO e as contagens — nunca nomes de
+        // candidatos nem de arquivos (mesma regra LGPD das outras ações).
+        await logActivity(st, `Importou currículos de base externa (${importados} guardados, ${recusados} recusados nas travas).`);
+        await saveState(st);
+        return send(200, { ok: true, lote, resultados, importados, recusados });
+      }
+      case 'listCurriculosImportados': {
+        // Pasta "📥 Currículos Importados": visível para TODOS os
+        // recrutadores (importar é que é master). Busca desta etapa:
+        // texto livre (o código da série IMP, nome extraído, nome do
+        // arquivo, cidade e o texto do currículo — cobre
+        // cargo/profissão) + filtro por UF. O CEP
+        // já fica guardado nos dados; a busca por raio de CEP é a etapa
+        // seguinte. Contadores são da pasta inteira (não do filtro).
+        const metas = await curriculo.listarMetasImportados();
+        const busca = textoChave(body.busca || '');
+        const uf = String(body.uf || '').trim().toUpperCase();
+        const itens = [];
+        for (const meta of metas) {
+          const r = curriculo.resumoImportado(meta);
+          if (uf && r.dados.uf !== uf) continue;
+          if (busca) {
+            const alvo = textoChave([r.codigo, r.dados.nome, r.nomeArquivo, r.dados.cidade, meta.textoBusca || ''].join(' '));
+            if (!alvo.includes(busca)) continue;
+          }
+          itens.push(r);
+        }
+        return send(200, {
+          ok: true,
+          contadores: curriculo.contadoresDeImportados(metas),
+          itens, totalFiltrado: itens.length,
+          canImportCurriculos: isMaster(user),
+        });
       }
       case 'listParticipants': {
         const codigos = await kvCmd(['SMEMBERS', 'panel:participants:index']);
@@ -1391,7 +1568,7 @@ module.exports = async (req, res) => {
           const u = await getUser(id);
           if (!u) continue;
           list.push({
-            id: u.id, label: u.label, role: u.role, blocked: Boolean(u.blocked),
+            id: u.id, label: u.label, role: u.role, master: isMaster(u), blocked: Boolean(u.blocked),
             ident: u.ident ? { nome: u.ident.nome, nomeFantasia: u.ident.nomeFantasia } : null,
           });
         }
@@ -1427,3 +1604,6 @@ module.exports.normalizarCelularBR = normalizarCelularBR;
 module.exports.processarLinhasImportacao = processarLinhasImportacao;
 module.exports.ALERTA_MOTIVOS = ALERTA_MOTIVOS;
 module.exports.ALERTA_MOTIVO_LABELS = ALERTA_MOTIVO_LABELS;
+module.exports.isMaster = isMaster;
+module.exports.CV_IMPORT_LOTE_MAX = CV_IMPORT_LOTE_MAX;
+module.exports.CV_IMPORT_POR_ENVIO_MAX = CV_IMPORT_POR_ENVIO_MAX;
