@@ -5,6 +5,6 @@ export default function handler(req, res) {
   res.status(200).json({
     kv: Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN),
     panelKey: Boolean(process.env.PANEL_API_KEY),
-    blob: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
   });
 }
+
