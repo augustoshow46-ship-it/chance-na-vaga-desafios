@@ -35,6 +35,72 @@
 //    Oportunidades" em toda a interface — renomeada a pedido do Augusto
 //    para não confundir com o "Banco de Talentos VIP", produto PAGO do
 //    site principal, que é outra coisa e mantém o nome dele.
+// 9) ALERTA DO GRUPO EMPRESARIAL + OBSERVAÇÕES DO GRUPO (pedido das
+//    empresas parceiras via Augusto, 21 dez 2026 — especificação completa
+//    em ALERTA-GRUPO-EMPRESARIAL.md, no mesmo pacote). Desenho:
+//    - GRUPO = conjunto de unidades da mesma empresa: a chave do grupo é
+//      a RAIZ do CNPJ (8 primeiros dígitos) da identificação do usuário —
+//      matriz e filiais caem no mesmo grupo sozinhas; o registro do grupo
+//      (panel:group:<raiz>) guarda os CNPJs e as unidades (nome fantasia +
+//      centro de custo) que aparecem nas identificações salvas.
+//    - ALERTA VERMELHO (panel:galert:<raiz>:<codigo>): UMA observação de
+//      "não contratar" por (grupo, candidato), registrada por um usuário
+//      identificado do grupo, com motivo de lista fechada + texto curto.
+//      Só aparece para usuários do MESMO grupo — nunca para outras
+//      empresas, nunca na Área do Participante. Remover/alterar: só quem
+//      registrou, ou o admin (Augusto); a remoção é suave (fica a trilha).
+//    - OBSERVAÇÕES DO GRUPO (panel:gobs:<raiz>:<codigo>): anotações de
+//      desempenho/experiência visíveis para todo o grupo, SEPARADAS do
+//      alerta vermelho e da observação privada de cada recrutador.
+//    - A chave de cruzamento continua sendo o CÓDIGO (mesmo celular =
+//      mesmo código, como já funciona); o alerta guarda também o celular
+//      do registro, com índice por celular dentro do grupo.
+//    - A contratação ganha cnpj + centroCusto (da identificação de quem
+//      registrou, editáveis no envio) e o regime padrão da unidade quando
+//      ele estiver cadastrado no registro do grupo.
+//    - PREMISSA (explicada pelo Augusto às empresas): o sistema só mostra
+//      o alerta se ALGUÉM do grupo registrar — nada é inventado sozinho.
+//    - Exclusão definitiva do participante apaga alerta e observações de
+//      todos os grupos (ver excluirDefinitivo em api/participante.js).
+//    PREPARADO EM 21 dez 2026, AINDA NÃO PUBLICADO: o pacote no ar segue
+//    sem este recurso até o Augusto aprovar a publicação.
+// 10) IMPORTAÇÃO EM MASSA DA LISTA DO GRUPO (desdobramento do item 9 —
+//     pedido da Aline, diretora de RH de um grupo com 14 empresas, via
+//     Augusto em 21 dez 2026; especificação na seção 9 de
+//     ALERTA-GRUPO-EMPRESARIAL.md). A empresa manda UM arquivo (PDF ou
+//     planilha) com nome completo + celular de ex-funcionários que não
+//     podem mais ser contratados pelo grupo (~10 mil, até 15 anos atrás).
+//     CPF NÃO entra no arquivo (minimização de dados — o Augusto orientou
+//     a empresa assim). Desenho:
+//     - A lista importada NÃO cria participante nem alerta por código:
+//       cada número vira uma entrada DORMENTE por (grupo, celular) em
+//       panel:gimport:<raiz>:<celular>, com o nome da lista. Nada é
+//       notificado a ninguém.
+//     - O casamento é na CONSULTA: quando um recrutador DO GRUPO consulta
+//       um código cujo celular está na lista importada do grupo dele, a
+//       resposta traz groupImportAlert e a tela mostra o banner de
+//       ATENÇÃO com o NOME DA LISTA ao lado — porque número antigo pode
+//       ter sido RECICLADO para outra pessoa: o recrutador confere a
+//       identidade pelo nome antes de decidir, e pode descartar o aviso
+//       para aquele código ("não é esta pessoa"), o que fica registrado
+//       na entrada sem apagar a entrada (o número pode voltar com outra
+//       pessoa/código no futuro).
+//     - Quem importa é o ADMIN (Augusto), endereçando o grupo pela raiz
+//       do CNPJ: o arquivo chega a ele por canal seguro (nunca e-mail
+//       comum) e o arquivo original é apagado depois da importação —
+//       ficam só nome+celular na mesma base protegida do painel.
+//       Modos: 'adicionar' (soma/atualiza) e 'substituir' (troca a lista
+//       inteira do grupo). Cada importação é um LOTE (batch) com
+//       relatório de contagens; a lista de números inválidos volta no
+//       relatório para a empresa corrigir — a lista válida NÃO é ecoada.
+//     - A empresa pode pedir a retirada de um lote ou da lista inteira
+//       (removeGroupImportBatch / modo substituir): retenção sob controle
+//       dela. Exclusão definitiva do participante também limpa a entrada
+//       importada daquele celular (índice panel:gimport:bycel:<celular>,
+//       ver excluirDefinitivo em api/participante.js).
+//     - Empresa de fora do grupo NÃO vê nada (a chave é por grupo, como
+//       no item 9); a Área do Participante nunca lê estas chaves.
+//     PREPARADO EM 21 dez 2026, AINDA NÃO PUBLICADO, junto com o item 9.
 
 const crypto = require('crypto');
 
@@ -43,6 +109,75 @@ const SESSION_TTL_S = 12 * 60 * 60;
 const LOGIN_MAX_FAILS = Number(process.env.PANEL_LOGIN_MAX_FAILS || 5);
 const LOGIN_LOCK_S = Number(process.env.PANEL_LOGIN_LOCK_S || 900);
 const LOGIN_FAIL_WINDOW_S = 15 * 60;
+// Motivos do ALERTA DO GRUPO (lista fechada — ver item 9 do cabeçalho).
+// Lista fechada de propósito: o alerta é uma afirmação grave sobre uma
+// pessoa; a categoria vem do menu e o texto livre é curto (máx. 500).
+const ALERTA_MOTIVOS = ['processou-empresa', 'furto-ou-dano', 'conduta-grave', 'nao-contratar-outro'];
+const ALERTA_MOTIVO_LABELS = {
+  'processou-empresa': 'Processou a empresa',
+  'furto-ou-dano': 'Furto ou dano à empresa',
+  'conduta-grave': 'Conduta grave',
+  'nao-contratar-outro': 'Não contratar (outro motivo registrado)',
+};
+// ------------------------------------------------- importação em massa (item 10)
+// DDDs válidos no Brasil (para recusar número malformado na importação).
+const DDDS_VALIDOS = new Set([
+  '11', '12', '13', '14', '15', '16', '17', '18', '19',
+  '21', '22', '24', '27', '28',
+  '31', '32', '33', '34', '35', '37', '38',
+  '41', '42', '43', '44', '45', '46', '47', '48', '49',
+  '51', '53', '54', '55',
+  '61', '62', '63', '64', '65', '66', '67', '68', '69',
+  '71', '73', '74', '75', '77', '79',
+  '81', '82', '83', '84', '85', '86', '87', '88', '89',
+  '91', '92', '93', '94', '95', '96', '97', '98', '99',
+]);
+const IMPORT_MAX_LINHAS = 20000;
+// Normaliza um celular brasileiro de lista antiga (até 15 anos: formatos
+// com máscara, com 55, e SEM o nono dígito) para DDD+9 dígitos (11 no
+// total). Devolve { ok, celular } ou { ok:false, motivo } — o motivo vai
+// para o relatório de importação, para a empresa corrigir a linha.
+// Regras: tira tudo que não é dígito; tira o 55 do Brasil quando ele
+// sobra na frente; número de 10 dígitos (DDD + 8) cujo assinante começa
+// com 6-9 é celular antigo e ganha o 9; começando com 2-5 é telefone
+// FIXO e não serve (a chave de cruzamento é o celular da pessoa).
+function normalizarCelularBR(bruto) {
+  let n = String(bruto == null ? '' : bruto).replace(/\D/g, '');
+  if (n.startsWith('55') && (n.length === 12 || n.length === 13)) n = n.slice(2);
+  if (n.length === 10) {
+    const primeiro = n[2];
+    if ('6789'.includes(primeiro)) n = `${n.slice(0, 2)}9${n.slice(2)}`;
+    else if ('2345'.includes(primeiro)) return { ok: false, motivo: 'telefone fixo (a lista precisa do celular)' };
+    else return { ok: false, motivo: 'número antigo em formato não reconhecido' };
+  }
+  if (n.length !== 11) return { ok: false, motivo: 'tamanho inválido (esperado DDD + celular)' };
+  if (!DDDS_VALIDOS.has(n.slice(0, 2))) return { ok: false, motivo: 'DDD inválido' };
+  if (n[2] !== '9') return { ok: false, motivo: 'celular sem o nono dígito em formato não reconhecido' };
+  if (/^(\d)\1+$/.test(n.slice(2))) return { ok: false, motivo: 'número com dígitos repetidos (suspeito)' };
+  return { ok: true, celular: n };
+}
+// Processa as linhas { nome, celular } de uma importação: valida,
+// normaliza e deduplica PELO CELULAR NORMALIZADO (a primeira ocorrência
+// vence; as demais contam como duplicadas). Não toca no KV — função pura,
+// testável. Os inválidos voltam com linha/nome/celular bruto/motivo para
+// o relatório que a empresa usa para corrigir o arquivo.
+function processarLinhasImportacao(linhas) {
+  const validos = [];
+  const vistos = new Set();
+  const invalidos = [];
+  let duplicados = 0;
+  (Array.isArray(linhas) ? linhas : []).forEach((l, idx) => {
+    const nome = String((l && l.nome) || '').trim().slice(0, 200);
+    const bruto = String((l && (l.celular || l.telefone)) || '');
+    if (!nome) { invalidos.push({ linha: idx + 1, nome, celular: bruto, motivo: 'nome vazio' }); return; }
+    const r = normalizarCelularBR(bruto);
+    if (!r.ok) { invalidos.push({ linha: idx + 1, nome, celular: bruto, motivo: r.motivo }); return; }
+    if (vistos.has(r.celular)) { duplicados++; return; }
+    vistos.add(r.celular);
+    validos.push({ celular: r.celular, nomeLista: nome });
+  });
+  return { validos, duplicados, invalidos };
+}
 const FOLDERS = ['consultados', 'aprovados', 'reprovados', 'entrevista', 'entrevistados', 'banco'];
 const FOLDER_LABELS = {
   consultados: 'Consultados',
@@ -246,6 +381,17 @@ function ipDo(req) {
 // panel:tomb:<codigo>        lápide da exclusão (por código)
 // panel:tombcel:<celular>    lápide da exclusão (por celular) -> código
 // panel:code:<codigo>        registro de código emitido (nunca apagado)
+// panel:group:<raizCnpj>     grupo empresarial (CNPJs + unidades do grupo)
+// panel:groups:index         SET de raízes de CNPJ com grupo registrado
+// panel:galert:<raiz>:<cod>  ALERTA VERMELHO do grupo sobre o candidato
+// panel:gobs:<raiz>:<cod>    observações do grupo (desempenho/experiência)
+// panel:galert:bycode:<cod>  SET de raízes com alerta/observação no código
+// panel:galertcel:<raiz>:<celular> índice celular -> código (só com alerta)
+// panel:gimport:<raiz>:<celular> entrada DORMENTE da lista importada do grupo
+// panel:gimport:bycel:<celular>   SET de raízes com entrada importada neste celular
+// panel:gimportbatch:<raiz>:<lote> metadados do lote de importação (contagens)
+// panel:gimportbatchcel:<raiz>:<lote> SET de celulares daquele lote
+// panel:gimport:index:<raiz>       SET de lotes do grupo
 async function getUser(id) { return kvGetJson(`panel:user:${id}`, null); }
 async function saveUser(user) {
   await kvSetJson(`panel:user:${user.id}`, user);
@@ -257,6 +403,115 @@ async function getCross(codigo) {
   return kvGetJson(`panel:cross:${codigo}`, { consultations: [], reservation: null, hiring: null, invites: [] });
 }
 async function saveCross(codigo, cross) { await kvSetJson(`panel:cross:${codigo}`, cross); }
+
+// ------------------------------------------------- grupo empresarial
+// A chave do grupo é a RAIZ do CNPJ (8 primeiros dígitos): matriz e
+// filiais da mesma empresa caem no mesmo grupo sem cadastro extra.
+// Empresa de outro grupo (outra raiz) NÃO enxerga alerta nem observação.
+function grupoIdDeCnpj(cnpj) {
+  const n = String(cnpj || '').replace(/\D/g, '');
+  return n.length === 14 ? n.slice(0, 8) : null;
+}
+function grupoDoUsuario(user) {
+  return user && user.ident ? grupoIdDeCnpj(user.ident.cnpj) : null;
+}
+async function getGroup(groupId) {
+  return kvGetJson(`panel:group:${groupId}`, { groupId, cnpjs: [], unidades: [] });
+}
+async function saveGroup(group) {
+  await kvSetJson(`panel:group:${group.groupId}`, group);
+  await kvCmd(['SADD', 'panel:groups:index', group.groupId]);
+}
+// A cada identificação salva, a unidade daquele usuário entra no cadastro
+// do grupo (CNPJ + nome fantasia + centro de custo). O regimePadrao da
+// unidade NÃO é sobrescrito aqui: ele nasce null e só muda por edição
+// futura do cadastro (admin) — a identificação não sabe o regime da
+// unidade, quem sabe é o cadastro.
+async function upsertUnidadeDoGrupo(user) {
+  const groupId = grupoDoUsuario(user);
+  if (!groupId || !user.ident) return null;
+  return withLock(`group:${groupId}`, async () => {
+    const group = await getGroup(groupId);
+    if (!group.cnpjs.includes(user.ident.cnpj)) group.cnpjs.push(user.ident.cnpj);
+    const chaveUnidade = `${user.ident.cnpj}|${user.ident.centroCusto}`;
+    const existente = (group.unidades || []).find((u) => `${u.cnpj}|${u.centroCusto}` === chaveUnidade);
+    if (existente) {
+      existente.nomeFantasia = user.ident.nomeFantasia;
+    } else {
+      group.unidades.push({
+        cnpj: user.ident.cnpj, nomeFantasia: user.ident.nomeFantasia,
+        centroCusto: user.ident.centroCusto, regimePadrao: null,
+      });
+    }
+    group.updatedAt = now();
+    await saveGroup(group);
+    return group;
+  });
+}
+async function getGroupAlert(groupId, codigo) {
+  if (!groupId) return null;
+  const a = await kvGetJson(`panel:galert:${groupId}:${codigo}`, null);
+  return a && a.ativo ? a : null;
+}
+async function getGroupObs(groupId, codigo) {
+  if (!groupId) return [];
+  return kvGetJson(`panel:gobs:${groupId}:${codigo}`, []);
+}
+// Visão do alerta para a tela: só é montada para usuário do MESMO grupo
+// (a chave já é por grupo — quem é de fora nem tem como endereçar).
+function groupAlertPublico(a, user) {
+  if (!a) return null;
+  return {
+    motivo: a.motivo,
+    motivoLabel: ALERTA_MOTIVO_LABELS[a.motivo] || a.motivo,
+    texto: a.texto || '',
+    registradoPor: a.registradoPor || null,
+    ts: a.ts || '',
+    meu: Boolean(a.registradoPor && a.registradoPor.userId === user.id),
+  };
+}
+// ------------------------------------------------- lista importada do grupo (item 10)
+// A entrada importada é por (grupo, CELULAR) — não por código: na hora da
+// importação a pessoa normalmente NÃO é participante ainda. Ela fica
+// dormente até um participante com aquele celular ser consultado por um
+// recrutador DO GRUPO. O casamento é uma leitura só, na chave do grupo de
+// quem consulta: empresa de fora nem endereça a chave.
+async function getGroupImportEntry(groupId, celular) {
+  if (!groupId) return null;
+  const cel = soDigitos(celular);
+  if (!cel) return null;
+  const e = await kvGetJson(`panel:gimport:${groupId}:${cel}`, null);
+  return e && e.ativo ? e : null;
+}
+// Entrada importada aplicável a ESTE código: se um recrutador do grupo já
+// descartou o aviso para este código ("não é esta pessoa" — número
+// reciclado), o aviso não aparece mais para este participante; a entrada
+// continua valendo para o número em si.
+async function getGroupImportParaCodigo(groupId, celular, codigo) {
+  const e = await getGroupImportEntry(groupId, celular);
+  if (!e) return null;
+  if ((e.descartes || []).some((d) => d.codigo === String(codigo))) return null;
+  return e;
+}
+// Visão da entrada importada para a tela: NOME DA LISTA em destaque (é a
+// conferência de identidade contra o número reciclado) + origem e data.
+// O banner é de ATENÇÃO, não de certeza: quem decide é o recrutador,
+// depois de conferir se o nome da lista é o nome do candidato.
+function groupImportPublico(e) {
+  if (!e) return null;
+  return {
+    nomeLista: e.nomeLista || '',
+    origem: 'lista importada da empresa',
+    importadoEm: e.ts || '',
+    avisoReciclado: true,
+  };
+}
+async function apagarEntradaImportada(groupId, celular) {
+  const e = await kvGetJson(`panel:gimport:${groupId}:${celular}`, null);
+  if (e && e.batchId) await kvCmd(['SREM', `panel:gimportbatchcel:${groupId}:${e.batchId}`, celular]);
+  await kvCmd(['DEL', `panel:gimport:${groupId}:${celular}`]);
+  await kvCmd(['SREM', 'panel:gimport:bycel:' + celular, groupId]);
+}
 async function isTombstoned(codigo, celular) {
   if (codigo && (await kvCmd(['GET', `panel:tomb:${codigo}`]))) return true;
   const cel = soDigitos(celular);
@@ -447,6 +702,10 @@ module.exports = async (req, res) => {
         if (!cnpjValido(ident.cnpj)) return send(400, { error: 'CNPJ inválido. Confira os números e tente de novo.' });
         user.ident = ident;
         await saveUser(user);
+        // A unidade desta identificação entra no cadastro do grupo
+        // empresarial (raiz do CNPJ) — é a amarração que faz as unidades
+        // do mesmo grupo "se conversarem" (alerta e observações do grupo).
+        await upsertUnidadeDoGrupo(user);
         const st = await loadState();
         await logActivity(st, 'Salvou a identificação da empresa.');
         await saveState(st);
@@ -462,7 +721,7 @@ module.exports = async (req, res) => {
     // --- TODA ação que recebe código de participante exige código SÓ
     // NUMÉRICO: a recusa (400) acontece aqui, antes de qualquer leitura ou
     // escrita, para nenhuma ação precisar repetir a checagem.
-    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring'];
+    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert'];
     let codigoAcao = null;
     if (ACOES_COM_CODIGO.includes(action)) {
       codigoAcao = codigoNumerico(body.codigo);
@@ -477,6 +736,18 @@ module.exports = async (req, res) => {
           if (await isTombstoned(codigo)) continue; // a exclusão sempre vence
           const p = await getParticipant(codigo);
           if (p) all.push(cardResumo(p));
+        }
+        // Selo do alerta do grupo nos cartões-resumo: só a MARCA (boolean),
+        // só para usuários do grupo dono do alerta; o conteúdo do alerta
+        // só aparece na consulta do código.
+        const grupoLista = grupoDoUsuario(user);
+        if (grupoLista) {
+          for (const card of all) {
+            if (await getGroupAlert(grupoLista, card.codigo)) card.alertaGrupo = true;
+            // Selo da lista importada: só a marca, só para o grupo dono
+            // da lista (o conteúdo/nome só aparece na consulta do código).
+            if (await getGroupImportParaCodigo(grupoLista, card.celular, card.codigo)) card.alertaImportado = true;
+          }
         }
         all.sort((a, b) => Number(b.codigo) - Number(a.codigo));
         return send(200, {
@@ -508,9 +779,24 @@ module.exports = async (req, res) => {
         await saveState(st);
         const others = (cross.consultations || []).filter((c) => c.userId !== user.id);
         const dono = cross.reservation ? await getUser(cross.reservation) : null;
+        // Grupo empresarial de quem consulta: alerta e observações são
+        // lidos SOMENTE na chave do grupo dele — usuário de outra empresa
+        // recebe null/[] porque a chave dele é outra, sem exceção.
+        const meuGrupoId = grupoDoUsuario(user);
+        const meuAlerta = await getGroupAlert(meuGrupoId, codigo);
+        const minhasObsGrupo = await getGroupObs(meuGrupoId, codigo);
+        // Lista importada do grupo (item 10): o casamento é pelo CELULAR
+        // do participante, na chave do grupo de quem consulta. Empresa de
+        // fora recebe null porque a chave dela é outra — igual ao alerta.
+        const minhaEntradaImportada = await getGroupImportParaCodigo(meuGrupoId, p.celular, codigo);
+        const meuGrupoReg = meuGrupoId ? await getGroup(meuGrupoId) : null;
         return send(200, {
           ok: true,
           participant: { ...p, completo: completo(p) },
+          groupAlert: groupAlertPublico(meuAlerta, user),
+          groupImportAlert: groupImportPublico(minhaEntradaImportada),
+          groupObservations: minhasObsGrupo,
+          myGroup: meuGrupoReg ? { groupId: meuGrupoReg.groupId, unidades: meuGrupoReg.unidades || [] } : null,
           cross: {
             consultedByMe: true,
             consultedByOthers: others,
@@ -565,12 +851,18 @@ module.exports = async (req, res) => {
       case 'listMyFolders': {
         const st = await loadState();
         const out = {};
+        const grupoPastas = grupoDoUsuario(user);
         for (const f of FOLDERS) {
           const lista = [];
           for (const c of st.folders[f] || []) {
             if (await isTombstoned(c)) continue;
             const p = await getParticipant(c);
-            if (p) lista.push(cardResumo(p));
+            if (p) {
+              const card = cardResumo(p);
+              if (grupoPastas && (await getGroupAlert(grupoPastas, c))) card.alertaGrupo = true;
+              if (grupoPastas && (await getGroupImportParaCodigo(grupoPastas, p.celular, c))) card.alertaImportado = true;
+              lista.push(card);
+            }
           }
           out[f] = lista;
         }
@@ -581,6 +873,276 @@ module.exports = async (req, res) => {
         const st = await loadState();
         st.notes[codigo] = String(body.texto || '').slice(0, 1000);
         await logActivity(st, `Salvou observação privada no código ${codigo}.`);
+        await saveState(st);
+        return send(200, { ok: true });
+      }
+      case 'setGroupAlert': {
+        // ALERTA VERMELHO DO GRUPO (item 9 do cabeçalho): um alerta ativo
+        // por (grupo, candidato). Registrar exige motivo da lista fechada;
+        // alterar/remover, só quem registrou ou o admin — mesmo padrão de
+        // trava da reserva e da contratação (409/403 nomeando o dono).
+        const codigo = codigoAcao;
+        let groupId = grupoDoUsuario(user);
+        // O admin (Augusto) pode endereçar o grupo de uma empresa passando
+        // a raiz do CNPJ — é a válvula para remover um alerta a pedido da
+        // própria empresa. Recrutador comum NÃO tem esse desvio: o grupo
+        // dele sai sempre da identificação dele.
+        if (user.role === 'admin' && body.groupId && /^\d{8}$/.test(String(body.groupId))) {
+          groupId = String(body.groupId);
+        }
+        if (!groupId) return send(400, { error: 'Sua identificação não tem CNPJ válido para o grupo.' });
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        const resultado = await withLock(`galert:${groupId}:${codigo}`, async () => {
+          const chave = `panel:galert:${groupId}:${codigo}`;
+          const atual = await kvGetJson(chave, null);
+          if (body.on) {
+            const motivo = String(body.motivo || '');
+            const texto = String(body.texto || '').trim().slice(0, 500);
+            if (!ALERTA_MOTIVOS.includes(motivo)) return { status: 400, error: 'Escolha o motivo do alerta na lista.' };
+            if (atual && atual.ativo && atual.registradoPor && atual.registradoPor.userId !== user.id && user.role !== 'admin') {
+              const donoRotulo = atual.registradoPor.nomeFantasia
+                ? `${atual.registradoPor.nome} · ${atual.registradoPor.nomeFantasia}`
+                : (atual.registradoPor.nome || '');
+              return { status: 409, error: `Já existe um alerta do grupo registrado por ${donoRotulo}. Só quem registrou (ou o Augusto, admin) pode alterar.` };
+            }
+            const alerta = {
+              codigo, celular: soDigitos(p.celular), groupId, ativo: true,
+              motivo, texto,
+              registradoPor: {
+                userId: user.id, nome: firstName(user.ident.nome),
+                nomeFantasia: user.ident.nomeFantasia, centroCusto: user.ident.centroCusto,
+                cnpj: user.ident.cnpj,
+              },
+              ts: now(),
+              historico: [...((atual && atual.historico) || []), { acao: atual && atual.ativo ? 'alterou' : 'registrou', userId: user.id, ts: now() }].slice(-20),
+            };
+            await kvSetJson(chave, alerta);
+            await kvCmd(['SADD', `panel:galert:bycode:${codigo}`, groupId]);
+            if (alerta.celular) await kvSetJson(`panel:galertcel:${groupId}:${alerta.celular}`, { codigo });
+            return { status: 200, alerta };
+          }
+          // Remover (desativar): só quem registrou, ou o admin. A remoção é
+          // SUAVE: o registro fica com a trilha de quem removeu e quando —
+          // alerta de "não contratar" não some sem deixar rastro.
+          if (!atual || !atual.ativo) return { status: 404, error: 'Não há alerta do grupo ativo para esse código.' };
+          if (atual.registradoPor && atual.registradoPor.userId !== user.id && user.role !== 'admin') {
+            return { status: 403, error: 'Só quem registrou o alerta (ou o Augusto, admin) pode remover.' };
+          }
+          atual.ativo = false;
+          atual.removidoPor = { userId: user.id, nome: firstName(user.ident.nome), ts: now() };
+          atual.historico = [...(atual.historico || []), { acao: 'removeu', userId: user.id, ts: now() }].slice(-20);
+          await kvSetJson(chave, atual);
+          if (atual.celular) await kvCmd(['DEL', `panel:galertcel:${groupId}:${atual.celular}`]);
+          return { status: 200, alerta: null };
+        });
+        if (resultado.status !== 200) return send(resultado.status, { error: resultado.error });
+        const st = await loadState();
+        // O histórico do recrutador registra a AÇÃO, nunca o conteúdo do
+        // alerta (mesma regra de não guardar dado sensível no diálogo).
+        await logActivity(st, body.on
+          ? `Registrou ALERTA DO GRUPO no código ${codigo}.`
+          : `Removeu o ALERTA DO GRUPO do código ${codigo}.`);
+        await saveState(st);
+        return send(200, { ok: true, groupAlert: groupAlertPublico(resultado.alerta, user) });
+      }
+      case 'addGroupObservation': {
+        // OBSERVAÇÃO DO GRUPO (desempenho/experiência): visível para todo
+        // o grupo, separada do alerta vermelho e da observação privada.
+        const codigo = codigoAcao;
+        const groupId = grupoDoUsuario(user);
+        if (!groupId) return send(400, { error: 'Sua identificação não tem CNPJ válido para o grupo.' });
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        const texto = String(body.texto || '').trim().slice(0, 1000);
+        if (!texto) return send(400, { error: 'Escreva a observação.' });
+        const tipoBruto = String(body.tipo || 'geral');
+        const tipo = ['desempenho', 'experiencia', 'geral'].includes(tipoBruto) ? tipoBruto : 'geral';
+        const dias = Number(body.diasExperiencia);
+        const obs = await withLock(`gobs:${groupId}:${codigo}`, async () => {
+          const lista = await getGroupObs(groupId, codigo);
+          const item = {
+            texto, tipo,
+            diasExperiencia: tipo === 'experiencia' && Number.isFinite(dias) && dias > 0 ? Math.floor(dias) : null,
+            registradoPor: {
+              userId: user.id, nome: firstName(user.ident.nome),
+              nomeFantasia: user.ident.nomeFantasia, centroCusto: user.ident.centroCusto,
+            },
+            ts: now(),
+          };
+          lista.push(item);
+          await kvSetJson(`panel:gobs:${groupId}:${codigo}`, lista.slice(-200));
+          await kvCmd(['SADD', `panel:galert:bycode:${codigo}`, groupId]);
+          return item;
+        });
+        const st = await loadState();
+        await logActivity(st, `Salvou observação do grupo no código ${codigo}.`);
+        await saveState(st);
+        return send(200, { ok: true, observacao: obs });
+      }
+      case 'importGroupList': {
+        // IMPORTAÇÃO EM MASSA DA LISTA DO GRUPO (item 10): só o ADMIN
+        // importa — o arquivo chega ao Augusto por canal seguro, ele
+        // extrai nome+celular (a extração do PDF/planilha é fora da API)
+        // e importa endereçando o grupo pela raiz do CNPJ da empresa.
+        // CPF nunca entra. A resposta é o RELATÓRIO da importação:
+        // contagens + as linhas inválidas (só elas voltam, para a empresa
+        // corrigir); a lista válida NÃO é ecoada.
+        if (user.role !== 'admin') return send(403, { error: 'Só o Augusto (admin) importa a lista de um grupo.' });
+        const groupId = String(body.groupId || '');
+        if (!/^\d{8}$/.test(groupId)) return send(400, { error: 'Informe a raiz do CNPJ do grupo (8 dígitos).' });
+        const modo = body.modo === 'substituir' ? 'substituir' : 'adicionar';
+        const linhas = Array.isArray(body.linhas) ? body.linhas : [];
+        if (!linhas.length) return send(400, { error: 'Nenhuma linha para importar.' });
+        if (linhas.length > IMPORT_MAX_LINHAS) return send(400, { error: `Arquivo grande demais: máximo de ${IMPORT_MAX_LINHAS} linhas por importação.` });
+        const { validos, duplicados, invalidos } = processarLinhasImportacao(linhas);
+        const batchId = `imp-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+        const resultado = await withLock(`gimport:${groupId}`, async () => {
+          if (modo === 'substituir') {
+            // Troca a lista inteira: apaga as entradas dos lotes antigos
+            // do grupo e marca os lotes como substituídos (a trilha de
+            // contagens dos lotes antigos fica, os números saem).
+            const lotesAntigos = await kvCmd(['SMEMBERS', `panel:gimport:index:${groupId}`]);
+            for (const loteAntigo of lotesAntigos) {
+              const cels = await kvCmd(['SMEMBERS', `panel:gimportbatchcel:${groupId}:${loteAntigo}`]);
+              for (const cel of cels) await apagarEntradaImportada(groupId, cel);
+              await kvCmd(['DEL', `panel:gimportbatchcel:${groupId}:${loteAntigo}`]);
+              const regAntigo = await kvGetJson(`panel:gimportbatch:${groupId}:${loteAntigo}`, null);
+              if (regAntigo) {
+                regAntigo.ativo = false;
+                regAntigo.substituidoPor = batchId;
+                regAntigo.substituidoEm = now();
+                await kvSetJson(`panel:gimportbatch:${groupId}:${loteAntigo}`, regAntigo);
+              }
+            }
+          }
+          let importados = 0;
+          let jaExistiam = 0;
+          for (const v of validos) {
+            const chave = `panel:gimport:${groupId}:${v.celular}`;
+            const existente = await kvGetJson(chave, null);
+            if (existente && existente.ativo) {
+              // Número já estava na lista: atualiza nome e lote (a
+              // entrada passa a pertencer ao lote novo, para a retirada
+              // por lote continuar exata).
+              if (existente.batchId && existente.batchId !== batchId) {
+                await kvCmd(['SREM', `panel:gimportbatchcel:${groupId}:${existente.batchId}`, v.celular]);
+              }
+              existente.nomeLista = v.nomeLista;
+              existente.batchId = batchId;
+              existente.atualizadoEm = now();
+              await kvSetJson(chave, existente);
+              jaExistiam++;
+            } else {
+              await kvSetJson(chave, {
+                celular: v.celular, nomeLista: v.nomeLista, groupId, batchId,
+                origem: 'importada',
+                importadoPor: { userId: user.id, nome: firstName(user.ident.nome) },
+                ts: now(), ativo: true, descartes: [],
+              });
+              importados++;
+            }
+            await kvCmd(['SADD', `panel:gimportbatchcel:${groupId}:${batchId}`, v.celular]);
+            await kvCmd(['SADD', `panel:gimport:bycel:${v.celular}`, groupId]);
+          }
+          const totais = {
+            linhas: linhas.length, importados, jaExistiam, duplicados,
+            invalidos: invalidos.length,
+          };
+          await kvSetJson(`panel:gimportbatch:${groupId}:${batchId}`, {
+            batchId, groupId,
+            arquivoNome: String(body.arquivoNome || '').slice(0, 200),
+            modo,
+            importadoPor: { userId: user.id, nome: firstName(user.ident.nome) },
+            ts: now(), totais, ativo: true,
+          });
+          await kvCmd(['SADD', `panel:gimport:index:${groupId}`, batchId]);
+          return totais;
+        });
+        const st = await loadState();
+        // Histórico registra a AÇÃO e as contagens — nunca nomes/números.
+        await logActivity(st, `Importou lista do grupo ${groupId} (${resultado.importados} novos, ${resultado.jaExistiam} já existiam, ${resultado.invalidos} inválidos).`);
+        await saveState(st);
+        return send(200, { ok: true, batchId, totais: resultado, invalidos });
+      }
+      case 'removeGroupImportBatch': {
+        // Retirada de um lote a pedido da empresa (retenção sob controle
+        // dela): apaga as entradas daquele lote e marca o lote removido.
+        if (user.role !== 'admin') return send(403, { error: 'Só o Augusto (admin) retira a lista de um grupo.' });
+        const groupId = String(body.groupId || '');
+        const batchId = String(body.batchId || '');
+        if (!/^\d{8}$/.test(groupId) || !batchId) return send(400, { error: 'Informe o grupo (raiz do CNPJ) e o lote.' });
+        const reg = await kvGetJson(`panel:gimportbatch:${groupId}:${batchId}`, null);
+        if (!reg) return send(404, { error: 'Lote não encontrado.' });
+        const removidos = await withLock(`gimport:${groupId}`, async () => {
+          const cels = await kvCmd(['SMEMBERS', `panel:gimportbatchcel:${groupId}:${batchId}`]);
+          let n = 0;
+          for (const cel of cels) {
+            const e = await kvGetJson(`panel:gimport:${groupId}:${cel}`, null);
+            if (e && e.batchId === batchId) { await apagarEntradaImportada(groupId, cel); n++; }
+          }
+          await kvCmd(['DEL', `panel:gimportbatchcel:${groupId}:${batchId}`]);
+          reg.ativo = false;
+          reg.removidoPor = { userId: user.id, ts: now() };
+          reg.removidos = n;
+          await kvSetJson(`panel:gimportbatch:${groupId}:${batchId}`, reg);
+          return n;
+        });
+        const st = await loadState();
+        await logActivity(st, `Retirou o lote ${batchId} da lista do grupo ${groupId} (${removidos} números).`);
+        await saveState(st);
+        return send(200, { ok: true, removidos });
+      }
+      case 'listGroupImportBatches': {
+        // Metadados dos lotes (contagens) — NUNCA nomes nem números.
+        // Admin vê qualquer grupo; usuário do grupo vê só o grupo dele.
+        let groupId = grupoDoUsuario(user);
+        if (user.role === 'admin' && body.groupId && /^\d{8}$/.test(String(body.groupId))) groupId = String(body.groupId);
+        if (!groupId) return send(400, { error: 'Sua identificação não tem CNPJ válido para o grupo.' });
+        if (user.role !== 'admin' && body.groupId && String(body.groupId) !== groupId) {
+          return send(403, { error: 'Você só vê os lotes do seu grupo.' });
+        }
+        const ids = await kvCmd(['SMEMBERS', `panel:gimport:index:${groupId}`]);
+        const lotes = [];
+        for (const id of ids) {
+          const reg = await kvGetJson(`panel:gimportbatch:${groupId}:${id}`, null);
+          if (reg) lotes.push({
+            batchId: reg.batchId, arquivoNome: reg.arquivoNome || '', modo: reg.modo || 'adicionar',
+            ts: reg.ts || '', totais: reg.totais || {}, ativo: Boolean(reg.ativo),
+          });
+        }
+        lotes.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+        return send(200, { ok: true, groupId, lotes });
+      }
+      case 'dismissImportAlert': {
+        // "NÃO É ESTA PESSOA" (número reciclado): o recrutador do grupo
+        // confere o nome da lista x nome do candidato e descarta o aviso
+        // para ESTE código. A entrada continua na lista (o número pode
+        // aparecer de novo com a pessoa certa); o descarte fica
+        // registrado na entrada, com quem descartou e quando.
+        const codigo = codigoAcao;
+        const groupId = grupoDoUsuario(user);
+        if (!groupId) return send(400, { error: 'Sua identificação não tem CNPJ válido para o grupo.' });
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        const cel = soDigitos(p.celular);
+        const entrada = await getGroupImportEntry(groupId, cel);
+        if (!entrada) return send(404, { error: 'Não há aviso de lista importada para este participante.' });
+        await withLock(`gimport:${groupId}:${cel}`, async () => {
+          const atual = await kvGetJson(`panel:gimport:${groupId}:${cel}`, null);
+          if (!atual) return;
+          atual.descartes = Array.isArray(atual.descartes) ? atual.descartes : [];
+          if (!atual.descartes.some((d) => d.codigo === codigo)) {
+            atual.descartes.push({ codigo, userId: user.id, ts: now() });
+            atual.descartes = atual.descartes.slice(-50);
+          }
+          await kvSetJson(`panel:gimport:${groupId}:${cel}`, atual);
+        });
+        const st = await loadState();
+        await logActivity(st, `Descartou aviso de lista importada no código ${codigo} (não é a mesma pessoa).`);
         await saveState(st);
         return send(200, { ok: true });
       }
@@ -636,9 +1198,24 @@ module.exports = async (req, res) => {
           unidade: String(body.unidade || '').trim(),
           equipe: String(body.equipe || '').trim(),
           setor: String(body.setor || '').trim(),
+          // Amarração com o cadastro do grupo (pedido das empresas, 21 dez
+          // 2026): CNPJ da unidade que contratou e centro de custo. Sem
+          // envio explícito, valem os da identificação de quem registra.
+          cnpj: String(body.cnpj || user.ident.cnpj || '').replace(/\D/g, ''),
+          centroCusto: String(body.centroCusto || user.ident.centroCusto || '').trim(),
         };
         if (!['CLT', 'PJ'].includes(hiring.regime) || !hiring.unidade || !hiring.equipe || !hiring.setor) {
           return send(400, { error: 'Preencha regime (CLT ou PJ), unidade, equipe e setor/cargo.' });
+        }
+        // Se a unidade estiver no cadastro do grupo com regime padrão
+        // (ex.: empresa que só contrata PJ), o padrão fica registrado
+        // junto, como fotografia — o regime EFETIVO continua sendo o do
+        // formulário (quem registra pode registrar diferente do padrão).
+        const grupoContratacao = grupoDoUsuario(user);
+        if (grupoContratacao) {
+          const greg = await getGroup(grupoContratacao);
+          const un = (greg.unidades || []).find((u) => u.cnpj === hiring.cnpj && u.centroCusto === hiring.centroCusto);
+          if (un && un.regimePadrao) hiring.regimePadraoUnidade = un.regimePadrao;
         }
         // Checagem e escrita dentro da trava do código (mesmo padrão da
         // reserva): duas contratações simultâneas não se atropelam.
@@ -729,3 +1306,8 @@ module.exports.hashPassword = hashPassword;
 module.exports.cnpjValido = cnpjValido;
 module.exports.codigoNumerico = codigoNumerico;
 module.exports.ERRO_CODIGO = ERRO_CODIGO;
+module.exports.grupoIdDeCnpj = grupoIdDeCnpj;
+module.exports.normalizarCelularBR = normalizarCelularBR;
+module.exports.processarLinhasImportacao = processarLinhasImportacao;
+module.exports.ALERTA_MOTIVOS = ALERTA_MOTIVOS;
+module.exports.ALERTA_MOTIVO_LABELS = ALERTA_MOTIVO_LABELS;
