@@ -44,14 +44,18 @@ for (const linha of senhasTxt.split('\n')) {
   const m = linha.trim().match(/^(.+?)\s*\|\s*usuário:\s*(\S+)\s*\|\s*senha:\s*(\S+)$/);
   if (m) senhas[m[1]] = m[3];
 }
+// 4º elemento (opcional): nível MASTER — pode importar currículos de
+// outras bases no painel (item 12 de api/panel.js). Decisão do Augusto
+// (21 dez 2026): a Aline, diretora de RH, é master; o Augusto já é
+// master pelo papel de admin. Os demais seguem recrutadores comuns.
 const DEFS = [
   ['Danilo', 'danilo', 'recruiter'], ['Fernanda', 'fernanda', 'recruiter'],
-  ['Sueli', 'sueli', 'recruiter'], ['Aline', 'aline', 'recruiter'],
+  ['Sueli', 'sueli', 'recruiter'], ['Aline', 'aline', 'recruiter', true],
   ['Gustavo', 'gustavo', 'recruiter'], ['Augusto (admin)', 'augusto', 'admin'],
 ];
-const users = DEFS.map(([rotulo, id, role]) => {
+const users = DEFS.map(([rotulo, id, role, master]) => {
   if (!senhas[rotulo]) throw new Error(`Senha não encontrada para ${rotulo}`);
-  return { id, label: rotulo, role, pwHash: handler.hashPassword(senhas[rotulo]) };
+  return { id, label: rotulo, role, master: Boolean(master), pwHash: handler.hashPassword(senhas[rotulo]) };
 });
 console.log('seed:', await apiPost('seedUsers', { users }));
 
