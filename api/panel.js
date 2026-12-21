@@ -103,6 +103,7 @@
 //     PREPARADO EM 21 dez 2026, AINDA NÃO PUBLICADO, junto com o item 9.
 
 const crypto = require('crypto');
+const curriculo = require('./_curriculo.js');
 
 const PBKDF2_ITER = 210000;
 const SESSION_TTL_S = 12 * 60 * 60;
@@ -531,6 +532,31 @@ module.exports = async (req, res) => {
     res.end(JSON.stringify(obj));
   };
   try {
+    if (req.method === 'GET') {
+      // DOWNLOAD DO CURRÍCULO — o único GET do painel (lote do currículo,
+      // 21 dez 2026). Exige a sessão do painel no parâmetro `token` (a
+      // mesma sessão de 12h do login) e código SÓ NUMÉRICO: arquivo de
+      // candidato só abre para recrutador LOGADO, nunca por link solto.
+      const q = new URL(req.url || '', 'http://local').searchParams;
+      if (q.get('action') !== 'downloadCurriculo') return send(405, { error: 'Use POST.' });
+      const dlToken = q.get('token') || '';
+      const dlSession = dlToken ? await kvGetJson(`panel:session:${dlToken}`, null) : null;
+      if (!dlSession) return send(401, { error: 'Sessão ausente ou vencida. Entre no painel de novo.' });
+      const dlUser = await getUser(dlSession.userId);
+      if (!dlUser) return send(401, { error: 'Usuário não encontrado.' });
+      if (dlUser.blocked) return send(403, { error: 'Acesso bloqueado.' });
+      const dlCodigo = codigoNumerico(q.get('codigo'));
+      if (!dlCodigo) return send(400, { error: ERRO_CODIGO });
+      if (await isTombstoned(dlCodigo)) return send(404, { error: 'Participante não encontrado.' });
+      const arq = await curriculo.lerArquivoCurriculo(dlCodigo);
+      if (!arq) return send(404, { error: 'Este participante ainda não enviou currículo pela ferramenta.' });
+      const nomeSeguro = String(arq.meta.nomeArquivo || `curriculo-${dlCodigo}`).replace(/[^\w.\- ]+/g, '_');
+      res.statusCode = 200;
+      res.setHeader('Content-Type', curriculo.MIME[arq.meta.tipo] || 'application/octet-stream');
+      res.setHeader('Content-Disposition', `attachment; filename="${nomeSeguro}"`);
+      res.setHeader('Content-Length', String(arq.buffer.length));
+      return res.end(arq.buffer);
+    }
     if (req.method !== 'POST') return send(405, { error: 'Use POST.' });
     let body = req.body;
     if (typeof body === 'string') body = JSON.parse(body || '{}');
@@ -729,13 +755,38 @@ module.exports = async (req, res) => {
     }
 
     switch (action) {
+      case 'listCurriculos': {
+        // Pasta "Currículos Recepcionados" (lote de 21 dez 2026): TODOS os
+        // currículos enviados pela ferramenta, com contadores da triagem.
+        // Só metadados e selos — o arquivo em si só sai pelo download
+        // (GET com sessão). Ver api/_curriculo.js.
+        const metas = await curriculo.listarMetasCurriculos();
+        const itens = [];
+        for (const meta of metas) {
+          if (await isTombstoned(meta.codigo)) continue;
+          const p = await getParticipant(meta.codigo);
+          const r = curriculo.resumoPublico(meta);
+          r.nome = p ? (p.nome || '') : '';
+          r.celular = p ? (p.celular || '') : '';
+          itens.push(r);
+        }
+        return send(200, { ok: true, contadores: curriculo.contadoresDeMetas(metas), itens });
+      }
       case 'listParticipants': {
         const codigos = await kvCmd(['SMEMBERS', 'panel:participants:index']);
         const all = [];
         for (const codigo of codigos) {
           if (await isTombstoned(codigo)) continue; // a exclusão sempre vence
           const p = await getParticipant(codigo);
-          if (p) all.push(cardResumo(p));
+          if (p) {
+            const card = cardResumo(p);
+            const cvMetaLista = await curriculo.lerMetaCurriculo(codigo);
+            if (cvMetaLista && cvMetaLista.triagem) {
+              card.curriculoStatus = cvMetaLista.triagem.status || '';
+              card.curriculoRotulo = cvMetaLista.triagem.rotulo || '';
+            }
+            all.push(card);
+          }
         }
         // Selo do alerta do grupo nos cartões-resumo: só a MARCA (boolean),
         // só para usuários do grupo dono do alerta; o conteúdo do alerta
@@ -790,9 +841,11 @@ module.exports = async (req, res) => {
         // fora recebe null porque a chave dela é outra — igual ao alerta.
         const minhaEntradaImportada = await getGroupImportParaCodigo(meuGrupoId, p.celular, codigo);
         const meuGrupoReg = meuGrupoId ? await getGroup(meuGrupoId) : null;
+        const cvMeta = await curriculo.lerMetaCurriculo(codigo);
         return send(200, {
           ok: true,
           participant: { ...p, completo: completo(p) },
+          curriculo: curriculo.resumoPublico(cvMeta),
           groupAlert: groupAlertPublico(meuAlerta, user),
           groupImportAlert: groupImportPublico(minhaEntradaImportada),
           groupObservations: minhasObsGrupo,
@@ -861,6 +914,11 @@ module.exports = async (req, res) => {
               const card = cardResumo(p);
               if (grupoPastas && (await getGroupAlert(grupoPastas, c))) card.alertaGrupo = true;
               if (grupoPastas && (await getGroupImportParaCodigo(grupoPastas, p.celular, c))) card.alertaImportado = true;
+              const cvMetaPasta = await curriculo.lerMetaCurriculo(c);
+              if (cvMetaPasta && cvMetaPasta.triagem) {
+                card.curriculoStatus = cvMetaPasta.triagem.status || '';
+                card.curriculoRotulo = cvMetaPasta.triagem.rotulo || '';
+              }
               lista.push(card);
             }
           }
