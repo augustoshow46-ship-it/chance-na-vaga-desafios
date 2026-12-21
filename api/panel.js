@@ -101,6 +101,18 @@
 //     - Empresa de fora do grupo NÃO vê nada (a chave é por grupo, como
 //       no item 9); a Área do Participante nunca lê estas chaves.
 //     PREPARADO EM 21 dez 2026, AINDA NÃO PUBLICADO, junto com o item 9.
+// 11) VISÃO "SÓ PARTICIPARAM (SEM CURRÍCULO)" (decisão do Augusto em
+//     21 dez 2026, noite): quem SÓ fez o desafio — sem currículo
+//     recepcionado na ferramenta E sem caminho registrado (vaga ou Banco
+//     de Oportunidades) — fica SEPARADO das pastas de trabalho dos
+//     recrutadores, numa visão própria que é a base de leads (celular)
+//     para uso futuro. A separação é DERIVADA dos dados, calculada a
+//     cada leitura (funções caminhoDoParticipante/soParticipou): nada
+//     de lista fixa — se a pessoa enviar o currículo depois (pela Área),
+//     sai da visão sozinha e entra no fluxo normal, inclusive voltando a
+//     aparecer nas pastas manuais onde um recrutador a tiver guardado.
+//     A consulta direta pelo código continua achando todo mundo, com o
+//     selo discreto "só participou — sem currículo".
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -363,6 +375,30 @@ function cardResumo(p) {
     vaga: p.vaga || '', pontuacao: p.pontuacao || '', data_hora: p.data_hora || '',
     origem: p.origem || '', completo: completo(p),
   };
+}
+// ------------------------------------------------- "só participou" (item 11)
+// Texto comparável: sem acento, minúsculo, aparado.
+function textoChave(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+// Caminho registrado do participante: 'vaga', 'banco' ou '' (nenhum).
+// Fonte 1: o currículo guardado na ferramenta traz o caminho do envio.
+// Fonte 2: o campo vaga do registro (Forms/planilha): "Banco de
+// Oportunidades" é o caminho Banco; qualquer outra vaga preenchida é o
+// caminho vaga; "Ainda não sei a vaga..." (a opção de só participar) ou
+// campo vazio é NÃO ter caminho.
+function caminhoDoParticipante(p, cvMeta) {
+  if (cvMeta && cvMeta.caminho) return cvMeta.caminho;
+  const vaga = textoChave(p && p.vaga);
+  if (!vaga) return '';
+  if (vaga.startsWith('ainda nao sei a vaga')) return '';
+  if (vaga === 'banco de oportunidades') return 'banco';
+  return 'vaga';
+}
+// "Só participou" = sem currículo recepcionado E sem caminho registrado.
+function soParticipou(p, cvMeta) {
+  if (cvMeta) return false;
+  return caminhoDoParticipante(p, null) === '';
 }
 function ipDo(req) {
   const xff = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim();
@@ -785,6 +821,11 @@ module.exports = async (req, res) => {
               card.curriculoStatus = cvMetaLista.triagem.status || '';
               card.curriculoRotulo = cvMetaLista.triagem.rotulo || '';
             }
+            // Separação "só participou" (item 11): derivada dos dados a
+            // cada leitura — sem currículo e sem caminho, o cartão vai
+            // para a visão de leads, fora das pastas de trabalho.
+            card.caminho = caminhoDoParticipante(p, cvMetaLista);
+            card.soParticipou = soParticipou(p, cvMetaLista);
             all.push(card);
           }
         }
@@ -801,10 +842,16 @@ module.exports = async (req, res) => {
           }
         }
         all.sort((a, b) => Number(b.codigo) - Number(a.codigo));
+        // As listas de trabalho (completos/outros) NÃO incluem quem só
+        // participou: eles voltam separados, na visão de leads (item 11).
+        const deTrabalho = all.filter((p) => !p.soParticipou);
+        const soParticiparam = all.filter((p) => p.soParticipou);
         return send(200, {
           ok: true,
-          completos: all.filter((p) => p.completo),
-          outros: all.filter((p) => !p.completo),
+          completos: deTrabalho.filter((p) => p.completo),
+          outros: deTrabalho.filter((p) => !p.completo),
+          soParticiparam,
+          soParticiparamTotal: soParticiparam.length,
         });
       }
       case 'lookupParticipant': {
@@ -844,7 +891,13 @@ module.exports = async (req, res) => {
         const cvMeta = await curriculo.lerMetaCurriculo(codigo);
         return send(200, {
           ok: true,
-          participant: { ...p, completo: completo(p) },
+          // A consulta pelo código acha TODO mundo (item 11): quem só
+          // participou vem com o selo discreto soParticipou=true.
+          participant: {
+            ...p, completo: completo(p),
+            soParticipou: soParticipou(p, cvMeta),
+            caminho: caminhoDoParticipante(p, cvMeta),
+          },
           curriculo: curriculo.resumoPublico(cvMeta),
           groupAlert: groupAlertPublico(meuAlerta, user),
           groupImportAlert: groupImportPublico(minhaEntradaImportada),
@@ -911,10 +964,15 @@ module.exports = async (req, res) => {
             if (await isTombstoned(c)) continue;
             const p = await getParticipant(c);
             if (p) {
+              const cvMetaPasta = await curriculo.lerMetaCurriculo(c);
+              // Quem só participou (item 11) não aparece nas pastas de
+              // trabalho — a guarda no estado do recrutador NÃO é apagada:
+              // se a pessoa enviar o currículo depois, o cartão volta a
+              // aparecer na pasta sozinho (a regra é derivada dos dados).
+              if (soParticipou(p, cvMetaPasta)) continue;
               const card = cardResumo(p);
               if (grupoPastas && (await getGroupAlert(grupoPastas, c))) card.alertaGrupo = true;
               if (grupoPastas && (await getGroupImportParaCodigo(grupoPastas, p.celular, c))) card.alertaImportado = true;
-              const cvMetaPasta = await curriculo.lerMetaCurriculo(c);
               if (cvMetaPasta && cvMetaPasta.triagem) {
                 card.curriculoStatus = cvMetaPasta.triagem.status || '';
                 card.curriculoRotulo = cvMetaPasta.triagem.rotulo || '';
