@@ -114,6 +114,7 @@
     <div class="abas">
       <button data-aba="consulta" class="ativa">🔎 Consultar</button>
       <button data-aba="curriculos">📄 Currículos</button>
+      <button data-aba="importados">📥 Importados <span id="contador-imp"></span></button>
       <button data-aba="soparticiparam">🧑 Só participaram <span id="contador-so"></span></button>
       <button data-aba="pastas">🗂️ Minhas pastas</button>
       <button data-aba="dialogo">📝 O que eu fiz</button>
@@ -152,6 +153,45 @@
           <button data-filtro="foto">📷 Fotos e não lidos</button>
         </div>
         <div id="cv-lista"></div>
+      </div>
+    </div>
+
+    <!-- CURRÍCULOS IMPORTADOS (OUTRAS BASES) -->
+    <div id="aba-importados" class="escondido">
+      <div class="cartao">
+        <h2>📥 Currículos Importados</h2>
+        <p class="muted">Currículos que vieram de <strong>outras bases</strong> (não entraram pela ferramenta): passam pela <strong>mesma triagem automática</strong> dos recepcionados e ficam <strong>separados</strong> deles. Cada currículo mostra <strong>quem importou e quando</strong>. Quem foi importado <strong>não é participante</strong>: recebe um código da <strong>série IMP</strong> (ex.: IMP-0001), diferente dos códigos de participação, e não aparece na Área do Participante.</p>
+
+        <div id="imp-area-master" class="escondido">
+          <div class="pasta" style="border-top:0;margin-top:0;padding-top:0">
+            <strong>Importar currículos (nível master)</strong>
+            <p class="muted">Escolha <strong>vários arquivos de uma vez</strong> (PDF, Word ou foto — até 50 por importação; por arquivo valem os mesmos limites do candidato: 4 páginas ou 5 MB). Arquivo fora do limite é recusado <strong>sozinho</strong>, com o motivo — os demais entram normalmente.</p>
+            <input id="imp-arquivos" type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
+            <p style="margin-top:10px"><button id="btn-importar" class="dourado">📥 Importar arquivos escolhidos</button></p>
+            <div id="imp-progresso"></div>
+            <div id="imp-resultado"></div>
+          </div>
+        </div>
+        <div id="imp-area-comum" class="escondido">
+          <p class="muted">🔒 A importação é restrita ao <strong>Augusto (admin)</strong> e a usuários <strong>master</strong>. Você pode pesquisar, consultar e baixar os currículos importados normalmente.</p>
+        </div>
+
+        <div id="imp-contadores" style="margin-top:12px"></div>
+        <div class="linha">
+          <input id="imp-busca" placeholder="Buscar por nome, cargo, profissão, cidade ou código IMP…" />
+          <select id="imp-uf" class="fixo" style="flex:0 0 110px">
+            <option value="">UF: todas</option>
+          </select>
+          <button id="btn-imp-buscar" class="fixo">Buscar</button>
+        </div>
+        <div class="abas" id="imp-filtros" style="margin-top:10px">
+          <button data-ifiltro="todos" class="ativa">Todos</button>
+          <button data-ifiltro="verde">🟢 Em ordem</button>
+          <button data-ifiltro="amarelo">🟡 Corrigir</button>
+          <button data-ifiltro="orientar">🟠 Orientar o candidato</button>
+          <button data-ifiltro="foto">📷 Fotos e não lidos</button>
+        </div>
+        <div id="imp-lista"></div>
       </div>
     </div>
 
@@ -248,6 +288,10 @@ async function abrirPainel() {
   $('quem').textContent = `${me.ident.nome} (${me.label})`;
   $('quem-empresa').textContent = me.ident.nomeFantasia;
   $('aba-admin').classList.toggle('escondido', me.role !== 'admin');
+  // Área de importação de currículos: só nível master (a trava de
+  // verdade é o 403 da API; aqui é só a vitrine).
+  $('imp-area-master').classList.toggle('escondido', !me.canImportCurriculos);
+  $('imp-area-comum').classList.toggle('escondido', !!me.canImportCurriculos);
   await carregarLista();
 }
 
@@ -575,6 +619,123 @@ document.querySelectorAll('#cv-filtros button').forEach((b) => {
   });
 });
 
+// ---------- Currículos Importados (outras bases) ----------
+// A pasta é visível para todos; IMPORTAR é nível master (o servidor
+// recusa com 403 quem não é master — esconder o botão é só a vitrine).
+const IMP_LOTE_MAX = 50;      // arquivos por importação (espelha a API)
+const IMP_ENVIO_MB = 3.2;     // acima disso o navegador pode não conseguir enviar (limite da plataforma)
+let impFiltroAtual = 'todos';
+let impItensCache = [];
+for (const uf of ['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO']) {
+  const opt = document.createElement('option');
+  opt.value = uf; opt.textContent = uf;
+  $('imp-uf').appendChild(opt);
+}
+function impItemHtml(m) {
+  const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
+  const d = m.dados || {};
+  const quem = m.importadoPor ? `${esc(m.importadoPor.nome || '')}${m.importadoPor.nomeFantasia ? ` · ${esc(m.importadoPor.nomeFantasia)}` : ''}` : '—';
+  return `<div class="participante">
+    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></h3>
+    <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}</div>
+    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
+    ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
+    ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
+    <div class="muted">Importado por ${quem} em ${esc(new Date(m.importadoEm).toLocaleString('pt-BR'))}</div>
+    <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculoImportado&token=${encodeURIComponent(token)}&id=${encodeURIComponent(String(m.id))}">⬇️ Baixar</a></p>
+  </div>`;
+}
+function renderImpLista() {
+  const itens = impItensCache.filter((m) => {
+    if (impFiltroAtual === 'todos') return true;
+    if (impFiltroAtual === 'foto') return m.status === 'foto' || m.status === 'nao-lido';
+    return m.status === impFiltroAtual;
+  });
+  $('imp-lista').innerHTML = itens.length
+    ? itens.map(impItemHtml).join('')
+    : '<p class="muted">Nenhum currículo importado neste filtro ainda.</p>';
+}
+async function carregarImportados() {
+  try {
+    const r = await api('listCurriculosImportados', { busca: $('imp-busca').value, uf: $('imp-uf').value });
+    const c = r.contadores;
+    $('imp-contadores').innerHTML =
+      `<span class="contador">Importados: ${c.importados}</span>` +
+      `<span class="contador">Varridos: ${c.varridos}</span>` +
+      `<span class="contador">🟢 Em ordem: ${c.verdes}</span>` +
+      `<span class="contador">🟡 Corrigir: ${c.amarelos}</span>` +
+      `<span class="contador">🟠 Orientar: ${c.orientar}</span>` +
+      `<span class="contador">📷 Fotos: ${c.fotos}</span>` +
+      `<span class="contador">❔ Não lidos: ${c.naoLidos}</span>`;
+    $('contador-imp').textContent = c.importados ? `(${c.importados})` : '';
+    impItensCache = r.itens;
+    renderImpLista();
+  } catch (e) { $('imp-lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
+}
+document.querySelectorAll('#imp-filtros button').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#imp-filtros button').forEach((x) => x.classList.remove('ativa'));
+    b.classList.add('ativa');
+    impFiltroAtual = b.dataset.ifiltro;
+    renderImpLista();
+  });
+});
+$('btn-imp-buscar').addEventListener('click', carregarImportados);
+$('imp-busca').addEventListener('keydown', (e) => { if (e.key === 'Enter') carregarImportados(); });
+
+function lerArquivoBase64(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result || '').replace(/^data:[^,]*,/, ''));
+    fr.onerror = () => reject(new Error('Não consegui ler o arquivo.'));
+    fr.readAsDataURL(file);
+  });
+}
+async function importarArquivos() {
+  const input = $('imp-arquivos');
+  const files = [...(input.files || [])];
+  erro($('imp-resultado'), '');
+  $('imp-progresso').innerHTML = '';
+  if (!files.length) { erro($('imp-resultado'), 'Escolha pelo menos um arquivo.'); return; }
+  if (files.length > IMP_LOTE_MAX) { erro($('imp-resultado'), `Muitos arquivos: no máximo ${IMP_LOTE_MAX} por importação. Escolha menos e importe o restante em seguida.`); return; }
+  const btn = $('btn-importar'); btn.disabled = true;
+  const linhas = [];
+  let feitos = 0, guardados = 0, recusados = 0;
+  // Um arquivo por envio, em sequência: a requisição da plataforma tem
+  // teto de tamanho — assim cada currículo grande vai sozinho e o lote
+  // inteiro (até 50) completa sem derrubar os demais.
+  for (const file of files) {
+    feitos++;
+    $('imp-progresso').innerHTML = `<p class="muted">Importando ${feitos} de ${files.length}: ${esc(file.name)}…</p>`;
+    if (file.size > 5 * 1024 * 1024) {
+      recusados++;
+      linhas.push(`<div class="erro">❌ ${esc(file.name)} — maior que 5 MB (limite por arquivo).</div>`);
+      continue;
+    }
+    if (file.size > IMP_ENVIO_MB * 1024 * 1024) {
+      recusados++;
+      linhas.push(`<div class="erro">❌ ${esc(file.name)} — grande demais para enviar pelo navegador (acima de ~${IMP_ENVIO_MB} MB). Comprima o arquivo e tente de novo.</div>`);
+      continue;
+    }
+    try {
+      const b64 = await lerArquivoBase64(file);
+      const r = await api('importCurriculos', { arquivos: [{ nomeArquivo: file.name, arquivoBase64: b64 }] });
+      const res = (r.resultados || [])[0] || {};
+      if (res.ok) { guardados++; linhas.push(`<div class="ok">✅ ${esc(file.name)} — guardado como ${esc(res.codigo || '')} · ${esc(res.rotulo || '')}</div>`); }
+      else { recusados++; linhas.push(`<div class="erro">❌ ${esc(file.name)} — ${esc(res.mensagem || 'não aceito')}</div>`); }
+    } catch (e) {
+      recusados++;
+      linhas.push(`<div class="erro">❌ ${esc(file.name)} — ${esc(e.message)}</div>`);
+    }
+    $('imp-resultado').innerHTML = linhas.join('');
+  }
+  $('imp-progresso').innerHTML = `<p><strong>Importação concluída: ${guardados} guardado(s), ${recusados} recusado(s).</strong></p>`;
+  input.value = '';
+  btn.disabled = false;
+  await carregarImportados();
+}
+$('btn-importar').addEventListener('click', importarArquivos);
+
 async function carregarPastas() {
   const r = await api('listMyFolders');
   $('pastas').innerHTML = Object.keys(r.labels).map((f) => `
@@ -590,7 +751,7 @@ async function carregarDialogo() {
 async function carregarAdmin() {
   const r = await api('adminListUsers');
   $('admin-lista').innerHTML = r.users.map((u) => `
-    <div class="participante"><h3>${esc(u.label)} <span class="muted">(${esc(u.role)})</span></h3>
+    <div class="participante"><h3>${esc(u.label)} <span class="muted">(${esc(u.role)}${u.master && u.role !== 'admin' ? ' · ⭐ master' : ''})</span></h3>
     <div class="muted">${u.ident ? `Identificado: ${esc(u.ident.nome)} · ${esc(u.ident.nomeFantasia)}` : 'Ainda sem identificação'} · Estado: ${u.blocked ? '🚫 BLOQUEADO' : '✅ ativo'}</div>
     ${u.role !== 'admin' ? `<p><button class="${u.blocked ? 'verde' : 'perigo'}" onclick="adminBloquear('${esc(u.id)}', ${u.blocked ? 'false' : 'true'})">${u.blocked ? 'Desbloquear' : 'Bloquear'}</button></p>` : ''}
     </div>`).join('');
@@ -600,13 +761,17 @@ async function adminBloquear(userId, blocked) {
   await carregarAdmin();
 }
 
-document.querySelectorAll('.abas button').forEach((b) => {
+// Só os botões de ABA de verdade (data-aba): os botões de filtro das
+// pastas de currículos/importados também vivem em contêineres .abas e
+// NÃO podem disparar a troca de aba (têm handler próprio).
+document.querySelectorAll('button[data-aba]').forEach((b) => {
   b.addEventListener('click', async () => {
-    document.querySelectorAll('.abas button').forEach((x) => x.classList.remove('ativa'));
+    document.querySelectorAll('button[data-aba]').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
-    for (const a of ['consulta', 'curriculos', 'soparticiparam', 'pastas', 'dialogo', 'admin']) $('aba-' + a).classList.add('escondido');
+    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'dialogo', 'admin']) $('aba-' + a).classList.add('escondido');
     $('aba-' + b.dataset.aba).classList.remove('escondido');
     if (b.dataset.aba === 'curriculos') await carregarCurriculos();
+    if (b.dataset.aba === 'importados') await carregarImportados();
     if (b.dataset.aba === 'pastas') await carregarPastas();
     if (b.dataset.aba === 'dialogo') await carregarDialogo();
     if (b.dataset.aba === 'admin') await carregarAdmin();
