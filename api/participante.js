@@ -38,6 +38,7 @@
 // Nenhuma senha ou segredo vive neste código.
 
 const crypto = require('crypto');
+const curriculo = require('./_curriculo.js');
 
 const CONFIRM_TTL_S = 10 * 60;
 const CONFIRM_MAX_TENTATIVAS = 3;
@@ -219,6 +220,11 @@ async function excluirDefinitivo(p) {
   await kvCmd(['DEL', `panel:participations:${codigo}`]);
   await kvCmd(['DEL', `panel:pref:${codigo}`]);
   await kvCmd(['SREM', 'panel:participants:index', codigo]);
+
+  // 2b) CURRÍCULO guardado na ferramenta (lote de 21 dez 2026): a exclusão
+  // definitiva apaga também o ARQUIVO e o resultado da triagem — não fica
+  // cópia órfã de dado pessoal fora da ficha apagada.
+  if (await curriculo.apagarCurriculo(codigo)) resumo.curriculoApagado = true;
 
   // 3) Cruzamento (consultas, convites, reserva, contratação).
   const cross = await kvGetJson(`panel:cross:${codigo}`, { consultations: [], invites: [] });
@@ -440,6 +446,7 @@ module.exports = async (req, res) => {
         const convites = cross.invites || [];
         const status = await statusDoParticipante(codigo);
         const pref = await kvGetJson(`panel:pref:${codigo}`, null);
+        const metaCv = await curriculo.lerMetaCurriculo(codigo);
         return send(200, {
           ok: true,
           primeiroNome: firstName(p.nome),
@@ -449,6 +456,7 @@ module.exports = async (req, res) => {
           mensagem: { recebida: convites.length > 0, quantidade: convites.length },
           participacoes: historico,
           avisosCelular: Boolean(pref && pref.avisos_celular),
+          curriculo: curriculo.resumoPublico(metaCv),
         });
       }
       case 'salvarAvisos': {
@@ -457,6 +465,51 @@ module.exports = async (req, res) => {
         const pref = { avisos_celular: Boolean(body.avisos), atualizadoEm: now() };
         await kvSetJson(`panel:pref:${codigo}`, pref);
         return send(200, { ok: true, avisosCelular: pref.avisos_celular, envioAtivo: false });
+      }
+      case 'meuCurriculo': {
+        const meta = await curriculo.lerMetaCurriculo(codigo);
+        return send(200, { ok: true, curriculo: curriculo.resumoPublico(meta) });
+      }
+      case 'enviarCurriculo': {
+        // Envio do currículo DENTRO da ferramenta (spec CURRICULO-UPLOAD-
+        // TRIAGEM.md): só entra amarrado a esta sessão confirmada + código
+        // de participação (a resolução acima já amarrou os dois). Nada é
+        // recusado por conteúdo: a triagem só sinaliza. Os bloqueios são
+        // as travas da spec — formato fora da lista, mais de 4 páginas ou
+        // mais de 5 MB — explicados na resposta.
+        const caminho = String(body.caminho || 'vaga');
+        if (!['vaga', 'banco'].includes(caminho)) {
+          return send(400, { error: 'Escolha o caminho: uma vaga ou o Banco de Oportunidades.' });
+        }
+        const vagaTexto = String(body.vagaTexto || '').trim().slice(0, 120);
+        const areaInteresse = String(body.areaInteresse || '').trim().slice(0, 80);
+        if (caminho === 'banco' && !areaInteresse) {
+          // Regra do Augusto (21 dez 2026): sem a área, o envio pro Banco
+          // de Oportunidades NÃO completa.
+          return send(400, { error: 'Para o Banco de Oportunidades, escreva a sua área de interesse — sem ela o envio não completa.' });
+        }
+        const nomeArquivo = String(body.nomeArquivo || 'curriculo').slice(0, 120);
+        const b64 = String(body.arquivoBase64 || '').replace(/^data:[^,]*,/, '').replace(/\s/g, '');
+        if (!b64) return send(400, { error: 'Nenhum arquivo chegou. Tente anexar de novo.' });
+        let buf;
+        try { buf = Buffer.from(b64, 'base64'); } catch { buf = Buffer.alloc(0); }
+        if (!buf.length) return send(400, { error: 'O arquivo chegou vazio. Tente de novo.' });
+        if (buf.length > curriculo.MAX_BYTES) {
+          return send(400, { error: 'Arquivo maior que 5 MB. Envie um currículo menor — ou mande este pelo WhatsApp (11) 2450-7806, com seu nome e código.' });
+        }
+        const r = curriculo.triarCurriculo(buf, { nomeArquivo, nomeEsperado: p.nome || '' });
+        if (!r.ok) {
+          if (r.erro === 'paginas') {
+            return send(400, { error: `Este arquivo tem ${r.paginas} páginas — o limite aqui é ${curriculo.MAX_PAGINAS} páginas. Envie um currículo mais enxuto, ou mande este pelo WhatsApp (11) 2450-7806, com seu nome e código.` });
+          }
+          return send(400, { error: 'Formato não aceito aqui. Envie PDF, Word (DOC ou DOCX) ou uma foto do currículo (JPG ou PNG) — ou mande pelo WhatsApp (11) 2450-7806, com seu nome e código.' });
+        }
+        const meta = await curriculo.salvarCurriculo(codigo, buf, {
+          nomeArquivo, tipo: r.tipo, tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
+          enviadoEm: now(), enviadoPor: 'participante',
+          caminho, vagaTexto, areaInteresse, triagem: r.triagem,
+        });
+        return send(200, { ok: true, curriculo: curriculo.resumoPublico(meta) });
       }
       case 'excluirMeusDados': {
         if (body.confirmar !== true) {
