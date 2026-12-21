@@ -194,6 +194,89 @@ futuro, e os recrutadores não podem ver essa gente misturada no trabalho.
   teste funcional das funções da página (11 PASS); bateria completa do
   pacote **287 PASS · 0 FAIL**.
 
+## Etapa 7 — Importação de currículos de outras bases (21 dez 2026, noite)
+
+Pedido/aprovação do Augusto em 21 dez 2026 (~19:24–19:30, com ideias do
+Fábio e da Letícia, e o complemento da série própria às ~19:40): as
+empresas têm bases de currículos fora da ferramenta (e ele, a base
+histórica da LA Brasil / Chance na Vaga — falou em 100–300 currículos
+para abastecer já, de uma base que pode passar de 100 mil). Esses
+currículos entram por importação, passam pela triagem e ficam
+consultáveis — sem se misturar com quem entrou pela ferramenta.
+
+- **Pasta separada "📥 Currículos Importados"** (aba própria no painel),
+  com contadores próprios (importados · varridos · verdes · amarelos ·
+  orientar · fotos · não lidos). O armazenamento é uma **coleção
+  separada** no KV (`panel:cvimpmeta:<id>`, `panel:cvimpfile:<id>:<n>`,
+  índice `panel:cvimp:index`) — o módulo `api/_curriculo.js` foi
+  generalizado por coleção, então recepcionados e importados usam a
+  MESMA mecânica de pedaços/triagem sem compartilhar índice nem chaves.
+  A triagem é a mesma função (`triarCurriculoCompleto` = triagem +
+  extração), sem duplicar lógica.
+- **Permissão MASTER (regra central)**: importar é só de nível master —
+  o admin (Augusto) ou usuário com a marca `master` no registro
+  (`isMaster`). A **Aline** é a primeira master (decisão dele: nível
+  acima dos demais recrutadores; marcada no seed em
+  `seed/sincronizar-base.mjs`). Recrutador comum **não vê** a área de
+  importação e a API **recusa com 403** mesmo com sessão válida. O
+  re-seed só altera a marca quando o campo vem explícito (booleano) —
+  seed antigo não derruba o nível de ninguém. A pasta é **visível a
+  todos** os recrutadores (pesquisa, consulta e download com sessão,
+  pelo GET `downloadCurriculoImportado`), e cada item mostra **quem
+  importou e quando** (nome + empresa de quem importou, no registro).
+- **Limites**: por arquivo, os mesmos do candidato (formato da lista
+  PDF/DOC/DOCX/JPG/PNG, até 4 páginas OU 5 MB) — a trava é **por
+  arquivo**: o recusado volta no relatório do envio com o motivo e não
+  derruba o lote. Por **operação** (lote, na tela): até **50 arquivos**.
+  Por **requisição** à API: até **10 arquivos** (`CV_IMPORT_POR_ENVIO_MAX`)
+  — a requisição de uma função na Vercel corta em ~4,5 MB e cada arquivo
+  vai em base64; a tela envia **um arquivo por vez, em sequência**, com
+  progresso e resultado por arquivo (e barra o envio pelo navegador de
+  arquivos acima de ~3,2 MB, o mesmo limite prático já documentado na
+  Etapa 5). Escala: importar 100–300 currículos é operação de minutos
+  neste desenho; uma base de ~170 mil currículos NÃO é trabalho para
+  esta tela — é migração própria, com lote servidor-a-servidor (fica
+  registrado como etapa futura, não foi forçado aqui).
+- **Registro do importado**: origem `importado`, quem importou,
+  data/hora, nome do arquivo, lote, selo da triagem e os **dados
+  extraídos** do texto (nome, celular, e-mail, CEP, cidade, UF —
+  extração de melhor esforço com os mesmos padrões da triagem; para
+  foto, o nome vem do nome do arquivo). O texto extraído (normalizado,
+  truncado em 12 mil caracteres) fica guardado como índice de busca.
+- **Série IMP (complemento dele, ~19:40)**: o importado ganha um código
+  próprio, de série distinta dos códigos de participação — **`IMP-0001`,
+  `IMP-0002`, ...**, de um contador atômico no KV (`panel:cvimp:seq`,
+  INCR) que só anda para a frente: código nunca é reutilizado e só
+  arquivo efetivamente guardado consome número. A origem fica óbvia em
+  qualquer consulta/relatório (código de participante é SÓ número; o do
+  importado começa com IMP-). O código aparece no **relatório da
+  importação**, no **cartão** da pasta e na **busca**, e resolve para o
+  registro pelo índice `panel:cvimp:bycode:<codigo>`
+  (`buscarImportadoPorCodigo`). A chave interna de
+  armazenamento/download continua sendo o id aleatório (`imp-...`).
+- **Busca nesta etapa**: texto livre (código IMP, nome, nome do arquivo,
+  cidade e o texto do currículo — cobre cargo/profissão) + filtro por
+  **UF**, na ação `listCurriculosImportados`. A busca por **RAIO DE
+  CEP** fica para a etapa seguinte — NÃO foi implementada; o CEP já
+  fica guardado nos dados extraídos para ela nascer pronta.
+- **Cruzamento com participante**: importado **não tem** código de
+  participação, **não aparece** na Área do Participante e **não** entra
+  nas pastas de trabalho nem na consulta pelo código de participante.
+  O celular extraído fica indexado (`panel:cvimp:bycel:<celular>`) —
+  **limitação registrada**: se o mesmo celular participar do desafio um
+  dia, os registros AINDA NÃO se encontram automaticamente na consulta;
+  o índice está pronto para esse cruzamento ser ligado numa etapa
+  futura, sem fusão forçada agora.
+- **Correção de passagem no front**: o handler das abas do painel
+  passou a selecionar só `button[data-aba]` — antes ele pegava todos os
+  botões dentro de `.abas`, incluindo os de filtro das pastas de
+  currículos, que disparavam a troca de aba por engano.
+- Testes: `test/teste-importacao-curriculos.mjs` **42 PASS · 0 FAIL**
+  (master importa, comum recebe 403, admin importa pelo papel, re-seed
+  preserva o nível, travas por arquivo, série IMP sequencial e buscável,
+  separação nos dois sentidos, download com/sem sessão); bateria
+  completa do pacote **329 PASS · 0 FAIL**.
+
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
 Pedido das empresas parceiras (via Augusto, 21 dez 2026): unidades do
