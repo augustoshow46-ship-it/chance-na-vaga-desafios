@@ -114,6 +114,7 @@
     <div class="abas">
       <button data-aba="consulta" class="ativa">🔎 Consultar</button>
       <button data-aba="curriculos">📄 Currículos</button>
+      <button data-aba="soparticiparam">🧑 Só participaram <span id="contador-so"></span></button>
       <button data-aba="pastas">🗂️ Minhas pastas</button>
       <button data-aba="dialogo">📝 O que eu fiz</button>
       <button data-aba="admin" id="aba-admin" class="escondido">🛡️ Admin</button>
@@ -132,7 +133,7 @@
       </div>
       <div class="cartao">
         <h2>Participantes</h2>
-        <p class="muted">Primeiro os de dados completos; depois os registros antigos/parciais. Toque num código para ver o cartão completo.</p>
+        <p class="muted">Primeiro os de dados completos; depois os registros antigos/parciais. Toque num código para ver o cartão completo. Quem só participou, sem enviar currículo, fica separado na aba <strong>“Só participaram”</strong>.</p>
         <div id="lista"></div>
       </div>
     </div>
@@ -151,6 +152,16 @@
           <button data-filtro="foto">📷 Fotos e não lidos</button>
         </div>
         <div id="cv-lista"></div>
+      </div>
+    </div>
+
+    <!-- SÓ PARTICIPARAM (SEM CURRÍCULO) -->
+    <div id="aba-soparticiparam" class="escondido">
+      <div class="cartao">
+        <h2>🧑 Só participaram (sem currículo)</h2>
+        <p class="muted">Participaram do desafio, mas <strong>não enviaram currículo</strong> nem escolheram uma vaga ou o Banco de Oportunidades. Ficam <strong>separados</strong> das pastas de trabalho: é a base de contatos (leads) para uso futuro. Se a pessoa enviar o currículo pela Área do Participante, ela <strong>sai daqui sozinha</strong> e entra no fluxo normal. A consulta pelo código continua achando todo mundo.</p>
+        <div id="so-contador"></div>
+        <div id="so-lista"></div>
       </div>
     </div>
 
@@ -256,7 +267,7 @@ function cartaoParticipante(p, clicavel = true) {
   return `<div class="participante">
     <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
     <div>📱 ${esc(mascaraCel(p.celular))} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
-    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
+    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
 }
@@ -268,6 +279,14 @@ async function carregarLista() {
     if (r.completos.length) partes.push('<h3>Dados completos</h3>' + r.completos.map((p) => cartaoParticipante(p)).join(''));
     if (r.outros.length) partes.push('<h3>Registros antigos e parciais</h3>' + r.outros.map((p) => cartaoParticipante(p)).join(''));
     $('lista').innerHTML = partes.join('') || '<p class="muted">Nenhum participante na base ainda.</p>';
+    // Visão separada "Só participaram (sem currículo)": fora das listas
+    // de trabalho acima; contador próprio na aba e no topo da visão.
+    const sos = r.soParticiparam || [];
+    $('contador-so').textContent = sos.length ? `(${sos.length})` : '';
+    $('so-contador').innerHTML = `<span class="contador">Só participaram: ${sos.length}</span>`;
+    $('so-lista').innerHTML = sos.length
+      ? sos.map((p) => cartaoParticipante(p)).join('')
+      : '<p class="muted">Ninguém aqui por enquanto: quem só participa, sem enviar currículo, aparece nesta lista.</p>';
   } catch (e) { $('lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
 }
 
@@ -292,6 +311,7 @@ async function consultar() {
     const cross = r.cross;
     const tags = [];
     tags.push('<span class="tag verde">Consultado por você</span>');
+    if (p.soParticipou) tags.push('<span class="tag">🧑 Só participou — sem currículo</span>');
     for (const c of cross.consultedByOthers) tags.push(`<span class="tag alerta">Já consultado por ${esc(c.nome)} · ${esc(c.nomeFantasia)}</span>`);
     for (const i of cross.invites) tags.push(`<span class="tag alerta">Convidado p/ entrevista por ${esc(i.nome)} · ${esc(i.nomeFantasia)}</span>`);
     if (cross.invitedByMe) tags.push('<span class="tag verde">Você já convidou p/ entrevista</span>');
@@ -584,7 +604,7 @@ document.querySelectorAll('.abas button').forEach((b) => {
   b.addEventListener('click', async () => {
     document.querySelectorAll('.abas button').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
-    for (const a of ['consulta', 'curriculos', 'pastas', 'dialogo', 'admin']) $('aba-' + a).classList.add('escondido');
+    for (const a of ['consulta', 'curriculos', 'soparticiparam', 'pastas', 'dialogo', 'admin']) $('aba-' + a).classList.add('escondido');
     $('aba-' + b.dataset.aba).classList.remove('escondido');
     if (b.dataset.aba === 'curriculos') await carregarCurriculos();
     if (b.dataset.aba === 'pastas') await carregarPastas();
