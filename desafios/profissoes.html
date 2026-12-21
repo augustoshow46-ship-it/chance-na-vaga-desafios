@@ -477,6 +477,78 @@
         padding:10px 14px; font-weight:600; font-size:.92rem; line-height:1.5; text-align:center; color:var(--ink);
       }
 
+      /* ===== NOVIDADES VISÍVEIS (21 dez): jornada em passos, botão GRANDE de
+         acompanhar no topo, caminhos na tela da frente e faixa do currículo ===== */
+      .jornada{
+        display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:stretch;
+        margin:16px auto 0;
+      }
+      .jornada .passo{
+        flex:1 1 22%; min-width:118px; display:flex; align-items:center; gap:8px;
+        background:var(--card); border:2px solid var(--line); border-radius:14px; padding:9px 10px;
+        font-weight:800; font-size:.88rem; line-height:1.25; color:var(--ink);
+      }
+      .jornada .passo b{
+        flex:0 0 auto; width:28px; height:28px; border-radius:50%;
+        background:#0b3d91; color:#fff; display:flex; align-items:center; justify-content:center;
+        font-size:1rem; font-weight:900;
+      }
+      .jornada .seta{ align-self:center; color:var(--ink-soft); font-weight:900; font-size:1.1rem; }
+      @media (max-width:520px){ .jornada .seta{ display:none; } .jornada .passo{ flex:1 1 44%; } }
+      .btn-topo-andamento{
+        display:block; width:100%; margin:12px auto 0; text-align:center;
+        background:linear-gradient(180deg,#1d5fd6,#0b3d91); color:#fff; text-decoration:none;
+        border:3px solid #f2b705; border-radius:18px; padding:18px 16px;
+        font-family:"Sora","Nunito",sans-serif; font-weight:900; font-size:1.32rem; line-height:1.25;
+        box-shadow:0 12px 26px rgba(11,61,145,.40);
+      }
+      .btn-topo-andamento small{
+        display:block; margin-top:5px; font-family:"Nunito",sans-serif; font-weight:700;
+        font-size:.93rem; line-height:1.4; color:#dbe8ff;
+      }
+      .btn-topo-andamento:active{ transform:scale(.99); }
+      .btn-topo-andamento:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+      .caminhos{ margin:4px 0 14px; }
+      .caminhos-titulo{ font-size:1.2rem; margin:6px 0 2px; }
+      .caminhos-sub{ color:var(--ink-soft); font-weight:700; font-size:.94rem; margin:0 0 10px; }
+      .caminho{
+        display:flex; align-items:center; gap:12px; width:100%; text-align:left; cursor:pointer;
+        margin:0 0 10px; padding:15px 14px; border-radius:16px; min-height:64px;
+        font-family:inherit; color:var(--ink); background:var(--card);
+        border:3px solid var(--line);
+      }
+      .caminho .caminho-ico{ font-size:1.7rem; flex:0 0 auto; }
+      .caminho .caminho-txt strong{ display:block; font-size:1.07rem; font-weight:900; line-height:1.25; }
+      .caminho .caminho-txt small{ display:block; margin-top:2px; font-weight:700; font-size:.88rem; line-height:1.35; color:var(--ink-soft); }
+      .caminho.c-vaga{ border-color:#0aa47a; }
+      .caminho.c-banco{ border-color:#1d5fd6; }
+      .caminho.c-so{ border-color:#6c3fd4; }
+      .caminho.sel{ color:#fff; }
+      .caminho.sel .caminho-txt small{ color:#eaf2ff; }
+      .caminho.c-vaga.sel{ background:#0aa47a; }
+      .caminho.c-banco.sel{ background:#1d5fd6; }
+      .caminho.c-so.sel{ background:#6c3fd4; }
+      .caminho:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+      .caminho-nota{
+        display:none; margin:2px 0 4px; padding:11px 13px; border-radius:12px;
+        background:#fff8e1; border:2px solid #f5a800; font-weight:700; font-size:.94rem; line-height:1.5; color:var(--ink);
+      }
+      .caminho-nota.on{ display:block; }
+      @media (prefers-color-scheme: dark){ .caminho-nota{ background:#2a2110; } }
+      .faixa-curriculo{
+        display:flex; align-items:center; gap:12px; margin:16px auto 0;
+        background:linear-gradient(180deg,#0aa47a,#07795a); color:#fff; text-decoration:none;
+        border-radius:18px; padding:16px; border:2px solid #065f46;
+        box-shadow:0 10px 24px rgba(7,121,90,.35);
+      }
+      .faixa-curriculo .faixa-ico{ font-size:1.9rem; flex:0 0 auto; }
+      .faixa-curriculo .faixa-txt{ flex:1 1 auto; }
+      .faixa-curriculo .faixa-txt strong{ display:block; font-size:1.13rem; font-weight:900; line-height:1.25; }
+      .faixa-curriculo .faixa-txt small{ display:block; margin-top:3px; font-weight:700; font-size:.9rem; line-height:1.4; color:#d9fbe9; }
+      .faixa-curriculo .faixa-seta{ flex:0 0 auto; font-weight:900; font-size:.95rem; background:#fff; color:#07795a; border-radius:999px; padding:9px 13px; white-space:nowrap; }
+      .faixa-curriculo:active{ transform:scale(.99); }
+      .faixa-curriculo:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+
     </style>
   </head>
   <body>
@@ -491,6 +563,14 @@
           <div class="free-note decl-line">✅ Participar é grátis: é um treino para ajudar você a se preparar.</div>
           <p class="aviso-registro">📋 Sua participação, suas respostas e sua pontuação ficam registradas e podem ser vistas pelas empresas parceiras somente para o processo da vaga (análise e indicação). A pontuação não aprova nem reprova ninguém.</p>
         </div>
+
+        <nav class="jornada" aria-label="Como funciona, passo a passo">
+          <span class="passo"><b>1</b> Participar</span><span class="seta" aria-hidden="true">›</span>
+          <span class="passo"><b>2</b> Fazer o desafio</span><span class="seta" aria-hidden="true">›</span>
+          <span class="passo"><b>3</b> Enviar o currículo</span><span class="seta" aria-hidden="true">›</span>
+          <span class="passo"><b>4</b> Acompanhar</span>
+        </nav>
+        <a class="btn-topo-andamento" href="/participante/">👉 Acompanhe seu andamento<small>Já participou? Toque aqui: veja quem já olhou seu currículo e envie o seu pela própria página.</small></a>
 
         <div class="card" id="cardInicio">
           <h2>Faça sua participação gratuita</h2>
@@ -521,6 +601,15 @@
               <p>Pesquise vagas e faça a <strong>pré-análise do seu currículo DE GRAÇA</strong> em <strong>www.chancenavaga.com.br</strong> — se estiver no seu perfil, mande seu currículo, é gratuito. Serviços opcionais pagos: análise completa e currículo do zero.</p>
               <p class="info-discreta">Você pode ter nos conhecido por indicação de amigos, internet, redes sociais, rádio e TV ou plataformas de emprego.</p>
             </div>
+          </div>
+
+          <div class="caminhos" id="caminhosBox">
+            <h3 class="caminhos-titulo">O que você quer fazer?</h3>
+            <p class="caminhos-sub">Toque numa opção — a página te leva ao lugar certo:</p>
+            <button type="button" class="caminho c-vaga" id="caminhoVaga" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">💼</span><span class="caminho-txt"><strong>Estou me candidatando a uma vaga</strong><small>Escreva a vaga que você quer no campo logo abaixo.</small></span></button>
+            <button type="button" class="caminho c-banco" id="caminhoBanco" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">🏦</span><span class="caminho-txt"><strong>Quero entrar no Banco de Oportunidades</strong><small>Deixe seu currículo para futuras indicações — você escolhe a sua área.</small></span></button>
+            <button type="button" class="caminho c-so" id="caminhoSo" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">🎯</span><span class="caminho-txt"><strong>Só participei do desafio</strong><small>Sem compromisso: faça o desafio, receba seu código e guarde.</small></span></button>
+            <p class="caminho-nota" id="caminhoNota" role="note"></p>
           </div>
 
           <div id="nameFields">
@@ -588,6 +677,12 @@
             <a class="btn andamento" href="/participante/" style="text-align:center">👉 Já participei — acompanhar meu andamento</a>
           </div>
         </div>
+
+        <a class="faixa-curriculo" href="/participante/">
+          <span class="faixa-ico" aria-hidden="true">📎</span>
+          <span class="faixa-txt"><strong>Envie seu currículo por aqui</strong><small>Depois do desafio, anexe seu currículo na sua área do participante — por foto ou arquivo (PDF, Word ou imagem). É por lá que as empresas parceiras encontram você.</small></span>
+          <span class="faixa-seta">Abrir ›</span>
+        </a>
 
         <div class="card">
           <button type="button" class="fold-head" id="btnFoldTemas" aria-expanded="false"><span>👉 Os 6 temas do desafio</span><span class="fold-arrow">▾ toque para ver</span></button>
@@ -2896,6 +2991,85 @@
   }, true);
 })();
 </script>
+<script>
+/* NOVIDADES VISÍVEIS (21 dez): os 3 caminhos da tela da frente dirigem o
+   formulário REAL desta página — nada aqui é decorativo:
+   (a) vaga  -> foca o campo da vaga (e sai do modo Banco, se estiver nele,
+       usando o próprio mecanismo de limpeza da página);
+   (b) banco -> aperta o botão real do Banco de Oportunidades (preenche e
+       trava o campo e abre o seletor de área, obrigatório);
+   (c) só participei -> usa o caminho real "ainda não sei a vaga" e leva aos
+       campos de nome/celular: basta fazer o desafio e guardar o código. */
+(function(){
+  function byId(id){ return document.getElementById(id); }
+  var nota = byId("caminhoNota");
+  var botoes = { vaga: byId("caminhoVaga"), banco: byId("caminhoBanco"), so: byId("caminhoSo") };
+  if(!botoes.vaga || !botoes.banco || !botoes.so) return;
+  var reduz = false;
+  try{ reduz = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
+  function rolar(el){
+    if(!el) return;
+    try{ el.scrollIntoView({ behavior: reduz ? "auto" : "smooth", block: "center" }); }
+    catch(e){ try{ el.scrollIntoView(); }catch(e2){} }
+  }
+  function marcar(qual){
+    for(var k in botoes){
+      if(!botoes[k]) continue;
+      var on = (k === qual);
+      botoes[k].classList.toggle("sel", on);
+      botoes[k].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+  function dizer(txt){
+    if(!nota) return;
+    nota.textContent = txt;
+    nota.classList.add("on");
+  }
+  var campo = byId("vaga1");
+  botoes.vaga.addEventListener("click", function(){
+    marcar("vaga");
+    if(campo && (campo.readOnly || campo.value === "Banco de Oportunidades")){
+      campo.value = "";
+      var limpou = false;
+      try{ campo.dispatchEvent(new Event("input", { bubbles: true })); limpou = !campo.readOnly; }catch(e){}
+      if(!limpou){ /* reserva: destrava na mão se o evento não rodar */
+        campo.readOnly = false;
+        var tb0 = byId("talentosBox");
+        if(tb0) tb0.classList.add("hidden");
+      }
+    }
+    dizer("Ótimo! Escreva a vaga que você quer no campo abaixo. Depois preencha seu nome e seu celular e toque em “Começar o desafio”.");
+    rolar(campo);
+    setTimeout(function(){ try{ if(campo) campo.focus({ preventScroll: true }); }catch(e){} }, reduz ? 60 : 450);
+  });
+  botoes.banco.addEventListener("click", function(){
+    marcar("banco");
+    var btnTal = byId("btnVagaTalentos");
+    var jaAtivo = campo && campo.readOnly && campo.value === "Banco de Oportunidades";
+    if(btnTal && !jaAtivo) btnTal.click();
+    dizer("Perfeito! Escolha a sua ÁREA no seletor que abriu — é obrigatório, é por ela que as empresas encontram você. Depois preencha seu nome e seu celular e toque em “Começar o desafio”.");
+    rolar(byId("talentosBox") || btnTal);
+  });
+  botoes.so.addEventListener("click", function(){
+    marcar("so");
+    var btnInd = byId("btnVagaIndefinida");
+    var jaAtivo = campo && !campo.readOnly && campo.value.indexOf("Ainda não sei a vaga") === 0;
+    if(btnInd && !jaAtivo) btnInd.click();
+    dizer("Tudo bem — sem compromisso! Preencha só seu nome e seu celular, faça o desafio e guarde o seu código de participação. Se um dia quiser enviar o currículo, volte e toque em “Acompanhe seu andamento”, no topo da página.");
+    rolar(byId("name1"));
+  });
+  /* Sincronia inversa: quem usa os botões que já existiam no formulário
+     também acende o caminho correspondente. */
+  var btnTal2 = byId("btnVagaTalentos");
+  if(btnTal2) btnTal2.addEventListener("click", function(){ marcar("banco"); });
+  var btnInd2 = byId("btnVagaIndefinida");
+  if(btnInd2) btnInd2.addEventListener("click", function(){ marcar("so"); });
+  if(campo) campo.addEventListener("input", function(){
+    if(!campo.readOnly && campo.value !== "Banco de Oportunidades" && campo.value.indexOf("Ainda não sei a vaga") !== 0) marcar("vaga");
+  });
+})();
+</script>
 </body>
 </html>
+
 
