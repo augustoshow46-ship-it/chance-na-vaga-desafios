@@ -46,6 +46,17 @@
   .alerta-grupo .titulo{font-size:18px;font-weight:800;animation:pulsar 1.2s ease-in-out infinite}
   @keyframes pulsar{0%,100%{opacity:1}50%{opacity:.45}}
   .grupo-obs{border-top:1px solid var(--borda);padding-top:10px;margin-top:10px}
+  .tag.orientar{background:#fdebd0;color:#8a5200}
+  .tag.foto{background:#e3e9f2;color:#33506e}
+  .cv-bloco{border-radius:12px;padding:12px 14px;margin:10px 0;border:2px solid var(--borda)}
+  .cv-bloco.verde{background:#e8f8ef;border-color:#a9dfc0}
+  .cv-bloco.amarelo{background:#fff7e0;border-color:#d9a400}
+  .cv-bloco.orientar{background:#fdebd0;border-color:#e08a00}
+  .cv-bloco.foto{background:#eef2f8;border-color:#b9c8dd}
+  .cv-bloco.nao-lido{background:#fff7e0;border-color:#d9a400}
+  .cv-bloco .titulo{font-size:17px;font-weight:800}
+  .contador{display:inline-block;background:#eef4ff;color:var(--azul);border-radius:10px;padding:8px 12px;font-weight:700;margin:0 6px 6px 0}
+  a.baixar{display:inline-block;background:var(--azul2);color:#fff;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:10px}
   .grupo-obs .item{background:#f7f9fc;border:1px solid #e3e9f2;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:15px}
   .detalhe{white-space:pre-wrap;background:#f7f9fc;border:1px dashed #c9cede;border-radius:10px;padding:10px;font-size:14px}
   .abas{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
@@ -102,6 +113,7 @@
 
     <div class="abas">
       <button data-aba="consulta" class="ativa">🔎 Consultar</button>
+      <button data-aba="curriculos">📄 Currículos</button>
       <button data-aba="pastas">🗂️ Minhas pastas</button>
       <button data-aba="dialogo">📝 O que eu fiz</button>
       <button data-aba="admin" id="aba-admin" class="escondido">🛡️ Admin</button>
@@ -122,6 +134,23 @@
         <h2>Participantes</h2>
         <p class="muted">Primeiro os de dados completos; depois os registros antigos/parciais. Toque num código para ver o cartão completo.</p>
         <div id="lista"></div>
+      </div>
+    </div>
+
+    <!-- CURRÍCULOS RECEPCIONADOS -->
+    <div id="aba-curriculos" class="escondido">
+      <div class="cartao">
+        <h2>📄 Currículos Recepcionados</h2>
+        <p class="muted">Currículos enviados pelos candidatos <strong>dentro da ferramenta</strong>, com a triagem automática na chegada (presença dos dados básicos). O selo acompanha o candidato em qualquer consulta pelo código. Vermelho não é da triagem: vermelho é só o alerta do grupo.</p>
+        <div id="cv-contadores"></div>
+        <div class="abas" id="cv-filtros">
+          <button data-filtro="todos" class="ativa">Todos</button>
+          <button data-filtro="verde">🟢 Em ordem</button>
+          <button data-filtro="amarelo">🟡 Corrigir</button>
+          <button data-filtro="orientar">🟠 Orientar o candidato</button>
+          <button data-filtro="foto">📷 Fotos e não lidos</button>
+        </div>
+        <div id="cv-lista"></div>
       </div>
     </div>
 
@@ -227,7 +256,7 @@ function cartaoParticipante(p, clicavel = true) {
   return `<div class="participante">
     <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
     <div>📱 ${esc(mascaraCel(p.celular))} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
-    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''}</div>
+    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
 }
@@ -365,6 +394,19 @@ async function consultar() {
         <div id="gobs-erro"></div>
       </div>`;
 
+    // --- Currículo enviado pela ferramenta (lote de 21 dez 2026): selo
+    // da triagem automática + o que falta + download (só recrutador
+    // logado; o link carrega a sessão e o servidor confere de novo).
+    const cv = r.curriculo;
+    const cvHtml = cv ? `
+      <div class="cv-bloco ${esc(cv.status)}">
+        <div class="titulo">📄 Currículo na ferramenta — ${esc(cv.rotulo)}</div>
+        <div class="muted" style="color:inherit">${esc(cv.nomeArquivo)} · ${esc(cv.tipo.toUpperCase())}${cv.paginas ? ` · ${cv.paginas} página(s)` : ''} · enviado em ${esc(new Date(cv.enviadoEm).toLocaleString('pt-BR'))}${cv.caminho === 'banco' ? ` · <strong>Banco de Oportunidades</strong>${cv.areaInteresse ? ` — área: ${esc(cv.areaInteresse)}` : ''}` : cv.vagaTexto ? ` · Vaga: ${esc(cv.vagaTexto)}` : ''}</div>
+        ${cv.faltantes && cv.faltantes.length ? `<div>Para ficar completo, falta: <strong>${cv.faltantes.map(esc).join(', ')}</strong>.</div>` : ''}
+        ${cv.sensiveis && cv.sensiveis.length ? `<div>⚠️ Contém dado que não devia estar no currículo: <strong>${cv.sensiveis.map(esc).join(', ')}</strong> — orientar o candidato a tirar.</div>` : ''}
+        <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculo&token=${encodeURIComponent(token)}&codigo=${encodeURIComponent(String(p.codigo))}">⬇️ Baixar o currículo</a></p>
+      </div>` : '<p class="muted" style="margin-top:10px">📄 Este participante ainda não enviou currículo pela ferramenta (pode ter enviado pelo WhatsApp).</p>';
+
     $('resultado').innerHTML = `
       <div class="participante">
         <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
@@ -372,6 +414,7 @@ async function consultar() {
         <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · Respondidas: ${esc(p.questoes_respondidas || '—')}/${esc(p.total_questoes || '—')} · Acertos: ${esc(p.acertos || '—')} · ${esc(p.data_hora || '')} · Origem: ${esc(p.origem || '—')}</div>
         ${alertaBannerHtml}
         ${importadoBannerHtml}
+        ${cvHtml}
         <p>${tags.join(' ')}</p>
         ${wppNumero ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
         <p class="linha">${pastasBtns}</p>
@@ -461,6 +504,57 @@ async function desfazerContratacao() {
   catch (e) { erro($('ct-erro'), e.message); }
 }
 
+let cvFiltroAtual = 'todos';
+let cvItensCache = [];
+function cvItemHtml(m) {
+  const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
+  return `<div class="participante">
+    <h3>${esc(m.nome || 'Participante')} <span class="muted">· código ${esc(m.codigo)}</span></h3>
+    <div>📱 ${esc(mascaraCel(m.celular))} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></div>
+    <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''} · enviado em ${esc(new Date(m.enviadoEm).toLocaleString('pt-BR'))}${m.caminho === 'banco' ? ` · <strong>Banco de Oportunidades</strong>${m.areaInteresse ? ` — ${esc(m.areaInteresse)}` : ''}` : m.vagaTexto ? ` · Vaga: ${esc(m.vagaTexto)}` : ''}</div>
+    ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
+    ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
+    <p style="margin:8px 0 0">
+      ${codigoSoNumeros(m.codigo) ? `<button class="cinza" onclick="consultarCodigo('${String(m.codigo).trim()}')">Ver cartão completo</button>` : ''}
+      <a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculo&token=${encodeURIComponent(token)}&codigo=${encodeURIComponent(String(m.codigo))}">⬇️ Baixar</a>
+    </p>
+  </div>`;
+}
+function renderCvLista() {
+  const itens = cvItensCache.filter((m) => {
+    if (cvFiltroAtual === 'todos') return true;
+    if (cvFiltroAtual === 'foto') return m.status === 'foto' || m.status === 'nao-lido';
+    return m.status === cvFiltroAtual;
+  });
+  $('cv-lista').innerHTML = itens.length
+    ? itens.map(cvItemHtml).join('')
+    : '<p class="muted">Nenhum currículo neste filtro ainda.</p>';
+}
+async function carregarCurriculos() {
+  try {
+    const r = await api('listCurriculos');
+    const c = r.contadores;
+    $('cv-contadores').innerHTML =
+      `<span class="contador">Recebidos: ${c.recebidos}</span>` +
+      `<span class="contador">Varridos: ${c.varridos}</span>` +
+      `<span class="contador">🟢 Em ordem: ${c.verdes}</span>` +
+      `<span class="contador">🟡 Corrigir: ${c.amarelos}</span>` +
+      `<span class="contador">🟠 Orientar: ${c.orientar}</span>` +
+      `<span class="contador">📷 Fotos: ${c.fotos}</span>` +
+      `<span class="contador">Banco de Oportunidades: ${c.banco}</span>`;
+    cvItensCache = r.itens;
+    renderCvLista();
+  } catch (e) { $('cv-lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
+}
+document.querySelectorAll('#cv-filtros button').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#cv-filtros button').forEach((x) => x.classList.remove('ativa'));
+    b.classList.add('ativa');
+    cvFiltroAtual = b.dataset.filtro;
+    renderCvLista();
+  });
+});
+
 async function carregarPastas() {
   const r = await api('listMyFolders');
   $('pastas').innerHTML = Object.keys(r.labels).map((f) => `
@@ -490,8 +584,9 @@ document.querySelectorAll('.abas button').forEach((b) => {
   b.addEventListener('click', async () => {
     document.querySelectorAll('.abas button').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
-    for (const a of ['consulta', 'pastas', 'dialogo', 'admin']) $('aba-' + a).classList.add('escondido');
+    for (const a of ['consulta', 'curriculos', 'pastas', 'dialogo', 'admin']) $('aba-' + a).classList.add('escondido');
     $('aba-' + b.dataset.aba).classList.remove('escondido');
+    if (b.dataset.aba === 'curriculos') await carregarCurriculos();
     if (b.dataset.aba === 'pastas') await carregarPastas();
     if (b.dataset.aba === 'dialogo') await carregarDialogo();
     if (b.dataset.aba === 'admin') await carregarAdmin();
