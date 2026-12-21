@@ -156,6 +156,44 @@ entrou no ar:
 - Testes: `test/teste-curriculo.mjs` **31 PASS · 0 FAIL**; bateria
   completa do pacote **271 PASS · 0 FAIL**.
 
+## Etapa 6 — Visão "Só participaram (sem currículo)" (21 dez 2026, noite)
+
+Decisão do Augusto em 21 dez 2026 (~18:58): a pessoa pode SÓ fazer o
+desafio, sem mandar nada pelo WhatsApp — mas quem só participou fica
+**separado** de quem enviou currículo: é base de leads (celular) para uso
+futuro, e os recrutadores não podem ver essa gente misturada no trabalho.
+
+- **Regra (derivada dos dados, calculada a cada leitura — sem lista
+  fixa)**: "só participou" = **sem** currículo recepcionado na ferramenta
+  (`panel:cvmeta:<codigo>` ausente) **E sem** caminho registrado.
+  Caminho registrado: o `caminho` do próprio currículo, ou o campo
+  `vaga` do registro — "Banco de Oportunidades" = caminho Banco; qualquer
+  outra vaga preenchida = caminho vaga; "Ainda não sei a vaga..." (a
+  opção de só participar) ou vazio = nenhum caminho. Implementação:
+  `caminhoDoParticipante`/`soParticipou` em `api/panel.js` (item 11 do
+  cabeçalho).
+- **Painel**: `listParticipants` devolve os leads separados
+  (`soParticiparam` + `soParticiparamTotal`), fora de `completos`/
+  `outros`; aba própria **"🧑 Só participaram"** com contador; a listagem
+  de "Minhas pastas" também não os mostra (a guarda no estado do
+  recrutador NÃO é apagada — se a pessoa enviar o currículo depois, o
+  cartão reaparece na pasta sozinho). `listCurriculos` nunca os contém
+  (não têm currículo). A **consulta pelo código** continua achando todo
+  mundo, com o selo discreto "🧑 Só participou — sem currículo"
+  (`participant.soParticipou`).
+- **Página do desafio**: no caminho "Ainda não sei a vaga", a tela final
+  mostra o código com **"guarde seu código"** e **não** apresenta o passo
+  de avisar no WhatsApp (botão escondido + texto trocado, tanto no cartão
+  do código quanto na caixa pós-confirmação). Vaga e Banco seguem com o
+  fluxo normal. O registro da participação não muda.
+- **Relatório das 22:35**: NÃO alterado — ele é gerado da base central
+  (Google Forms) e dos contadores de visitas, não lê o KV do painel; o
+  recorte "com currículo × só participaram" exigiria plugar outra fonte
+  no relatório (fica como sugestão registrada, sem mexer no formato).
+- Testes: `test/teste-so-participaram.mjs` **16 PASS · 0 FAIL** +
+  teste funcional das funções da página (11 PASS); bateria completa do
+  pacote **287 PASS · 0 FAIL**.
+
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
 Pedido das empresas parceiras (via Augusto, 21 dez 2026): unidades do
