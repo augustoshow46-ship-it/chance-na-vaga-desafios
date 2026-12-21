@@ -31,6 +31,23 @@
 // - NADA é recusado na entrada: o que entra é guardado; os únicos bloqueios
 //   são os da própria spec (formato fora da lista, >4 páginas, >5 MB),
 //   que são travas do sistema no ato do envio, com explicação na tela.
+//
+// IMPORTADOS DE OUTRAS BASES (21 dez 2026, noite — pedido do Augusto):
+// a MESMA triagem serve os currículos que chegam de bases externas
+// (importação feita só por admin/master no painel). Eles vivem numa
+// COLEÇÃO SEPARADA — nunca se misturam com os recepcionados:
+//   panel:cvimpmeta:<id>         metadados + triagem + dados extraídos
+//   panel:cvimpfile:<id>:<n>     pedaço n do arquivo (base64)
+//   panel:cvimp:index            SET de ids importados
+//   panel:cvimp:bycel:<celular>  SET de ids importados com aquele celular
+// O <id> é gerado na importação ("imp-...") — importado NÃO tem código de
+// participação e NÃO aparece na Área do Participante. O importado TEM um
+// código próprio, de OUTRA série: "IMP-0001", "IMP-0002", ... (contador
+// atômico panel:cvimp:seq, gerado no painel) — a origem fica óbvia em
+// qualquer consulta ou relatório, sem nunca colidir com os códigos
+// numéricos dos participantes. O índice por celular
+// fica pronto para um cruzamento futuro na consulta (a fusão em si é
+// decisão futura — ver ARQUITETURA.md, Etapa 7).
 
 const zlib = require('zlib');
 
@@ -376,6 +393,15 @@ function analisarTexto(texto, nomeEsperado) {
   return { campos, faltantes, sensiveis };
 }
 
+// Extração de texto por tipo de arquivo (usada pela triagem e, para os
+// importados, também pela extração de dados para busca).
+function extrairTextoDoArquivo(buf, tipo) {
+  if (tipo === 'pdf') return extrairTextoPdf(buf);
+  if (tipo === 'docx') return extrairTextoDocx(buf);
+  if (tipo === 'doc') return extrairTextoDoc(buf);
+  return '';
+}
+
 // ---------------------------------------------------------------- triagem
 const ROTULOS_STATUS = {
   verde: '🟢 Em ordem',
@@ -398,11 +424,7 @@ function triarCurriculo(buf, { nomeArquivo = '', nomeEsperado = '' } = {}) {
     return { ok: true, ...base, triagem: { status: 'foto', rotulo: ROTULOS_STATUS.foto, faltantes: [], sensiveis: [], campos: null } };
   }
   let texto = '';
-  try {
-    if (tipo === 'pdf') texto = extrairTextoPdf(buf);
-    else if (tipo === 'docx') texto = extrairTextoDocx(buf);
-    else if (tipo === 'doc') texto = extrairTextoDoc(buf);
-  } catch { texto = ''; }
+  try { texto = extrairTextoDoArquivo(buf, tipo); } catch { texto = ''; }
   if (!texto || texto.replace(/\s/g, '').length < 30) {
     return { ok: true, ...base, triagem: { status: 'nao-lido', rotulo: ROTULOS_STATUS['nao-lido'], faltantes: [], sensiveis: [], campos: null } };
   }
@@ -423,54 +445,191 @@ function triarCurriculo(buf, { nomeArquivo = '', nomeEsperado = '' } = {}) {
   };
 }
 
+// ------------------------------------------------- extração de dados (busca)
+// Para os IMPORTADOS não há registro de participante: nome/celular/e-mail/
+// CEP/cidade/UF saem do PRÓPRIO texto do currículo (mesmos padrões da
+// análise de presença acima), para a busca futura na pasta de importados.
+// É extração de melhor esforço: o que não se acha fica '' — a triagem
+// (presença/formato) continua sendo a fonte do semáforo.
+function nomeDoNomeArquivo(nomeArquivo) {
+  const base = String(nomeArquivo || '').replace(/\.[a-z0-9]+$/i, '');
+  const limpo = base.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const palavras = limpo.split(' ').filter((p) => /^[A-Za-zÀ-ÿ'.]{2,}$/.test(p));
+  return palavras.length >= 2 ? limpo : '';
+}
+function extrairDados(texto, nomeArquivo) {
+  const original = String(texto || '');
+  const dados = { nome: '', celular: '', email: '', cep: '', cidade: '', uf: '' };
+  const cel = celularValidoDeTexto(original);
+  if (cel) dados.celular = cel;
+  const mEmail = original.match(/[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}/i);
+  if (mEmail) dados.email = mEmail[0].toLowerCase();
+  const mCep = original.match(/\b\d{5}-\d{3}\b/);
+  if (mCep) dados.cep = mCep[0];
+  else {
+    const mCepRot = original.match(/\bcep[:\s]*(\d{5})-?(\d{3})\b/i);
+    if (mCepRot) dados.cep = `${mCepRot[1]}-${mCepRot[2]}`;
+  }
+  const ufAlt = UFS.join('|');
+  const mCidadeUf = original.match(new RegExp(`([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\\wáéíóúâêôãõç'.]*(?:\\s+(?:de|da|do|das|dos)\\s+|\\s+)?[A-ZÁÉÍÓÚÂÊÔÃÕÇ]?[\\wáéíóúâêôãõç'.]*)\\s*[-–/|]\\s*(${ufAlt})\\b`));
+  if (mCidadeUf) { dados.cidade = mCidadeUf[1].trim(); dados.uf = mCidadeUf[2].toUpperCase(); }
+  if (!dados.uf) {
+    const mUf = original.match(new RegExp(`\\b(estado|uf)[:\\s]+(${ufAlt})\\b`, 'i'));
+    if (mUf) dados.uf = mUf[2].toUpperCase();
+  }
+  if (!dados.cidade) {
+    const mRot = original.match(/\b(cidade|localidade)[:\s]+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wáéíóúâêôãõç'.]+(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wáéíóúâêôãõç'.]+){0,3})/i);
+    if (mRot) dados.cidade = mRot[2].trim();
+  }
+  // Nome: a primeira sequência de palavras capitalizadas no começo do
+  // texto (o nome costuma abrir o currículo), pulando um eventual título
+  // "Currículo/Curriculum Vitae". Sem texto (foto), vale o nome do arquivo.
+  const inicio = original.replace(/^\s+/, '').replace(/^(curr[ií]culo|curriculum\s+vitae)\b[:\s-]*/i, '');
+  const mNome = inicio.slice(0, 300).match(/^([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+(?:de|da|do|das|dos)\s+|\s+)[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+){0,2})/);
+  if (mNome) dados.nome = mNome[1].trim();
+  if (!dados.nome) dados.nome = nomeDoNomeArquivo(nomeArquivo);
+  return dados;
+}
+// Triagem + dados extraídos + texto (para a busca por cargo/profissão na
+// pasta de importados). O texto guardado é truncado: é índice de busca,
+// não cópia do currículo (o arquivo original fica nos pedaços).
+const TEXTO_BUSCA_MAX = 12000;
+function triarCurriculoCompleto(buf, { nomeArquivo = '' } = {}) {
+  const t = triarCurriculo(buf, { nomeArquivo });
+  if (!t.ok) return t;
+  let texto = '';
+  if (t.tipo !== 'jpg' && t.tipo !== 'png') {
+    try { texto = extrairTextoDoArquivo(buf, t.tipo); } catch { texto = ''; }
+  }
+  const legivel = texto && texto.replace(/\s/g, '').length >= 30;
+  return {
+    ...t,
+    dados: extrairDados(legivel ? texto : '', nomeArquivo),
+    textoBusca: normTexto(legivel ? texto : '').slice(0, TEXTO_BUSCA_MAX),
+  };
+}
+
 // ---------------------------------------------------------------- guarda/ler
-async function salvarCurriculo(codigo, buf, meta) {
-  const anterior = await kvGetJson(`panel:cvmeta:${codigo}`, null);
+// O armazenamento é genérico por COLEÇÃO (recebidos x importados): mesma
+// mecânica de pedaços base64, chaves diferentes — as coleções nunca se
+// misturam porque nem o índice é compartilhado.
+const COLECAO_RECEBIDOS = {
+  meta: (id) => `panel:cvmeta:${id}`,
+  file: (id, n) => `panel:cvfile:${id}:${n}`,
+  index: 'panel:cv:index',
+  campoId: 'codigo',
+};
+const COLECAO_IMPORTADOS = {
+  meta: (id) => `panel:cvimpmeta:${id}`,
+  file: (id, n) => `panel:cvimpfile:${id}:${n}`,
+  index: 'panel:cvimp:index',
+  campoId: 'id',
+};
+async function salvarNaColecao(col, id, buf, meta) {
+  const anterior = await kvGetJson(col.meta(id), null);
   if (anterior && anterior.pedacos) {
-    for (let i = 0; i < anterior.pedacos; i++) await kvCmd(['DEL', `panel:cvfile:${codigo}:${i}`]);
+    for (let i = 0; i < anterior.pedacos; i++) await kvCmd(['DEL', col.file(id, i)]);
   }
   const pedacos = Math.max(1, Math.ceil(buf.length / PEDACO_BYTES));
   for (let i = 0; i < pedacos; i++) {
     const parte = buf.subarray(i * PEDACO_BYTES, (i + 1) * PEDACO_BYTES);
-    await kvCmd(['SET', `panel:cvfile:${codigo}:${i}`, parte.toString('base64')]);
+    await kvCmd(['SET', col.file(id, i), parte.toString('base64')]);
   }
-  const completo = { ...meta, codigo: String(codigo), pedacos, guardadoEm: now() };
-  await kvSetJson(`panel:cvmeta:${codigo}`, completo);
-  await kvCmd(['SADD', 'panel:cv:index', String(codigo)]);
+  const completo = { ...meta, [col.campoId]: String(id), pedacos, guardadoEm: now() };
+  await kvSetJson(col.meta(id), completo);
+  await kvCmd(['SADD', col.index, String(id)]);
   return completo;
 }
-async function lerMetaCurriculo(codigo) {
-  return kvGetJson(`panel:cvmeta:${codigo}`, null);
+async function lerMetaDaColecao(col, id) {
+  return kvGetJson(col.meta(id), null);
 }
-async function lerArquivoCurriculo(codigo) {
-  const meta = await lerMetaCurriculo(codigo);
+async function lerArquivoDaColecao(col, id) {
+  const meta = await lerMetaDaColecao(col, id);
   if (!meta) return null;
   const partes = [];
   for (let i = 0; i < (meta.pedacos || 0); i++) {
-    const b64 = await kvCmd(['GET', `panel:cvfile:${codigo}:${i}`]);
+    const b64 = await kvCmd(['GET', col.file(id, i)]);
     if (b64 == null) return null; // arquivo incompleto: trata como ausente
     partes.push(Buffer.from(b64, 'base64'));
   }
   return { meta, buffer: Buffer.concat(partes) };
 }
-async function apagarCurriculo(codigo) {
-  const meta = await lerMetaCurriculo(codigo);
+async function apagarDaColecao(col, id) {
+  const meta = await lerMetaDaColecao(col, id);
   if (meta && meta.pedacos) {
-    for (let i = 0; i < meta.pedacos; i++) await kvCmd(['DEL', `panel:cvfile:${codigo}:${i}`]);
+    for (let i = 0; i < meta.pedacos; i++) await kvCmd(['DEL', col.file(id, i)]);
   }
-  await kvCmd(['DEL', `panel:cvmeta:${codigo}`]);
-  await kvCmd(['SREM', 'panel:cv:index', String(codigo)]);
+  await kvCmd(['DEL', col.meta(id)]);
+  await kvCmd(['SREM', col.index, String(id)]);
   return Boolean(meta);
 }
-async function listarMetasCurriculos() {
-  const codigos = await kvCmd(['SMEMBERS', 'panel:cv:index']);
+async function listarMetasDaColecao(col) {
+  const ids = await kvCmd(['SMEMBERS', col.index]);
   const metas = [];
-  for (const codigo of codigos) {
-    const meta = await lerMetaCurriculo(codigo);
+  for (const id of ids) {
+    const meta = await lerMetaDaColecao(col, id);
     if (meta) metas.push(meta);
   }
   metas.sort((a, b) => String(b.guardadoEm || '').localeCompare(String(a.guardadoEm || '')));
   return metas;
+}
+
+// --- coleção RECEBIDOS (currículo enviado pelo candidato na ferramenta)
+async function salvarCurriculo(codigo, buf, meta) {
+  return salvarNaColecao(COLECAO_RECEBIDOS, codigo, buf, meta);
+}
+async function lerMetaCurriculo(codigo) {
+  return lerMetaDaColecao(COLECAO_RECEBIDOS, codigo);
+}
+async function lerArquivoCurriculo(codigo) {
+  return lerArquivoDaColecao(COLECAO_RECEBIDOS, codigo);
+}
+async function apagarCurriculo(codigo) {
+  return apagarDaColecao(COLECAO_RECEBIDOS, codigo);
+}
+async function listarMetasCurriculos() {
+  return listarMetasDaColecao(COLECAO_RECEBIDOS);
+}
+
+// --- coleção IMPORTADOS (bases externas, importação master no painel)
+async function salvarCurriculoImportado(id, buf, meta) {
+  const completo = await salvarNaColecao(COLECAO_IMPORTADOS, id, buf, meta);
+  // Índice por celular: se o mesmo celular um dia participar do desafio,
+  // o cruzamento na consulta nasce desta chave (a fusão é decisão
+  // futura; por enquanto o índice fica pronto e nada é fundido).
+  const cel = completo.dados && completo.dados.celular;
+  if (cel) await kvCmd(['SADD', `panel:cvimp:bycel:${cel}`, String(id)]);
+  // Índice pelo código da série IMP: o código resolve para o registro.
+  if (completo.codigo) await kvCmd(['SET', `panel:cvimp:bycode:${completo.codigo}`, String(id)]);
+  return completo;
+}
+async function lerMetaCurriculoImportado(id) {
+  return lerMetaDaColecao(COLECAO_IMPORTADOS, id);
+}
+async function lerArquivoCurriculoImportado(id) {
+  return lerArquivoDaColecao(COLECAO_IMPORTADOS, id);
+}
+async function apagarCurriculoImportado(id) {
+  const meta = await lerMetaDaColecao(COLECAO_IMPORTADOS, id);
+  const cel = meta && meta.dados && meta.dados.celular;
+  if (cel) await kvCmd(['SREM', `panel:cvimp:bycel:${cel}`, String(id)]);
+  if (meta && meta.codigo) await kvCmd(['DEL', `panel:cvimp:bycode:${meta.codigo}`]);
+  return apagarDaColecao(COLECAO_IMPORTADOS, id);
+}
+async function buscarImportadoPorCodigo(codigoImp) {
+  const c = String(codigoImp || '').trim().toUpperCase();
+  if (!/^IMP-\d+$/.test(c)) return null;
+  const id = await kvCmd(['GET', `panel:cvimp:bycode:${c}`]);
+  if (!id) return null;
+  return lerMetaDaColecao(COLECAO_IMPORTADOS, id);
+}
+async function listarMetasImportados() {
+  return listarMetasDaColecao(COLECAO_IMPORTADOS);
+}
+async function listarIdsImportadosPorCelular(celular) {
+  const cel = String(celular || '').replace(/\D/g, '');
+  if (!cel) return [];
+  return kvCmd(['SMEMBERS', `panel:cvimp:bycel:${cel}`]);
 }
 function contadoresDeMetas(metas) {
   const c = { recebidos: metas.length, varridos: 0, verdes: 0, amarelos: 0, orientar: 0, fotos: 0, naoLidos: 0, banco: 0 };
@@ -507,11 +666,53 @@ function resumoPublico(meta) {
   };
 }
 
+// Contadores da pasta de IMPORTADOS: mesma semáforo da triagem, sem o
+// contador "banco" (importado não tem caminho — não entrou pela ferramenta).
+function contadoresDeImportados(metas) {
+  const c = contadoresDeMetas(metas);
+  return {
+    importados: c.recebidos, varridos: c.varridos, verdes: c.verdes,
+    amarelos: c.amarelos, orientar: c.orientar, fotos: c.fotos, naoLidos: c.naoLidos,
+  };
+}
+// Resumo público de um currículo IMPORTADO: origem, quem importou e
+// quando (responsabilidade registrada) + selo da triagem + dados
+// extraídos para a busca. Sem o conteúdo do arquivo.
+function resumoImportado(meta) {
+  if (!meta) return null;
+  const d = meta.dados || {};
+  return {
+    id: meta.id || '',
+    codigo: meta.codigo || '',
+    origem: 'importado',
+    nomeArquivo: meta.nomeArquivo || '',
+    tipo: meta.tipo || '',
+    tamanhoBytes: meta.tamanhoBytes || 0,
+    paginas: meta.paginas || null,
+    importadoEm: meta.importadoEm || meta.guardadoEm || '',
+    importadoPor: meta.importadoPor || null,
+    lote: meta.lote || '',
+    status: meta.triagem ? meta.triagem.status : '',
+    rotulo: meta.triagem ? meta.triagem.rotulo : '',
+    faltantes: meta.triagem ? (meta.triagem.faltantes || []) : [],
+    sensiveis: meta.triagem ? (meta.triagem.sensiveis || []) : [],
+    dados: {
+      nome: d.nome || '', celular: d.celular || '', email: d.email || '',
+      cep: d.cep || '', cidade: d.cidade || '', uf: d.uf || '',
+    },
+  };
+}
+
 module.exports = {
   MAX_BYTES, MAX_PAGINAS, MIME, ROTULOS_STATUS,
   detectarTipo, contarPaginasPdf, paginasDocx,
   extrairTextoPdf, extrairTextoDocx, extrairTextoDoc,
-  analisarTexto, triarCurriculo,
+  analisarTexto, triarCurriculo, extrairDados, triarCurriculoCompleto,
+  celularValidoDeTexto,
   salvarCurriculo, lerMetaCurriculo, lerArquivoCurriculo, apagarCurriculo,
   listarMetasCurriculos, contadoresDeMetas, resumoPublico,
+  salvarCurriculoImportado, lerMetaCurriculoImportado, lerArquivoCurriculoImportado,
+  apagarCurriculoImportado, listarMetasImportados, listarIdsImportadosPorCelular,
+  buscarImportadoPorCodigo,
+  contadoresDeImportados, resumoImportado,
 };
