@@ -406,6 +406,12 @@ let codigoSessao = '';
   await page.goto(`${base}/participante/`, { waitUntil: 'load', timeout: 60000 });
   await esperar(400);
   await page.type('#celular', '11966661111');
+  // VARREDURA NA VOLTA (22 dez, 09:04): o Passo 1 agora pede também o
+  // Código Único e confere ANTES de liberar o botão do SMS — o CV da
+  // Sessao Teste tem o MESMO número (11966661111) → veredito "bate".
+  await page.type('#codigo-entrada', codigoSessao);
+  await page.click('#btn-conferir-antes');
+  await page.waitForFunction(() => !document.getElementById('linha-enviar-codigo').classList.contains('escondido'), { timeout: 20000, polling: 200 });
   await page.click('#btn-enviar-codigo');
   await page.waitForFunction(() => !document.getElementById('passo-2').classList.contains('escondido'), { timeout: 20000, polling: 200 });
   const codigoSms = enviados.get('11966661111');
@@ -419,7 +425,12 @@ let codigoSessao = '';
   }));
   check('M5c sessão gravada NO APARELHO (localStorage) valendo ~24h',
     gravada.token.length >= 32 && gravada.expira > Date.now() + 23 * 3600 * 1000 && gravada.expira < Date.now() + 25 * 3600 * 1000, JSON.stringify(gravada));
-  await page.type('#codigo', codigoSessao);
+  // A varredura PRÉ-PREENCHE o #codigo com o código digitado no
+  // Passo 1 (prova do dump de 22 dez: o campo já vem com o código —
+  // um page.type por cima ANEXA e o código dobra, caindo no erro
+  // neutro). Aqui o valor é posto direto, como quem confere o que já
+  // está preenchido e só toca em consultar.
+  await page.evaluate((cod) => { document.getElementById('codigo').value = cod; }, codigoSessao);
   await page.click('#btn-consultar');
   await page.waitForFunction(() => !document.getElementById('tela-resultado').classList.contains('escondido'), { timeout: 20000, polling: 200 });
   check('M5d consulta completa na primeira visita', true);
