@@ -383,6 +383,38 @@ async function registrarConferencia(codigo, meta, celularValidado) {
   return { conf, alerta };
 }
 
+// RE-EXTRAÇÃO DOS NÚMEROS (22 dez 2026, varredura na volta): currículo
+// guardado ANTES da correção do extrator (que não lia o formato
+// internacional "+55...") ficou com a meta sem nenhum celular — a
+// conferência caía em "incerto" mesmo com o número escrito no
+// currículo (foi o caso do teste real do Augusto: "WhatsApp:
+// +5511952471612" dentro do arquivo e nenhum número extraído).
+// Quando a meta de um currículo de TEXTO (PDF/Word) não tem nenhum
+// número, esta função relê o texto completo guardado, extrai de novo
+// com o extrator atual e, achando números, REGRAVA os dados na meta
+// (atualizarDadosCurriculo — a mesma via da busca por CEP). Não
+// achando, devolve a meta como está: a conferência segue "incerta"
+// e ninguém é bloqueado por isso.
+async function metaComExtracaoAtualizada(codigo, meta) {
+  if (!meta) return meta;
+  if (!['pdf', 'doc', 'docx'].includes(meta.tipo)) return meta;
+  const d = meta.dados || {};
+  const temNumero = (Array.isArray(d.celulares) && d.celulares.length)
+    || (Array.isArray(d.celularesSemDdd) && d.celularesSemDdd.length)
+    || d.celular || d.celularSemDdd;
+  if (temNumero) return meta;
+  try {
+    const completo = await curriculo.textoCompletoCurriculo(codigo);
+    if (!completo || !completo.texto) return meta;
+    const novos = curriculo.extrairDados(completo.texto, meta.nomeArquivo || '');
+    const achou = (Array.isArray(novos.celulares) && novos.celulares.length)
+      || (Array.isArray(novos.celularesSemDdd) && novos.celularesSemDdd.length);
+    if (!achou) return meta;
+    const atualizada = await curriculo.atualizarDadosCurriculo(codigo, novos);
+    return atualizada || { ...meta, dados: novos };
+  } catch { return meta; }
+}
+
 // ------------------------------------------- preferência de avisos (opt-in)
 // Botão "🔔 Ativar notificações" (Augusto, 22 dez 2026, 08:14): a
 // preferência fica gravada por participante em panel:pref:<codigo> —
@@ -641,6 +673,60 @@ module.exports = async (req, res) => {
       const token = crypto.randomBytes(32).toString('hex');
       await kvSetJson(`part:session:${token}`, { celular: cel, criadoEm: now() }, SESSAO_TTL_S);
       return send(200, { ok: true, token, validadeMin: SESSAO_TTL_S / 60 });
+    }
+
+    // --- VARREDURA VISÍVEL NA VOLTA, ANTES DO CÓDIGO (Augusto, 22 dez
+    // 2026, 09:04): a pessoa digitou código único + celular no Passo 1
+    // do acompanhar e, ANTES de liberar o botão de receber o Código de
+    // Validação de Acesso, o número digitado é conferido com o(s)
+    // número(s) de dentro do currículo JÁ NAQUELE MOMENTO — sem gastar
+    // SMS nenhum. Vereditos:
+    //   'bate'               — mesmo número: ✅ e o botão é liberado.
+    //   'divergente'         — leitura CERTA e número diferente: ⚠️ +
+    //                          caminho de correção (a página decide;
+    //                          entrar mesmo assim segue possível — a
+    //                          conferência pós-validação é a segunda
+    //                          camada e ninguém fica trancado fora).
+    //   'divergente-simples' — só o DDD difere/falta: aviso calmo e o
+    //                          botão é liberado (correção simples).
+    //   'incerto'            — foto, leitura incerta ou sem currículo
+    //                          na ferramenta: NÃO bloqueia — o botão é
+    //                          liberado e segue pro código normalmente
+    //                          (trava de certeza mantida).
+    //   'nao-encontrado'     — código+celular não casam com nenhum
+    //                          cadastro (resposta NEUTRA: não revela
+    //                          qual dos dois falhou) e nenhum SMS sai.
+    // SEGURANÇA: sem posse provada, a resposta NÃO traz número nenhum
+    // do currículo (nem os últimos dígitos — esses só aparecem depois
+    // da validação, no alerta que já existe). A nota interna do painel
+    // NÃO é gravada aqui: quem grava é a conferência pós-validação,
+    // com o número VALIDADO, como sempre.
+    if (action === 'conferirAntesDoCodigo') {
+      if (await limitePorIp(req, 'conferir-antes', 30, 3600)) {
+        return send(429, { error: 'Muitas conferências em pouco tempo. Aguarde um pouco e tente de novo.' });
+      }
+      const codigoBruto = String(body.codigo || '').trim();
+      const codigo = codigoNumerico(codigoBruto);
+      if (codigoBruto && !codigo) return send(400, { error: ERRO_CODIGO });
+      const cel = soDigitos(body.celular);
+      if (!codigo || cel.length < 10 || cel.length > 11) {
+        return send(400, { error: 'Digite o seu Código Único e o celular com DDD para eu conferir.' });
+      }
+      if (await isTombstoned(codigo, cel)) {
+        return send(200, { ok: true, veredito: 'nao-encontrado' });
+      }
+      const p = await getParticipant(codigo);
+      if (!p || !celularBate(p.celular, cel)) {
+        return send(200, { ok: true, veredito: 'nao-encontrado' });
+      }
+      let meta = await curriculo.lerMetaCurriculo(codigo);
+      meta = await metaComExtracaoAtualizada(codigo, meta);
+      if (!meta) return send(200, { ok: true, veredito: 'incerto', motivo: 'sem-curriculo' });
+      const conf = conferenciaCelular(meta, cel);
+      if (conf.estado === 'bate') return send(200, { ok: true, veredito: 'bate' });
+      if (conf.estado === 'divergente') return send(200, { ok: true, veredito: 'divergente' });
+      if (conf.estado === 'divergente-simples') return send(200, { ok: true, veredito: 'divergente-simples' });
+      return send(200, { ok: true, veredito: 'incerto', motivo: 'leitura-incerta' });
     }
 
     // --- FLUXO NOVO DE ENVIO (22 dez 2026): ações SEM sessão. No
@@ -1113,7 +1199,11 @@ module.exports = async (req, res) => {
         const convites = cross.invites || [];
         const status = await statusDoParticipante(codigo);
         const pref = await kvGetJson(`panel:pref:${codigo}`, null);
-        const metaCv = await curriculo.lerMetaCurriculo(codigo);
+        let metaCv = await curriculo.lerMetaCurriculo(codigo);
+        // Meta antiga sem nenhum número extraído (extrator antigo não
+        // lia o formato internacional "+55..."): relê e regrava antes
+        // de conferir, pra conferência não cair em "incerto" à toa.
+        metaCv = await metaComExtracaoAtualizada(codigo, metaCv);
         // CONFERÊNCIA NA VOLTA (inversão da rota): só agora, com o
         // celular validado por SMS, o número de dentro do currículo é
         // comparado ao validado. A pessoa ENTRA normalmente de todo
