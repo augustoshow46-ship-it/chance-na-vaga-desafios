@@ -879,3 +879,121 @@ intocados; participantes e importados existentes intactos; painel igual.
   para o fluxo novo + acompanhar intacto); tela-final **11 PASS ·
   0 FAIL** (reescreito: partida jogada de verdade contra a API real —
   só brincar não registra nada; enviar deposita e navega com o token).
+
+## Etapa 16 — Consulta automática, pastas em todo lugar e aba "📄 Contratos para Assinar" (22 dez 2026)
+
+Pedidos do Augusto em 22 dez 2026 (00:44–00:55), DEPOIS do fluxo novo de
+envio (Etapa 15). Melhoria ESTRITAMENTE ADITIVA — a constrição
+permanente dele ("Não pode atrapalhar nada. Sistema, acessos, nada.":
+login, senhas principal e de diretoria, seed, sessões e regras de
+acesso INTOCADOS) valeu de novo. Item 18 do cabeçalho de
+`api/panel.js`.
+
+### 1) Consulta automática ("abriu, contou")
+- **Participante:** o registro de visualização já existia
+  (`cross.consultations`), mas era UMA vez por recrutador (dedupe por
+  `userId`). Agora TODA abertura do cartão completo
+  (`lookupParticipant`) ACRESCENTA uma entrada `{userId, nome,
+  nomeFantasia, ts}` — abriu de novo, registra de novo; guardadas as
+  **50 mais recentes**. É o MESMO mecanismo que a Área do Participante
+  já lê (`consultar` → `visualizacoes`: primeiro nome + empresa +
+  data/hora), então as aberturas do painel alimentam a visão do
+  participante sem mecanismo paralelo. A resposta da consulta ganha
+  `cross.consultations` (mais recente primeiro) para a seção
+  **"👁️ Quem viu"** do cartão; `consultedByOthers` segue UM por
+  recrutador (o selo "já consultado por" de sempre). Ver o cartão NÃO
+  reserva nem trava nada: quem só viu deixa o candidato livre — a
+  vista fica registrada, só isso (caso real citado pelo Augusto: um
+  recrutador disse que "não tinha currículo pra ver" tendo aberto 20).
+- **Importado:** não tem `cross` — a abertura grava a vista na própria
+  meta (`visualizacoes`, em `api/_curriculo.js`, mesmas 50 recentes),
+  por dois caminhos: a consulta pelos dígitos do IMP
+  (`lookupParticipant`, que já devolvia o importado) e a ação nova
+  **`registrarConsultaImportado`** `{id}`, que a tela chama ao abrir o
+  cartão completo a partir da pasta de importados ou de um resultado
+  da busca por CEP. A resposta traz o resumo com `visualizacoes` e
+  `myFoldersImp`. O importado NÃO é avisado de nada.
+- **Recepcionado:** a abertura do cartão dele É o `lookupParticipant`
+  (o botão "Ver cartão completo" da pasta de recepcionados chama a
+  consulta) — registra igual, sem código novo.
+- Sem sessão válida, nada registra nem vê: os portões de sempre
+  respondem 401/403 antes de qualquer ação.
+
+### 2) Pastas em todo lugar
+- A pasta pessoal (`panel:state:<userId>`, `st.folders[<pasta>]`)
+  guarda a CHAVE do registro: código numérico do participante OU o
+  código da série IMP (`IMP-0049`) do importado — sem colisão possível
+  (um é só dígitos, o outro tem o prefixo). Ação nova
+  **`toggleFolderImportado`** `{id | codigoImp, folder}` (a
+  `toggleFolder` de sempre não muda). `listMyFolders` resolve os dois
+  tipos e devolve o importado no formato do resumo dele (a tela
+  reconhece por `origem: 'importado'` e renderiza o cartão de
+  importado nas pastas). A busca por CEP devolve **`myFoldersImp`** nos
+  itens importados e os resultados ganham os mesmos botões de pasta.
+- Pasta de importado NÃO gera convite de entrevista (convite mora no
+  `cross` do participante) e não aparece na Área de ninguém. Excluir o
+  importado (diretoria) limpa as menções ao código IMP nas pastas de
+  todos os recrutadores.
+
+### 3) Aba "📄 Contratos para Assinar"
+- Nome do Augusto (22 dez, 00:55): o destino da aba é a ASSINATURA.
+  NESTA etapa ela nasce como a **pasta segura dos documentos de cada
+  contratação**; a aba mostra a explicação + a **biblioteca de
+  modelos**. Os documentos de uma contratação vivem no cartão do
+  contratado (seção própria sob o registro de contratação).
+- **Coleção própria** em `api/_curriculo.js` (nunca se mistura com os
+  currículos): `panel:docmeta:<codigo>:<docId>`,
+  `panel:docfile:<codigo>:<docId>:<n>`, índice por participante
+  `panel:doc:index:<codigo>` e biblioteca `panel:docmodelos`. Mesma
+  mecânica de guarda dos currículos (pedaços base64 no KV, tipo
+  detectado pelos bytes) via `validarDocumento`: mesmos 5 MB por
+  arquivo, teto de páginas PRÓPRIO de **30** (contrato de verdade tem
+  mais que as 4 páginas de um currículo).
+- **Categoria de lista fechada** (`CATEGORIAS_DOCUMENTO`, conferida no
+  servidor; fora da lista = 400): Contrato de trabalho · Contrato de
+  prestação de serviço · Termos de comissão · Tabela de comissão ·
+  Termo de desligamento · Desempenho/performance · Modelo de contrato
+  · Outro.
+- **Ações:** `anexarDocumentoContratacao` (exige contratação
+  registrada — sem `cross.hiring` = 400; grava quem anexou e quando),
+  `listarDocumentosContratacao`, `listarModelosContrato` (a biblioteca:
+  todo documento da categoria "Modelo de contrato", visível a todos os
+  recrutadores logados), `excluirDocumentoContratacao` (**só nível
+  diretoria** desbloqueado — 403 sem) e os GETs `verDocumento` /
+  `downloadDocumento` (sessão no token, 401 sem — documento nunca abre
+  por link solto).
+- A **exclusão definitiva** do participante apaga também os
+  documentos da contratação dele, nos DOIS caminhos (painel e Área):
+  `apagarDocumentosDoParticipante` no resumo da exclusão.
+- A aba nasce **vazia** ("zerada"): nenhum documento é criado pela
+  publicação.
+
+### FASE FUTURA — assinatura digital dentro do painel (NÃO construída)
+- Destino declarado pelo Augusto (22 dez 2026): a assinatura passa a
+  acontecer POR DENTRO do painel — o RH envia o contrato daqui, o
+  funcionário assina digitalmente no celular (com reconhecimento
+  facial) e o contrato assinado volta para esta mesma pasta. Fase
+  prevista para **fim de janeiro/fevereiro de 2027**. Hoje o fluxo
+  dele é externo (plataforma de assinatura do Chance na Vaga: imprime
+  o contrato, manda pelo WhatsApp do funcionário, ele assina no
+  celular e o contrato volta ao sistema) — a aba já guarda o contrato
+  assinado que volta desse fluxo. O nome da aba ("📄 Contratos para
+  Assinar") já aponta para esse destino.
+
+### Testes
+- Novo `test/teste-consulta-pastas-contratos.mjs`: **64 PASS ·
+  0 FAIL** — abertura registrando (participante ×3 com repetição,
+  recepcionado, importado pela ação e pela consulta de dígitos, CEP
+  com `myFoldersImp`); sem sessão = 401 sem registrar; "quem viu" no
+  cartão e na Área; pasta de importado ao lado da de participante em
+  `listMyFolders`; documento: sem contratação 400, categoria inválida
+  400, formato 400, 31 páginas 400, anexar/listar/GET com sessão,
+  401 sem sessão, modelo visível a outra empresa, excluir sem
+  diretoria 403 e com diretoria 200, exclusão definitiva apagando os
+  documentos; excluir o importado limpando as pastas.
+- `test/teste-cartao-importado.mjs`: 1 check atualizado (a antiga
+  "nota honesta das pastas" do cartão do importado virou os botões de
+  pasta de verdade) — **26 PASS · 0 FAIL**.
+- **Suíte completa do pacote: 670 PASS · 0 FAIL (23 arquivos)** — os
+  603 da base (Etapa 15) intactos + 64 novos + 3 do
+  `teste-palavras-banidas.mjs`.
