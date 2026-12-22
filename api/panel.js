@@ -226,6 +226,88 @@
 //     devolve as contagens. Excluir um importado apaga também a entrada
 //     do hash — reimportar o mesmo arquivo depois da exclusão é
 //     permitido (a exclusão é definitiva, não um bloqueio eterno).
+// 16) BUSCA POR CEP COM RAIO + VER CURRÍCULO COMPLETO (pedido do
+//     Augusto em 21 dez 2026, 22:45, com os refinos das 22:48 — ideia
+//     convergente do Fábio, da Letícia e da Aline; caso concreto da
+//     Aline: escritório em Pinheiros, candidatos a até 10 km):
+//     - Ação buscarPorCep: o recrutador digita o CEP DA VAGA (passo 1:
+//       onde o candidato vai TRABALHAR) e o RAIO DE MORADIA (passo 2:
+//       onde o candidato MORA) — chips de 5 a 60 km na tela OU qualquer
+//       valor de 1 a 2.000 km digitado (vale achar quem mora em Porto
+//       Seguro, a mais de 1.000 km da vaga). A busca cobre as DUAS
+//       coleções (recepcionados panel:cv* + importados panel:cvimp*),
+//       cada resultado com o selo da coleção e a distância em km,
+//       ordenado do mais perto para o mais longe.
+//     - Candidato sem CEP no currículo, ou com CEP que a fonte não
+//       localiza, NUNCA some: volta na seção separada semLocalizacao,
+//       com o motivo. CEP da vaga inválido ou não localizado: erro
+//       claro (400), sem travar a tela.
+//     - Coordenadas do CEP: AwesomeAPI (gratuita, devolve lat/lng em
+//       nível de rua) como fonte principal; BrasilAPI CEP v2 como
+//       reserva (as coordenadas dela são o CENTRO DA CIDADE — servem
+//       de aproximação quando a principal falha). Resultado (positivo
+//       OU negativo definitivo) fica CACHEADO no KV em
+//       panel:cepgeo:<cep8>: consulta externa é uma vez por CEP, não
+//       uma por busca. Falha de REDE não é cacheada (não envenena o
+//       cache). Distância: haversine.
+//     - O CEP do recepcionado: envios novos já guardam os dados
+//       extraídos na meta (participante.js, triarCurriculoCompleto);
+//       metas antigas sem dados são completadas NA BUSCA — o arquivo é
+//       lido, os dados extraídos e gravados de volta na meta uma única
+//       vez (atualizarDadosCurriculo). O importado já nascia com dados.
+//     - VER CURRÍCULO COMPLETO: além do download que já existia, os
+//       GETs verCurriculo/verCurriculoImportado servem o MESMO arquivo
+//       com Content-Disposition: inline (PDF e imagem abrem em tela no
+//       navegador, na mesma sessão do download) e as ações
+//       textoCurriculo/textoCurriculoImportado devolvem o texto
+//       COMPLETO extraído do arquivo (sem o truncamento do índice de
+//       busca) — é a leitura de quem está em Word ou prefere o texto.
+//       Foto não tem texto: a tela manda abrir o arquivo.
+//     - MAPA (refino do Augusto, 22:50): a resposta da busca traz as
+//       coordenadas (nível de CEP) de cada candidato localizado e o
+//       centro da vaga; a tela desenha um mapa aberto (Leaflet +
+//       OpenStreetMap, gratuito, sem chave) com a vaga no centro, o
+//       círculo do raio e um pino por candidato — clicar no pino
+//       destaca o candidato na lista. O mapa é só uma camada visual
+//       sobre a MESMA busca: se ele falhar (sem rede de tiles, CDN
+//       fora), a lista segue completa sozinha. Quem está em
+//       semLocalizacao não tem ponto e não entra no mapa.
+//     - CRUZAMENTO CIDADE × ESTADO (refino do Augusto, 22:51): numa
+//       base grande, a maioria dos currículos NÃO tem CEP — e quem
+//       não tem CEP não pode ficar invisível. Do CEP da vaga saem
+//       também a CIDADE e a UF da vaga (a fonte devolve os dois), e a
+//       resposta agrupa NESTA ORDEM: (1) dentro — com CEP, dentro do
+//       raio, distância medida, no mapa; (2) mesmaCidade — NÃO medido
+//       (sem CEP, ou CEP não localizado), mas da mesma cidade da vaga,
+//       selo "achado pela cidade — sem CEP: distância não medida";
+//       (3) mesmoEstado — idem, pelo estado, selo "achado pelo estado
+//       — sem CEP". Quem teve a distância MEDIDA e ficou fora do raio
+//       não cai nos grupos 2/3. Sem CEP e sem cidade/UF que cruze:
+//       segue na seção semLocalizacao, visível como sempre. O fluxo
+//       que o desenho viabiliza: o recrutador chama o candidato do
+//       grupo 2/3 no WhatsApp e pergunta o CEP dele para confirmar
+//       bairro/região — por isso o selo deixa óbvio que ali NÃO houve
+//       medição.
+//     - PRIVACIDADE DO MAPA (observação do Fábio, confirmada pelo
+//       Augusto, 22:53): o marcador da vaga é rotulado pela RUA +
+//       BAIRRO do CEP (a fonte devolve os dois e eles viajam na
+//       resposta como vagaRua/vagaBairro) — nunca o número/prédio
+//       exato da empresa; os pinos dos candidatos são o ponto do CEP
+//       deles (rua/região), nunca a casa de ninguém. A tela traz a
+//       nota "Pesquisa interna da empresa — o candidato não vê esta
+//       busca." A busca inteira vive só no painel logado; a Área do
+//       Participante não lê nada disto.
+//     - PASTAS NO RESULTADO + TOTAL "ATÉ" (entendimento do Fábio,
+//       confirmado pelo Augusto, 22:54): cada resultado recepcionado
+//       traz os botões das pastas do recrutador (a MESMA ação
+//       toggleFolder do cartão; o estado vem em myFolders) — mandar
+//       pra pasta sem sair da busca. Importado NÃO tem código de
+//       participante e as pastas são por código: o cartão dele mostra
+//       a explicação curta em vez de botão morto (a fusão
+//       importado×participante segue etapa futura, Etapa 7 da
+//       ARQUITETURA). E o raio é sempre ATÉ X km (de zero até o
+//       valor): a tela abre os resultados com o total "Tem N
+//       candidatos até X km desta vaga".
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -501,6 +583,103 @@ function cnpjValido(cnpj) {
     return resto < 2 ? 0 : 11 - resto;
   };
   return digito(n.slice(0, 12)) === Number(n[12]) && digito(n.slice(0, 13)) === Number(n[13]);
+}
+
+// ------------------------------------------------- CEP + distância (item 16)
+// CEP brasileiro: 8 dígitos (aceita "01311-200" ou "01311200").
+function normalizarCep(cep) {
+  const n = String(cep || '').replace(/\D/g, '');
+  return n.length === 8 ? n : null;
+}
+function formatarCep(cep8) {
+  return cep8 ? `${cep8.slice(0, 5)}-${cep8.slice(5)}` : '';
+}
+// Distância em linha reta entre duas coordenadas (haversine), em km.
+function distanciaKm(a, b) {
+  const R = 6371;
+  const rad = (g) => (g * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+// GET JSON com prazo curto: fonte de CEP fora do ar não pode pendurar
+// a busca do painel. Devolve { respondeu, data } — respondeu=false é
+// FALHA DE REDE (não é resposta definitiva: nunca vira cache negativo).
+async function fetchJsonComPrazo(url, ms = 4000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const resp = await fetch(url, { signal: ctrl.signal, headers: { 'User-Agent': 'ChanceNaVaga-Painel/1.0' } });
+    const data = await resp.json().catch(() => null);
+    return { respondeu: true, status: resp.status, data };
+  } catch {
+    return { respondeu: false, status: 0, data: null };
+  } finally {
+    clearTimeout(t);
+  }
+}
+function coordsValidas(lat, lng) {
+  // Faixa generosa do território brasileiro: recusa 0/0 e lixo.
+  return Number.isFinite(lat) && Number.isFinite(lng)
+    && lat >= -34 && lat <= 6 && lng >= -74 && lng <= -33;
+}
+// Coordenadas de um CEP (8 dígitos), com cache no KV
+// (panel:cepgeo:<cep8>): a consulta externa acontece UMA vez por CEP.
+// Fontes gratuitas, nesta ordem:
+//  1) AwesomeAPI — lat/lng em nível de rua (precisão de bairro);
+//  2) BrasilAPI CEP v2 — lat/lng do CENTRO DA CIDADE (aproximação).
+// Devolve { lat, lng, fonte, cidade, uf, rua, bairro } ou null (CEP
+// não localizado). Cidade/UF vêm da MESMA resposta da fonte — são
+// eles que alimentam o cruzamento cidade×estado da busca (item 16).
+// Rua/bairro também: são o RÓTULO do marcador da vaga no mapa —
+// nível de rua/região, NUNCA o número/prédio exato da empresa
+// (privacidade do mapa, refino das 22:53; CEP localiza a rua, não a
+// casa de ninguém — vale para a vaga e para os candidatos). O null
+// só é cacheado quando alguma fonte RESPONDEU (404/sem
+// coordenadas): falha de rede das duas não grava nada e a próxima
+// busca tenta de novo.
+async function coordenadasDoCep(cep8) {
+  const chave = `panel:cepgeo:${cep8}`;
+  const cache = await kvGetJson(chave, null);
+  if (cache) return cache.ok ? { lat: cache.lat, lng: cache.lng, fonte: cache.fonte, cidade: cache.cidade || '', uf: cache.uf || '', rua: cache.rua || '', bairro: cache.bairro || '' } : null;
+  let algumaRespondeu = false;
+  let achou = null;
+  const r1 = await fetchJsonComPrazo(`https://cep.awesomeapi.com.br/json/${cep8}`);
+  if (r1.respondeu) {
+    algumaRespondeu = true;
+    const lat = r1.data ? Number(r1.data.lat) : NaN;
+    const lng = r1.data ? Number(r1.data.lng) : NaN;
+    if (coordsValidas(lat, lng)) {
+      achou = {
+        lat, lng, fonte: 'awesomeapi',
+        cidade: String(r1.data.city || ''), uf: String(r1.data.state || '').toUpperCase(),
+        rua: String(r1.data.address || ''), bairro: String(r1.data.district || ''),
+      };
+    }
+  }
+  if (!achou) {
+    const r2 = await fetchJsonComPrazo(`https://brasilapi.com.br/api/cep/v2/${cep8}`);
+    if (r2.respondeu) {
+      algumaRespondeu = true;
+      const c = r2.data && r2.data.location && r2.data.location.coordinates;
+      const lat = c ? Number(c.latitude) : NaN;
+      const lng = c ? Number(c.longitude) : NaN;
+      if (coordsValidas(lat, lng)) {
+        achou = {
+          lat, lng, fonte: 'brasilapi',
+          cidade: String(r2.data.city || ''), uf: String(r2.data.state || '').toUpperCase(),
+          rua: String(r2.data.street || ''), bairro: String(r2.data.neighborhood || ''),
+        };
+      }
+    }
+  }
+  if (achou) {
+    await kvSetJson(chave, { ok: true, ...achou });
+    return achou;
+  }
+  if (algumaRespondeu) await kvSetJson(chave, { ok: false });
+  return null;
 }
 
 // ---------------------------------------------------------------- utilidades
@@ -823,22 +1002,28 @@ module.exports = async (req, res) => {
   };
   try {
     if (req.method === 'GET') {
-      // DOWNLOADS DE CURRÍCULO — os únicos GETs do painel (lotes do
-      // currículo, 21 dez 2026). Exigem a sessão do painel no parâmetro
-      // `token` (a mesma sessão de 12h do login): arquivo de candidato
-      // só abre para recrutador LOGADO, nunca por link solto.
+      // DOWNLOADS E VISUALIZAÇÃO DE CURRÍCULO — os únicos GETs do
+      // painel (lotes do currículo, 21 dez 2026). Exigem a sessão do
+      // painel no parâmetro `token` (a mesma sessão de 12h do login):
+      // arquivo de candidato só abre para recrutador LOGADO, nunca por
+      // link solto.
       // - downloadCurriculo: pelo CÓDIGO do participante (só numérico).
       // - downloadCurriculoImportado: pelo ID do importado ("imp-...").
+      // - verCurriculo / verCurriculoImportado (item 16): o MESMO
+      //   arquivo, com Content-Disposition: inline — PDF e imagem
+      //   abrem em tela no navegador em vez de baixar.
       const q = new URL(req.url || '', 'http://local').searchParams;
       const acaoGet = q.get('action') || '';
-      if (acaoGet !== 'downloadCurriculo' && acaoGet !== 'downloadCurriculoImportado') return send(405, { error: 'Use POST.' });
+      const ACOES_GET = ['downloadCurriculo', 'downloadCurriculoImportado', 'verCurriculo', 'verCurriculoImportado'];
+      if (!ACOES_GET.includes(acaoGet)) return send(405, { error: 'Use POST.' });
+      const disposicao = acaoGet.startsWith('ver') ? 'inline' : 'attachment';
       const dlToken = q.get('token') || '';
       const dlSession = dlToken ? await kvGetJson(`panel:session:${dlToken}`, null) : null;
       if (!dlSession) return send(401, { error: 'Sessão ausente ou vencida. Entre no painel de novo.' });
       const dlUser = await getUser(dlSession.userId);
       if (!dlUser) return send(401, { error: 'Usuário não encontrado.' });
       if (dlUser.blocked) return send(403, { error: 'Acesso bloqueado.' });
-      if (acaoGet === 'downloadCurriculoImportado') {
+      if (acaoGet === 'downloadCurriculoImportado' || acaoGet === 'verCurriculoImportado') {
         // Importado não é participante: não tem lápide nem código — o id
         // é gerado pelo servidor na importação e validado no formato.
         const dlId = String(q.get('id') || '');
@@ -848,7 +1033,7 @@ module.exports = async (req, res) => {
         const nomeSeguroImp = String(arqImp.meta.nomeArquivo || `curriculo-importado-${dlId}`).replace(/[^\w.\- ]+/g, '_');
         res.statusCode = 200;
         res.setHeader('Content-Type', curriculo.MIME[arqImp.meta.tipo] || 'application/octet-stream');
-        res.setHeader('Content-Disposition', `attachment; filename="${nomeSeguroImp}"`);
+        res.setHeader('Content-Disposition', `${disposicao}; filename="${nomeSeguroImp}"`);
         res.setHeader('Content-Length', String(arqImp.buffer.length));
         return res.end(arqImp.buffer);
       }
@@ -860,7 +1045,7 @@ module.exports = async (req, res) => {
       const nomeSeguro = String(arq.meta.nomeArquivo || `curriculo-${dlCodigo}`).replace(/[^\w.\- ]+/g, '_');
       res.statusCode = 200;
       res.setHeader('Content-Type', curriculo.MIME[arq.meta.tipo] || 'application/octet-stream');
-      res.setHeader('Content-Disposition', `attachment; filename="${nomeSeguro}"`);
+      res.setHeader('Content-Disposition', `${disposicao}; filename="${nomeSeguro}"`);
       res.setHeader('Content-Length', String(arq.buffer.length));
       return res.end(arq.buffer);
     }
@@ -1299,9 +1484,10 @@ module.exports = async (req, res) => {
         // recrutadores (importar é que é master). Busca desta etapa:
         // texto livre (o código da série IMP, nome extraído, nome do
         // arquivo, cidade e o texto do currículo — cobre
-        // cargo/profissão) + filtro por UF. O CEP
-        // já fica guardado nos dados; a busca por raio de CEP é a etapa
-        // seguinte. Contadores são da pasta inteira (não do filtro).
+        // cargo/profissão) + filtro por UF. O CEP guardado nos dados
+        // alimenta a busca por raio (ação buscarPorCep, item 16), que
+        // cobre as duas coleções. Contadores são da pasta inteira
+        // (não do filtro).
         const metas = await curriculo.listarMetasImportados();
         const busca = textoChave(body.busca || '');
         // Item 14: busca só com os números da série IMP ("49", "0049")
@@ -1326,6 +1512,143 @@ module.exports = async (req, res) => {
           itens, totalFiltrado: itens.length,
           canImportCurriculos: diretoriaDesbloqueada(session, user),
         });
+      }
+      case 'buscarPorCep': {
+        // BUSCA POR CEP COM RAIO (item 16). Passo 1: CEP da vaga (onde
+        // o candidato vai TRABALHAR). Passo 2: raio de moradia (onde o
+        // candidato MORA) — qualquer valor de 1 a 2.000 km. Cobre as
+        // DUAS coleções; ninguém some: sem CEP ou CEP não localizado
+        // volta na seção semLocalizacao, com o motivo.
+        const cepVaga = normalizarCep(body.cep);
+        if (!cepVaga) return send(400, { error: 'Digite o CEP da vaga com 8 números (ex.: 01311-200).' });
+        const raioKm = Number(body.raioKm);
+        if (!Number.isFinite(raioKm) || raioKm < 1 || raioKm > 2000) {
+          return send(400, { error: 'Escolha o raio de moradia: qualquer valor de 1 a 2.000 km.' });
+        }
+        const centro = await coordenadasDoCep(cepVaga);
+        if (!centro) return send(400, { error: 'Não consegui localizar esse CEP da vaga. Confira os números e tente de novo.' });
+        // Coordenadas por CEP dentro DESTA busca (o cache do KV já
+        // evita repetir a consulta externa entre buscas diferentes).
+        const cacheBusca = new Map([[cepVaga, centro]]);
+        const coordsDe = async (cep8) => {
+          if (!cacheBusca.has(cep8)) cacheBusca.set(cep8, await coordenadasDoCep(cep8));
+          return cacheBusca.get(cep8);
+        };
+        const itens = [];
+        // Pastas de quem busca (para os botões de pasta dos resultados
+        // recepcionados já nascerem no estado certo — item 16, refino
+        // das 22:54: mandar pra pasta direto do resultado, com a MESMA
+        // ação toggleFolder do cartão do candidato).
+        const stCep = await loadState();
+        // --- recepcionados (panel:cv*) ---
+        const metasRec = await curriculo.listarMetasCurriculos();
+        for (const meta of metasRec) {
+          if (await isTombstoned(meta.codigo)) continue;
+          let dados = meta.dados || null;
+          if (!dados) {
+            // Meta antiga, sem os dados extraídos: lê o arquivo UMA
+            // vez, extrai e grava de volta na meta — nas próximas
+            // buscas o CEP já está na meta e o arquivo não é relido.
+            const arq = await curriculo.lerArquivoCurriculo(meta.codigo);
+            if (arq) {
+              const completo = curriculo.triarCurriculoCompleto(arq.buffer, { nomeArquivo: meta.nomeArquivo || '' });
+              dados = completo.dados || {};
+              await curriculo.atualizarDadosCurriculo(meta.codigo, dados);
+            } else dados = {};
+          }
+          const p = await getParticipant(meta.codigo);
+          const r = curriculo.resumoPublico(meta);
+          itens.push({
+            origem: 'recepcionado', codigo: meta.codigo,
+            nome: p ? (p.nome || '') : (dados.nome || ''), celular: p ? (p.celular || '') : '',
+            cep: dados.cep || '', cidade: dados.cidade || '', uf: dados.uf || '',
+            status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
+            caminho: r.caminho, vagaTexto: r.vagaTexto, areaInteresse: r.areaInteresse,
+            nomeArquivo: r.nomeArquivo, tipo: r.tipo, enviadoEm: r.enviadoEm,
+            myFolders: FOLDERS.filter((f) => (stCep.folders[f] || []).includes(meta.codigo)),
+          });
+        }
+        // --- importados (panel:cvimp*) ---
+        const metasImp = await curriculo.listarMetasImportados();
+        for (const meta of metasImp) {
+          const r = curriculo.resumoImportado(meta);
+          itens.push({
+            origem: 'importado', id: r.id, codigo: r.codigo,
+            nome: r.dados.nome || '', celular: r.dados.celular || '',
+            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
+            status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
+            nomeArquivo: r.nomeArquivo, tipo: r.tipo, importadoEm: r.importadoEm, importadoPor: r.importadoPor,
+          });
+        }
+        // Agrupamento (item 16, com o cruzamento cidade×estado das
+        // 22:51): (1) COM CEP dentro do raio — distância medida;
+        // (2) NÃO medido, mas da MESMA CIDADE da vaga; (3) NÃO medido,
+        // do MESMO ESTADO (UF) da vaga; o resto fica em semLocalizacao.
+        // "Não medido" = sem CEP no currículo OU CEP que a fonte não
+        // localizou (o cartão mostra a situação real do CEP — nada é
+        // escondido). Quem tem CEP medido e ficou FORA do raio NÃO
+        // entra nos grupos 2/3: a distância dele foi medida e reprovou.
+        const dentro = [];
+        const mesmaCidade = [];
+        const mesmoEstado = [];
+        const semLocalizacao = [];
+        let foraDoRaio = 0;
+        const cidadeVagaChave = textoChave(centro.cidade || '');
+        const ufVaga = String(centro.uf || '').toUpperCase();
+        await Promise.all(itens.map(async (item) => {
+          const cep8 = normalizarCep(item.cep);
+          let medido = false;
+          if (cep8) {
+            const c = await coordsDe(cep8);
+            if (c) {
+              medido = true;
+              const d = distanciaKm(centro, c);
+              if (d <= raioKm) dentro.push({ ...item, lat: c.lat, lng: c.lng, distanciaKm: Math.round(d * 10) / 10 });
+              else foraDoRaio++;
+            }
+          }
+          if (medido) return;
+          const naoLocalizado = Boolean(cep8); // tinha CEP, a fonte não localizou
+          if (cidadeVagaChave && textoChave(item.cidade || '') === cidadeVagaChave) {
+            mesmaCidade.push({ ...item, viaFallback: 'cidade', cepNaoLocalizado: naoLocalizado });
+          } else if (ufVaga && String(item.uf || '').toUpperCase() === ufVaga) {
+            mesmoEstado.push({ ...item, viaFallback: 'estado', cepNaoLocalizado: naoLocalizado });
+          } else {
+            semLocalizacao.push({ ...item, motivo: naoLocalizado ? 'CEP não localizado' : 'sem CEP no currículo' });
+          }
+        }));
+        dentro.sort((a, b) => a.distanciaKm - b.distanciaKm);
+        const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''));
+        mesmaCidade.sort(porNome);
+        mesmoEstado.sort(porNome);
+        semLocalizacao.sort(porNome);
+        return send(200, {
+          ok: true, cepVaga: formatarCep(cepVaga), raioKm,
+          centro: { lat: centro.lat, lng: centro.lng },
+          vagaCidade: centro.cidade || '', vagaUf: centro.uf || '',
+          vagaRua: centro.rua || '', vagaBairro: centro.bairro || '',
+          dentro, mesmaCidade, mesmoEstado, semLocalizacao, foraDoRaio,
+          totalCandidatos: dentro.length + mesmaCidade.length + mesmoEstado.length + semLocalizacao.length + foraDoRaio,
+        });
+      }
+      case 'textoCurriculo': {
+        // Texto COMPLETO do currículo recepcionado (item 16): a
+        // leitura em texto do "Ver currículo completo" — sem o
+        // truncamento do índice de busca.
+        const codTexto = codigoNumerico(body.codigo);
+        if (!codTexto) return send(400, { error: ERRO_CODIGO });
+        if (await isTombstoned(codTexto)) return send(404, { error: 'Participante não encontrado.' });
+        const rTexto = await curriculo.textoCompletoCurriculo(codTexto);
+        if (!rTexto) return send(404, { error: 'Este participante ainda não enviou currículo pela ferramenta.' });
+        return send(200, { ok: true, tipo: rTexto.meta.tipo || '', texto: rTexto.texto });
+      }
+      case 'textoCurriculoImportado': {
+        // Texto COMPLETO do currículo importado (item 16).
+        const idTexto = String(body.id || '');
+        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idTexto)) return send(400, { error: 'Identificador de currículo importado inválido.' });
+        const rTextoImp = await curriculo.textoCompletoCurriculoImportado(idTexto);
+        if (!rTextoImp) return send(404, { error: 'Currículo importado não encontrado.' });
+        return send(200, { ok: true, tipo: rTextoImp.meta.tipo || '', texto: rTextoImp.texto });
       }
       case 'listParticipants': {
         const codigos = await kvCmd(['SMEMBERS', 'panel:participants:index']);
@@ -2025,4 +2348,6 @@ module.exports.diretoriaDesbloqueada = diretoriaDesbloqueada;
 module.exports.ERRO_DIRETORIA = ERRO_DIRETORIA;
 module.exports.CV_IMPORT_LOTE_MAX = CV_IMPORT_LOTE_MAX;
 module.exports.CV_IMPORT_POR_ENVIO_MAX = CV_IMPORT_POR_ENVIO_MAX;
-
+module.exports.normalizarCep = normalizarCep;
+module.exports.distanciaKm = distanciaKm;
+module.exports.coordenadasDoCep = coordenadasDoCep;
