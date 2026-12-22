@@ -39,11 +39,29 @@
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
+// Emissor oficial do código único (api/codigo.js): o FLUXO NOVO usa a
+// MESMA emissão de sempre (sorteio amplo + SET NX + nunca reutiliza
+// código de excluído) — o código nasce na CONCLUSÃO do envio.
+const emitirCodigoUnico = require('./codigo.js').emitirCodigo;
 
 const CONFIRM_TTL_S = 10 * 60;
 const CONFIRM_MAX_TENTATIVAS = 3;
 const CONFIRM_RL_S = 60;
 const SESSAO_TTL_S = 30 * 60;
+
+// FLUXO NOVO DE ENVIO (22 dez 2026, desenho aprovado pelo Augusto):
+// o currículo é anexado PRIMEIRO, como arquivo ESTAGIADO temporário
+// (TTL de 24h, amarrado a um token aleatório de 256 bits que só o
+// navegador da pessoa guarda); o resultado do Desafio viaja como um
+// token de USO ÚNICO (TTL de 2h) emitido pela página do jogo; e a
+// participação (com o código único) só NASCE na conclusão do envio,
+// depois da confirmação de posse do celular. Jogar sem enviar não
+// registra nada — nem nome, nem celular, nem resultado.
+const STAGE_TTL_S = 24 * 60 * 60;
+const RESULT_TTL_S = 2 * 60 * 60;
+const STAGE_PEDACO = 300 * 1024; // bruto por pedaço (~400 KB em base64)
+// Lista fechada do seletor "Onde você viu essa vaga?" (Passo 3).
+const ORIGENS_VAGA = ['LinkedIn', 'Indeed', 'InfoJobs', 'Catho', 'Vagas.com', 'Gupy', 'Trampos.co', 'Empregos.com.br', 'BNE', 'SINE', 'Google', 'Anúncio na internet', 'Rede social', 'Indicação', 'Não lembro'];
 
 // ---------------------------------------------------------------- KV adapter
 // (mesmo padrão do panel.js; em teste local o mapa é compartilhado via globalThis)
@@ -170,6 +188,110 @@ async function getParticipant(codigo) {
   return kvGetJson(`panel:participant:${codigo}`, null);
 }
 
+// ------------------------------------------------------- fluxo novo: utilidades
+function ipDoReq(req) {
+  const xff = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim();
+  return xff || (req.socket && req.socket.remoteAddress) || 'local';
+}
+// Limite simples por IP (janela fixa no KV): protege os endpoints novos
+// sem sessão de virar fábrica de anexos/resultados.
+async function limitePorIp(req, chave, max, janelaS) {
+  const k = `panel:rl:${chave}:${ipDoReq(req)}`;
+  const n = await kvCmd(['INCR', k]);
+  if (n === 1) { try { await kvCmd(['EXPIRE', k, String(janelaS)]); } catch { /* segue */ } }
+  return n > max;
+}
+function partesData(fmt, d) {
+  const m = {};
+  for (const p of new Intl.DateTimeFormat(fmt === 'br' ? 'pt-BR' : 'en-CA', {
+    timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }).formatToParts(d || new Date())) m[p.type] = p.value;
+  return m;
+}
+// data_hora no MESMO formato dos registros antigos: 'DD/MM/AAAA HH:MM:SS'.
+function dataHoraBR(d) {
+  const m = partesData('br', d);
+  return `${m.day}/${m.month}/${m.year} ${m.hour}:${m.minute}:${m.second}`;
+}
+// Dia de hoje em America/Sao_Paulo ('AAAA-MM-DD') — é a chave da trava
+// de tentativas do Desafio (2 por envio/dia, por celular confirmado).
+function diaSP(d) {
+  const m = partesData('iso', d);
+  return `${m.year}-${m.month}-${m.day}`;
+}
+
+// ------------------------------------------- currículo ESTAGIADO (temporário)
+// Chaves:
+//   panel:cvstage:<token>        metadados + triagem do anexo temporário
+//   panel:cvstagefile:<token>:<n> pedaço n do arquivo (base64)
+//   panel:cvstage:bycel:<celular> SET de tokens estagiados daquele celular
+// O token (32 bytes aleatórios em hex) é a ÚNICA chave do estágio: quem
+// o tem é o navegador que anexou. Sem conclusão, o TTL de 24h apaga
+// meta e pedaços sozinhos (o índice por celular pode guardar token
+// vencido — a leitura confere a meta antes de usar qualquer um).
+const tokenAleatorioOk = (t) => /^[0-9a-f]{64}$/.test(String(t || ''));
+const chaveStage = (t) => `panel:cvstage:${t}`;
+const chaveStageFile = (t, n) => `panel:cvstagefile:${t}:${n}`;
+async function salvarEstagiado(token, buf, meta) {
+  await apagarEstagiado(token);
+  const pedacos = Math.max(1, Math.ceil(buf.length / STAGE_PEDACO));
+  for (let i = 0; i < pedacos; i++) {
+    const parte = buf.subarray(i * STAGE_PEDACO, (i + 1) * STAGE_PEDACO);
+    await kvCmd(['SET', chaveStageFile(token, i), parte.toString('base64'), 'EX', String(STAGE_TTL_S)]);
+  }
+  const completo = { ...meta, pedacos, guardadoEm: now() };
+  await kvSetJson(chaveStage(token), completo, STAGE_TTL_S);
+  if (completo.celular) await kvCmd(['SADD', `panel:cvstage:bycel:${completo.celular}`, token]);
+  return completo;
+}
+async function lerEstagiado(token) {
+  if (!tokenAleatorioOk(token)) return null;
+  const meta = await kvGetJson(chaveStage(token), null);
+  if (!meta) return null;
+  const partes = [];
+  for (let i = 0; i < (meta.pedacos || 0); i++) {
+    const b64 = await kvCmd(['GET', chaveStageFile(token, i)]);
+    if (b64 == null) return null; // pedaço vencido/faltando: estágio morto
+    partes.push(Buffer.from(b64, 'base64'));
+  }
+  return { meta, buffer: Buffer.concat(partes) };
+}
+async function apagarEstagiado(token) {
+  if (!tokenAleatorioOk(token)) return false;
+  const meta = await kvGetJson(chaveStage(token), null);
+  if (meta && meta.pedacos) {
+    for (let i = 0; i < meta.pedacos; i++) await kvCmd(['DEL', chaveStageFile(token, i)]);
+  }
+  if (meta && meta.celular) await kvCmd(['SREM', `panel:cvstage:bycel:${meta.celular}`, token]);
+  await kvCmd(['DEL', chaveStage(token)]);
+  return Boolean(meta);
+}
+async function apagarEstagiadosDoCelular(celular) {
+  const cel = soDigitos(celular);
+  if (!cel) return 0;
+  const tokens = await kvCmd(['SMEMBERS', `panel:cvstage:bycel:${cel}`]);
+  let n = 0;
+  for (const t of tokens) if (await apagarEstagiado(t)) n++;
+  await kvCmd(['DEL', `panel:cvstage:bycel:${cel}`]);
+  return n;
+}
+// Resumo do estágio para a tela (sem o arquivo): selo da triagem que já
+// rodou no anexo + o nome extraído do texto (o Passo 3 usa quando lê).
+function resumoEstagiado(meta) {
+  if (!meta) return null;
+  return {
+    nomeArquivo: meta.nomeArquivo || '', tipo: meta.tipo || '',
+    tamanhoBytes: meta.tamanhoBytes || 0, paginas: meta.paginas || null,
+    status: meta.triagem ? meta.triagem.status : '',
+    rotulo: meta.triagem ? meta.triagem.rotulo : '',
+    faltantes: meta.triagem ? (meta.triagem.faltantes || []) : [],
+    sensiveis: meta.triagem ? (meta.triagem.sensiveis || []) : [],
+    nomeExtraido: (meta.dados && meta.dados.nome) || '',
+    celularExtraido: (meta.dados && meta.dados.celular) || '',
+  };
+}
+
 // ------------------------------------------------------- confirmação de posse
 // Envia o código pelo provedor configurado. Retorna true se o envio foi
 // disparado; false se NÃO há provedor (fluxo falha fechado).
@@ -208,7 +330,7 @@ async function statusDoParticipante(codigo) {
 }
 
 // Exclusão DEFINITIVA: apaga tudo do código e grava as lápides. Devolve o resumo.
-async function excluirDefinitivo(p) {
+async function excluirDefinitivo(p, stagedTokenExtra) {
   const codigo = String(p.codigo);
   const celular = soDigitos(p.celular);
   const resumo = { participacoes: 0, consultas: 0, convites: 0, pastas: 0, gruposLimpos: 0, importsLimpos: 0 };
@@ -231,6 +353,20 @@ async function excluirDefinitivo(p) {
   // definitiva apaga também o ARQUIVO e o resultado da triagem — não fica
   // cópia órfã de dado pessoal fora da ficha apagada.
   if (await curriculo.apagarCurriculo(codigo)) resumo.curriculoApagado = true;
+
+  // 2c) FLUXO NOVO (22 dez 2026): os currículos ESTAGIADOS daquele
+  // celular (anexo temporário ainda não concluído) também morrem na
+  // exclusão definitiva — cópia temporária não sobrevive à lápide. O
+  // token que a própria Área manda junto do pedido é apagado também,
+  // e saem o índice celular->código e a trava de tentativas do dia.
+  resumo.estagiadosApagados = await apagarEstagiadosDoCelular(celular);
+  if (stagedTokenExtra && tokenAleatorioOk(stagedTokenExtra)) {
+    if (await apagarEstagiado(stagedTokenExtra)) resumo.estagiadosApagados++;
+  }
+  if (celular) {
+    await kvCmd(['DEL', `panel:bycel:${celular}`]);
+    await kvCmd(['DEL', `panel:diateste:${celular}:${diaSP()}`]);
+  }
 
   // 3) Cruzamento (consultas, convites, reserva, contratação).
   const cross = await kvGetJson(`panel:cross:${codigo}`, { consultations: [], invites: [] });
@@ -390,6 +526,101 @@ module.exports = async (req, res) => {
       return send(200, { ok: true, token, validadeMin: SESSAO_TTL_S / 60 });
     }
 
+    // --- FLUXO NOVO DE ENVIO (22 dez 2026): ações SEM sessão. No
+    // desenho aprovado, o anexo vem ANTES da confirmação do celular
+    // (Passo 1) e o resultado do Desafio chega por token de uso único;
+    // o que protege esses dados é o token aleatório de 256 bits que só
+    // o navegador da pessoa guarda (+ TTL). NADA aqui cria participante,
+    // código ou qualquer coisa visível para recrutador.
+    if (action === 'registrarResultado') {
+      // A página do Desafio deposita o resultado recém-jogado e recebe
+      // um token de uso único (TTL 2h). Sem nome, sem celular: jogar
+      // continua livre e invisível até a pessoa decidir enviar.
+      if (await limitePorIp(req, 'resultado', 30, 3600)) {
+        return send(429, { error: 'Muitos resultados em pouco tempo. Aguarde um pouco e tente de novo.' });
+      }
+      const r = (body.resultado && typeof body.resultado === 'object') ? body.resultado : {};
+      const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+      const total = num(r.total_questoes != null ? r.total_questoes : r.total);
+      const acertos = num(r.acertos);
+      const pontuacao = num(r.pontuacao);
+      if (total == null || total < 1 || total > 100 || acertos == null || acertos < 0 || acertos > total || pontuacao == null || pontuacao < 0) {
+        return send(400, { error: 'Resultado inválido. Jogue de novo e tente enviar outra vez.' });
+      }
+      const respondidas = num(r.questoes_respondidas != null ? r.questoes_respondidas : acertos);
+      const resultado = {
+        desafio: String(r.desafio || 'Desafio das Profissões').trim().slice(0, 80) || 'Desafio das Profissões',
+        area: String(r.area || '').trim().slice(0, 80),
+        vaga: String(r.vaga || '').trim().slice(0, 120),
+        pontuacao: String(Math.round(pontuacao)),
+        acertos: String(Math.round(acertos)),
+        questoes_respondidas: String(Math.round(respondidas == null ? acertos : respondidas)),
+        total_questoes: String(Math.round(total)),
+        nivel: String(r.nivel || '').slice(0, 160),
+        detalhe: String(r.detalhe || '').slice(0, 6000),
+        origem: String(r.origem || 'direto').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || 'direto',
+        criadoEm: now(),
+      };
+      const token = crypto.randomBytes(32).toString('hex');
+      await kvSetJson(`panel:resultado:${token}`, resultado, RESULT_TTL_S);
+      return send(200, { ok: true, resultadoToken: token, validadeMin: RESULT_TTL_S / 60 });
+    }
+
+    if (action === 'estagiarCurriculo') {
+      // Passo 1 do fluxo novo: anexa e ESTAGIA o currículo (validação
+      // de formato/páginas/tamanho + pré-varredura rodam NA HORA, com
+      // as mesmas travas do envio antigo). Nada é registrado ainda.
+      if (await limitePorIp(req, 'cvstage', 20, 3600)) {
+        return send(429, { error: 'Muitos anexos em pouco tempo. Aguarde um pouco e tente de novo.' });
+      }
+      const nomeArquivo = String(body.nomeArquivo || 'curriculo').slice(0, 120);
+      const b64 = String(body.arquivoBase64 || '').replace(/^data:[^,]*,/, '').replace(/\s/g, '');
+      if (!b64) return send(400, { error: 'Nenhum arquivo chegou. Tente anexar de novo.' });
+      let buf;
+      try { buf = Buffer.from(b64, 'base64'); } catch { buf = Buffer.alloc(0); }
+      if (!buf.length) return send(400, { error: 'O arquivo chegou vazio. Tente de novo.' });
+      if (buf.length > curriculo.MAX_BYTES) {
+        return send(400, { error: 'Arquivo maior que 5 MB. Envie um currículo menor — ou mande este pelo WhatsApp (11) 2450-7806, com seu nome e seu código.' });
+      }
+      const r = curriculo.triarCurriculoCompleto(buf, { nomeArquivo });
+      if (!r.ok) {
+        if (r.erro === 'paginas') {
+          return send(400, { error: `Este arquivo tem ${r.paginas} páginas — o limite aqui é ${curriculo.MAX_PAGINAS} páginas. Envie um currículo mais enxuto, ou mande este pelo WhatsApp (11) 2450-7806, com seu nome e código.` });
+        }
+        return send(400, { error: 'Formato não aceito aqui. Envie PDF, Word (DOC ou DOCX) ou uma foto do currículo (JPG ou PNG) — ou mande pelo WhatsApp (11) 2450-7806, com seu nome e código.' });
+      }
+      // Se a pessoa JÁ confirmou o celular nesta visita, o estágio
+      // nasce amarrado ao número — é o que deixa a exclusão definitiva
+      // (e a do painel) encontrar e apagar o anexo temporário.
+      let celStage = '';
+      const tokSess = String(body.token || '');
+      if (tokSess) {
+        const s = await kvGetJson(`part:session:${tokSess}`, null);
+        if (s) celStage = soDigitos(s.celular);
+      }
+      const token = crypto.randomBytes(32).toString('hex');
+      const meta = await salvarEstagiado(token, buf, {
+        nomeArquivo, tipo: r.tipo, tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
+        triagem: r.triagem, dados: r.dados || {}, celular: celStage,
+      });
+      return send(200, { ok: true, stagedToken: token, validadeHoras: STAGE_TTL_S / 3600, curriculo: resumoEstagiado(meta) });
+    }
+
+    if (action === 'estagiadoResumo') {
+      // A tela reabre (ex.: voltou do Desafio) e confere o anexo que
+      // ficou guardado: só o resumo, só com o token do estágio.
+      const st = await lerEstagiado(String(body.stagedToken || ''));
+      if (!st) return send(404, { error: 'O currículo anexado não está mais aqui (pode ter vencido). Anexe de novo.' });
+      return send(200, { ok: true, curriculo: resumoEstagiado(st.meta) });
+    }
+
+    if (action === 'descartarEstagiado') {
+      const token = String(body.stagedToken || '');
+      if (!tokenAleatorioOk(token)) return send(400, { error: 'Token do anexo inválido.' });
+      await apagarEstagiado(token);
+      return send(200, { ok: true, descartado: true });
+    }
+
     // --- daqui para baixo, TUDO exige a sessão da confirmação (posse do número)
     const sessToken = String(body.token || '');
     const sessao = sessToken ? await kvGetJson(`part:session:${sessToken}`, null) : null;
@@ -413,6 +644,200 @@ module.exports = async (req, res) => {
       achados.sort((a, b) => Number(b.codigo) - Number(a.codigo));
       const p = achados[0];
       return send(200, { ok: true, codigo: p.codigo, primeiroNome: firstName(p.nome) });
+    }
+
+    // --- FLUXO NOVO: concluir o envio. Exige a sessão da confirmação
+    // (posse do celular) — é AQUI que a participação NASCE: antes
+    // disso, jogar não registrou nada e o currículo era só um anexo
+    // temporário. Mesmo celular = mesmo código único, como sempre.
+    if (action === 'concluirEnvio') {
+      if (await isTombstoned('', celSessao)) {
+        // Celular que pediu exclusão definitiva: o envio NÃO
+        // ressuscita registro nenhum por este caminho.
+        return send(403, { error: 'Este celular pediu a exclusão dos dados. Para participar de novo, fale com a gente no WhatsApp (11) 2450-7806.' });
+      }
+      const stagedToken = String(body.stagedToken || '');
+      const staged = await lerEstagiado(stagedToken);
+      if (!staged) {
+        return send(400, { error: 'Seu currículo anexado venceu ou não foi encontrado. Volte ao Passo 1 e anexe de novo para concluir.' });
+      }
+      const destinos = (body.destinos && typeof body.destinos === 'object') ? body.destinos : {};
+      const destVaga = (destinos.vaga && typeof destinos.vaga === 'object') ? destinos.vaga : null;
+      const destBanco = (destinos.banco && typeof destinos.banco === 'object') ? destinos.banco : null;
+      if (!destVaga && !destBanco) {
+        return send(400, { error: 'Escolha pelo menos um destino: uma vaga, o Banco de Oportunidades — ou os dois.' });
+      }
+      let vagaTexto = '';
+      let origemVaga = '';
+      if (destVaga) {
+        vagaTexto = String(destVaga.texto || '').trim().slice(0, 120);
+        if (!vagaTexto) return send(400, { error: 'Para o destino "vaga", escreva o nome da vaga que você quer.' });
+        origemVaga = String(destVaga.origem || '').trim().slice(0, 40);
+        if (origemVaga && !ORIGENS_VAGA.includes(origemVaga)) {
+          return send(400, { error: 'Origem da vaga inválida. Escolha uma opção da lista "Onde você viu essa vaga?".' });
+        }
+      }
+      let areaBanco = '';
+      if (destBanco) {
+        areaBanco = String(destBanco.area || '').trim().slice(0, 80);
+        if (!areaBanco) {
+          // A regra de sempre do Banco: sem a área, o envio NÃO completa.
+          return send(400, { error: 'Para o Banco de Oportunidades, escolha a sua área — sem ela o envio não completa.' });
+        }
+      }
+      // Nome: o digitado no Passo 3; sem ele, o extraído do currículo
+      // na pré-varredura; sem nenhum dos dois, o envio não completa.
+      let nome = String(body.nome || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
+      if (nome.replace(/\s/g, '').length < 3) nome = String((staged.meta.dados && staged.meta.dados.nome) || '').trim();
+      if (nome.replace(/\s/g, '').length < 3) {
+        return send(400, { error: 'Não consegui ler seu nome no currículo. Digite seu nome completo no Passo 3 para concluir.' });
+      }
+
+      // Participação existente DESTE celular: primeiro pelo índice
+      // novo (panel:bycel), depois pela varredura do índice geral —
+      // pega também quem nasceu no Forms/planilha-mestre.
+      let existente = null;
+      const codIdx = await kvCmd(['GET', `panel:bycel:${celSessao}`]);
+      if (codIdx) {
+        const p0 = await kvGetJson(`panel:participant:${codIdx}`, null);
+        if (p0 && celularBate(p0.celular, celSessao)) existente = p0;
+      }
+      if (!existente) {
+        const codigosIdx = await kvCmd(['SMEMBERS', 'panel:participants:index']);
+        for (const c of codigosIdx) {
+          const p0 = await kvGetJson(`panel:participant:${c}`, null);
+          if (p0 && celularBate(p0.celular, celSessao)) { existente = p0; break; }
+        }
+      }
+
+      // TRAVA DE TENTATIVAS (regra do Augusto, 22 dez 2026): no
+      // máximo 2 resultados por envio, por celular confirmado, por
+      // DIA (America/Sao_Paulo) — vale o escolhido (o melhor). Depois
+      // de um envio COM teste concluído naquele dia, novos envios do
+      // mesmo celular naquele dia NÃO anexam resultado novo (brincar
+      // continua livre). A trava NUNCA recusa o envio: o currículo
+      // vai de qualquer jeito, com ou sem resultado.
+      // Chave: panel:diateste:<celular>:<AAAA-MM-DD> (TTL de 36h).
+      const hoje = diaSP();
+      const chaveTrava = `panel:diateste:${celSessao}:${hoje}`;
+      const trava = await kvGetJson(chaveTrava, { tentativasUsadas: 0, enviosComTeste: 0 });
+      const tokensApresentados = [];
+      const brutos = [];
+      if (Array.isArray(body.resultadoTokens)) brutos.push(...body.resultadoTokens);
+      if (body.resultadoToken) brutos.push(body.resultadoToken);
+      for (const t of brutos) {
+        const s = String(t || '');
+        if (tokenAleatorioOk(s) && !tokensApresentados.includes(s)) tokensApresentados.push(s);
+      }
+      const querAnexar = body.anexarResultado !== false && tokensApresentados.length > 0;
+      const resultadosValidos = [];
+      for (const t of tokensApresentados) {
+        const r = await kvGetJson(`panel:resultado:${t}`, null);
+        if (r) resultadosValidos.push({ token: t, resultado: r });
+        // Token de resultado é de USO ÚNICO: apresentado, some —
+        // anexado ou não, ele não serve para um segundo envio.
+        await kvCmd(['DEL', `panel:resultado:${t}`]);
+      }
+      let resultadoAnexado = null;
+      let avisoTentativas = '';
+      if (querAnexar && resultadosValidos.length) {
+        if ((trava.enviosComTeste || 0) >= 1) {
+          avisoTentativas = 'ja-enviou-com-teste-hoje';
+        } else if ((trava.tentativasUsadas || 0) + resultadosValidos.length > 2) {
+          avisoTentativas = 'limite-tentativas';
+        } else {
+          const escolhido = resultadosValidos.find((x) => x.token === String(body.resultadoToken || '')) || resultadosValidos[0];
+          resultadoAnexado = escolhido.resultado;
+        }
+        trava.tentativasUsadas = (trava.tentativasUsadas || 0) + resultadosValidos.length;
+        if (resultadoAnexado) trava.enviosComTeste = (trava.enviosComTeste || 0) + 1;
+        await kvSetJson(chaveTrava, trava, 36 * 3600);
+      }
+
+      // Código único: o de sempre deste celular, ou um novo do
+      // emissor oficial (que nunca entrega código de excluído).
+      let codigo = existente ? String(existente.codigo) : '';
+      if (!codigo) {
+        codigo = await emitirCodigoUnico();
+        if (!codigo) return send(503, { error: 'Não consegui gerar seu código agora. Tente concluir de novo em instantes — seu currículo continua anexado.' });
+      }
+
+      const caminhos = [];
+      if (destVaga) caminhos.push('vaga');
+      if (destBanco) caminhos.push('banco');
+      const caminhoPrincipal = destVaga ? 'vaga' : 'banco';
+      const dataHora = dataHoraBR();
+      const p = existente ? { ...existente } : {
+        codigo, nome: '', celular: celSessao, desafio: 'Desafio das Profissões',
+        area: '', vaga: '', data_hora: '', pontuacao: '', acertos: '',
+        questoes_respondidas: '', total_questoes: '', nivel: '', detalhe: '',
+        origem: 'ferramenta', salvou_pontuacao: '',
+      };
+      p.codigo = codigo;
+      p.nome = nome;
+      p.celular = celSessao;
+      p.data_hora = dataHora;
+      if (!p.origem) p.origem = 'ferramenta';
+      if (destVaga) p.vaga = vagaTexto;
+      else if (destBanco && !String(p.vaga || '').trim()) p.vaga = 'Banco de Oportunidades';
+      if (destBanco) p.area = areaBanco;
+      if (resultadoAnexado) {
+        p.desafio = resultadoAnexado.desafio || p.desafio || 'Desafio das Profissões';
+        if (!destBanco && resultadoAnexado.area) p.area = resultadoAnexado.area;
+        p.pontuacao = resultadoAnexado.pontuacao;
+        p.acertos = resultadoAnexado.acertos;
+        p.questoes_respondidas = resultadoAnexado.questoes_respondidas;
+        p.total_questoes = resultadoAnexado.total_questoes;
+        p.nivel = resultadoAnexado.nivel || '';
+        p.detalhe = resultadoAnexado.detalhe || '';
+        p.salvou_pontuacao = 'sim';
+      }
+      await kvSetJson(`panel:participant:${codigo}`, p);
+      await kvCmd(['SADD', 'panel:participants:index', codigo]);
+      await kvCmd(['SET', `panel:bycel:${celSessao}`, codigo]);
+      await kvCmd(['SET', `panel:code:${codigo}`, JSON.stringify({ issuedAt: now(), origem: 'envio-ferramenta' }), 'NX']);
+
+      // Histórico de participações: só nasce quando um resultado foi
+      // anexado de verdade (envio sem teste não é participação no
+      // Desafio — é só um currículo enviado).
+      if (resultadoAnexado) {
+        const hist = await kvGetJson(`panel:participations:${codigo}`, []);
+        const entrada = {
+          desafio: resultadoAnexado.desafio || 'Desafio das Profissões',
+          area: resultadoAnexado.area || '', vaga: destVaga ? vagaTexto : '',
+          data_hora: dataHora, pontuacao: resultadoAnexado.pontuacao,
+          acertos: resultadoAnexado.acertos,
+          questoes_respondidas: resultadoAnexado.questoes_respondidas,
+          total_questoes: resultadoAnexado.total_questoes,
+          nivel: resultadoAnexado.nivel || '', detalhe: resultadoAnexado.detalhe || '',
+        };
+        const chaveEntrada = `${entrada.data_hora}|${entrada.desafio}|${entrada.pontuacao}`;
+        if (!hist.some((e) => `${e.data_hora}|${e.desafio}|${e.pontuacao}` === chaveEntrada)) {
+          hist.push(entrada);
+          await kvSetJson(`panel:participations:${codigo}`, hist);
+        }
+      }
+
+      // O arquivo sai do estágio e vira o currículo oficial do código
+      // (mesma coleção, mesma triagem de sempre). Os DOIS destinos
+      // ficam gravados: caminhos[] completo + caminho principal para
+      // a lógica atual do painel; a origem da vaga vai junto.
+      const metaCv = await curriculo.salvarCurriculo(codigo, staged.buffer, {
+        nomeArquivo: staged.meta.nomeArquivo, tipo: staged.meta.tipo,
+        tamanhoBytes: staged.meta.tamanhoBytes, paginas: staged.meta.paginas,
+        enviadoEm: now(), enviadoPor: 'participante',
+        caminho: caminhoPrincipal, caminhos,
+        vagaTexto, areaInteresse: areaBanco, origemVaga,
+        triagem: staged.meta.triagem, dados: staged.meta.dados || {},
+      });
+      await apagarEstagiado(stagedToken);
+      return send(200, {
+        ok: true, codigo, primeiroNome: firstName(nome),
+        curriculo: curriculo.resumoPublico(metaCv),
+        resultadoAnexado: Boolean(resultadoAnexado),
+        avisoTentativas,
+        destinos: { vaga: Boolean(destVaga), banco: Boolean(destBanco) },
+      });
     }
 
     // --- consulta/exclusão: código + celular da SESSÃO no mesmo registro
@@ -525,7 +950,7 @@ module.exports = async (req, res) => {
         if (body.confirmar !== true) {
           return send(400, { error: 'Para excluir, é preciso confirmar a exclusão.' });
         }
-        const resumo = await excluirDefinitivo(p);
+        const resumo = await excluirDefinitivo(p, body.stagedToken);
         // A sessão morre junto com os dados.
         await kvCmd(['DEL', `part:session:${sessToken}`]);
         return send(200, { ok: true, excluido: true, resumo });
@@ -543,4 +968,8 @@ module.exports.ERRO_SEM_PARTICIPACAO = ERRO_SEM_PARTICIPACAO;
 module.exports.ERRO_SESSAO = ERRO_SESSAO;
 module.exports.ERRO_CODIGO = ERRO_CODIGO;
 module.exports.codigoNumerico = codigoNumerico;
+module.exports.STAGE_TTL_S = STAGE_TTL_S;
+module.exports.RESULT_TTL_S = RESULT_TTL_S;
+module.exports.ORIGENS_VAGA = ORIGENS_VAGA;
+module.exports.resumoEstagiado = resumoEstagiado;
 
