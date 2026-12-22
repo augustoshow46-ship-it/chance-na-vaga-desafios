@@ -151,7 +151,7 @@
       <h2>Passo 2 — Finalidade: para onde vai o seu currículo? 🎯</h2>
       <label for="env-nome">Seu nome completo — igualzinho ao do currículo</label>
       <input id="env-nome" autocomplete="name" maxlength="120" placeholder="Seu nome completo" />
-      <p class="muted pequeno"><strong>Obrigatório:</strong> escreva o seu nome completo, <strong>igualzinho ao que está no seu currículo</strong> — é por esse nome que as empresas encontram você.</p>
+      <p class="muted pequeno"><strong>Obrigatório</strong> — é por esse nome que as empresas encontram você.</p>
       <p style="font-weight:700;margin:16px 0 6px;font-size:17px">Escolha pelo menos um destino — pode ser os dois:</p>
       <label class="cv-opcao" for="env-dest-vaga">
         <input type="checkbox" id="env-dest-vaga" />
@@ -199,13 +199,18 @@
         <p class="muted pequeno" style="margin-top:10px;line-height:1.55">🎁 Seu cadastro te dá direito a <strong>até 2 testes</strong>: você já tem 1 resultado guardado e pode tentar <strong>mais uma vez</strong> — vale o seu <strong>melhor resultado</strong>. Não tem terceira vez: capriche! <a href="/desafios/profissoes.html">🎯 Tentar de novo</a></p>
       </div>
       <div id="env-convite-sem" class="escondido">
-        <p>Você ainda não fez o <strong>Desafio das Profissões</strong> neste envio. Ele é um <strong>simulador de entrevistas</strong>, gratuito e rapidinho — e o resultado pode ir <strong>junto do seu currículo</strong>:</p>
-        <ul style="line-height:1.6;margin:8px 0 12px;padding-left:20px">
-          <li>📈 Mede o seu <strong>nível de atenção</strong> — é o que as empresas mais observam.</li>
-          <li>🎓 É <strong>treino de verdade</strong>: perguntas no estilo das entrevistas reais do mercado.</li>
-          <li>🏅 Gera a sua <strong>pontuação</strong>, que acompanha o currículo.</li>
-          <li>👀 As empresas parceiras veem o resultado <strong>junto do seu currículo</strong>.</li>
-        </ul>
+        <p>Você ainda não fez o <strong>Desafio das Profissões</strong> neste envio — e o resultado pode ir <strong>junto do seu currículo</strong>.</p>
+        <div class="colchete" style="margin:0 0 12px">
+          <button type="button" class="colchete-btn" id="abre-convite-beneficios" aria-expanded="false">[ Por que vale a pena fazer o Desafio ]</button>
+          <div class="colchete-corpo escondido" id="bloco-convite-beneficios">
+            <ul style="line-height:1.6;margin:0;padding-left:20px">
+              <li>📈 Mede o seu <strong>nível de atenção</strong> — é o que as empresas mais observam.</li>
+              <li>🎓 É <strong>treino de verdade</strong>: perguntas no estilo das entrevistas reais do mercado.</li>
+              <li>🏅 Gera a sua <strong>pontuação</strong>, que acompanha o currículo.</li>
+              <li>👀 As empresas parceiras veem o resultado <strong>junto do seu currículo</strong>.</li>
+            </ul>
+          </div>
+        </div>
         <p style="background:#fff7e0;border:1px solid #f0d48a;border-radius:12px;padding:12px 14px;line-height:1.55">💡 <strong>Nossa dica: faça seu teste</strong> — é gratuito, você vai gostar. Ele mede seu <strong>nível de atenção e de preparo</strong>, e as empresas veem seu currículo <strong>junto com o resultado</strong>.</p>
         <p style="background:#eef6ff;border:1px solid #bcd6ff;border-radius:12px;padding:12px 14px;line-height:1.55">🎁 <strong>Enviando seu currículo, você ganha até 2 testes</strong> pra vincular ao seu cadastro: dá pra fazer <strong>uma rodada de 7 perguntas</strong> e outra de <strong>10 ou 15</strong> — <strong>vale o melhor resultado</strong>, que fica guardado no seu cadastro. Não tem terceira vez: <strong>capriche</strong>, porque é esse resultado que as empresas vão ver junto do seu currículo. E você <strong>não paga nada</strong> por isso.</p>
         <p id="env-convite-prazo" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:12px 14px;line-height:1.55">⏰ Seu currículo já está montado aqui: <strong>você tem até 15 minutos</strong> pra fazer seu teste agora e vincular ao envio — <strong>aproveita!</strong></p>
@@ -288,7 +293,7 @@
       <p class="muted" style="margin:0">O caminho é curtinho: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> escolha o destino e a sua área → <strong>3)</strong> aceite o convite do Desafio, se quiser → <strong>4)</strong> confira o celular e conclua o envio — <strong>sem código por SMS agora</strong>. Seu <strong>Código Único do Participante</strong> nasce na hora, no fim do envio.</p>
     </div>
     <h2 id="titulo-consulta">Já participou? 👉 Acompanhe seu andamento</h2>
-    <p class="muted">Para proteger os seus dados, primeiro a gente confirma que o celular é seu: você recebe um <strong>Código de Validação de Acesso</strong> no seu celular e digita ele aqui. Só depois disso o seu andamento aparece — e só para você.</p>
+    <p class="muted">Para proteger os seus dados, primeiro a gente confirma que o celular é seu — só depois disso o seu andamento aparece, e só para você.</p>
     <div class="dois-codigos" id="dois-codigos">
       <strong>🔑 Aqui você usa DOIS códigos diferentes:</strong><br />
       <strong>1) Código de Validação de Acesso:</strong> chega por SMS a cada visita, só para provar que o celular é seu — vale <strong>10 minutos</strong>. É ele que libera o seu acesso.<br />
@@ -355,10 +360,6 @@
         <div id="ok-recuperar"></div>
         </div>
       </div>
-      <div style="margin-top:16px;border-top:1px dashed var(--borda);padding-top:12px">
-        <p class="muted">📎 <strong>Quer enviar o seu currículo por aqui?</strong> É pelo botão <strong>Enviar o currículo</strong>: você anexa primeiro, confirma o celular e escolhe o destino — o Desafio entra como um convite no fim do envio, se você quiser. Toque para começar:</p>
-        <p style="margin-top:10px"><a class="botao-desafio" href="/participante/?ir=enviar">📎 Enviar meu currículo</a></p>
-      </div>
     </div>
   </section>
 
@@ -381,7 +382,7 @@
 
     <div class="cartao" id="cartao-curriculo">
       <h2>📎 Envie seu currículo por aqui</h2>
-      <p class="muted">Além do WhatsApp, você pode anexar o currículo <strong>direto nesta página</strong>: arquivo PDF ou Word (até 4 páginas ou 5 MB) ou uma <strong>foto do currículo</strong>. Ele fica guardado junto do seu código de participação, e só as empresas parceiras veem.</p>
+      <p class="muted">Anexe o currículo <strong>direto nesta página</strong>: PDF ou Word (até 4 páginas ou 5 MB) ou uma <strong>foto do currículo</strong>. Fica guardado junto do seu código — só as empresas parceiras veem.</p>
       <div id="cv-atual"></div>
       <p style="font-weight:700;margin:16px 0 6px;font-size:17px">Este currículo é para…</p>
       <label class="cv-opcao sel" for="cv-caminho-vaga">
@@ -421,19 +422,6 @@
       </div>
       <p class="muted">Lembrete de sempre: a pontuação não aprova nem reprova ninguém — ela mostra o seu desempenho e ajuda você a evoluir. A contratação depende da análise e da entrevista com a empresa parceira.</p>
       <p class="muted">Quer treinar de novo e melhorar? É grátis — é só participar outra vez na página do Desafio das Profissões.</p>
-
-      <div class="colchete">
-        <button class="colchete-btn" id="abre-avisos" type="button" aria-expanded="false">[ Quero ser avisado no celular ]</button>
-        <div id="bloco-avisos" class="escondido colchete-corpo">
-      <div class="interruptor">
-        <input type="checkbox" id="avisos" />
-        <label for="avisos" style="margin:0;font-weight:600">Quero ser avisado no celular quando houver novidade no meu currículo
-          <span class="muted pequeno" style="display:block;font-weight:400">É a mesma coisa que o botão 🔔 Ativar notificações aqui da página: a sua preferência fica guardada e você recebe avisos sobre o seu currículo — por exemplo, quando chegar um convite para entrevista.</span>
-        </label>
-      </div>
-      <div id="ok-avisos"></div>
-        </div>
-      </div>
 
       <p class="muted" style="margin-top:16px">Esta área é só para você <strong>acompanhar</strong>. Para falar com a equipe do Chance na Vaga, o canal é o WhatsApp <strong>(11) 2450-7806</strong>.</p>
       <p class="muted">⏰ Neste aparelho, a sua validação vale por <strong>24 horas</strong>: se você voltar por este mesmo celular/navegador dentro desse prazo, entra direto, sem código novo — enquanto não tocar em Sair.</p>
@@ -528,7 +516,7 @@
   ligaColchete('abre-dois-codigos', 'bloco-dois-codigos');
   ligaColchete('abre-nao-achou', 'bloco-nao-achou');
   ligaColchete('abre-participacoes', 'bloco-participacoes');
-  ligaColchete('abre-avisos', 'bloco-avisos');
+  ligaColchete('abre-convite-beneficios', 'bloco-convite-beneficios');
   function marcarProximo(n) {
     [1, 2, 3].forEach((i) => {
       const el = $('passo-' + i);
@@ -856,19 +844,6 @@
   if (btnNotifEnviado) btnNotifEnviado.addEventListener('click', () => alternarNotificacoes('enviado'));
   const btnNotifArea = $('btn-notif-area');
   if (btnNotifArea) btnNotifArea.addEventListener('click', () => alternarNotificacoes('area'));
-
-  $('avisos').addEventListener('change', async () => {
-    okMsg($('ok-avisos'), '');
-    try {
-      const r = await api('salvarAvisos', { token: sessao.token, codigo: sessao.codigo, avisos: $('avisos').checked });
-      pintarNotificacoes(r.avisosCelular);
-      okMsg($('ok-avisos'), r.avisosCelular
-        ? '🔔 Pronto! Avisos ativados — você recebe avisos sobre o seu currículo.'
-        : 'Avisos desligados. Você continua podendo acompanhar tudo por aqui.');
-    } catch (e) {
-      if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('ok-avisos'), e.message); }
-    }
-  });
 
   $('btn-sair').addEventListener('click', async () => {
     // Sair / Fechar acesso: encerra a sessão NA HORA — no servidor
