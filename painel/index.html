@@ -516,12 +516,15 @@ async function salvarIdent() {
 function conferenciaHtml(conf) {
   if (!conf || !conf.estado || conf.estado === 'bate' || conf.estado === 'sem-curriculo') return '';
   const noCv = conf.noCurriculo ? mascaraCel(conf.noCurriculo) : '';
+  // Currículo com 2–3 números: a conferência comparou contra TODOS.
+  const todos = Array.isArray(conf.todos) && conf.todos.length > 1
+    ? ` (o currículo tem ${conf.todos.length} números: ${conf.todos.map((n) => esc(mascaraCel(n))).join(', ')} — vale qualquer um deles)` : '';
   const val = conf.validado ? mascaraCel(conf.validado) : '';
   if (conf.estado === 'divergente') {
-    return `<div style="margin-top:6px">☎️ <strong>Conferência do celular:</strong> o número dentro do currículo (${esc(noCv)}) é <strong>DIFERENTE</strong> do celular validado (${esc(val)}). O candidato foi avisado na Área dele e pode reenviar o currículo corrigido (substitui o guardado).</div>`;
+    return `<div style="margin-top:6px">☎️ <strong>Conferência do celular:</strong> o número dentro do currículo (${esc(noCv)}) é <strong>DIFERENTE</strong> do celular validado (${esc(val)}).${todos} O candidato foi avisado na Área dele e pode reenviar o currículo corrigido (substitui o guardado).</div>`;
   }
   if (conf.estado === 'divergente-simples') {
-    return `<div style="margin-top:6px">☎️ <strong>Conferência do celular:</strong> o número do currículo (${esc(noCv)}) difere do validado (${esc(val)}) <strong>só no DDD</strong> — correção simples; o candidato foi avisado na Área dele.</div>`;
+    return `<div style="margin-top:6px">☎️ <strong>Conferência do celular:</strong> o número do currículo (${esc(noCv)}) difere do validado (${esc(val)}) <strong>só no DDD</strong> — correção simples; o candidato foi avisado na Área dele.${todos}</div>`;
   }
   return `<div class="muted" style="margin-top:6px">☎️ Conferência do celular: leitura incerta (foto ou texto não lido por completo) — nenhum aviso foi dado ao candidato. Conferir à mão se precisar.</div>`;
 }
