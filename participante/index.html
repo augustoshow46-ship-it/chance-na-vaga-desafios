@@ -150,7 +150,7 @@
         <span><strong>Banco de Oportunidades — deixar meu currículo para futuras oportunidades</strong>
           <span class="muted pequeno" style="display:block;font-weight:400">Deixar meu currículo guardado para futuras indicações. A área é obrigatória neste caminho: sem ela, o envio não completa.</span></span>
       </label>
-      <div id="cv-banco-box" class="escondido">
+      <div id="cv-banco-box">
         <label for="cv-area">Sua área de interesse (obrigatório)</label>
         <input id="cv-area" maxlength="80" placeholder="Ex.: vendas, logística, atendimento…" />
       </div>
@@ -350,9 +350,10 @@
   }
   document.querySelectorAll('input[name="cv-caminho"]').forEach((r) => {
     r.addEventListener('change', () => {
-      const banco = caminhoCv() === 'banco';
-      $('cv-banco-box').classList.toggle('escondido', !banco);
-      $('cv-vaga-box').classList.toggle('escondido', banco);
+      // NUANCE do Augusto (21 dez 2026, 22:14): as DUAS opções ficam
+      // ABERTAS o tempo todo — os campos dos dois caminhos sempre
+      // visíveis, nada escondido atrás de outro clique. Escolher só
+      // move o destaque (.sel); os botões de anexar vêm logo em seguida.
       document.querySelectorAll('.cv-opcao').forEach((op) => {
         const inp = op.querySelector('input[name="cv-caminho"]');
         op.classList.toggle('sel', Boolean(inp && inp.checked));
