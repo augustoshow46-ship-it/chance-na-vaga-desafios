@@ -345,6 +345,56 @@
 //       logado e identificado registra. Diretoria segue exigida SÓ
 //       para importar e excluir, como ele definiu. Editar/remover o
 //       alerta segue a regra de sempre (quem registrou, ou o admin).
+// 18) CONSULTA AUTOMÁTICA + PASTAS EM TODO LUGAR + ABA "📄 CONTRATOS
+//     PARA ASSINAR" (pedidos do Augusto em 22 dez 2026, 00:44–00:55;
+//     melhoria ESTRITAMENTE ADITIVA — a mesma constrição do item 17:
+//     login, senhas, seed, sessões e regras de acesso INTOCADOS):
+//     - CONSULTA AUTOMÁTICA ("abriu, contou" — reforço do Fábio): a
+//       consulta de antes registrava a visualização UMA vez por
+//       recrutador (dedupe por userId em cross.consultations). Agora
+//       TODA abertura do cartão completo ACRESCENTA uma entrada
+//       {userId, nome, nomeFantasia, ts} — abriu de novo, registra de
+//       novo; guardadas as 50 mais recentes. É o MESMO mecanismo que a
+//       Área do Participante já lê (consultar → visualizacoes), então
+//       as aberturas do painel alimentam a visão do participante sem
+//       mecanismo paralelo. A resposta da consulta ganha
+//       cross.consultations (mais recente primeiro) para a seção
+//       "👁️ Quem viu" do cartão; consultedByOthers segue UM por
+//       recrutador (o selo de sempre). Ver o cartão NÃO reserva nem
+//       trava nada: quem só viu, e nada fez, deixa o candidato livre
+//       para os outros — a vista fica registrada, só isso.
+//     - IMPORTADO: não tem cross (não é participante) — a abertura do
+//       cartão completo dele grava a vista na própria meta
+//       (visualizacoes, em api/_curriculo.js), pela consulta que o
+//       devolve (lookupParticipant) e pela ação
+//       registrarConsultaImportado, que a tela chama ao abrir o cartão
+//       completo a partir da pasta ou da busca por CEP. O importado
+//       NÃO é avisado de nada (não entrou pela ferramenta).
+//     - PASTAS EM TODO LUGAR: a pasta pessoal guarda a CHAVE do
+//       registro — código numérico do participante ou o código da
+//       série IMP ("IMP-0049") do importado, na MESMA lista
+//       st.folders[<pasta>] (ação nova toggleFolderImportado; a
+//       toggleFolder de sempre não muda). listMyFolders resolve os
+//       dois tipos; a busca por CEP devolve myFoldersImp nos itens
+//       importados. Pasta de importado NÃO gera convite (convite é do
+//       cross do participante) nem aparece na Área de ninguém.
+//       Excluir o importado limpa as menções ao código IMP nas pastas.
+//     - ABA "📄 CONTRATOS PARA ASSINAR" (nome do Augusto, 00:55 — o
+//       destino dela é a assinatura; NESTA leva ela é a pasta segura
+//       dos documentos da contratação): documentos POR CONTRATAÇÃO
+//       (cross.hiring do participante), guardados na coleção própria
+//       de api/_curriculo.js (panel:doc*), com CATEGORIA de lista
+//       fechada (CATEGORIAS_DOCUMENTO). Anexar/listar: qualquer
+//       recrutador logado e identificado, com contratação registrada
+//       (anexar sem contratação = 400). Ver/baixar: só com sessão
+//       (GET com token, 401 sem). Excluir documento: SÓ nível
+//       diretoria desbloqueado (403 sem). Categoria "Modelo de
+//       contrato" alimenta a biblioteca de modelos da aba, visível a
+//       todos os recrutadores logados. A exclusão DEFINITIVA do
+//       participante apaga também os documentos da contratação dele
+//       (nos dois caminhos: painel e Área). ASSINATURA digital por
+//       dentro do painel é FASE FUTURA (fim de jan/fev 2027 — ver
+//       ARQUITETURA.md, Etapa 16): não construída nesta leva.
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -480,6 +530,19 @@ function processarLinhasImportacao(linhas) {
   });
   return { validos, duplicados, invalidos };
 }
+// Categorias dos documentos da contratação (item 18 do cabeçalho):
+// lista FECHADA da aba "📄 Contratos para Assinar" — quem anexa escolhe
+// no menu; categoria fora da lista é recusada (400).
+const CATEGORIAS_DOCUMENTO = [
+  'Contrato de trabalho',
+  'Contrato de prestação de serviço',
+  'Termos de comissão',
+  'Tabela de comissão',
+  'Termo de desligamento',
+  'Desempenho/performance',
+  'Modelo de contrato',
+  'Outro',
+];
 const FOLDERS = ['consultados', 'aprovados', 'reprovados', 'entrevista', 'entrevistados', 'banco'];
 const FOLDER_LABELS = {
   consultados: 'Consultados',
@@ -891,6 +954,12 @@ function ipDo(req) {
 // panel:cvimp:seq            contador da série IMP (código do importado)
 // panel:cvimp:bycode:<IMP-N> id do importado dono daquele código IMP
 // panel:cvimp:byhash:<sha256> id do importado dono daquele conteúdo (item 15)
+// panel:docmeta:<cod>:<docId> documento da contratação (metadados, item 18)
+// panel:docfile:<cod>:<docId>:<n> pedaço n do documento (base64, item 18)
+// panel:doc:index:<codigo>   SET de docIds da contratação do participante
+// panel:docmodelos           SET de "<codigo>:<docId>" dos modelos de contrato
+// (as pastas em panel:state:<userId> guardam código numérico do
+// participante OU código "IMP-####" do importado — item 18)
 async function getUser(id) { return kvGetJson(`panel:user:${id}`, null); }
 async function saveUser(user) {
   await kvSetJson(`panel:user:${user.id}`, user);
@@ -902,6 +971,16 @@ async function getCross(codigo) {
   return kvGetJson(`panel:cross:${codigo}`, { consultations: [], reservation: null, hiring: null, naoContratacao: null, invites: [] });
 }
 async function saveCross(codigo, cross) { await kvSetJson(`panel:cross:${codigo}`, cross); }
+// CONSULTA AUTOMÁTICA DO IMPORTADO (item 18): registra a abertura do
+// cartão completo do importado na meta dele e devolve a meta atualizada
+// (ou a original, se a gravação não achar o registro).
+async function registrarVistaImportado(impMeta, user) {
+  if (!impMeta || !impMeta.id || !user || !user.ident) return impMeta;
+  const atualizada = await curriculo.registrarVisualizacaoImportado(impMeta.id, {
+    userId: user.id, nome: firstName(user.ident.nome), nomeFantasia: user.ident.nomeFantasia, ts: now(),
+  });
+  return atualizada || impMeta;
+}
 
 // ------------------------------------------------- grupo empresarial
 // A chave do grupo é a RAIZ do CNPJ (8 primeiros dígitos): matriz e
@@ -1050,6 +1129,11 @@ async function excluirParticipanteDefinitivo(p, motivo) {
 
   if (await curriculo.apagarCurriculo(codigo)) resumo.curriculoApagado = true;
 
+  // DOCUMENTOS DA CONTRATAÇÃO (item 18): a exclusão definitiva apaga
+  // também os documentos guardados na aba "📄 Contratos para Assinar"
+  // para este participante (arquivos, metas e índices).
+  resumo.documentosApagados = await curriculo.apagarDocumentosDoParticipante(codigo);
+
   // FLUXO NOVO (22 dez 2026): currículos ESTAGIADOS daquele celular
   // (anexo temporário da Área, chaves panel:cvstage* de
   // participante.js) também são apagados — a exclusão definitiva é de
@@ -1134,7 +1218,7 @@ module.exports = async (req, res) => {
       //   abrem em tela no navegador em vez de baixar.
       const q = new URL(req.url || '', 'http://local').searchParams;
       const acaoGet = q.get('action') || '';
-      const ACOES_GET = ['downloadCurriculo', 'downloadCurriculoImportado', 'verCurriculo', 'verCurriculoImportado'];
+      const ACOES_GET = ['downloadCurriculo', 'downloadCurriculoImportado', 'verCurriculo', 'verCurriculoImportado', 'downloadDocumento', 'verDocumento'];
       if (!ACOES_GET.includes(acaoGet)) return send(405, { error: 'Use POST.' });
       const disposicao = acaoGet.startsWith('ver') ? 'inline' : 'attachment';
       const dlToken = q.get('token') || '';
@@ -1156,6 +1240,26 @@ module.exports = async (req, res) => {
         res.setHeader('Content-Disposition', `${disposicao}; filename="${nomeSeguroImp}"`);
         res.setHeader('Content-Length', String(arqImp.buffer.length));
         return res.end(arqImp.buffer);
+      }
+      if (acaoGet === 'downloadDocumento' || acaoGet === 'verDocumento') {
+        // DOCUMENTO DA CONTRATAÇÃO (item 18): pelo CÓDIGO do
+        // participante + o id do documento ("doc-..."), gerado pelo
+        // servidor no anexo e validado no formato. Mesma sessão dos
+        // currículos: sem sessão válida, 401 — documento de
+        // contratação nunca abre por link solto.
+        const docCodigo = codigoNumerico(q.get('codigo'));
+        if (!docCodigo) return send(400, { error: ERRO_CODIGO });
+        const docId = String(q.get('docId') || '');
+        if (!/^doc-[a-z0-9]+-[a-z0-9]+$/i.test(docId)) return send(400, { error: 'Identificador de documento inválido.' });
+        if (await isTombstoned(docCodigo)) return send(404, { error: 'Participante não encontrado.' });
+        const arqDoc = await curriculo.lerArquivoDocumento(docCodigo, docId);
+        if (!arqDoc) return send(404, { error: 'Documento não encontrado.' });
+        const nomeSeguroDoc = String(arqDoc.meta.nomeArquivo || `documento-${docId}`).replace(/[^\w.\- ]+/g, '_');
+        res.statusCode = 200;
+        res.setHeader('Content-Type', curriculo.MIME[arqDoc.meta.tipo] || 'application/octet-stream');
+        res.setHeader('Content-Disposition', `${disposicao}; filename="${nomeSeguroDoc}"`);
+        res.setHeader('Content-Length', String(arqDoc.buffer.length));
+        return res.end(arqDoc.buffer);
       }
       const dlCodigo = codigoNumerico(q.get('codigo'));
       if (!dlCodigo) return send(400, { error: ERRO_CODIGO });
@@ -1467,7 +1571,7 @@ module.exports = async (req, res) => {
     // --- TODA ação que recebe código de participante exige código SÓ
     // NUMÉRICO: a recusa (400) acontece aqui, antes de qualquer leitura ou
     // escrita, para nenhuma ação precisar repetir a checagem.
-    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'registerNaoContratacao', 'removeNaoContratacao', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert', 'excluirParticipante', 'excluirCurriculo'];
+    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'registerNaoContratacao', 'removeNaoContratacao', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert', 'excluirParticipante', 'excluirCurriculo', 'anexarDocumentoContratacao', 'listarDocumentosContratacao', 'excluirDocumentoContratacao'];
     let codigoAcao = null;
     if (ACOES_COM_CODIGO.includes(action)) {
       codigoAcao = codigoNumerico(body.codigo);
@@ -1708,6 +1812,10 @@ module.exports = async (req, res) => {
             cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
             status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
             nomeArquivo: r.nomeArquivo, tipo: r.tipo, importadoEm: r.importadoEm, importadoPor: r.importadoPor,
+            // Pastas de quem busca para o IMPORTADO (item 18): os
+            // botões de pasta do resultado funcionam também para ele,
+            // pela ação toggleFolderImportado (a chave é o código IMP).
+            myFoldersImp: FOLDERS.filter((f) => (stCep.folders[f] || []).includes(r.codigo)),
           });
         }
         // Agrupamento (item 16, com o cruzamento cidade×estado das
@@ -1836,8 +1944,19 @@ module.exports = async (req, res) => {
         // importado vai no campo curriculoImportado); achando só o
         // importado, responde 200 com participant=null — o 404 antigo
         // só volta quando NÃO existe nenhum dos dois.
-        const impMetaConsulta = await curriculo.buscarImportadoPorCodigo(codigoImpDeEntrada(codigo));
-        const importadoConsulta = curriculo.resumoImportado(impMetaConsulta);
+        let impMetaConsulta = await curriculo.buscarImportadoPorCodigo(codigoImpDeEntrada(codigo));
+        // CONSULTA AUTOMÁTICA DO IMPORTADO (item 18): a consulta que
+        // devolve o importado ABRE o cartão dele — a vista é registrada
+        // na meta neste instante, sem depender de nenhuma ação, e a
+        // resposta já traz a lista "👁️ Quem viu" atualizada + as
+        // pastas de quem consulta (myFoldersImp).
+        let importadoConsulta = null;
+        if (impMetaConsulta) {
+          impMetaConsulta = await registrarVistaImportado(impMetaConsulta, user);
+          importadoConsulta = curriculo.resumoImportadoComVistas(impMetaConsulta);
+          const stImp = await loadState();
+          importadoConsulta.myFoldersImp = FOLDERS.filter((f) => (stImp.folders[f] || []).includes(importadoConsulta.codigo));
+        }
         if (await isTombstoned(codigo)) {
           if (importadoConsulta) return send(200, { ok: true, participant: null, curriculoImportado: importadoConsulta });
           return send(404, { error: 'Nenhum participante com esse código.' });
@@ -1850,12 +1969,17 @@ module.exports = async (req, res) => {
         const resultado = await withLock(`cross:${codigo}`, async () => {
           const cross = await getCross(codigo);
           cross.consultations = cross.consultations || [];
-          if (!cross.consultations.some((c) => c.userId === user.id)) {
-            cross.consultations.push({
-              userId: user.id, nome: firstName(user.ident.nome), nomeFantasia: user.ident.nomeFantasia, ts: now(),
-            });
-            await saveCross(codigo, cross);
-          }
+          // CONSULTA AUTOMÁTICA (item 18): TODA abertura do cartão
+          // completo acrescenta uma entrada — abriu de novo, registra
+          // de novo (antes era uma vez por recrutador). Guardadas as
+          // 50 mais recentes. É o mesmo cross.consultations que a Área
+          // do Participante lê: a abertura aqui alimenta o "quem viu"
+          // de lá, sem mecanismo paralelo.
+          cross.consultations.push({
+            userId: user.id, nome: firstName(user.ident.nome), nomeFantasia: user.ident.nomeFantasia, ts: now(),
+          });
+          cross.consultations = cross.consultations.slice(-50);
+          await saveCross(codigo, cross);
           return cross;
         });
         const cross = resultado;
@@ -1863,7 +1987,14 @@ module.exports = async (req, res) => {
         // Histórico SEM o nome do participante: só o código (regra LGPD).
         await logActivity(st, `Consultou o código ${codigo}.`);
         await saveState(st);
-        const others = (cross.consultations || []).filter((c) => c.userId !== user.id);
+        // consultedByOthers: UM registro por recrutador (o mais recente
+        // dele) — é o selo "já consultado por" de sempre. A lista
+        // completa de aberturas vai em cross.consultations, na resposta.
+        const othersPorUsuario = new Map();
+        for (const c of cross.consultations || []) {
+          if (c.userId !== user.id) othersPorUsuario.set(c.userId, c);
+        }
+        const others = [...othersPorUsuario.values()];
         const dono = cross.reservation ? await getUser(cross.reservation) : null;
         // Grupo empresarial de quem consulta: alerta e observações são
         // lidos SOMENTE na chave do grupo dele — usuário de outra empresa
@@ -1897,6 +2028,13 @@ module.exports = async (req, res) => {
           cross: {
             consultedByMe: true,
             consultedByOthers: others,
+            // Lista COMPLETA de aberturas (item 18), mais recente
+            // primeiro: é a seção "👁️ Quem viu" do cartão — cada
+            // abertura é uma linha, inclusive as repetidas da mesma
+            // pessoa (abriu de novo, aparece de novo).
+            consultations: (cross.consultations || []).slice().reverse().map((c) => ({
+              nome: c.nome || '', nomeFantasia: c.nomeFantasia || '', ts: c.ts || '', meu: c.userId === user.id,
+            })),
             reservation: (() => {
               const donoId = cross.reservation;
               if (!donoId) return null;
@@ -1946,6 +2084,60 @@ module.exports = async (req, res) => {
         await saveState(st);
         return send(200, { ok: true, saved });
       }
+      case 'registrarConsultaImportado': {
+        // CONSULTA AUTOMÁTICA DO IMPORTADO (item 18): a tela chama esta
+        // ação ao ABRIR o cartão completo do importado a partir da
+        // pasta de importados ou de um resultado da busca por CEP (a
+        // consulta pelo código já registra sozinha, no
+        // lookupParticipant). Sem sessão válida nem identificação, nem
+        // chega aqui (401/403 dos portões de sempre) — abertura sem
+        // sessão NÃO registra nada. O importado não é avisado.
+        const idImp = String(body.id || '');
+        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idImp)) return send(400, { error: 'Identificador de currículo importado inválido.' });
+        let metaImp = await curriculo.lerMetaCurriculoImportado(idImp);
+        if (!metaImp) return send(404, { error: 'Currículo importado não encontrado.' });
+        metaImp = await registrarVistaImportado(metaImp, user);
+        const resumoImp = curriculo.resumoImportadoComVistas(metaImp);
+        const st = await loadState();
+        resumoImp.myFoldersImp = FOLDERS.filter((f) => (st.folders[f] || []).includes(resumoImp.codigo));
+        await logActivity(st, `Abriu o cartão do currículo importado ${resumoImp.codigo}.`);
+        await saveState(st);
+        return send(200, { ok: true, curriculoImportado: resumoImp });
+      }
+      case 'toggleFolderImportado': {
+        // PASTAS EM TODO LUGAR (item 18): a pasta pessoal do recrutador
+        // guarda a CHAVE do registro — para o importado, o código da
+        // série IMP ("IMP-0049"), na MESMA lista st.folders[<pasta>]
+        // dos participantes (a toggleFolder de sempre não muda; os
+        // códigos de participante são só números e nunca colidem com
+        // "IMP-..."). Aceita o id interno ("imp-...") ou o código IMP.
+        // Pasta de importado NÃO gera convite (convite mora no cross do
+        // participante) e o importado não é avisado de nada.
+        const folder = String(body.folder || '');
+        if (!FOLDERS.includes(folder)) return send(400, { error: 'Pasta inválida.' });
+        let metaImp = null;
+        const idImp = String(body.id || '');
+        if (/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idImp)) {
+          metaImp = await curriculo.lerMetaCurriculoImportado(idImp);
+        } else {
+          const codImp = codigoImpDeEntrada(body.codigoImp || body.codigo);
+          if (codImp) metaImp = await curriculo.buscarImportadoPorCodigo(codImp);
+        }
+        if (!metaImp || !metaImp.codigo) return send(404, { error: 'Currículo importado não encontrado.' });
+        const chaveImp = String(metaImp.codigo);
+        const st = await loadState();
+        st.folders[folder] = st.folders[folder] || [];
+        const idx = st.folders[folder].indexOf(chaveImp);
+        let saved;
+        if (idx >= 0) { st.folders[folder].splice(idx, 1); saved = false; }
+        else { st.folders[folder].push(chaveImp); saved = true; }
+        await logActivity(st, `${saved ? 'Salvou' : 'Removeu'} o importado ${chaveImp} ${saved ? 'em' : 'de'} "${FOLDER_LABELS[folder]}".`);
+        await saveState(st);
+        return send(200, {
+          ok: true, saved, codigo: chaveImp,
+          myFoldersImp: FOLDERS.filter((f) => (st.folders[f] || []).includes(chaveImp)),
+        });
+      }
       case 'listMyFolders': {
         const st = await loadState();
         const out = {};
@@ -1953,6 +2145,20 @@ module.exports = async (req, res) => {
         for (const f of FOLDERS) {
           const lista = [];
           for (const c of st.folders[f] || []) {
+            // Importado (item 18): a chave da pasta é o código da série
+            // IMP — resolve na coleção de importados e o cartão volta
+            // no formato do resumo do importado (a tela reconhece pelo
+            // campo origem). Importado excluído some da pasta sozinho:
+            // sem meta, sem cartão (a menção fica no estado, inerte).
+            if (/^IMP-\d+$/.test(c)) {
+              const metaImpPasta = await curriculo.buscarImportadoPorCodigo(c);
+              if (metaImpPasta) {
+                const rImp = curriculo.resumoImportado(metaImpPasta);
+                rImp.myFoldersImp = FOLDERS.filter((x) => (st.folders[x] || []).includes(c));
+                lista.push(rImp);
+              }
+              continue;
+            }
             if (await isTombstoned(c)) continue;
             const p = await getParticipant(c);
             if (p) {
@@ -2437,6 +2643,98 @@ module.exports = async (req, res) => {
         await saveState(st);
         return send(200, { ok: true });
       }
+      case 'anexarDocumentoContratacao': {
+        // DOCUMENTO DA CONTRATAÇÃO (item 18) — aba "📄 Contratos para
+        // Assinar": anexa um arquivo à pasta da contratação DESTE
+        // participante. Exige contratação registrada (a pasta é DA
+        // contratação); categoria SÓ da lista fechada; o arquivo passa
+        // pela MESMA validação dos currículos (formato pelos bytes +
+        // tamanho), com teto de páginas próprio de documento (30).
+        const codigo = codigoAcao;
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        const categoria = String(body.categoria || '');
+        if (!CATEGORIAS_DOCUMENTO.includes(categoria)) {
+          return send(400, { error: 'Escolha a categoria do documento na lista (contrato, termos, tabela, modelo…).' });
+        }
+        const cross = await getCross(codigo);
+        if (!cross.hiring) {
+          return send(400, { error: 'Este participante ainda não tem contratação registrada: os documentos ficam na pasta da contratação. Registre a contratação primeiro.' });
+        }
+        const nomeArquivo = String(body.nomeArquivo || 'documento').slice(0, 120);
+        const b64 = String(body.arquivoBase64 || '').replace(/^data:[^,]*,/, '').replace(/\s/g, '');
+        let buf = Buffer.alloc(0);
+        if (b64) { try { buf = Buffer.from(b64, 'base64'); } catch { buf = Buffer.alloc(0); } }
+        if (!buf.length) return send(400, { error: 'Nenhum arquivo chegou. Escolha o documento e tente de novo.' });
+        const v = curriculo.validarDocumento(buf, nomeArquivo);
+        if (!v.ok) {
+          const mensagens = {
+            formato: 'Formato não aceito aqui. Anexe PDF, Word (DOC ou DOCX) ou foto do documento (JPG ou PNG).',
+            tamanho: `Arquivo maior que ${Math.floor(curriculo.MAX_BYTES / (1024 * 1024))} MB — o limite por documento é o mesmo dos currículos.`,
+            paginas: `Este documento tem ${v.paginas} páginas — o limite é ${curriculo.MAX_PAGINAS_DOCUMENTO} páginas por documento.`,
+          };
+          return send(400, { error: mensagens[v.erro] || 'Documento não aceito.' });
+        }
+        const docId = `doc-${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}`;
+        const meta = await curriculo.salvarDocumentoContratacao(codigo, docId, buf, {
+          nomeArquivo, categoria, tipo: v.tipo, tamanhoBytes: v.tamanhoBytes, paginas: v.paginas,
+          anexadoPor: {
+            userId: user.id, nome: firstName(user.ident.nome),
+            nomeFantasia: user.ident.nomeFantasia, centroCusto: user.ident.centroCusto,
+          },
+        });
+        const st = await loadState();
+        // Histórico registra a AÇÃO e a categoria — nunca o nome do
+        // candidato nem o do arquivo (mesma regra LGPD das outras ações).
+        await logActivity(st, `Anexou documento (${categoria}) à contratação do código ${codigo}.`);
+        await saveState(st);
+        return send(200, { ok: true, documento: curriculo.resumoDocumento(meta) });
+      }
+      case 'listarDocumentosContratacao': {
+        // Lista os documentos da contratação do participante (só
+        // metadados — o arquivo sai pelo GET com sessão). Sem
+        // contratação registrada, a lista volta vazia com a marca.
+        const codigo = codigoAcao;
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        const cross = await getCross(codigo);
+        const metas = await curriculo.listarDocumentosDoParticipante(codigo);
+        return send(200, {
+          ok: true,
+          temContratacao: Boolean(cross.hiring),
+          documentos: metas.map((m) => curriculo.resumoDocumento(m)),
+        });
+      }
+      case 'listarModelosContrato': {
+        // BIBLIOTECA DE MODELOS da aba "📄 Contratos para Assinar":
+        // todo documento anexado com a categoria "Modelo de contrato"
+        // (em qualquer contratação) aparece aqui para TODOS os
+        // recrutadores logados — é a biblioteca de modelos do Augusto.
+        const metas = await curriculo.listarMetasModelos();
+        const modelos = [];
+        for (const m of metas) {
+          if (await isTombstoned(m.codigo)) continue;
+          modelos.push(curriculo.resumoDocumento(m));
+        }
+        return send(200, { ok: true, modelos });
+      }
+      case 'excluirDocumentoContratacao': {
+        // EXCLUIR DOCUMENTO DA CONTRATAÇÃO (item 18): poder do NÍVEL
+        // DIRETORIA desbloqueado, como toda exclusão do painel — sem o
+        // desbloqueio, 403 mesmo com sessão válida.
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
+        const codigo = codigoAcao;
+        const docId = String(body.docId || '');
+        if (!/^doc-[a-z0-9]+-[a-z0-9]+$/i.test(docId)) return send(400, { error: 'Identificador de documento inválido.' });
+        const apagou = await curriculo.apagarDocumentoContratacao(codigo, docId);
+        if (!apagou) return send(404, { error: 'Documento não encontrado.' });
+        const st = await loadState();
+        await logActivity(st, `Excluiu um documento da contratação do código ${codigo} (nível diretoria).`);
+        await saveState(st);
+        return send(200, { ok: true });
+      }
       case 'excluirParticipante': {
         // EXCLUSÃO DEFINITIVA DE PARTICIPANTE PELO PAINEL (item 13):
         // poder do nível diretoria desbloqueado. Apaga TUDO do código
@@ -2476,8 +2774,26 @@ module.exports = async (req, res) => {
         if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
         const idImp = String(body.id || '');
         if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idImp)) return send(400, { error: 'Identificador de currículo importado inválido.' });
+        const metaImpExc = await curriculo.lerMetaCurriculoImportado(idImp);
         const apagou = await curriculo.apagarCurriculoImportado(idImp);
         if (!apagou) return send(404, { error: 'Currículo importado não encontrado.' });
+        // Pastas (item 18): a exclusão do importado limpa também as
+        // menções ao código IMP dele nas pastas de todos os
+        // recrutadores — pasta nenhuma aponta para registro apagado.
+        if (metaImpExc && metaImpExc.codigo) {
+          const chaveImpExc = String(metaImpExc.codigo);
+          for (const uid of await listUserIds()) {
+            const stU = await kvGetJson(`panel:state:${uid}`, null);
+            if (!stU) continue;
+            let mudouU = false;
+            for (const f of Object.keys(stU.folders || {})) {
+              const antes = stU.folders[f].length;
+              stU.folders[f] = stU.folders[f].filter((c) => c !== chaveImpExc);
+              if (stU.folders[f].length !== antes) mudouU = true;
+            }
+            if (mudouU) await kvSetJson(`panel:state:${uid}`, stU);
+          }
+        }
         const st = await loadState();
         await logActivity(st, 'Excluiu definitivamente um currículo importado (nível diretoria).');
         await saveState(st);
@@ -2534,6 +2850,7 @@ module.exports.processarLinhasImportacao = processarLinhasImportacao;
 module.exports.ALERTA_MOTIVOS = ALERTA_MOTIVOS;
 module.exports.ALERTA_MOTIVO_LABELS = ALERTA_MOTIVO_LABELS;
 module.exports.REGIMES_CONTRATACAO = REGIMES_CONTRATACAO;
+module.exports.CATEGORIAS_DOCUMENTO = CATEGORIAS_DOCUMENTO;
 module.exports.isMaster = isMaster;
 module.exports.cargoEhDiretoria = cargoEhDiretoria;
 module.exports.CARGOS_DIRETORIA_BASE = CARGOS_DIRETORIA_BASE;
