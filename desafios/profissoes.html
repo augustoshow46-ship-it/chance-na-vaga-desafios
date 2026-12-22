@@ -318,6 +318,7 @@
       .codigo-card p{ font-weight:600; line-height:1.55; }
       .btn.whats{ background:var(--good); color:#fff; text-decoration:none; display:inline-block; }
       .btn.andamento{ background:var(--azul,#0b3d91); color:#fff; text-decoration:none; display:inline-block; border:2px solid #f2b705; }
+      .btn.curriculo{ background:var(--violet); color:#fff; text-decoration:none; box-shadow:0 8px 20px rgba(108,63,212,.35); }
       .aviso-pequeno{ font-size:.78rem; color:var(--ink-soft); font-weight:600; margin-top:14px; }
 
       /* ---------- Expansão de profissões: 'O que precisa' + Áreas do desafio ---------- */
@@ -801,6 +802,10 @@
             <a class="btn whats" id="btnWhatsCodigo" href="https://wa.me/551124507806" target="_blank" rel="noopener">Avisar no WhatsApp</a>
             <a class="btn andamento" href="/participante/">👉 Acompanhe seu andamento</a>
           </div>
+          <div id="blocoCurriculoCodigo" style="margin-top:10px">
+            <a class="btn curriculo" href="/participante/">📎 Enviar meu currículo por aqui</a>
+            <p class="hint" style="margin-top:8px">Na área, você confirma seu celular com o código que chega nele e anexa seu currículo na própria ferramenta — pode ser <strong>foto ou arquivo</strong>.</p>
+          </div>
           <p class="hint" style="margin-top:10px">Na área <strong>“Acompanhe seu andamento”</strong> você vê quem já olhou seu currículo, pode <strong>enviar seu currículo pela própria página</strong> e acompanhar as novidades — é só confirmar seu celular com o código que chega nele.</p>
           <p class="aviso-pequeno">Passatempo gratuito: sem aposta, sem dinheiro. Participar ajuda você a se preparar, mas não garante vaga: a contratação depende da entrevista presencial e da análise da empresa. Seu primeiro nome, seu celular e seu código ficam registrados para conferência da participação e cruzamento com o seu currículo.</p>
         </div>
@@ -1114,6 +1119,13 @@
         if(soPart){ btn.style.display = "none"; }
         else { btn.style.display = ""; btn.href = "https://wa.me/551124507806?text=" + encodeURIComponent(msg); }
       }
+      /* Botão de enviar currículo DENTRO da ferramenta (pedido do Augusto,
+         21 dez 2026, noite): nos caminhos vaga e Banco de Oportunidades, a
+         tela final mostra também o botão "📎 Enviar meu currículo por aqui"
+         (leva à Área, onde o envio acontece após a confirmação por SMS).
+         No caminho "só participou", o bloco some junto com o do WhatsApp. */
+      var blocoCv = $("blocoCurriculoCodigo");
+      if(blocoCv){ blocoCv.style.display = soPart ? "none" : ""; }
     }
     /* REGISTRO AUTOMÁTICO COM AVISO (aprovado em 17 dez, ~13:59; REVISÃO 18 dez): a
        pontuação é registrada JUNTO com a participação, automaticamente — o aviso fixo
@@ -3089,6 +3101,7 @@
 </script>
 </body>
 </html>
+
 
 
 
