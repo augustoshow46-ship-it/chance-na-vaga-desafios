@@ -418,7 +418,11 @@
         font-family:"Sora",sans-serif; font-weight:800; font-size:1.12rem; color:var(--ink); text-align:left;
       }
       .fold-head:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
-      .fold-arrow{ font-size:.78rem; color:var(--blue); font-weight:800; white-space:nowrap; }
+      .fold-arrow{ font-size:.92rem; color:var(--blue); font-weight:900; white-space:nowrap; display:inline-block; animation:setaDesce 1.6s ease-in-out infinite; }
+      .fold-head[aria-expanded="true"] .fold-arrow{ animation:none; }
+      #vitrineArrow{ display:inline-block; font-weight:900; animation:setaDesce 1.6s ease-in-out infinite; }
+      @keyframes setaDesce{ 0%,100%{ transform:translateY(0); opacity:.7; } 50%{ transform:translateY(3px); opacity:1; } }
+      @media (prefers-reduced-motion: reduce){ .fold-arrow, #vitrineArrow{ animation:none; } }
       .fold-body{ margin-top:6px; }
       #btnVitrine{ margin-top:12px; }
 
@@ -614,9 +618,6 @@
           <span class="hero-badge">Desafio das Profissões</span>
           <h1>O quanto você sabe sobre <span class="hl">currículo</span>, <span class="hl2">entrevista</span> e as profissões do futuro?</h1>
           <div style="margin:12px auto 0;max-width:640px;background:linear-gradient(180deg,#0aa47a,#07795a);color:#fff;font-weight:900;font-size:1.22rem;line-height:1.35;border-radius:14px;padding:13px 16px;border:2px solid #065f46;box-shadow:0 8px 20px rgba(7,121,90,.3)">📎 Envie o seu currículo e <strong>acompanhe o andamento</strong> direto no celular, aqui na ferramenta — com comodidade e <strong>sem custo</strong>. Envie para uma entrevista, coloque no <strong>Banco de Oportunidades</strong> e consulte outras oportunidades do mercado.</div>
-          <div class="free-note decl-line">🤝 <strong>Empresas parceiras de todo o país poderão ver o seu perfil e entrar em contato</strong> — por isso, mantenha o seu currículo <strong>em ordem e atualizado</strong>: é ele que fala por você.</div>
-          <p style="margin:10px auto 0;max-width:640px;font-size:.95rem;line-height:1.45;color:#445">A <strong>Chance na Vaga</strong> — gestora de indicação e recomendação profissional — criou o <strong>Desafio das Profissões</strong> para ajudar quem procura emprego no país todo.</p>
-          <p class="aviso-registro">🎯 Só quer treinar? Participe <strong>sem cadastro</strong>: nada fica registrado — o resultado só vai junto se você enviar o currículo.</p>
         </div>
 
         <p class="jornada-dica">👆 Clique numa das opções:</p>
@@ -626,8 +627,62 @@
           <a class="passo p3" href="#cardInicio"><b>3</b><span class="passo-txt">Fazer o desafio — simular entrevista</span></a><span class="seta" aria-hidden="true">›</span>
           <a class="passo p4" id="passoAlerta" href="#alertaBox"><b>4</b><span class="passo-txt">⚠️ Alerta: dicas importantes</span></a>
         </nav>
-        <!-- PROFISSÕES DO FUTURO (22 dez, fluxo novo): colchete arrumadinho
-             perto do topo — o detalhamento completo segue na vitrine,
+        <div class="card" id="cardInicio">        <div class="card" id="cardInicio">
+          <h2>📋 Fazer o desafio — simular entrevista</h2>
+          <p class="sim-destaque" style="background:#eef4ff;border:2px solid #0b3d91;border-radius:12px;padding:10px 12px;font-weight:800;line-height:1.5;margin:0 0 10px">🎯 <strong>Simulação de entrevista</strong> — treino de conhecimento que <strong>gera pontuação</strong>.</p>
+          <p class="setup-sub">Leva menos de 1 minuto. Boa sorte e sucesso! 🍀</p>
+          <button type="button" class="fold-head" id="btnFoldPartic" aria-expanded="false"><span>🎁 Suas participações ao enviar o currículo</span><span class="fold-arrow">▾ toque para ver</span></button>
+          <div class="fold-body hidden" id="foldPartic">
+            <p class="hint" style="margin:0">🎁 Enviando seu currículo, você <strong>ganha 6 participações</strong> vinculadas a este envio: <strong>2 no Fácil, 2 no Médio e 2 no Desafiador</strong> — <strong>vale a sua melhor pontuação</strong> e <strong>você não paga nada</strong>. O direito é deste envio: concluiu, acabou — um novo envio abre um direito novo. Capriche!</p>
+          </div>
+          <div class="frases-rot" id="frasesRot" role="note" aria-label="Avisos rápidos">
+            <span class="frase-rot ativa">Manda currículo e nunca é chamado pra entrevista?</span>
+            <span class="frase-rot">Seu currículo está atualizado?</span>
+            <span class="frase-rot">Currículo com dados pessoais em excesso é um risco!</span>
+            <span class="frase-rot">Aqui você descobre como o seu está — em 1 minuto.</span>
+          </div>
+
+                    <label class="field">Dificuldade</label>
+          <div class="seg" id="segDiff">
+            <button type="button" data-v="facil" class="sel">Fácil<small>25s por pergunta</small></button>
+            <button type="button" data-v="medio">Médio<small>20s por pergunta</small></button>
+            <button type="button" data-v="dificil">Desafiador<small>15s por pergunta</small></button>
+          </div>
+
+          <label class="field">Tamanho da partida</label>
+          <div class="seg" id="segCount">
+            <button type="button" data-v="7" class="sel">7 perguntas<small>≈ 1 min e meio</small></button>
+            <button type="button" data-v="10">10 perguntas<small>≈ 2 minutos</small></button>
+            <button type="button" data-v="15">15 perguntas<small>≈ 3 minutos</small></button>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn" id="btnStart">Começar o desafio 🚀</button>
+          </div>
+        </div>
+
+        <a class="faixa-curriculo" href="/participante/?ir=enviar">
+          <span class="faixa-ico" aria-hidden="true">📎</span>
+          <span class="faixa-txt"><strong>Envie seu currículo por aqui</strong><small>Você anexa (foto ou arquivo), escolhe o destino e envia — com o resultado do Desafio junto, se quiser. Seu Código Único nasce na hora.</small></span>
+          <span class="faixa-seta">Abrir ›</span>
+        </a>
+
+        <!-- TELA ÚNICA (22 dez, modo preguiçoso): as explicações que
+             ficavam abertas no topo moram neste colchete fechado, DEPOIS
+             da faixa de envio — na cara fica só o caminho. -->
+        <div class="card">
+          <button type="button" class="fold-head" id="btnFoldComoFunciona" aria-expanded="false"><span>👉 Como funciona — e por que enviar por aqui</span><span class="fold-arrow">▾ toque para abrir</span></button>
+          <div class="fold-body hidden" id="foldComoFunciona">
+            <div class="free-note decl-line">🤝 <strong>Empresas parceiras de todo o país poderão ver o seu perfil e entrar em contato</strong> — por isso, mantenha o seu currículo <strong>em ordem e atualizado</strong>: é ele que fala por você.</div>
+            <p style="margin:10px auto 0;max-width:640px;font-size:.95rem;line-height:1.45;color:#445">A <strong>Chance na Vaga</strong> — gestora de indicação e recomendação profissional — criou o <strong>Desafio das Profissões</strong> para ajudar quem procura emprego no país todo.</p>
+            <p class="aviso-registro">🎯 Só quer treinar? Participe <strong>sem cadastro</strong>: nada fica registrado — o resultado só vai junto se você enviar o currículo.</p>
+          </div>
+        </div>
+
+        <!-- PROFISSÕES DO FUTURO (22 dez, fluxo novo): colchete arrumadinho.
+             Na TELA ÚNICA (22 dez, modo preguiçoso) ele mora DEPOIS da
+             faixa de envio, junto dos outros colchetes — o detalhamento
+             completo segue na vitrine,
              mais abaixo nesta mesma página. -->
         <div class="card" style="border:2px solid #6c3fd4">
           <button type="button" class="fold-head" id="btnFoldFuturo" aria-expanded="false"><span>🚀 Profissões do futuro — em alta e em baixa</span><span class="fold-arrow">▾ toque para abrir</span></button>
@@ -668,43 +723,7 @@
             <p><strong>🎯 E sobre a simulação:</strong> isto é um <strong>treino</strong> baseado nas <strong>práticas reais do mercado</strong> e dos processos de seleção das empresas — práticas que existem de verdade. Pode acontecer de cair uma pergunta <strong>igual ou parecida</strong> na sua entrevista real (por que não?) — mas <strong>sem nenhuma certeza ou garantia</strong> da nossa parte. O que a gente garante é o treino: você chega mais preparado.</p>
           </div>
         </div>
-          
-        <div class="card" id="cardInicio">        <div class="card" id="cardInicio">
-          <h2>📋 Fazer o desafio — simular entrevista</h2>
-          <p class="sim-destaque" style="background:#eef4ff;border:2px solid #0b3d91;border-radius:12px;padding:10px 12px;font-weight:800;line-height:1.5;margin:0 0 10px">🎯 <strong>Simulação de entrevista</strong> — treino de conhecimento que <strong>gera pontuação</strong>.</p>
-          <p class="setup-sub">Leva menos de 1 minuto. Boa sorte e sucesso! 🍀</p>
-          <p class="hint">🎁 Enviando seu currículo, você <strong>ganha 6 participações</strong> vinculadas a este envio: <strong>2 no Fácil, 2 no Médio e 2 no Desafiador</strong> — <strong>vale a sua melhor pontuação</strong> e <strong>você não paga nada</strong>. O direito é deste envio: concluiu, acabou — um novo envio abre um direito novo. Capriche!</p>
-          <div class="frases-rot" id="frasesRot" role="note" aria-label="Avisos rápidos">
-            <span class="frase-rot ativa">Manda currículo e nunca é chamado pra entrevista?</span>
-            <span class="frase-rot">Seu currículo está atualizado?</span>
-            <span class="frase-rot">Currículo com dados pessoais em excesso é um risco!</span>
-            <span class="frase-rot">Aqui você descobre como o seu está — em 1 minuto.</span>
-          </div>
 
-                    <label class="field">Dificuldade</label>
-          <div class="seg" id="segDiff">
-            <button type="button" data-v="facil" class="sel">Fácil<small>25s por pergunta</small></button>
-            <button type="button" data-v="medio">Médio<small>20s por pergunta</small></button>
-            <button type="button" data-v="dificil">Desafiador<small>15s por pergunta</small></button>
-          </div>
-
-          <label class="field">Tamanho da partida</label>
-          <div class="seg" id="segCount">
-            <button type="button" data-v="7" class="sel">7 perguntas<small>≈ 1 min e meio</small></button>
-            <button type="button" data-v="10">10 perguntas<small>≈ 2 minutos</small></button>
-            <button type="button" data-v="15">15 perguntas<small>≈ 3 minutos</small></button>
-          </div>
-
-          <div class="btn-row">
-            <button type="button" class="btn" id="btnStart">Começar o desafio 🚀</button>
-          </div>
-        </div>
-
-        <a class="faixa-curriculo" href="/participante/?ir=enviar">
-          <span class="faixa-ico" aria-hidden="true">📎</span>
-          <span class="faixa-txt"><strong>Envie seu currículo por aqui</strong><small>Você anexa (foto ou arquivo), escolhe o destino e envia — com o resultado do Desafio junto, se quiser. Seu Código Único nasce na hora.</small></span>
-          <span class="faixa-seta">Abrir ›</span>
-        </a>
 
         <div class="card">
           <button type="button" class="fold-head" id="btnFoldTemas" aria-expanded="false"><span>👉 Os 6 temas do desafio</span><span class="fold-arrow">▾ toque para ver</span></button>
@@ -753,17 +772,21 @@
         </div>
         </div>
 
-        <footer class="note">Conteúdo educativo sobre carreira, com base em boas práticas de recrutamento e no relatório Future of Jobs 2025, do Fórum Econômico Mundial.<br />✅ <strong>Passatempo:</strong> sem aposta, sem dinheiro — só diversão e conhecimento para sua carreira.<br /><span class="nota-garantia">Participar do desafio é um treino de preparação: não é garantia de vaga nem de entrevista.</span></footer>
+        <footer class="note"><button type="button" class="fold-head" id="btnFoldSobre" aria-expanded="false"><span>👉 Sobre este conteúdo</span><span class="fold-arrow">▾ toque para abrir</span></button><div class="fold-body hidden" id="foldSobre">Conteúdo educativo sobre carreira, com base em boas práticas de recrutamento e no relatório Future of Jobs 2025, do Fórum Econômico Mundial.<br />✅ <strong>Passatempo:</strong> sem aposta, sem dinheiro — só diversão e conhecimento para sua carreira.<br /><span class="nota-garantia">Participar do desafio é um treino de preparação: não é garantia de vaga nem de entrevista.</span></div></footer>
 
                 <!-- OUTROS CAMINHOS E SERVIÇOS (22 dez, fluxo novo): caminhos
                      FORA desta ferramenta, cada um no seu lugar — o site de
                      vagas e o serviço PAGO de currículo do zero, com o selo
-                     bem visível, sem misturar com o que aqui não tem custo. -->
+                     SERVIÇO PAGO dentro do colchete, sem misturar com o
+                     que aqui não tem custo. Na TELA ÚNICA (22 dez) o
+                     cartão inteiro virou colchete fechado, no fim da página. -->
                 <div class="card" id="cardOutrosCaminhos" style="border:2px solid #1d5fd6">
-                  <h2 style="margin-top:0">🌐 Outros caminhos e serviços</h2>
+                  <button type="button" class="fold-head" id="btnFoldOutros" aria-expanded="false"><span>🌐 Outros caminhos e serviços</span><span class="fold-arrow">▾ toque para abrir</span></button>
+                  <div class="fold-body hidden" id="foldOutros">
                   <p><strong>🔎 Procurar vagas no site:</strong> em <strong>www.chancenavaga.com.br</strong> você pesquisa vagas e também pode enviar o seu currículo por lá — é outro caminho, sem custo, para quem prefere o site.</p>
                   <p><strong>✍️ Não tem currículo ainda?</strong> A gente monta o seu <strong>currículo do zero</strong>, prontinho para enviar. <span style="display:inline-block;background:#c4281c;color:#fff;font-weight:900;border-radius:999px;padding:3px 12px;font-size:.85rem">SERVIÇO PAGO</span></p>
                   <p class="hint">Atenção: o currículo do zero é um serviço <strong>pago e separado</strong>. Nada a ver com os Desafios.</p>
+                  </div>
                 </div>
       </section>
 
@@ -3150,6 +3173,14 @@
       if(bSim) wireFold("btnFoldSim", "foldSim", bSim.querySelector(".fold-arrow"), "▾ toque para ver", "▴ fechar");
       var bBen = byId("btnFoldBeneficios");
       if(bBen) wireFold("btnFoldBeneficios", "foldBeneficios", bBen.querySelector(".fold-arrow"), "▾ toque para ver", "▴ fechar");
+      var bCF = byId("btnFoldComoFunciona");
+      if(bCF) wireFold("btnFoldComoFunciona", "foldComoFunciona", bCF.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
+      var bPa = byId("btnFoldPartic");
+      if(bPa) wireFold("btnFoldPartic", "foldPartic", bPa.querySelector(".fold-arrow"), "▾ toque para ver", "▴ fechar");
+      var bOu = byId("btnFoldOutros");
+      if(bOu) wireFold("btnFoldOutros", "foldOutros", bOu.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
+      var bSo = byId("btnFoldSobre");
+      if(bSo) wireFold("btnFoldSobre", "foldSobre", bSo.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
       var bV = byId("btnFoldVagas");
       if(bV) wireFold("btnFoldVagas", "foldVagas", bV.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
       /* EXIGÊNCIA 17dez (5): tocar numa vaga comum PREENCHE o campo da vaga;
