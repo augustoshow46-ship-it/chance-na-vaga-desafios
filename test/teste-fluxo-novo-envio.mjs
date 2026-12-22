@@ -1,0 +1,298 @@
+// Teste de ponta a ponta LOCAL do FLUXO NOVO DE ENVIO (22 dez 2026):
+// currículo ESTAGIADO primeiro -> confirmação do celular -> destinos
+// (vaga / Banco / os dois) -> convite do Desafio (resultado por token
+// de uso único) -> conclusão que CRIA a participação e o código único.
+// Mesmo padrão dos demais testes: painel + área no mesmo servidor, KV
+// em memória compartilhado, provedor de confirmação falso.
+// TUDO fictício. Rode: node test/teste-fluxo-novo-envio.mjs
+import http from 'node:http';
+import { createRequire } from 'node:module';
+
+process.env.PANEL_LOCAL_KV = '1';
+process.env.PANEL_API_KEY = process.env.PANEL_API_KEY || 'test-key';
+
+const require = createRequire(import.meta.url);
+const panel = require('../api/panel.js');
+const participante = require('../api/participante.js');
+
+// ---------- fixture: PDF mínimo (mesma técnica de teste-curriculo) ----------
+function pdfFake(linhas, numPaginas = 1) {
+  const esc = (s) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const content = linhas.map((l, i) => `BT /F1 12 Tf 50 ${720 - i * 18} Td (${esc(l)}) Tj ET`).join('\n');
+  const objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  const kids = [];
+  for (let i = 0; i < numPaginas; i++) kids.push(`${4 + i * 2} 0 R`);
+  objs[2] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${numPaginas} >>`;
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+  for (let i = 0; i < numPaginas; i++) {
+    const pageObj = 4 + i * 2;
+    const contObj = 5 + i * 2;
+    objs[pageObj] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contObj} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`;
+    const c = i === 0 ? content : '';
+    objs[contObj] = `<< /Length ${Buffer.byteLength(c, 'latin1')} >>\nstream\n${c}\nendstream`;
+  }
+  let out = '%PDF-1.4\n';
+  const total = 3 + numPaginas * 2;
+  for (let n = 1; n <= total; n++) out += `${n} 0 obj\n${objs[n]}\nendobj\n`;
+  out += 'trailer << /Root 1 0 R >>\n%%EOF';
+  return Buffer.from(out, 'latin1');
+}
+const TEXTO_JULIANA = [
+  'Juliana Amostra Teste',
+  'E-mail: juliana.teste@exemplo.com',
+  'WhatsApp: (11) 90000-1111',
+  'Nascimento: 10/05/1995',
+  'CEP: 01311-200',
+  'São Paulo - SP',
+  'Experiência com vendas e atendimento.',
+];
+const TEXTO_SEM_NOME = [
+  'Currículo profissional',
+  'E-mail: contato@exemplo.com',
+  'Atendimento ao público e vendas.',
+];
+
+// ---------- servidor ----------
+const enviados = new Map();
+const server = http.createServer((req, res) => {
+  let raw = '';
+  req.on('data', (c) => (raw += c));
+  req.on('end', () => {
+    try { req.body = raw ? JSON.parse(raw) : {}; } catch { req.body = {}; }
+    if (req.url.startsWith('/fake-send')) {
+      enviados.set(String(req.body.celular), String(req.body.codigo));
+      res.statusCode = 200; res.setHeader('Content-Type', 'application/json');
+      return res.end('{"ok":true}');
+    }
+    if (req.url.startsWith('/api/participante')) return participante(req, res);
+    return panel(req, res);
+  });
+});
+await new Promise((r) => server.listen(0, r));
+const base = `http://127.0.0.1:${server.address().port}`;
+process.env.CONFIRM_WEBHOOK_URL = `${base}/fake-send`;
+
+async function call(rota, action, extra = {}, key = null) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (key) headers['x-panel-key'] = key;
+  const resp = await fetch(`${base}${rota}`, { method: 'POST', headers, body: JSON.stringify({ action, ...extra }) });
+  return { status: resp.status, data: await resp.json().catch(() => ({})) };
+}
+const painel = (action, extra, key) => call('/api/panel', action, extra, key);
+const area = (action, extra) => call('/api/participante', action, extra);
+async function confirmar(celular) {
+  const r1 = await area('solicitarConfirmacao', { celular });
+  if (r1.status !== 200) throw new Error(`solicitarConfirmacao ${celular}: ${r1.status} ${JSON.stringify(r1.data)}`);
+  const r2 = await area('confirmarCodigo', { celular, codigo: enviados.get(celular) });
+  if (r2.status !== 200) throw new Error(`confirmarCodigo ${celular}: ${r2.status}`);
+  return r2.data.token;
+}
+const b64 = (buf) => buf.toString('base64');
+
+let pass = 0, fail = 0;
+function check(nome, cond, extra = '') {
+  if (cond) { pass++; console.log(`PASS  ${nome}`); }
+  else { fail++; console.log(`FAIL  ${nome} ${extra}`); }
+}
+
+// ---------- preparação: um recrutador para conferir o painel ----------
+const USERS = [{ id: 'danilo', label: 'Danilo', role: 'recruiter', senha: 'Teste!Danilo#2026' }];
+await painel('seedUsers', { users: USERS.map((u) => ({ id: u.id, label: u.label, role: u.role, pwHash: panel.hashPassword(u.senha) })) }, process.env.PANEL_API_KEY);
+let r = await painel('login', { username: 'danilo', password: USERS[0].senha });
+const tokDanilo = r.data.token;
+function cnpjTeste(base12) {
+  const dig = (b) => { let s = 0, p = 2; for (let i = b.length - 1; i >= 0; i--) { s += Number(b[i]) * p; p = p === 9 ? 2 : p + 1; } const rr = s % 11; return rr < 2 ? 0 : 11 - rr; };
+  return base12 + String(dig(base12)) + String(dig(base12 + dig(base12)));
+}
+await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz' });
+
+const CEL1 = '11911112222';
+const CEL2 = '21933334444';
+const CEL3 = '31955556666';
+const CEL4 = '41977778888';
+
+// ---------- 1) estágio: validações ----------
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.txt', arquivoBase64: b64(Buffer.from('texto puro, nao e curriculo')) });
+check('estagiar: formato fora da lista → 400', r.status === 400, `status=${r.status}`);
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv6.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA, 6)) });
+check('estagiar: PDF de 6 páginas → 400 (limite de 4)', r.status === 400 && /4 páginas/.test(r.data.error || ''), `status=${r.status} ${JSON.stringify(r.data)}`);
+{
+  const grande = Buffer.alloc(5 * 1024 * 1024 + 10, 0x20);
+  grande.write('%PDF-1.4', 0, 'latin1');
+  r = await area('estagiarCurriculo', { nomeArquivo: 'grande.pdf', arquivoBase64: b64(grande) });
+  check('estagiar: arquivo > 5 MB → 400', r.status === 400, `status=${r.status}`);
+}
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+check('estagiar: PDF completo → token + triagem verde + nome extraído',
+  r.status === 200 && /^[0-9a-f]{64}$/.test(r.data.stagedToken || '') && r.data.curriculo.status === 'verde' && /Juliana/.test(r.data.curriculo.nomeExtraido || ''),
+  JSON.stringify(r.data));
+const staged1 = r.data.stagedToken;
+r = await area('estagiadoResumo', { stagedToken: staged1 });
+check('estagiadoResumo com o token → resumo do anexo', r.status === 200 && r.data.curriculo.nomeArquivo === 'cv.pdf', JSON.stringify(r.data));
+r = await area('estagiadoResumo', { stagedToken: 'a'.repeat(64) });
+check('estagiadoResumo com token inexistente → 404', r.status === 404, `status=${r.status}`);
+check('constantes: TTL do estágio = 24h e do resultado = 2h',
+  participante.STAGE_TTL_S === 24 * 3600 && participante.RESULT_TTL_S === 2 * 3600,
+  `${participante.STAGE_TTL_S}/${participante.RESULT_TTL_S}`);
+
+// ---------- 2) resultado: depósito anônimo por token ----------
+r = await area('registrarResultado', { resultado: { desafio: 'Desafio das Profissões', area: 'Desafio das Profissões', pontuacao: -5, acertos: 9, total_questoes: 7 } });
+check('registrarResultado inválido (acertos > total) → 400', r.status === 400, `status=${r.status}`);
+r = await area('registrarResultado', { resultado: { desafio: 'Desafio das Profissões', area: 'Desafio das Profissões', pontuacao: 800, acertos: 6, questoes_respondidas: 7, total_questoes: 7, nivel: 'Bem preparado', detalhe: '1) acertou', origem: 'direto' } });
+check('registrarResultado válido → token de uso único', r.status === 200 && /^[0-9a-f]{64}$/.test(r.data.resultadoToken || ''), JSON.stringify(r.data));
+const resTok1 = r.data.resultadoToken;
+
+// ---------- 3) conclusão SEM sessão → 401 ----------
+r = await area('concluirEnvio', { stagedToken: staged1, destinos: { vaga: { texto: 'Vendedora' } } });
+check('concluir sem sessão confirmada → 401', r.status === 401, `status=${r.status}`);
+
+// ---------- 4) conclusão completa: vaga + resultado ----------
+const tokSess1 = await confirmar(CEL1);
+r = await area('concluirEnvio', { token: tokSess1, stagedToken: staged1, destinos: {}, resultadoTokens: [resTok1] });
+check('concluir sem destino nenhum → 400', r.status === 400, `status=${r.status}`);
+r = await area('concluirEnvio', { token: tokSess1, stagedToken: staged1, destinos: { vaga: { texto: '  ' } } });
+check('concluir vaga sem nome da vaga → 400', r.status === 400, `status=${r.status}`);
+r = await area('concluirEnvio', { token: tokSess1, stagedToken: staged1, destinos: { vaga: { texto: 'Vendedora', origem: 'Planeta Marte' } } });
+check('concluir com origem fora da lista → 400', r.status === 400, `status=${r.status}`);
+r = await area('concluirEnvio', {
+  token: tokSess1, stagedToken: staged1, nome: '',
+  destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn' } },
+  resultadoTokens: [resTok1], resultadoToken: resTok1,
+});
+check('concluir vaga + resultado → 200, código nasce, resultado anexado',
+  r.status === 200 && /^\d+$/.test(String(r.data.codigo || '')) && r.data.resultadoAnexado === true && r.data.curriculo.caminho === 'vaga' && r.data.curriculo.origemVaga === 'LinkedIn',
+  JSON.stringify(r.data));
+const codigo1 = String(r.data.codigo);
+check('nome veio da pré-varredura do currículo (Juliana)', r.data.primeiroNome === 'Juliana', JSON.stringify(r.data));
+r = await area('estagiadoResumo', { stagedToken: staged1 });
+check('após concluir, o estágio foi consumido (404)', r.status === 404, `status=${r.status}`);
+
+// acompanhar acha quem enviou pelo fluxo novo
+r = await area('consultar', { token: tokSess1, codigo: codigo1 });
+check('acompanhar: consultar acha quem enviou (currículo + participação)',
+  r.status === 200 && r.data.curriculo && r.data.participacoes.length === 1 && String(r.data.participacoes[0].pontuacao) === '800',
+  JSON.stringify(r.data.participacoes || r.data));
+// painel vê o registro com os selos
+r = await painel('lookupParticipant', { token: tokDanilo, codigo: codigo1 });
+check('painel: consulta traz a participação do fluxo novo com o currículo',
+  r.status === 200 && r.data.participant && r.data.participant.celular === CEL1 && r.data.curriculo && r.data.curriculo.origemVaga === 'LinkedIn',
+  JSON.stringify(r.data.participant || r.data));
+r = await painel('listParticipants', { token: tokDanilo });
+{
+  const todos = [...(r.data.completos || []), ...(r.data.outros || [])];
+  const c = todos.find((p) => p.codigo === codigo1);
+  check('painel: NÃO está em "só participaram" (tem currículo)', Boolean(c) && c.soParticipou === false, JSON.stringify(c || {}));
+  check('painel: aba "só participaram" vazia no fluxo novo', (r.data.soParticiparam || []).length === 0, JSON.stringify(r.data.soParticiparam || []));
+}
+
+// token de resultado é de uso único
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+const staged1b = r.data.stagedToken;
+r = await area('concluirEnvio', { token: tokSess1, stagedToken: staged1b, destinos: { vaga: { texto: 'Vendedora' } }, resultadoTokens: [resTok1], resultadoToken: resTok1 });
+check('token de resultado reutilizado NÃO anexa de novo (e o envio passa)',
+  r.status === 200 && r.data.resultadoAnexado === false && String(r.data.codigo) === codigo1, JSON.stringify(r.data));
+
+// ---------- 5) mesmo celular = mesmo código; banco sem área = 400; os DOIS destinos ----------
+const tokSess2 = await confirmar(CEL2);
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+const staged2 = r.data.stagedToken;
+r = await area('concluirEnvio', { token: tokSess2, stagedToken: staged2, nome: 'Juliana Amostra Teste', destinos: { banco: {} } });
+check('banco SEM área → 400 (envio não completa)', r.status === 400, `status=${r.status}`);
+r = await area('concluirEnvio', { token: tokSess2, stagedToken: staged2, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Atendente', origem: 'Indicação' }, banco: { area: 'Vendas' } } });
+check('os DOIS destinos → caminhos [vaga, banco] gravados',
+  r.status === 200 && Array.isArray(r.data.curriculo.caminhos) && r.data.curriculo.caminhos.join() === 'vaga,banco' && r.data.curriculo.areaInteresse === 'Vendas',
+  JSON.stringify(r.data.curriculo || r.data));
+const codigo2 = String(r.data.codigo);
+check('envio SEM teste é aceito (resultadoAnexado=false)', r.data.resultadoAnexado === false, JSON.stringify(r.data));
+r = await area('consultar', { token: tokSess2, codigo: codigo2 });
+check('sem teste: acompanhar acha o registro e NENHUM resultado/pontuação foi anexado',
+  r.status === 200 && Boolean(r.data.curriculo) && r.data.participacoes.every((p) => !p.pontuacao),
+  JSON.stringify(r.data.participacoes || r.data));
+// segundo envio do mesmo celular -> mesmo código
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+const staged2b = r.data.stagedToken;
+r = await area('concluirEnvio', { token: tokSess2, stagedToken: staged2b, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } } });
+check('mesmo celular = mesmo código único', r.status === 200 && String(r.data.codigo) === codigo2, JSON.stringify(r.data));
+
+// ---------- 6) trava de tentativas: 2 por envio/dia; 1 envio com teste por dia ----------
+async function depositar(pontuacao) {
+  const rr = await area('registrarResultado', { resultado: { desafio: 'Desafio das Profissões', area: 'Desafio das Profissões', pontuacao, acertos: 5, questoes_respondidas: 7, total_questoes: 7 } });
+  return rr.data.resultadoToken;
+}
+const tokSess3 = await confirmar(CEL3);
+const tA = await depositar(500); const tB = await depositar(700); const tC = await depositar(900);
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+r = await area('concluirEnvio', { token: tokSess3, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora' } }, resultadoTokens: [tA, tB, tC], resultadoToken: tB });
+check('3 resultados num envio → trava: nenhum anexa, mas o ENVIO passa',
+  r.status === 200 && r.data.resultadoAnexado === false && r.data.avisoTentativas === 'limite-tentativas', JSON.stringify(r.data));
+const codigo3 = String(r.data.codigo);
+// agora 2 resultados (o escolhido vale) — mas a trava contou as 3 tentativas:
+// novo envio com 1 resultado no mesmo dia também não anexa (3+1 > 2)
+const tD = await depositar(600);
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+r = await area('concluirEnvio', { token: tokSess3, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora' } }, resultadoTokens: [tD], resultadoToken: tD });
+check('tentativas do dia estouradas → resultado não anexa, envio passa',
+  r.status === 200 && r.data.resultadoAnexado === false && r.data.avisoTentativas === 'limite-tentativas', JSON.stringify(r.data));
+
+// celular novo: 2 resultados no envio, vale o escolhido; 2º envio com teste no dia não anexa
+const tokSess4 = await confirmar(CEL4);
+const tE = await depositar(400); const tF = await depositar(950);
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+r = await area('concluirEnvio', { token: tokSess4, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } }, resultadoTokens: [tE, tF], resultadoToken: tF });
+check('2 resultados no envio → anexa o ESCOLHIDO (950)', r.status === 200 && r.data.resultadoAnexado === true, JSON.stringify(r.data));
+const codigo4 = String(r.data.codigo);
+r = await area('consultar', { token: tokSess4, codigo: codigo4 });
+check('participação registrada com a pontuação escolhida (950)',
+  r.status === 200 && r.data.participacoes.length === 1 && String(r.data.participacoes[0].pontuacao) === '950', JSON.stringify(r.data.participacoes || r.data));
+const tG = await depositar(999);
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+r = await area('concluirEnvio', { token: tokSess4, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } }, resultadoTokens: [tG], resultadoToken: tG });
+check('2º envio COM teste no mesmo dia → não anexa (aviso), envio passa',
+  r.status === 200 && r.data.resultadoAnexado === false && r.data.avisoTentativas === 'ja-enviou-com-teste-hoje', JSON.stringify(r.data));
+
+// ---------- 7) nome: sem nome no currículo e sem nome digitado → 400 ----------
+const tokSess5 = await confirmar('51966667777');
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_SEM_NOME)) });
+const staged5 = r.data.stagedToken;
+check('pré-varredura sem nome extraível', r.status === 200 && !r.data.curriculo.nomeExtraido, JSON.stringify(r.data.curriculo || r.data));
+r = await area('concluirEnvio', { token: tokSess5, stagedToken: staged5, destinos: { vaga: { texto: 'Atendente' } } });
+check('sem nome (nem do currículo, nem digitado) → 400', r.status === 400, `status=${r.status}`);
+r = await area('concluirEnvio', { token: tokSess5, stagedToken: staged5, nome: 'Pessoa Sem Nome No Cv', destinos: { vaga: { texto: 'Atendente' } } });
+check('com o nome digitado no Passo 3 → conclui', r.status === 200 && r.data.primeiroNome === 'Pessoa', JSON.stringify(r.data));
+
+// ---------- 8) descarte + expiração do estágio ----------
+// Expiração real (TTL 24h) não dá para esperar no teste: o que se prova
+// aqui é o comportamento equivalente — token descartado/expirado se
+// comporta igual (404 no resumo e 400 na conclusão), e o TTL gravado é
+// o documentado (checagem das constantes acima).
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+const stagedX = r.data.stagedToken;
+r = await area('descartarEstagiado', { stagedToken: stagedX });
+check('descartarEstagiado → ok', r.status === 200 && r.data.descartado === true, JSON.stringify(r.data));
+r = await area('estagiadoResumo', { stagedToken: stagedX });
+check('após descarte (equivale ao vencido): resumo → 404', r.status === 404, `status=${r.status}`);
+r = await area('concluirEnvio', { token: tokSess1, stagedToken: stagedX, destinos: { vaga: { texto: 'Vendedora' } } });
+check('concluir com estágio vencido/descartado → 400', r.status === 400, `status=${r.status}`);
+
+// ---------- 9) exclusão definitiva apaga TUDO (inclusive estagiado) ----------
+// CEL1 confirma de novo, estagia um anexo novo e exclui pela Área.
+const tokSess1b = await confirmar(CEL1);
+r = await area('estagiarCurriculo', { token: tokSess1b, nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+const stagedDel = r.data.stagedToken;
+check('estágio amarrado à sessão nasce ok', r.status === 200, JSON.stringify(r.data));
+r = await area('excluirMeusDados', { token: tokSess1b, codigo: codigo1, confirmar: true, stagedToken: stagedDel });
+check('exclusão definitiva ok e apaga o estagiado junto', r.status === 200 && r.data.excluido === true && (r.data.resumo.estagiadosApagados || 0) >= 1, JSON.stringify(r.data.resumo || r.data));
+r = await area('estagiadoResumo', { stagedToken: stagedDel });
+check('estagiado do excluído sumiu (404)', r.status === 404, `status=${r.status}`);
+r = await painel('lookupParticipant', { token: tokDanilo, codigo: codigo1 });
+check('painel não acha mais o excluído', r.status === 404, `status=${r.status}`);
+// e o celular excluído NÃO ressuscita pelo fluxo novo
+const tokSess1c = await confirmar(CEL1);
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+r = await area('concluirEnvio', { token: tokSess1c, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora' } } });
+check('celular com exclusão definitiva NÃO ressuscita pelo envio → 403', r.status === 403, `status=${r.status} ${JSON.stringify(r.data)}`);
+
+console.log(`\n== teste-fluxo-novo-envio: ${pass} PASS, ${fail} FAIL ==`);
+server.close();
+process.exit(fail ? 1 : 0);
