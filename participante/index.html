@@ -94,6 +94,23 @@
   .maga-botoes button[data-acao="nao"]{background:#fdecec;color:#8c1f1f}
   .maga-botoes button[data-acao="continuar"]{background:var(--azul2);color:#fff}
   @media (prefers-reduced-motion: reduce){ button.btn-mic.ouvindo{ animation:none; } }
+  /* ===== AJUSTE FINO DE CELULAR (22 dez 2026): telas pequenas (360–390px) =====
+     Sem redesenho: só encaixe — nada estoura a largura, cartões respiram
+     menos e os botões principais aparecem sem rolagem profunda. */
+  img,select,textarea{max-width:100%}
+  @media (max-width:480px){
+    main{padding:12px}
+    .cartao{padding:14px}
+    .cv-botao{min-width:0}
+    .dois-codigos{font-size:14px}
+  }
+  /* ===== BOTÃO DE NOTIFICAÇÕES + "PARA QUE SERVE O SEU CÓDIGO" + ATENÇÃO DO CELULAR (22 dez 2026) ===== */
+  .btn-notif{width:100%;background:var(--azul2);color:#fff;font-size:18px;padding:15px 18px;border-radius:12px}
+  .btn-notif.ativa{background:var(--verde)}
+  .para-que-serve{background:linear-gradient(135deg,#eef4ff,#fff8e1);border:2px solid var(--dourado);border-radius:14px;padding:16px;margin-top:16px;text-align:left}
+  .para-que-serve h3{margin:0 0 8px;color:var(--azul);font-size:19px}
+  .para-que-serve li{margin:5px 0;line-height:1.5}
+  .alerta-celular{background:#fff7e0;border:2px solid #f0d48a;border-radius:14px;padding:16px;margin-top:14px}
 </style>
 </head>
 <body>
@@ -185,37 +202,29 @@
         <p style="background:#eef6ff;border:1px solid #bcd6ff;border-radius:12px;padding:12px 14px;line-height:1.55">🎁 <strong>Enviando seu currículo, você ganha até 2 testes</strong> pra vincular ao seu cadastro: dá pra fazer <strong>uma rodada de 7 perguntas</strong> e outra de <strong>10 ou 15</strong> — <strong>vale o melhor resultado</strong>, que fica guardado no seu cadastro. Não tem terceira vez: <strong>capriche</strong>, porque é esse resultado que as empresas vão ver junto do seu currículo. E você <strong>não paga nada</strong> por isso.</p>
         <p id="env-convite-prazo" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:12px 14px;line-height:1.55">⏰ Seu currículo já está montado aqui: <strong>você tem até 15 minutos</strong> pra fazer seu teste agora e vincular ao envio — <strong>aproveita!</strong></p>
         <p><a class="botao-desafio" href="/desafios/profissoes.html">🎯 Fazer o Desafio agora — leva 1 minutinho</a></p>
-        <p class="muted pequeno">Seu currículo já anexado fica guardado aqui. Quando você voltar com o resultado, é só concluir o envio nesta mesma tela. Se preferir, pode enviar <strong>só o currículo</strong> agora: é só validar o celular e concluir no Passo 4, aqui embaixo — sem problema nenhum.</p>
+        <p class="muted pequeno">Seu currículo já anexado fica guardado aqui. Quando você voltar com o resultado, é só concluir o envio nesta mesma tela. Se preferir, pode enviar <strong>só o currículo</strong> agora: é só concluir no Passo 4, aqui embaixo — sem código nenhum, sem problema nenhum.</p>
       </div>
     </div>
 
     <div class="cartao" id="env-passo4">
-      <h2>Passo 4 — Valide seu celular e conclua o envio 📩</h2>
-      <p class="muted">A gente manda um <strong>Código de Validação de Acesso</strong> por SMS para provar que o número é seu. É essa validação que amarra o currículo a você — e é com ela que o seu envio se conclui.</p>
+      <h2>Passo 4 — Confira seu celular e conclua o envio 📩</h2>
+      <p class="muted">É só conferir o número e enviar — <strong>sem código nenhum agora</strong>. Ao concluir, o seu <strong>Código Único do Participante</strong> aparece na hora, nesta tela.</p>
       <div id="env-tel-box">
         <label for="env-celular">Seu celular (com DDD) — o mesmo do seu currículo</label>
         <input id="env-celular" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 99999-0000" />
         <div id="env-erro-tel"></div>
         <div style="background:#fdecec;border:1px solid #e5a3a3;border-radius:12px;padding:12px 14px;margin-top:12px;line-height:1.55">
-          <p style="margin:0 0 8px">⚠️ <strong>Confira antes de validar:</strong> a validação amarra o envio ao número do seu currículo. Se você validar um número <strong>diferente</strong> do que está no currículo, o vínculo se quebra e as empresas não encontram você.</p>
+          <p style="margin:0 0 8px">⚠️ <strong>Confira bem:</strong> cadastre aqui o <strong>MESMO número que está no seu currículo</strong> — é por ele que as empresas falam com você. Se um dia o número de dentro do currículo estiver diferente, sem problema: quando você voltar para acompanhar, a gente te avisa com calma e você envia o currículo corrigido. Nada se perde.</p>
           <div class="interruptor" style="margin:0">
             <input type="checkbox" id="env-confere-celular" />
-            <label for="env-confere-celular" style="margin:0;font-weight:600">Confira: o celular que você vai validar é o MESMO que está no seu currículo.</label>
+            <label for="env-confere-celular" style="margin:0;font-weight:600">Confira: o celular que você está cadastrando é o MESMO que está no seu currículo.</label>
           </div>
         </div>
-        <p style="margin-top:14px"><button id="env-btn-codigo" class="dourado" type="button">Receber o Código de Validação de Acesso</button></p>
-      </div>
-      <div id="env-conf-box" class="escondido">
-        <p class="muted">Enviamos o seu <strong>Código de Validação de Acesso</strong>, de 6 dígitos, para o seu celular. <strong>Ele chega em até 1 minuto.</strong> Você tem <strong>até 10 minutos para digitar esse código; passou disso, é só pedir outro</strong>. No iPhone, confira também <strong>Mensagens → Filtros → Desconhecidos/Spam</strong>.</p>
-        <label for="env-codigo-conf">Código de Validação de Acesso</label>
-        <input id="env-codigo-conf" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" />
-        <div id="env-erro-conf"></div>
-        <p style="margin-top:14px"><button id="env-btn-confirmar" class="dourado" type="button">Validar meu celular</button></p>
       </div>
       <div id="env-tel-ok"></div>
       <div id="env-erro-concluir"></div>
       <p style="margin-top:16px"><button id="env-btn-concluir" class="verde" type="button" style="font-size:19px;padding:16px 20px">✅ Enviar agora</button></p>
-      <p class="muted pequeno">Um caminho só basta: enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp.</p>
+      <p class="muted pequeno">Um caminho só basta: enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp. Na sua primeira volta para acompanhar, a gente confirma que o celular é seu com um códigozinho por SMS — rapidinho, só daquela vez.</p>
     </div>
   </section>
 
@@ -228,6 +237,24 @@
       <div id="enviado-codigo" style="font-size:44px;font-weight:900;color:var(--azul);letter-spacing:2px">—</div>
       <p class="muted">Guarde bem esse código: ele foi gerado agora e entregue aqui para você. É só seu e é sempre o mesmo — é com ele que você acompanha o seu andamento. Quando voltar para acompanhar, a gente manda um novo <strong>Código de Validação de Acesso</strong> por SMS para confirmar que é você: sem essa validação, ninguém acessa as suas informações, nem com o código.</p>
       <div id="enviado-detalhes"></div>
+      <div id="enviado-validacao" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:12px 14px;margin-top:12px;text-align:left;line-height:1.55">📱 <strong>Falta só um detalhe:</strong> na sua primeira volta para acompanhar, a gente confirma que o celular é seu com um <strong>Código de Validação de Acesso</strong> por SMS. É rapidinho — e é isso que protege as suas informações.</div>
+      <div class="para-que-serve">
+        <h3>🔑 Para que serve o seu código</h3>
+        <p style="margin:0 0 6px">Com o seu Código Único, você acompanha <strong>TUDO</strong> do seu processo, quando quiser:</p>
+        <ul style="margin:6px 0;padding-left:20px">
+          <li>👀 O <strong>andamento do seu currículo</strong> — se ele foi visto e <strong>por quem</strong>.</li>
+          <li>✉️ <strong>Convites para entrevista</strong> e contatos das empresas.</li>
+          <li>🔔 <strong>Avisos importantes</strong> sobre o seu currículo.</li>
+          <li>🚀 <strong>Novidades e profissões em destaque</strong>.</li>
+          <li>🏅 A sua <strong>participação no Desafio das Profissões</strong> — sua pontuação e suas tentativas ficam guardadas junto dele.</li>
+        </ul>
+        <p style="margin:6px 0 0">Guarde o código com carinho: ele é a sua chave aqui dentro. 💙</p>
+      </div>
+      <div style="margin-top:16px;text-align:left">
+        <button id="btn-notif-enviado" class="btn-notif" type="button">🔔 Ativar notificações</button>
+        <p class="muted pequeno" style="margin:6px 0 0">Com as notificações ativadas, você recebe <strong>avisos sobre o seu currículo</strong> — por exemplo, quando chegar um <strong>convite para entrevista</strong>. Pode desligar quando quiser, tocando no botão de novo.</p>
+        <div id="notif-enviado-msg"></div>
+      </div>
       <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:var(--azul2)">👉 Acompanhar meu andamento</a></p>
       <p class="muted pequeno" style="margin-top:10px">Você NÃO precisa avisar no WhatsApp — sua participação já está completa.</p>
     </div>
@@ -237,7 +264,7 @@
   <section id="tela-consulta" class="cartao">
     <div id="bloco-veio-enviar" class="veio-enviar escondido">
       <h2>📎 Você veio para ENVIAR SEU CURRÍCULO</h2>
-      <p class="muted" style="margin:0">O caminho é curtinho: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> escolha o destino e a sua área → <strong>3)</strong> aceite o convite do Desafio, se quiser → <strong>4)</strong> valide seu celular com o <strong>Código de Validação de Acesso</strong> que chega por SMS e conclua o envio. Seu <strong>Código Único do Participante</strong> nasce no fim do envio.</p>
+      <p class="muted" style="margin:0">O caminho é curtinho: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> escolha o destino e a sua área → <strong>3)</strong> aceite o convite do Desafio, se quiser → <strong>4)</strong> confira o celular e conclua o envio — <strong>sem código por SMS agora</strong>. Seu <strong>Código Único do Participante</strong> nasce na hora, no fim do envio.</p>
     </div>
     <h2 id="titulo-consulta">Já participou? 👉 Acompanhe seu andamento</h2>
     <p class="muted">Para proteger os seus dados, primeiro a gente confirma que o celular é seu: você recebe um <strong>Código de Validação de Acesso</strong> no seu celular e digita ele aqui. Só depois disso o seu andamento aparece — e só para você.</p>
@@ -314,8 +341,14 @@
       <p class="muted">Este é o andamento do seu currículo nas empresas parceiras:</p>
       <div class="status" id="status">Em análise</div>
       <div id="bloco-mensagem"></div>
+      <div id="bloco-alerta-celular"></div>
       <h2 style="margin-top:20px">Quem viu seu currículo 👀</h2>
       <div id="lista-visualizacoes"><p class="muted">Por enquanto, nenhuma empresa parceira visualizou seu currículo por aqui. Assim que alguém olhar, aparece nesta tela.</p></div>
+      <div style="margin-top:18px">
+        <button id="btn-notif-area" class="btn-notif" type="button">🔔 Ativar notificações</button>
+        <p class="muted pequeno" style="margin:6px 0 0">Com as notificações ativadas, você recebe <strong>avisos sobre o seu currículo</strong> — por exemplo, quando chegar um <strong>convite para entrevista</strong>. Pode desligar quando quiser, tocando no botão de novo.</p>
+        <div id="notif-area-msg"></div>
+      </div>
     </div>
 
     <div class="cartao" id="cartao-curriculo">
@@ -367,7 +400,7 @@
       <div class="interruptor">
         <input type="checkbox" id="avisos" />
         <label for="avisos" style="margin:0;font-weight:600">Quero ser avisado no celular quando houver novidade no meu currículo
-          <span class="muted pequeno" style="display:block;font-weight:400">Por enquanto a gente só guarda a sua preferência, sem custo nenhum. O aviso começa a ser enviado quando esse serviço for ligado — aí você será avisado do importante: chamado para entrevista, mensagem da empresa e contratação.</span>
+          <span class="muted pequeno" style="display:block;font-weight:400">É a mesma coisa que o botão 🔔 Ativar notificações aqui da página: a sua preferência fica guardada e você recebe avisos sobre o seu currículo — por exemplo, quando chegar um convite para entrevista.</span>
         </label>
       </div>
       <div id="ok-avisos"></div>
@@ -566,7 +599,8 @@
         ${p.acertos ? `<span class="tag">${esc(p.acertos)} acertos</span>` : ''}
         ${p.vaga ? `<div class="muted" style="margin-top:4px">Vaga: ${esc(p.vaga)}</div>` : ''}
       </div>`).join('');
-    $('avisos').checked = Boolean(r.avisosCelular);
+    pintarNotificacoes(Boolean(r.avisosCelular));
+    atualizarAlertaCelular(r.alertaCelular);
     mostrarCvAtual(r.curriculo);
     $('tela-consulta').classList.add('escondido');
     $('tela-resultado').classList.remove('escondido');
@@ -639,6 +673,9 @@
         nomeArquivo: file.name, arquivoBase64: String(dataUrl).split(',')[1] || '',
       });
       mostrarCvAtual(r.curriculo);
+      // Reenvio corrigido: a conferência roda de novo sobre o arquivo
+      // novo — se o número agora bate, o alerta ATENÇÃO some da tela.
+      if ('alertaCelular' in r) atualizarAlertaCelular(r.alertaCelular);
       const cv = r.curriculo || {};
       // Caminhos ALTERNATIVOS (decisão do Augusto, 21 dez 2026, 21:13):
       // quem enviou o currículo pela ferramenta fica COMPLETO — toda
@@ -660,13 +697,101 @@
   $('cv-foto').addEventListener('change', (e) => { enviarArquivoCv(e.target.files[0]); e.target.value = ''; });
   $('cv-arquivo').addEventListener('change', (e) => { enviarArquivoCv(e.target.files[0]); e.target.value = ''; });
 
+  // ---- CONFERÊNCIA DO CELULAR NA VOLTA (inversão da rota) ----
+  // Depois da validação por SMS no acompanhar, o servidor compara o
+  // número de DENTRO do currículo com o celular validado. Divergência
+  // CERTA (leitura completa de PDF/Word) vira este aviso calmo, com a
+  // data/hora do envio e o caminho de corrigir; leitura incerta NÃO
+  // gera alerta nenhum (o servidor nem manda o alerta). A pessoa
+  // entra e usa a área normalmente de todo jeito.
+  function atualizarAlertaCelular(alerta) {
+    const bloco = $('bloco-alerta-celular');
+    if (!bloco) return;
+    if (!alerta || !alerta.divergente) { bloco.innerHTML = ''; return; }
+    const quando = alerta.enviadoEm ? fmtData(alerta.enviadoEm) : '';
+    bloco.innerHTML = `<div class="alerta-celular">
+      <strong>⚠️ ATENÇÃO — confira o número do seu currículo</strong>
+      <p style="margin:8px 0">A gente conferiu com calma: o número de celular que está <strong>dentro do currículo</strong> que você enviou${quando ? ` em <strong>${esc(quando)}</strong>` : ''} termina em <strong>${esc(alerta.finalNumero || '')}</strong> — e é <strong>diferente</strong> do celular que você acabou de validar aqui.</p>
+      <p style="margin:8px 0">Sem desespero: o seu cadastro está valendo e você está vendo tudo normalmente. Só que as empresas usam o número de dentro do currículo para falar com você — se ele estiver errado ou antigo, elas não te acham.</p>
+      ${alerta.simples ? '<p style="margin:8px 0">Parece ser só o <strong>DDD</strong> que falta ou está diferente — uma correção simples.</p>' : ''}
+      <p style="margin:8px 0"><strong>Como corrigir:</strong> arrume o número no seu currículo e envie o currículo corrigido aqui embaixo, no cartão “📎 Envie seu currículo por aqui” — o novo <strong>substitui</strong> o antigo automaticamente.</p>
+      <p style="margin:10px 0 0"><button type="button" class="dourado" id="btn-corrigir-cv">📎 Enviar o currículo corrigido</button></p>
+    </div>`;
+    const b = $('btn-corrigir-cv');
+    if (b) b.addEventListener('click', () => {
+      const alvo = $('cartao-curriculo');
+      alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      alvo.classList.add('destaque-cv');
+      setTimeout(() => alvo.classList.remove('destaque-cv'), 2800);
+    });
+  }
+
+  // ---- BOTÃO DE NOTIFICAÇÕES (Augusto, 22 dez 2026, 08:14) ----
+  // Botão bem visível na tela final do envio E na Área: toca, fica
+  // verde (ativado); toca de novo, desativa. A preferência fica
+  // gravada por participante (o painel vê quem ativou). Quando o
+  // aparelho suporta Web Push, a inscrição do navegador é registrada
+  // junto — sem prometer na tela o que o aparelho não entrega; sem
+  // suporte, o botão continua valendo como opt-in registrado.
+  const VAPID_PUBLICA = 'BGQ6kUzS7BaiozQ7BFt2l1eQ2FTl1DHFS4XySZ9EZea9bHG3jLmCG5HCo9pX8fiezPGZP7Kf7ZqO95xFIVmB5AI';
+  let notifAtiva = false;
+  function pintarNotificacoes(ativa) {
+    notifAtiva = Boolean(ativa);
+    ['btn-notif-enviado', 'btn-notif-area'].forEach((id) => {
+      const b = $(id);
+      if (!b) return;
+      b.classList.toggle('ativa', notifAtiva);
+      b.textContent = notifAtiva ? '🔔 Notificações ativadas ✓' : '🔔 Ativar notificações';
+    });
+    const chk = $('avisos');
+    if (chk) chk.checked = notifAtiva;
+  }
+  function urlBase64ParaUint8(base64) {
+    const padding = '='.repeat((4 - (base64.length % 4)) % 4);
+    const bruto = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(bruto.length);
+    for (let i = 0; i < bruto.length; i++) out[i] = bruto.charCodeAt(i);
+    return out;
+  }
+  async function inscricaoPush() {
+    try {
+      if (!VAPID_PUBLICA || VAPID_PUBLICA.startsWith('__') || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return null;
+      const reg = await navigator.serviceWorker.register('/participante/sw.js');
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return null;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ParaUint8(VAPID_PUBLICA) });
+      return JSON.parse(JSON.stringify(sub));
+    } catch (e) { return null; }
+  }
+  async function alternarNotificacoes(origem) {
+    const msgEl = origem === 'enviado' ? $('notif-enviado-msg') : $('notif-area-msg');
+    const ativar = !notifAtiva;
+    const push = ativar ? await inscricaoPush() : null;
+    try {
+      const r = origem === 'enviado'
+        ? await api('salvarAvisos', { codigo: envio.notifCodigo || sessao.codigo, notifToken: envio.notifToken || '', avisos: ativar, push })
+        : await api('salvarAvisos', { token: sessao.token, codigo: sessao.codigo, avisos: ativar, push });
+      pintarNotificacoes(r.avisosCelular);
+      okMsg(msgEl, r.avisosCelular
+        ? '🔔 Pronto! Avisos ativados — você recebe avisos sobre o seu currículo.'
+        : 'Avisos desligados. Você continua acompanhando tudo por aqui.');
+    } catch (e) {
+      if (e.precisaConfirmar && origem !== 'enviado') { sessaoExpirou(); } else { erro(msgEl, e.message); }
+    }
+  }
+  const btnNotifEnviado = $('btn-notif-enviado');
+  if (btnNotifEnviado) btnNotifEnviado.addEventListener('click', () => alternarNotificacoes('enviado'));
+  const btnNotifArea = $('btn-notif-area');
+  if (btnNotifArea) btnNotifArea.addEventListener('click', () => alternarNotificacoes('area'));
+
   $('avisos').addEventListener('change', async () => {
     okMsg($('ok-avisos'), '');
     try {
       const r = await api('salvarAvisos', { token: sessao.token, codigo: sessao.codigo, avisos: $('avisos').checked });
+      pintarNotificacoes(r.avisosCelular);
       okMsg($('ok-avisos'), r.avisosCelular
-        ? 'Preferência guardada! Quando o serviço de avisos for ligado, você será avisado das novidades importantes.'
-        : 'Preferência desligada. Você continua podendo acompanhar tudo por aqui.');
+        ? '🔔 Pronto! Avisos ativados — você recebe avisos sobre o seu currículo.'
+        : 'Avisos desligados. Você continua podendo acompanhar tudo por aqui.');
     } catch (e) {
       if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('ok-avisos'), e.message); }
     }
@@ -797,10 +922,12 @@
     $('env-convite-sem').classList.toggle('escondido', tem);
   }
   function liberarPassosFinais() {
+    // Retomada com sessão viva: o celular JÁ foi validado por SMS
+    // neste aparelho (a validação mora no acompanhar) — o envio
+    // retoma direto para concluir, sem pedir código de novo.
     envio.confirmado = true;
     $('env-tel-box').classList.add('escondido');
-    $('env-conf-box').classList.add('escondido');
-    okMsg($('env-tel-ok'), '✅ Celular validado! Agora é só tocar em ✅ Enviar agora, aqui embaixo, para concluir o envio.');
+    okMsg($('env-tel-ok'), '✅ Seu celular já está validado neste aparelho. Agora é só tocar em ✅ Enviar agora, aqui embaixo, para concluir o envio.');
     atualizarConvite();
     $('env-btn-concluir').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
@@ -825,29 +952,10 @@
       $('env-banco-box').classList.toggle('escondido', !$('env-dest-banco').checked);
       document.querySelector('label[for="env-dest-banco"]').classList.toggle('sel', $('env-dest-banco').checked);
     });
-    $('env-btn-codigo').addEventListener('click', async () => {
-      erro($('env-erro-tel'), '');
-      if (!$('env-confere-celular').checked) { erro($('env-erro-tel'), 'Antes de receber o código, marque a caixinha de conferência: o celular que você vai validar precisa ser o MESMO que está no seu currículo.'); $('env-confere-celular').focus(); return; }
-      const btn = $('env-btn-codigo'); btn.disabled = true;
-      try {
-        await api('solicitarConfirmacao', { celular: $('env-celular').value.trim() });
-        $('env-tel-box').classList.add('escondido');
-        $('env-conf-box').classList.remove('escondido');
-        $('env-codigo-conf').focus();
-      } catch (e) { erro($('env-erro-tel'), e.message); }
-      btn.disabled = false;
-    });
-    $('env-btn-confirmar').addEventListener('click', async () => {
-      erro($('env-erro-conf'), '');
-      const btn = $('env-btn-confirmar'); btn.disabled = true;
-      try {
-        const r = await api('confirmarCodigo', { celular: $('env-celular').value.trim(), codigo: $('env-codigo-conf').value.trim() });
-        sessao.token = r.token;
-        ssSet('part_token', r.token);
-        liberarPassosFinais();
-      } catch (e) { erro($('env-erro-conf'), e.message); }
-      btn.disabled = false;
-    });
+    // INVERSÃO DA ROTA (22 dez 2026): o Passo 4 NÃO pede mais código
+    // por SMS — sem handlers de código aqui. A caixinha de conferência
+    // e o celular digitado são conferidos no clique de concluir
+    // (concluirEnvioNovo). A validação por SMS mora no acompanhar.
     $('env-btn-concluir').addEventListener('click', concluirEnvioNovo);
     // Retomada da visita: currículo estagiado e/ou sessão viva.
     (async () => {
@@ -871,9 +979,18 @@
   }
 
   async function concluirEnvioNovo() {
-    erro($('env-erro-concluir'), ''); erro($('env-erro-dest'), '');
+    erro($('env-erro-concluir'), ''); erro($('env-erro-dest'), ''); erro($('env-erro-tel'), '');
     if (!envio.stagedToken) { erro($('env-erro-concluir'), 'Primeiro anexe seu currículo no Passo 1 — é ele que vai neste envio.'); $('env-passo1').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if (!envio.confirmado || !sessao.token) { erro($('env-erro-concluir'), 'Valide seu celular no Passo 4 para concluir — é a validação que amarra o currículo a você.'); $('env-passo4').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    // Sem sessão (fluxo novo): o envio NÃO pede código — mas exige o
+    // celular digitado com DDD e a caixinha de conferência marcada
+    // (a caixinha é AVISO, nunca trava de validação). Com sessão viva
+    // neste aparelho, o celular validado é o da sessão e nada disso
+    // é cobrado de novo.
+    if (!sessao.token) {
+      const celDig = $('env-celular').value.replace(/\D/g, '');
+      if (celDig.length < 10 || celDig.length > 11) { erro($('env-erro-tel'), 'Digite o seu celular com DDD no Passo 4 (10 ou 11 números) — é com ele que as empresas falam com você.'); $('env-passo4').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (!$('env-confere-celular').checked) { erro($('env-erro-tel'), 'Antes de enviar, marque a caixinha de conferência do Passo 4: o celular cadastrado precisa ser o MESMO que está no seu currículo.'); $('env-confere-celular').focus(); return; }
+    }
     const destinos = {};
     if ($('env-dest-vaga').checked) {
       const texto = $('env-vaga').value.trim();
@@ -892,7 +1009,8 @@
     const btn = $('env-btn-concluir'); btn.disabled = true;
     try {
       const r = await api('concluirEnvio', {
-        token: sessao.token, stagedToken: envio.stagedToken,
+        token: sessao.token || '', stagedToken: envio.stagedToken,
+        celular: $('env-celular').value.trim(),
         nome: $('env-nome').value.trim(), destinos,
         anexarResultado: anexar,
         resultadoTokens: anexar ? tokens : [],
@@ -911,11 +1029,17 @@
       if (r.avisoTentativas === 'ja-enviou-com-teste-hoje') extra += ' (Você já tinha enviado um currículo com teste hoje — este foi sem um novo resultado, como combinamos: 1 envio com teste por dia.)';
       if (r.avisoTentativas === 'limite-tentativas') extra += ' (Vale o limite de 2 resultados por envio — este foi só com o currículo.)';
       $('enviado-detalhes').innerHTML = `<div class="ok">Destino: <strong>${esc(partes.join(' e '))}</strong>.${esc(extra)}</div>`;
+      // Botão de notificações da tela final: o token de uso único da
+      // conclusão autoriza ligar/desligar os avisos deste código.
+      envio.notifToken = r.notifToken || '';
+      envio.notifCodigo = r.codigo;
+      $('enviado-validacao').classList.toggle('escondido', r.celularValidado !== false);
+      pintarNotificacoes(false);
       $('tela-envio').classList.add('escondido');
       $('tela-enviado').classList.remove('escondido');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
-      if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('env-erro-concluir'), e.message); }
+      if (e.precisaConfirmar && sessao.token) { sessaoExpirou(); } else { erro($('env-erro-concluir'), e.message); }
       btn.disabled = false;
     }
   }
@@ -1111,7 +1235,7 @@
     { id: 'cv-vaga', tipo: 'texto', rotulo: 'a vaga' },
     { id: 'env-celular', tipo: 'digitos', rotulo: 'o seu celular' },
     { id: 'celular', tipo: 'digitos', rotulo: 'o seu celular' },
-    { id: 'env-codigo-conf', tipo: 'digitos', rotulo: 'o código de validação' },
+
     { id: 'codigo-confirmacao', tipo: 'digitos', rotulo: 'o código de validação' },
     { id: 'codigo', tipo: 'digitos', rotulo: 'o seu código único' }
   ];
@@ -1502,7 +1626,7 @@
         }
       },
       async function (guia, sessao) {
-        await guia.dizer('Se quiser, depois você pode fazer o Desafio das Profissões: o resultado vai junto do currículo e as empresas veem o seu preparo. É só tocar no botão do Passo 3. Agora, vamos validar o seu celular.', sessao);
+        await guia.dizer('Se quiser, depois você pode fazer o Desafio das Profissões: o resultado vai junto do currículo e as empresas veem o seu preparo. É só tocar no botão do Passo 3. Agora, vamos conferir o seu celular e concluir o envio.', sessao);
       },
       async function (guia, sessao) {
         if (!visivel($id('env-celular'))) return; // celular já validado nesta visita
@@ -1514,46 +1638,18 @@
             pergunta: 'Agora o seu celular, com DDD. Fale número por número.',
             leitura: function (v) { return formatarCelularLeitura(v); }
           }, sessao);
-          if (r === 'digitar') { await guia.caiuProTeclado('Digite o seu celular no Passo 4, valide e toque em Continuar.', sessao); return; }
+          if (r === 'digitar') { await guia.caiuProTeclado('Digite o seu celular no Passo 4 e toque em Continuar.', sessao); return; }
           var conf = await guia.confirmar('Esse celular é o mesmo que está no seu currículo?', sessao);
           if (conf === 'sim') {
             var cx = $id('env-confere-celular');
             if (cx && !cx.checked) { cx.checked = true; disparar(cx, 'change'); }
             break;
           }
-          if (conf === 'digitar') { await guia.caiuProTeclado('Marque a caixinha de conferência no Passo 4, valide o celular e toque em Continuar.', sessao); return; }
+          if (conf === 'digitar') { await guia.caiuProTeclado('Marque a caixinha de conferência no Passo 4 e toque em Continuar.', sessao); return; }
           if (ciclos >= 2) { await guia.caiuProTeclado('Confira o celular do seu currículo, digite no Passo 4 e toque em Continuar.', sessao); return; }
           await guia.dizer('Sem problema: me fale o celular que está no seu currículo.', sessao);
         }
-        await guia.dizer('Vou te mandar o código por mensagem agora.', sessao);
-        $id('env-btn-codigo').click();
-        var abriu = await esperarCondicao(function () { return visivel($id('env-codigo-conf')); }, 10);
-        if (!abriu) {
-          var et = textoErro('env-erro-tel');
-          await guia.dizer(et ? ('A página avisou: ' + et) : 'Não consegui pedir o código. Confira o aviso na tela.', sessao);
-          await guia.caiuProTeclado('Resolva esse passo na tela e toque em Continuar.', sessao);
-          return;
-        }
-        var tentativas = 0;
-        while (true) {
-          tentativas++;
-          var rc = await guia.perguntarValor({
-            campo: 'env-codigo-conf', tipo: 'digitos', max: 6, confirmar: false,
-            pergunta: tentativas === 1 ? 'Quando o código chegar por mensagem, fale os seis números.' : 'Pode falar os seis números de novo.'
-          }, sessao);
-          if (rc === 'digitar') { await guia.caiuProTeclado('Digite o código no Passo 4, toque em Validar meu celular e depois em Continuar aqui.', sessao); return; }
-          await guia.dizer('Vou confirmar o código.', sessao);
-          $id('env-btn-confirmar').click();
-          await esperarCondicao(function () { return !visivel($id('env-codigo-conf')) || textoErro('env-erro-conf') !== ''; }, 10);
-          if (!visivel($id('env-codigo-conf'))) break;
-          if (tentativas >= 2) {
-            await guia.dizer('O código não conferiu. Sem problema: digite o código na tela, toque em Validar, e depois em Continuar aqui.', sessao);
-            await guia.caiuProTeclado(null, sessao);
-            return;
-          }
-          var ec = textoErro('env-erro-conf');
-          await guia.dizer(ec ? ('A página avisou: ' + ec + ' Vamos tentar de novo.') : 'O código não conferiu. Vamos tentar de novo.', sessao);
-        }
+        await guia.dizer('Pronto! Agora é só concluir o envio — sem código nenhum. A confirmação de que o celular é seu, com um código por mensagem, acontece só na sua primeira volta, no acompanhar.', sessao);
       },
       async function (guia, sessao) {
         await guia.dizer('Tudo pronto! Para enviar, diga enviar — ou toque no botão verde Enviar agora.', sessao);
