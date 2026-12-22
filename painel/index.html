@@ -98,8 +98,13 @@
 
   <!-- IDENTIFICAÇÃO -->
   <section id="tela-ident" class="cartao escondido">
-    <h2>Sua identificação (só na primeira vez)</h2>
+    <h2 id="ident-titulo">Sua identificação (só na primeira vez)</h2>
     <p class="muted">Estes dados aparecem para os outros recrutadores quando você consulta, reserva ou convida um participante. O CNPJ é conferido no servidor.</p>
+    <!-- PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 20 do
+         servidor): quem já tem identificação mas ainda não cadastrou
+         e-mail + celular é levado a completar o cadastro ANTES de ver
+         o painel — este aviso só aparece nesse caso. -->
+    <p id="ident-aviso-portao" class="escondido" style="background:#fff3cd;border:1px solid #e0a800;border-radius:8px;padding:10px 12px"><strong>⚠️ Falta completar o seu cadastro.</strong> Para entrar no painel, cadastre abaixo o seu <strong>e-mail</strong> e o seu <strong>celular</strong> — são eles que recuperam a sua senha se você esquecer. É só desta vez: depois disso, você entra direto.</p>
     <label>Seu nome completo</label><input id="id-nome" />
     <label>Seu cargo / setor</label><input id="id-cargo" />
     <div id="ident-senha2-box" class="escondido">
@@ -169,10 +174,22 @@
     <!-- CONSULTA -->
     <div id="aba-consulta">
       <div class="cartao">
-        <h2>Consultar participante pelo código</h2>
+        <h2>Consultar participante</h2>
+        <p class="muted" style="margin-top:0">Três jeitos de achar a pessoa: <strong>pelo código</strong>, <strong>pelo celular</strong> ou <strong>pelo nome completo</strong>. Abrir o cartão registra a sua consulta, como sempre.</p>
+        <p style="margin:10px 0 4px"><strong>🔢 Pelo código</strong></p>
         <div class="linha">
           <input id="codigo" inputmode="numeric" placeholder="Ex.: 5056 ou 49 (importado)" />
           <button id="btn-consultar" class="fixo">Consultar</button>
+        </div>
+        <p style="margin:14px 0 4px"><strong>📱 Pelo celular (com DDD)</strong></p>
+        <div class="linha">
+          <input id="busca-celular" inputmode="tel" autocomplete="off" placeholder="Ex.: (11) 98765-4321" />
+          <button id="btn-consultar-celular" class="fixo">Consultar</button>
+        </div>
+        <p style="margin:14px 0 4px"><strong>👤 Pelo nome completo</strong></p>
+        <div class="linha">
+          <input id="busca-nome" autocomplete="off" placeholder="Ex.: Maria Clara Souza" />
+          <button id="btn-consultar-nome" class="fixo">Consultar</button>
         </div>
         <div id="consulta-erro"></div>
         <div id="resultado"></div>
@@ -366,6 +383,26 @@ function mostrarTela(nome) {
   $(nome).classList.remove('escondido');
 }
 
+// Portão de entrada dos contatos de recuperação (item 20 do
+// servidor): quem entrou mas ainda não cadastrou e-mail + celular é
+// levado a COMPLETAR O CADASTRO antes de ver o painel — a tela é a
+// mesma da identificação (quem já tem identificação salva vê os dados
+// preenchidos e só completa os contatos). O servidor barra as ações
+// de qualquer jeito; aqui é a vitrine do mesmo portão.
+function mostrarCompletarCadastro() {
+  if (eu && eu.ident) {
+    $('id-nome').value = eu.ident.nome || ''; $('id-cargo').value = eu.ident.cargo || '';
+    $('id-fantasia').value = eu.ident.nomeFantasia || ''; $('id-cnpj').value = eu.ident.cnpj || '';
+    $('id-centro').value = eu.ident.centroCusto || '';
+  }
+  $('ident-titulo').textContent = (eu && eu.needsRecuperacao && !eu.needsIdentification)
+    ? 'Complete seu cadastro para continuar'
+    : 'Sua identificação (só na primeira vez)';
+  atualizarCampoSenha2();
+  atualizarCamposRecuperacao();
+  mostrarTela('tela-ident');
+}
+
 async function entrar() {
   erro($('login-erro'), '');
   const btn = $('btn-entrar'); btn.disabled = true;
@@ -373,7 +410,7 @@ async function entrar() {
     const r = await api('login', { username: $('usuario').value.trim(), password: $('senha').value });
     token = r.token; sessionStorage.setItem('painel_token', token);
     eu = r;
-    if (r.needsIdentification) { atualizarCamposRecuperacao(); mostrarTela('tela-ident'); }
+    if (r.needsIdentification || r.needsRecuperacao) { mostrarCompletarCadastro(); }
     else { await abrirPainel(); }
   } catch (e) { erro($('login-erro'), e.message); }
   btn.disabled = false;
@@ -382,7 +419,7 @@ async function entrar() {
 async function abrirPainel() {
   const me = await api('me');
   eu = { ...eu, ...me };
-  if (me.needsIdentification) { atualizarCamposRecuperacao(); mostrarTela('tela-ident'); return; }
+  if (me.needsIdentification || me.needsRecuperacao) { mostrarCompletarCadastro(); return; }
   mostrarTela('tela-painel');
   $('quem').textContent = `${me.ident.nome} (${me.label})`;
   $('quem-empresa').textContent = me.ident.nomeFantasia;
@@ -434,6 +471,10 @@ function atualizarCampoSenha2() {
 // atualizar é preencher os dois de novo (em branco = não mexe).
 function atualizarCamposRecuperacao() {
   const semCadastro = !eu || eu.needsRecuperacao || !eu.recuperacao;
+  // Aviso do portão de entrada (item 20): aparece quando a pessoa foi
+  // levada a esta tela para COMPLETAR o cadastro (tem identificação,
+  // faltam os contatos) — some no editar comum e na primeira vez.
+  $('ident-aviso-portao').classList.toggle('escondido', !(eu && eu.needsRecuperacao && eu.ident));
   $('ident-rec-aviso').textContent = semCadastro
     ? 'Para concluir seu acesso, cadastre um e-mail e um celular seus — são eles que recuperam sua senha se você esquecer.'
     : 'Seus contatos de recuperação estão cadastrados (abaixo, protegidos). Para atualizar, preencha os dois de novo; se não quer mudar, deixe os dois em branco.';
@@ -764,6 +805,68 @@ async function consultar() {
     if (cross.hiring) carregarDocumentos(codigo);
     rolarParaResultado();
   } catch (e) { erro($('consulta-erro'), e.message); }
+}
+
+// CONSULTA PELO CELULAR E PELO NOME (leva de 22 dez 2026): as ações
+// buscarPorCelular/buscarPorNome só RESOLVEM quem é a pessoa; abrir o
+// cartão é que registra a consulta — o participante abre pela consulta
+// de código de sempre (consultarCodigo) e o importado pelo
+// verCartaoImportado de sempre. Um resultado só abre direto; mais de
+// um vira lista para escolher.
+function mostrarAchados(r, rotulo) {
+  const parts = r.participantes || [];
+  const imps = r.importados || [];
+  const total = parts.length + imps.length;
+  if (total === 0) { erro($('consulta-erro'), 'Ninguém foi encontrado.'); return; }
+  if (total === 1) {
+    if (parts.length) { consultarCodigo(parts[0].codigo); return; }
+    const m = imps[0];
+    if (m && m.id) impRegistro[String(m.id)] = m;
+    verCartaoImportado(m.id, m.codigo);
+    return;
+  }
+  let html = `<h3>Achei ${total} pessoas ${rotulo} — toque para abrir o cartão:</h3>`;
+  for (const p of parts) {
+    html += `<div class="cartao" style="margin:8px 0"><h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
+      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(p.celular))} · participante do Desafio</p>
+      <p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p></div>`;
+  }
+  for (const m of imps) {
+    if (m && m.id) impRegistro[String(m.id)] = m;
+    html += `<div class="cartao" style="margin:8px 0"><h3>${esc((m.dados && m.dados.nome) || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span></h3>
+      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(m.dados && m.dados.celular))} · 📥 currículo importado</p>
+      <p style="margin:8px 0 0"><button class="cinza" onclick="verCartaoImportado('${esc(String(m.id))}','${esc(String(m.codigo || ''))}')">Ver cartão completo</button></p></div>`;
+  }
+  if (r.truncado) html += '<p class="muted">Muitos resultados: mostrei os 30 primeiros de cada tipo. Refine o nome para achar mais rápido.</p>';
+  $('resultado').innerHTML = html;
+  rolarParaResultado();
+}
+
+async function consultarCelular() {
+  erro($('consulta-erro'), '');
+  $('resultado').innerHTML = '';
+  let cel = $('busca-celular').value.replace(/\D/g, '');
+  if (cel.length > 11 && cel.startsWith('55')) cel = cel.slice(2);
+  if (cel.length !== 10 && cel.length !== 11) { erro($('consulta-erro'), 'Digite o celular com DDD (10 ou 11 números).'); return; }
+  try {
+    const r = await api('buscarPorCelular', { celular: cel });
+    mostrarAchados(r, 'com esse celular');
+  } catch (e) {
+    erro($('consulta-erro'), (e && e.message) || 'Não consegui buscar. Tente de novo.');
+  }
+}
+
+async function consultarNome() {
+  erro($('consulta-erro'), '');
+  $('resultado').innerHTML = '';
+  const nome = $('busca-nome').value.trim();
+  if (nome.length < 3) { erro($('consulta-erro'), 'Digite o nome (pelo menos 3 letras) para buscar.'); return; }
+  try {
+    const r = await api('buscarPorNome', { nome });
+    mostrarAchados(r, 'com esse nome');
+  } catch (e) {
+    erro($('consulta-erro'), (e && e.message) || 'Não consegui buscar. Tente de novo.');
+  }
 }
 
 async function alternarPasta(folder) {
@@ -1499,6 +1602,10 @@ $('id-cargo').addEventListener('input', atualizarCampoSenha2);
 $('btn-diretoria').addEventListener('click', desbloquearDiretoria);
 $('dir-senha2').addEventListener('keydown', (e) => { if (e.key === 'Enter') desbloquearDiretoria(); });
 $('btn-consultar').addEventListener('click', consultar);
+$('btn-consultar-celular').addEventListener('click', consultarCelular);
+$('busca-celular').addEventListener('keydown', (e) => { if (e.key === 'Enter') consultarCelular(); });
+$('btn-consultar-nome').addEventListener('click', consultarNome);
+$('busca-nome').addEventListener('keydown', (e) => { if (e.key === 'Enter') consultarNome(); });
 $('btn-sair').addEventListener('click', async () => {
   try { await api('logout'); } catch {}
   token = ''; sessionStorage.removeItem('painel_token'); mostrarTela('tela-login');
@@ -1509,6 +1616,7 @@ $('btn-editar-ident').addEventListener('click', () => {
     $('id-fantasia').value = eu.ident.nomeFantasia || ''; $('id-cnpj').value = eu.ident.cnpj || '';
     $('id-centro').value = eu.ident.centroCusto || '';
   }
+  $('ident-titulo').textContent = 'Sua identificação (só na primeira vez)';
   atualizarCampoSenha2();
   atualizarCamposRecuperacao();
   mostrarTela('tela-ident');
