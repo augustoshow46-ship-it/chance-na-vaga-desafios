@@ -164,6 +164,7 @@
       <button data-aba="consulta" class="ativa">🔎 Consultar</button>
       <button data-aba="curriculos">📄 Currículos</button>
       <button data-aba="importados">📥 Importados <span id="contador-imp"></span></button>
+      <button data-aba="quarentena" id="aba-quarentena-btn" class="escondido">🚧 Quarentena <span id="contador-quar"></span></button>
       <button data-aba="soparticiparam">🧑 Só participaram <span id="contador-so"></span></button>
       <button data-aba="pastas">🗂️ Minhas pastas</button>
       <button data-aba="contratos">📄 Contratos para Assinar</button>
@@ -297,6 +298,15 @@
       </div>
     </div>
 
+    <!-- QUARENTENA DA DIRETORIA (retorno de excluídos) -->
+    <div id="aba-quarentena" class="escondido">
+      <div class="cartao">
+        <h2>🚧 Quarentena — retorno de excluídos</h2>
+        <p class="muted">Quem foi <strong>excluído definitivamente</strong> e tentou voltar — por uma <strong>importação</strong> ou por um <strong>envio novo</strong> — <strong>não entra sozinho</strong>: fica esperando aqui. Só a <strong>diretoria</strong> decide, com a segunda senha: <strong>autorizar o retorno</strong> (entra na base normalmente) ou <strong>manter excluído</strong> (a exclusão continua valendo — e, se tentar de novo, volta para esta lista). Recrutador comum nem vê esta aba.</p>
+        <div id="quar-lista"></div>
+      </div>
+    </div>
+
     <!-- SÓ PARTICIPARAM (SEM CURRÍCULO) -->
     <div id="aba-soparticiparam" class="escondido">
       <div class="cartao">
@@ -355,7 +365,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':
 function destinoCvHtml(cv){
   const cs = (cv && Array.isArray(cv.caminhos) && cv.caminhos.length) ? cv.caminhos : (cv && cv.caminho ? [cv.caminho] : []);
   const partes = [];
-  if (cs.includes('vaga')) partes.push(`Vaga: ${esc(cv.vagaTexto || '')}${cv.origemVaga ? ` (viu em: ${esc(cv.origemVaga)})` : ''}`);
+  if (cs.includes('vaga')) partes.push(`Vaga: ${esc(cv.vagaTexto || '')}${cv.origemVaga ? ` (viu em: ${esc(cv.origemVaga)})` : ''}${cv.areaVaga ? ` — área: ${esc(cv.areaVaga)}` : ''}`);
   if (cs.includes('banco')) partes.push(`<strong>Banco de Oportunidades</strong>${cv.areaInteresse ? ` — área: ${esc(cv.areaInteresse)}` : ''}`);
   if (!partes.length && cv && cv.vagaTexto) partes.push(`Vaga: ${esc(cv.vagaTexto)}`);
   return partes.length ? ' · ' + partes.join(' · ') : '';
@@ -443,6 +453,10 @@ async function abrirPainel() {
   // aqui é só a vitrine).
   $('imp-area-master').classList.toggle('escondido', !me.canImportCurriculos);
   $('imp-area-comum').classList.toggle('escondido', !!me.canImportCurriculos);
+  // Quarentena de excluídos: a aba só existe para a diretoria
+  // DESBLOQUEADA (a trava de verdade é o 403 da API; aqui é a vitrine).
+  $('aba-quarentena-btn').classList.toggle('escondido', !me.diretoriaDesbloqueada);
+  if (me.diretoriaDesbloqueada) { carregarQuarentena().catch(() => {}); }
   await carregarLista();
 }
 
@@ -797,6 +811,7 @@ async function consultar() {
         <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
         <div>📱 ${esc(mascaraCel(p.celular))} · 🎯 ${esc(p.area || '—')} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
         <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · Respondidas: ${esc(p.questoes_respondidas || '—')}/${esc(p.total_questoes || '—')} · Acertos: ${esc(p.acertos || '—')} · ${esc(p.data_hora || '')} · Origem: ${esc(p.origem || '—')}</div>
+        ${p.tentativasUso ? `<div>🎯 Participações do Desafio neste envio: <strong>usou ${esc(p.tentativasUso.total)} de 6</strong> — Fácil ${esc(p.tentativasUso.facil)} · Médio ${esc(p.tentativasUso.medio)} · Desafiador ${esc(p.tentativasUso.desafiador)}${p.tentativasUso.outro ? ` · outras ${esc(p.tentativasUso.outro)}` : ''} <span class="muted">(usar todas = empenho; usar só a primeira = participou por participar)</span></div>` : ''}
         ${alertaBannerHtml}
         ${importadoBannerHtml}
         ${cvHtml}
@@ -1742,6 +1757,56 @@ async function adminBloquear(userId, blocked) {
   await carregarAdmin();
 }
 
+// ---------- Quarentena da diretoria (retorno de excluídos) ----------
+// A lista só carrega com o nível diretoria desbloqueado (o servidor
+// responde 403 sem ele). Autorizar = o item entra na base; Manter =
+// sai da espera e a exclusão continua valendo.
+function quarData(s) {
+  const d = new Date(s || '');
+  return isNaN(d) ? '' : d.toLocaleString('pt-BR');
+}
+async function carregarQuarentena() {
+  const r = await api('listarQuarentena', {});
+  $('contador-quar').textContent = r.total ? `(${r.total})` : '';
+  if (!r.itens.length) {
+    $('quar-lista').innerHTML = '<p class="muted">Ninguém aguardando decisão. Quando um excluído tentar voltar, ele aparece aqui.</p>';
+    return;
+  }
+  $('quar-lista').innerHTML = r.itens.map((m) => {
+    const origem = m.origemQuarentena === 'envio' ? 'Tentativa de envio novo pelo candidato' : 'Importação de currículos';
+    const veio = m.exclusao.codigoImp
+      ? `veio da exclusão do currículo importado ${esc(m.exclusao.codigoImp)}${m.exclusao.ts ? ` (excluído em ${esc(quarData(m.exclusao.ts))})` : ''}`
+      : (m.exclusao.codigo ? `veio da exclusão do participante de código ${esc(m.exclusao.codigo)}${m.exclusao.ts ? ` (excluído em ${esc(quarData(m.exclusao.ts))})` : ''}` : 'veio de uma exclusão definitiva');
+    const tent = m.origemQuarentena === 'envio' && m.tentativas > 1 ? `<div>🔁 Tentativas de voltar: <strong>${esc(m.tentativas)}</strong></div>` : '';
+    return `<div class="pasta">
+      <div><strong>${esc(m.nome || '(nome não identificado)')}</strong>${m.celular ? ` — celular ${esc(m.celular)}` : ''}</div>
+      <div class="muted">${esc(origem)}${m.nomeArquivo ? ` · arquivo: ${esc(m.nomeArquivo)}` : ''}${m.criadoEm ? ` · chegou em ${esc(quarData(m.criadoEm))}` : ''}</div>
+      <div>⛔ ${esc(veio)}</div>
+      ${tent}
+      <p style="margin:8px 0 0">
+        <button class="dourado" onclick="quarAutorizar('${esc(m.id)}')">✅ Autorizar retorno</button>
+        <button class="perigo" onclick="quarManter('${esc(m.id)}')">🔒 Manter excluído</button>
+      </p>
+    </div>`;
+  }).join('');
+}
+async function quarAutorizar(id) {
+  if (!confirm('Autorizar o retorno? O item entra na base normalmente.')) return;
+  try {
+    const r = await api('readmitirQuarentena', { id });
+    alert(r.tipo === 'importacao' ? `Retorno autorizado: o currículo entrou na base como ${r.codigo}.` : 'Retorno autorizado: a pessoa já pode participar de novo pelo fluxo normal.');
+    await carregarQuarentena();
+    await carregarImportados();
+  } catch (e) { alert(e.message); }
+}
+async function quarManter(id) {
+  if (!confirm('Manter excluído? O item sai da espera e a exclusão continua valendo — se tentar voltar de novo, ele retorna para esta lista.')) return;
+  try {
+    await api('manterExcluidoQuarentena', { id });
+    await carregarQuarentena();
+  } catch (e) { alert(e.message); }
+}
+
 // Só os botões de ABA de verdade (data-aba): os botões de filtro das
 // pastas de currículos/importados também vivem em contêineres .abas e
 // NÃO podem disparar a troca de aba (têm handler próprio).
@@ -1749,7 +1814,7 @@ document.querySelectorAll('button[data-aba]').forEach((b) => {
   b.addEventListener('click', async () => {
     document.querySelectorAll('button[data-aba]').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
-    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'contratos', 'dialogo', 'admin']) $('aba-' + a).classList.add('escondido');
+    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'contratos', 'dialogo', 'admin', 'quarentena']) $('aba-' + a).classList.add('escondido');
     $('aba-' + b.dataset.aba).classList.remove('escondido');
     if (b.dataset.aba === 'curriculos') await carregarCurriculos();
     if (b.dataset.aba === 'importados') await carregarImportados();
@@ -1757,6 +1822,7 @@ document.querySelectorAll('button[data-aba]').forEach((b) => {
     if (b.dataset.aba === 'contratos') await carregarModelos();
     if (b.dataset.aba === 'dialogo') await carregarDialogo();
     if (b.dataset.aba === 'admin') await carregarAdmin();
+    if (b.dataset.aba === 'quarentena') await carregarQuarentena();
   });
 });
 $('btn-entrar').addEventListener('click', entrar);
