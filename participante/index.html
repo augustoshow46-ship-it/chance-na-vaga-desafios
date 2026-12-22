@@ -57,6 +57,19 @@
   @keyframes pulsoCv{ 0%,100%{ box-shadow:0 0 0 0 rgba(242,183,5,0);} 50%{ box-shadow:0 0 0 6px rgba(242,183,5,.5);} }
   .destaque-cv{ animation:pulsoCv 1.1s ease-in-out 2; }
   @media (prefers-reduced-motion: reduce){ .destaque-cv{ animation:none; outline:3px solid var(--dourado); outline-offset:3px; } }
+  .passos-setas{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;font-weight:900;color:var(--azul);margin:12px 0 0}
+  .passos-setas .n{width:34px;height:34px;border-radius:50%;background:var(--azul);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+  .btn-comecar{margin-top:14px;background:var(--verde);font-size:19px;padding:16px 20px;animation:comecarPulso 1.6s ease-in-out infinite}
+  @keyframes comecarPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(29,158,87,0);} 50%{ box-shadow:0 0 0 7px rgba(29,158,87,.35);} }
+  .seta-pisca{text-align:center;font-size:26px;color:var(--verde);line-height:1.1;animation:setaDesce 1.2s ease-in-out infinite}
+  @keyframes setaDesce{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(6px);} }
+  .seta-baixo{text-align:center;font-size:26px;color:var(--azul2);line-height:1.1;margin-bottom:2px}
+  .passo-next{animation:proximoPulso 1.6s ease-in-out infinite;border-radius:12px}
+  @keyframes proximoPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(18,102,214,0);} 50%{ box-shadow:0 0 0 7px rgba(18,102,214,.30);} }
+  .colchete{margin:12px 0 4px}
+  button.colchete-btn{width:100%;text-align:left;background:#fff;color:var(--azul);border:2px dashed #c9cede;border-radius:12px;font-weight:800;font-size:16px;padding:12px 14px}
+  .colchete-corpo{border:2px solid var(--borda);border-top:none;border-radius:0 0 12px 12px;padding:12px 14px;font-size:15px;line-height:1.55}
+  @media (prefers-reduced-motion: reduce){ .btn-comecar,.seta-pisca,.passo-next{ animation:none; } .passo-next{ outline:3px solid var(--azul2); outline-offset:3px; } }
   @media (max-width:560px){ header h1{font-size:22px} }
 </style>
 </head>
@@ -77,9 +90,21 @@
     <p class="muted">Para proteger os seus dados, primeiro a gente confirma que o celular é seu: você recebe um <strong>código de confirmação</strong> no seu celular e digita ele aqui. Só depois disso o seu andamento aparece — e só para você.</p>
     <div class="dois-codigos" id="dois-codigos">
       <strong>🔑 Aqui você usa DOIS códigos diferentes:</strong><br />
-      <strong>1) Seu CÓDIGO ÚNICO (o de participação):</strong> é só seu, é único e nasce no fim do Desafio. Ele é sempre o mesmo — <strong>guarde ele</strong>.<br />
-      <strong>2) Código de confirmação:</strong> chega por SMS no seu celular a cada visita, só para provar que o celular é seu. Ele é novo a cada vez e vale por <strong>10 minutos</strong>.
+      <strong>1) Seu CÓDIGO ÚNICO (o de participação):</strong> é só seu, nasce no fim do Desafio e é <strong>sempre o mesmo</strong> — guarde ele.<br />
+      <strong>2) Código de confirmação:</strong> chega por SMS a cada visita, só para provar que o celular é seu — vale <strong>10 minutos</strong>.
     </div>
+    <div class="colchete">
+      <button type="button" class="colchete-btn" id="abre-dois-codigos" aria-expanded="false">[ Entenda os dois códigos ]</button>
+      <div class="colchete-corpo escondido" id="bloco-dois-codigos">
+        <p style="margin:0 0 8px"><strong>🔑 Código único — é o seu, para sempre:</strong> ele nasce no fim do Desafio das Profissões e <strong>não muda nunca</strong>. É com ele que você envia o currículo e acompanha o seu andamento. Guarde bem: é a sua chave aqui dentro.</p>
+        <p style="margin:0 0 8px"><strong>📩 Código de confirmação — um novo a cada visita:</strong> ele chega por <strong>SMS</strong> no seu celular cadastrado e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong>. Na próxima visita, chega outro — é assim que os seus dados ficam protegidos.</p>
+        <p style="margin:0">Resumindo: a <strong>confirmação</strong> prova que o celular é seu; o <strong>código único</strong> é a sua identidade no processo.</p>
+      </div>
+    </div>
+
+    <button id="btn-comecar" class="btn-comecar" type="button">▶ Começar: confirmar meu celular</button>
+    <div class="seta-pisca" aria-hidden="true">⬇</div>
+    <div class="passos-setas" aria-hidden="true"><span class="n">1</span> ➜ <span class="n">2</span> ➜ <span class="n">3</span></div>
 
     <div id="passo-1">
       <p><span class="passo">Passo 1</span></p>
@@ -90,28 +115,37 @@
     </div>
 
     <div id="passo-2" class="escondido">
+      <div class="seta-baixo" aria-hidden="true">⬇</div>
       <p><span class="passo">Passo 2</span></p>
       <p class="muted">Enviamos um código de 6 dígitos para o seu celular. Ele vale por 10 minutos. <strong>A mensagem pode levar de 1 a 2 minutos para chegar</strong> — se não aparecer na hora, espere um pouquinho e olhe de novo no aplicativo de mensagens (SMS) do celular.</p>
-      <p class="muted">💡 <strong>Não achou o código?</strong> A mensagem chega, mas o filtro do aparelho pode escondê-la. No iPhone, abra o aplicativo <strong>Mensagens</strong>, toque em <strong>Filtros</strong> na lista de conversas e confira as listas <strong>Desconhecidos</strong> e <strong>Spam</strong> — o código costuma estar lá.</p>
       <label for="codigo-confirmacao">Código de confirmação</label>
       <input id="codigo-confirmacao" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" />
       <div id="erro-passo2"></div>
       <p style="margin-top:14px"><button id="btn-confirmar" class="dourado" type="button">Confirmar</button></p>
+      <div class="colchete">
+        <button type="button" class="colchete-btn" id="abre-nao-achou" aria-expanded="false">[ Não achou o código? ]</button>
+        <div class="colchete-corpo escondido" id="bloco-nao-achou">
+          <p class="muted" style="margin:0">💡 A mensagem chega, mas o filtro do aparelho pode escondê-la. No iPhone, abra o aplicativo <strong>Mensagens</strong>, toque em <strong>Filtros</strong> na lista de conversas e confira as listas <strong>Desconhecidos</strong> e <strong>Spam</strong> — o código costuma estar lá.</p>
+        </div>
+      </div>
     </div>
 
     <div id="passo-3" class="escondido">
+      <div class="seta-baixo" aria-hidden="true">⬇</div>
       <div class="ok">✅ Celular confirmado! Agora é só informar o seu código de participação.</div>
       <p><span class="passo">Passo 3</span></p>
       <label for="codigo">Digite seu código único</label>
       <input id="codigo" inputmode="numeric" autocomplete="off" placeholder="Ex.: 5056" />
       <div id="erro-consulta"></div>
       <p style="margin-top:14px"><button id="btn-consultar" class="dourado" type="button">Ver meu andamento</button></p>
-      <button class="linha-toque" id="abre-recuperar" type="button">Não lembra o seu código? Toque aqui</button>
-      <div id="bloco-recuperar" class="escondido">
+      <div class="colchete">
+        <button class="colchete-btn" id="abre-recuperar" type="button" aria-expanded="false">[ Não lembra o seu código? ]</button>
+        <div id="bloco-recuperar" class="escondido colchete-corpo">
         <p class="muted">Como o seu celular já está confirmado, a gente mostra o seu código aqui mesmo:</p>
         <div id="erro-recuperar"></div>
         <p style="margin-top:12px"><button id="btn-recuperar" class="cinza" type="button">Mostrar meu código</button></p>
         <div id="ok-recuperar"></div>
+        </div>
       </div>
       <div style="margin-top:16px;border-top:1px dashed var(--borda);padding-top:12px">
         <p class="muted">📎 <strong>Quer enviar o seu currículo por aqui?</strong> O envio é só para quem já fez o Desafio: o código de participação que aparece no fim dele é a chave do envio. O Desafio é rapidinho — leva menos de 1 minuto. Ainda não fez? Faça agora e volte com o seu código:</p>
@@ -165,11 +199,18 @@
     </div>
 
     <div class="cartao">
-      <h2>Suas participações</h2>
-      <div id="lista-participacoes"></div>
+      <div class="colchete" style="margin-top:0">
+        <button class="colchete-btn" id="abre-participacoes" type="button" aria-expanded="false">[ Suas participações ]</button>
+        <div id="bloco-participacoes" class="escondido colchete-corpo">
+          <div id="lista-participacoes"></div>
+        </div>
+      </div>
       <p class="muted">Lembrete de sempre: a pontuação não aprova nem reprova ninguém — ela mostra o seu desempenho e ajuda você a evoluir. A contratação depende da análise e da entrevista com a empresa parceira.</p>
       <p class="muted">Quer treinar de novo e melhorar? É grátis — é só participar outra vez na página do Desafio das Profissões.</p>
 
+      <div class="colchete">
+        <button class="colchete-btn" id="abre-avisos" type="button" aria-expanded="false">[ Quero ser avisado no celular ]</button>
+        <div id="bloco-avisos" class="escondido colchete-corpo">
       <div class="interruptor">
         <input type="checkbox" id="avisos" />
         <label for="avisos" style="margin:0;font-weight:600">Quero ser avisado no celular quando houver novidade no meu currículo
@@ -177,12 +218,14 @@
         </label>
       </div>
       <div id="ok-avisos"></div>
+        </div>
+      </div>
 
       <p class="muted" style="margin-top:16px">Esta área é só para você <strong>acompanhar</strong>. Para falar com a equipe do Chance na Vaga, o canal é o WhatsApp <strong>(11) 2450-7806</strong>.</p>
       <p><button id="btn-sair" class="cinza" type="button">Sair e limpar a tela</button></p>
 
       <div class="perigo-zona">
-        <button class="perigo-link" id="btn-excluir-abre" type="button">Excluir meus dados</button>
+        <button class="colchete-btn" id="btn-excluir-abre" type="button" aria-expanded="false" style="color:var(--vermelho);border-color:#f3b8b8">[ Excluir meus dados ]</button>
         <div id="bloco-excluir" class="escondido">
           <p class="pequeno" style="color:#8c1f1f">Atenção: excluir apaga <strong>tudo</strong> o que é seu aqui — suas participações e todos os registros ligados ao seu código nas empresas parceiras (consultas, pastas, convites e observações). A exclusão é <strong>definitiva</strong>: nem uma nova sincronização da base traz os dados de volta. Não dá para desfazer.</p>
           <button id="btn-excluir-confirma" class="perigo" type="button">Entendi — excluir meus dados</button>
@@ -214,6 +257,34 @@
     $('titulo-consulta').textContent = 'Envie seu currículo por aqui 📎';
   }
 
+  // ---- Desenho da prévia aprovada (22 dez 2026): colchetes que abrem,
+  // setas ligando os passos e destaque piscando no PRÓXIMO passo — quem
+  // entra a primeira vez é guiado sem parede de texto. ----
+  function ligaColchete(btnId, blocoId) {
+    const b = $(btnId), bloco = $(blocoId);
+    if (!b || !bloco) return;
+    b.addEventListener('click', () => {
+      const abrir = bloco.classList.contains('escondido');
+      bloco.classList.toggle('escondido', !abrir);
+      b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    });
+  }
+  ligaColchete('abre-dois-codigos', 'bloco-dois-codigos');
+  ligaColchete('abre-nao-achou', 'bloco-nao-achou');
+  ligaColchete('abre-participacoes', 'bloco-participacoes');
+  ligaColchete('abre-avisos', 'bloco-avisos');
+  function marcarProximo(n) {
+    [1, 2, 3].forEach((i) => {
+      const el = $('passo-' + i);
+      if (el) el.classList.toggle('passo-next', i === n);
+    });
+  }
+  $('btn-comecar').addEventListener('click', () => {
+    const alvo = !$('passo-3').classList.contains('escondido') ? $('passo-3')
+      : (!$('passo-2').classList.contains('escondido') ? $('passo-2') : $('passo-1'));
+    alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
   async function api(action, extra) {
     const resp = await fetch('/api/participante', {
       method: 'POST',
@@ -244,6 +315,7 @@
     $('passo-3').classList.add('escondido');
     $('passo-2').classList.add('escondido');
     $('passo-1').classList.remove('escondido');
+    marcarProximo(1);
     erro($('erro-passo1'), 'A confirmação venceu. Peça um código novo para continuar.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -257,6 +329,8 @@
       $('passo-1').classList.add('escondido');
       $('passo-2').classList.remove('escondido');
       $('codigo-confirmacao').focus();
+      marcarProximo(2);
+      $('passo-2').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) { erro($('erro-passo1'), e.message); }
     btn.disabled = false;
   });
@@ -275,6 +349,8 @@
       $('passo-2').classList.add('escondido');
       $('passo-3').classList.remove('escondido');
       $('codigo').focus();
+      marcarProximo(3);
+      $('passo-3').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) { erro($('erro-passo2'), e.message); }
     btn.disabled = false;
   });
@@ -290,6 +366,7 @@
     try {
       const r = await api('consultar', { token: sessao.token, codigo });
       sessao.codigo = codigo;
+      marcarProximo(0);
       mostrar(r);
     } catch (e) {
       if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('erro-consulta'), e.message); }
@@ -297,7 +374,11 @@
     btn.disabled = false;
   });
 
-  $('abre-recuperar').addEventListener('click', () => $('bloco-recuperar').classList.toggle('escondido'));
+  $('abre-recuperar').addEventListener('click', () => {
+    const bloco = $('bloco-recuperar');
+    bloco.classList.toggle('escondido');
+    $('abre-recuperar').setAttribute('aria-expanded', bloco.classList.contains('escondido') ? 'false' : 'true');
+  });
   $('btn-recuperar').addEventListener('click', async () => {
     erro($('erro-recuperar'), ''); okMsg($('ok-recuperar'), '');
     try {
@@ -441,10 +522,15 @@
     $('passo-3').classList.add('escondido');
     $('passo-2').classList.add('escondido');
     $('passo-1').classList.remove('escondido');
+    marcarProximo(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
-  $('btn-excluir-abre').addEventListener('click', () => $('bloco-excluir').classList.toggle('escondido'));
+  $('btn-excluir-abre').addEventListener('click', () => {
+    const bloco = $('bloco-excluir');
+    bloco.classList.toggle('escondido');
+    $('btn-excluir-abre').setAttribute('aria-expanded', bloco.classList.contains('escondido') ? 'false' : 'true');
+  });
   $('btn-excluir-confirma').addEventListener('click', async () => {
     erro($('erro-excluir'), '');
     const btn = $('btn-excluir-confirma');
@@ -460,6 +546,7 @@
     }
   });
 
+  marcarProximo(1);
   // Se já houver uma sessão de confirmação viva neste aparelho, pula para o passo 3.
   (function () {
     let t = '';
@@ -468,6 +555,7 @@
       sessao.token = t;
       $('passo-1').classList.add('escondido');
       $('passo-3').classList.remove('escondido');
+      marcarProximo(3);
     }
   })();
 </script>
