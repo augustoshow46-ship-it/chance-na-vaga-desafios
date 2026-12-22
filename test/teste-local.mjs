@@ -39,7 +39,7 @@ const records = [
 
 // ---------- CNPJ válido gerado pelo algoritmo oficial ----------
 function cnpjTeste(base12) {
-  const dig = (b) => { let s = 0, p = b.length + 1; for (const c of b) s += Number(c) * p--; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  const dig = (b) => { let s = 0, p = 2; for (let i = b.length - 1; i >= 0; i--) { s += Number(b[i]) * p; p = p === 9 ? 2 : p + 1; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
   const d1 = dig(base12); const d2 = dig(base12 + d1);
   return base12 + String(d1) + String(d2);
 }
@@ -94,10 +94,24 @@ const tokDanilo = r.data.token;
 r = await call('lookupParticipant', { token: tokDanilo, codigo: '7001' });
 check('consulta antes da identificação é barrada', r.status === 403 && r.data.needsIdentification === true, `status=${r.status}`);
 
-r = await call('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: '11111111111111', centroCusto: 'Matriz' });
+r = await call('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: '11111111111111', centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 check('CNPJ inválido é rejeitado no servidor', r.status === 400, `status=${r.status}`);
-r = await call('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: CNPJ_DANILO, centroCusto: 'Matriz' });
+r = await call('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: CNPJ_DANILO, centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 check('CNPJ válido é aceito', r.status === 200, JSON.stringify(r.data));
+
+// ---------- CNPJ: vetores REAIS (algoritmo oficial da Receita) ----------
+// Regressão do bug de 21 dez 2026: os pesos estavam errados (13..2 fixos) e
+// praticamente todo CNPJ de verdade era recusado; os fictícios da suíte
+// passavam porque eram gerados com a mesma conta errada.
+check('CNPJ real 23199589000102 é válido', handler.cnpjValido('23199589000102') === true);
+check('CNPJ real 68495184000141 é válido', handler.cnpjValido('68495184000141') === true);
+check('CNPJ real formatado 23.199.589/0001-02 é válido', handler.cnpjValido('23.199.589/0001-02') === true);
+check('CNPJ real formatado 68.495.184/0001-41 é válido', handler.cnpjValido('68.495.184/0001-41') === true);
+check('CNPJ real com último dígito trocado é inválido', handler.cnpjValido('23199589000103') === false && handler.cnpjValido('68495184000140') === false);
+check('CNPJ de dígitos repetidos é inválido', handler.cnpjValido('11111111111111') === false);
+check('texto curto é inválido como CNPJ', handler.cnpjValido('123') === false && handler.cnpjValido('') === false);
+r = await call('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: '23199589000103', centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
+check('CNPJ real adulterado é rejeitado no servidor', r.status === 400, `status=${r.status}`);
 
 r = await call('lookupParticipant', { token: tokDanilo, codigo: '7001' });
 check('consulta 7001 devolve o cartão com detalhe por questão', r.status === 200 && r.data.participant.nome === 'Participante Teste Um' && String(r.data.participant.pontuacao) === '830' && (r.data.participant.detalhe || '').length > 50, `status=${r.status}`);
@@ -114,7 +128,7 @@ await call('setReservation', { token: tokDanilo, codigo: '7002', on: true });
 // --- "outro aparelho": sessão nova, outro usuário
 r = await login(USERS[2]);
 const tokSueli = r.data.token;
-await call('saveIdentification', { token: tokSueli, nome: 'Sueli Teste', cargo: 'Recrutadora', nomeFantasia: 'Outra Empresa', cnpj: CNPJ_SUELI, centroCusto: 'Filial' });
+await call('saveIdentification', { token: tokSueli, nome: 'Sueli Teste', cargo: 'Recrutadora', nomeFantasia: 'Outra Empresa', cnpj: CNPJ_SUELI, centroCusto: 'Filial', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 r = await call('lookupParticipant', { token: tokSueli, codigo: '7002' });
 check('cruzamento: Sueli vê que Danilo consultou', r.status === 200 && (r.data.cross.consultedByOthers || []).some((c) => c.nomeFantasia === 'Empresa Teste'), JSON.stringify(r.data.cross));
 check('cruzamento: Sueli vê o convite do Danilo', (r.data.cross.invites || []).some((i) => i.nomeFantasia === 'Empresa Teste'));
@@ -141,7 +155,7 @@ check('recrutador comum NÃO acessa o admin', r.status === 403, `status=${r.stat
 
 r = await login(USERS[5]);
 const tokAdmin = r.data.token;
-await call('saveIdentification', { token: tokAdmin, nome: 'Luis Augusto', cargo: 'Admin', nomeFantasia: 'Chance na Vaga', cnpj: CNPJ_DANILO, centroCusto: 'Matriz' });
+await call('saveIdentification', { token: tokAdmin, nome: 'Luis Augusto', cargo: 'Admin', nomeFantasia: 'Chance na Vaga', cnpj: CNPJ_DANILO, centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 r = await call('adminListUsers', { token: tokAdmin });
 check('admin lista os 6 usuários', r.status === 200 && r.data.users.length === 6, JSON.stringify(r.data).slice(0, 200));
 r = await call('adminSetBlocked', { token: tokAdmin, userId: 'gustavo', blocked: true });
