@@ -224,8 +224,9 @@
 //     uma única vez (flag panel:cvimp:hashidx:v1) e a ação de
 //     administração backfillHashImportados (chave do painel) o força e
 //     devolve as contagens. Excluir um importado apaga também a entrada
-//     do hash — reimportar o mesmo arquivo depois da exclusão é
-//     permitido (a exclusão é definitiva, não um bloqueio eterno).
+//     do hash DO ÍNDICE DA BASE — mas, desde o item 23 (22 dez 2026),
+//     reimportar o mesmo arquivo NÃO entra direto: a impressão
+//     durável da exclusão o manda para a QUARENTENA da diretoria.
 // 16) BUSCA POR CEP COM RAIO + VER CURRÍCULO COMPLETO (pedido do
 //     Augusto em 21 dez 2026, 22:45, com os refinos das 22:48 — ideia
 //     convergente do Fábio, da Letícia e da Aline; caso concreto da
@@ -446,6 +447,41 @@
 //     identificação + contatos juntos, no mesmo salvar). Senhas,
 //     sessões, seed e as demais regras INTOCADOS — o portão é uma
 //     conferência a mais sobre o registro que já existe.
+// 23) TRAVA DE RETORNO DE EXCLUÍDOS — QUARENTENA DA DIRETORIA
+//     (ordem do Augusto em 22 dez 2026, 10:50): excluído NÃO volta
+//     sozinho. Toda exclusão definitiva deixa uma IMPRESSÃO DURÁVEL
+//     que sincronização e limpeza NUNCA apagam:
+//       - importado excluído: panel:excl:hash:<sha256> com nome,
+//         celular, arquivo, código IMP e quem/quando excluiu (gravada
+//         na excluirCurriculoImportado, ANTES de apagar; as exclusões
+//         da LIMPEZA de 22 dez 2026 foram semeadas do backup pré-
+//         limpeza pela ação de administração semearRegistroExcluidos);
+//       - participante excluído: as LÁPIDES de sempre (panel:tomb +
+//         panel:tombcel + índice) SÃO a impressão — celular + código.
+//     CONFERÊNCIA NA IMPORTAÇÃO: cada arquivo da importCurriculos é
+//     conferido contra as impressões ANTES de entrar — hash igual ao
+//     de um importado excluído OU celular extraído igual ao de um
+//     participante excluído → o arquivo NÃO entra na base e NÃO é
+//     recusado em silêncio: vai para a QUARENTENA (coleção própria
+//     em api/_curriculo.js, panel:quar*) com nome/celular/origem e
+//     DE QUAL EXCLUSÃO VEIO, e o relatório do lote o marca com erro
+//     "quarentena". A MESMA conferência vale para o NOVO ENVIO do
+//     próprio candidato (api/participante.js, concluirEnvio): o
+//     celular com lápide continua barrado com o 403 de sempre, mas a
+//     tentativa é REGISTRADA na quarentena para a diretoria ver.
+//     READMISSÃO: só na tela da quarentena e só com o nível diretoria
+//     DESBLOQUEADO (a mesma segunda senha de 8 dígitos de importar/
+//     excluir): "Autorizar retorno" (readmitirQuarentena) faz o item
+//     entrar na base normalmente — importado volta como currículo
+//     importado NOVO (número IMP novo) e, se a exclusão era de
+//     participante, as lápides daquele celular são levantadas;
+//     tentativa de envio readmitida levanta as lápides e a pessoa
+//     envia de novo pelo fluxo normal. "Manter excluído"
+//     (manterExcluidoQuarentena) tira o item da espera SEM apagar a
+//     impressão: importado de novo, cai na quarentena de novo.
+//     Recrutador comum NÃO vê a quarentena: listarQuarentena e as
+//     decisões respondem 403 sem o desbloqueio, e a aba nem aparece
+//     na tela dele. Login, senhas, seed e acessos INTOCADOS.
 // 20) CONSULTA PELO CELULAR E PELO NOME COMPLETO (pedido do Augusto
 //     em 22 dez 2026, 02:51; melhoria ESTRITAMENTE ADITIVA — login,
 //     senhas, seed, sessões e regras de acesso INTOCADOS): a consulta
@@ -1083,6 +1119,12 @@ function ipDo(req) {
 // panel:docfile:<cod>:<docId>:<n> pedaço n do documento (base64, item 18)
 // panel:doc:index:<codigo>   SET de docIds da contratação do participante
 // panel:docmodelos           SET de "<codigo>:<docId>" dos modelos de contrato
+// panel:excl:hash:<sha256>   IMPRESSÃO DURÁVEL de importado excluído (item 23)
+// panel:excl:index           SET de hashes com impressão de excluído
+// panel:quarmeta:<qid>       item da QUARENTENA (metadados, item 23)
+// panel:quarfile:<qid>:<n>   pedaço n do arquivo em quarentena
+// panel:quar:index           SET de ids aguardando decisão da diretoria
+// panel:quar:byhash:<sha256> id da quarentena aberta daquele conteúdo
 // (as pastas em panel:state:<userId> guardam código numérico do
 // participante OU código "IMP-####" do importado — item 18)
 async function getUser(id) { return kvGetJson(`panel:user:${id}`, null); }
@@ -1283,7 +1325,7 @@ async function excluirParticipanteDefinitivo(p, motivo) {
   const celular = soDigitos(p.celular);
   const resumo = { participacoes: 0, consultas: 0, convites: 0, pastas: 0, gruposLimpos: 0, importsLimpos: 0, curriculoApagado: false };
 
-  await kvSetJson(`panel:tomb:${codigo}`, { celular, ts: now(), motivo });
+  await kvSetJson(`panel:tomb:${codigo}`, { celular, ts: now(), motivo, nome: p.nome || '' });
   if (celular) await kvSetJson(`panel:tombcel:${celular}`, { codigo, ts: now() });
   await kvCmd(['SADD', 'panel:tombstones:index', codigo]);
 
@@ -1362,6 +1404,67 @@ async function excluirParticipanteDefinitivo(p, motivo) {
     if (mudou) await kvSetJson(`panel:state:${id}`, st);
   }
   return resumo;
+}
+
+// --------------------------------- trava de retorno de excluídos (item 23)
+// IMPRESSÃO DURÁVEL do importado excluído: a sincronização não conhece
+// estas chaves e a limpeza de registros não as toca — só a readmissão
+// pela diretoria (readmitirQuarentena) ou uma nova exclusão do mesmo
+// conteúdo mexem nelas. A impressão do PARTICIPANTE excluído são as
+// lápides (panel:tomb/panel:tombcel), que já nasceram duráveis.
+async function registrarImpressaoExcluidoHash(hash, dados) {
+  const h = String(hash || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) return false;
+  await kvSetJson(`panel:excl:hash:${h}`, { ...dados, hash: h, excluidoEm: (dados && dados.excluidoEm) || now() });
+  await kvCmd(['SADD', 'panel:excl:index', h]);
+  return true;
+}
+async function impressaoExcluidoHash(hash) {
+  const h = String(hash || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) return null;
+  return kvGetJson(`panel:excl:hash:${h}`, null);
+}
+async function apagarImpressaoExcluidoHash(hash) {
+  const h = String(hash || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) return;
+  await kvCmd(['DEL', `panel:excl:hash:${h}`]);
+  await kvCmd(['SREM', 'panel:excl:index', h]);
+}
+// Levanta as lápides de um participante (readmissão pela diretoria):
+// apaga tomb + tombcel + sai do índice. panel:code:<codigo> FICA — o
+// código antigo nunca é reemitido; se a pessoa voltar a participar,
+// nasce um código novo, como manda a regra de sempre.
+async function levantarLapidesExcluido(codigo, celular) {
+  const cod = codigoNumerico(codigo);
+  const cel = soDigitos(celular);
+  if (cel) {
+    const t = await kvGetJson(`panel:tombcel:${cel}`, null);
+    if (t && t.codigo && !cod) return levantarLapidesExcluido(t.codigo, cel);
+    await kvCmd(['DEL', `panel:tombcel:${cel}`]);
+  }
+  if (cod) {
+    const t = await kvGetJson(`panel:tomb:${cod}`, null);
+    const celDaLapide = t && t.celular ? soDigitos(t.celular) : '';
+    if (celDaLapide && celDaLapide !== cel) await kvCmd(['DEL', `panel:tombcel:${celDaLapide}`]);
+    await kvCmd(['DEL', `panel:tomb:${cod}`]);
+    await kvCmd(['SREM', 'panel:tombstones:index', cod]);
+  }
+}
+// Forma pública de um item da quarentena para a tela da diretoria:
+// nome/celular/origem e DE QUAL EXCLUSÃO VEIO — sem o arquivo.
+function resumoQuarentena(m) {
+  const ex = m.exclusao || {};
+  return {
+    id: m.id, origemQuarentena: m.origemQuarentena || '', motivo: m.motivo || '',
+    nome: m.nome || '', celular: m.celular || '', nomeArquivo: m.nomeArquivo || '',
+    codigoImpExcluido: m.codigoImpExcluido || '',
+    exclusao: {
+      codigo: ex.codigo || '', codigoImp: ex.codigoImp || '', celular: ex.celular || '',
+      ts: ex.ts || '', motivo: ex.motivo || '', nome: ex.nome || '',
+    },
+    tentativas: m.tentativas || 1, criadoEm: m.criadoEm || '', ultimaTentativaEm: m.ultimaTentativaEm || '',
+    semArquivo: Boolean(m.semArquivo),
+  };
 }
 
 // ---------------------------------------------------------------- handler
@@ -1457,7 +1560,7 @@ module.exports = async (req, res) => {
     }
 
     // --- rotas de administração do sistema (seed/sync), protegidas pela PANEL_API_KEY
-    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados') {
+    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos') {
       const key = req.headers['x-panel-key'] || '';
       const expected = process.env.PANEL_API_KEY || '';
       if (!expected) return send(503, { error: 'PANEL_API_KEY não configurada na Vercel.' });
@@ -1471,6 +1574,32 @@ module.exports = async (req, res) => {
         // Idempotente — rodar de novo só confere. Devolve as contagens.
         const r = await curriculo.garantirIndiceHashImportados({ forcar: true });
         return send(200, { ok: true, ...r });
+      }
+
+      if (action === 'semearRegistroExcluidos') {
+        // SEMEADURA DO REGISTRO DE EXCLUÍDOS (item 23): as exclusões
+        // de importados feitas ANTES da trava existir (a LIMPEZA de
+        // 22 dez 2026, que tirou os importados de teste guardando só
+        // 5) não gravaram impressão — esta ação as grava a partir do
+        // backup pré-limpeza, com SET NX: impressão que já existe NÃO
+        // é sobrescrita. Idempotente — rodar de novo só confere.
+        const registros = Array.isArray(body.registros) ? body.registros.slice(0, 500) : [];
+        let gravados = 0;
+        let jaExistiam = 0;
+        let invalidos = 0;
+        for (const r of registros) {
+          const h = String((r && r.hash) || '').trim().toLowerCase();
+          if (!/^[0-9a-f]{64}$/.test(h)) { invalidos++; continue; }
+          const novo = await kvCmd(['SET', `panel:excl:hash:${h}`, JSON.stringify({
+            hash: h, nome: String(r.nome || '').slice(0, 120), celular: soDigitos(r.celular),
+            nomeArquivo: String(r.nomeArquivo || '').slice(0, 120), codigoImp: String(r.codigoImp || '').slice(0, 20),
+            motivo: 'limpeza-22dez-2026', origemRegistro: 'backup-pre-limpeza', excluidoEm: now(),
+          }), 'NX']);
+          if (novo) { gravados++; await kvCmd(['SADD', 'panel:excl:index', h]); }
+          else jaExistiam++;
+        }
+        const total = (await kvCmd(['SMEMBERS', 'panel:excl:index'])).length;
+        return send(200, { ok: true, gravados, jaExistiam, invalidos, total });
       }
 
       if (action === 'listTombstones') {
@@ -1924,6 +2053,45 @@ module.exports = async (req, res) => {
               };
               return;
             }
+            // TRAVA DE RETORNO DE EXCLUÍDOS (item 23): conferência
+            // contra as IMPRESSÕES DURÁVEIS antes de guardar. Bateu
+            // com excluído (o hash de um importado excluído OU o
+            // celular extraído de um participante excluído) → o
+            // arquivo NÃO entra na base e NÃO some em silêncio: vai
+            // para a QUARENTENA da diretoria, com a origem da
+            // exclusão registrada, e o lote o conta à parte.
+            const impExcluido = await impressaoExcluidoHash(hash);
+            const celArquivo = soDigitos(r.dados && r.dados.celular);
+            const tombCelArquivo = !impExcluido && celArquivo
+              ? await kvGetJson(`panel:tombcel:${celArquivo}`, null) : null;
+            if (impExcluido || tombCelArquivo) {
+              const jaEspera = await curriculo.buscarQuarentenaPorHash(hash);
+              if (jaEspera) {
+                resultado = {
+                  nomeArquivo, ok: false, erro: 'quarentena', quarentenaId: jaEspera.id,
+                  mensagem: 'Este arquivo é de um registro excluído pela diretoria e JÁ está na quarentena, aguardando a decisão. Não foi guardado de novo.',
+                };
+                return;
+              }
+              const qid = `quar-${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}`;
+              const exclusao = impExcluido
+                ? { codigoImp: impExcluido.codigoImp || '', celular: impExcluido.celular || '', ts: impExcluido.excluidoEm || '', motivo: 'importado-excluido', nome: impExcluido.nome || '' }
+                : { codigo: String(tombCelArquivo.codigo || ''), celular: celArquivo, ts: tombCelArquivo.ts || '', motivo: 'participante-excluido', nome: '' };
+              await curriculo.salvarQuarentena(qid, buf, {
+                nomeArquivo, tipo: r.tipo, tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
+                origemQuarentena: 'importacao', motivo: impExcluido ? 'hash-excluido' : 'celular-excluido',
+                nome: (r.dados && r.dados.nome) || impExcluido?.nome || '',
+                celular: celArquivo || (impExcluido && impExcluido.celular) || '',
+                codigoImpExcluido: impExcluido ? (impExcluido.codigoImp || '') : '',
+                exclusao, tentadoPor: importadoPor, criadoEm: now(),
+                triagem: r.triagem, dados: r.dados, textoBusca: r.textoBusca,
+              });
+              resultado = {
+                nomeArquivo, ok: false, erro: 'quarentena', quarentenaId: qid,
+                mensagem: 'Este arquivo é de um registro excluído pela diretoria. Ele NÃO entrou na base: foi para a quarentena e só volta com autorização da diretoria (segunda senha).',
+              };
+              return;
+            }
             const id = `imp-${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}`;
             // Código do importado na SÉRIE IMP (item 12): contador
             // atômico — único, crescente, nunca reutilizado, e
@@ -1945,13 +2113,14 @@ module.exports = async (req, res) => {
         }
         const importados = resultados.filter((x) => x.ok).length;
         const repetidos = resultados.filter((x) => !x.ok && x.erro === 'repetido').length;
+        const emQuarentena = resultados.filter((x) => !x.ok && x.erro === 'quarentena').length;
         const recusados = resultados.length - importados;
         const st = await loadState();
         // Histórico registra a AÇÃO e as contagens — nunca nomes de
         // candidatos nem de arquivos (mesma regra LGPD das outras ações).
-        await logActivity(st, `Importou currículos de base externa (${importados} guardados, ${recusados} recusados nas travas${repetidos ? `, ${repetidos} por repetição` : ''}).`);
+        await logActivity(st, `Importou currículos de base externa (${importados} guardados, ${recusados} recusados nas travas${repetidos ? `, ${repetidos} por repetição` : ''}${emQuarentena ? `, ${emQuarentena} para a quarentena de excluídos` : ''}).`);
         await saveState(st);
-        return send(200, { ok: true, lote, resultados, importados, recusados, repetidos });
+        return send(200, { ok: true, lote, resultados, importados, recusados, repetidos, emQuarentena });
       }
       case 'listCurriculosImportados': {
         // Pasta "📥 Currículos Importados": visível para TODOS os
@@ -3091,6 +3260,28 @@ module.exports = async (req, res) => {
         const idImp = String(body.id || '');
         if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idImp)) return send(400, { error: 'Identificador de currículo importado inválido.' });
         const metaImpExc = await curriculo.lerMetaCurriculoImportado(idImp);
+        // IMPRESSÃO DURÁVEL DA EXCLUSÃO (item 23): ANTES de apagar,
+        // o hash do conteúdo + nome/celular/arquivo/código IMP ficam
+        // gravados no registro de excluídos — é ele que faz uma
+        // importação futura deste mesmo arquivo cair na QUARENTENA
+        // em vez de entrar. Sem hash na meta (importado antigo), o
+        // hash é calculado do arquivo guardado.
+        if (metaImpExc) {
+          let hashExc = metaImpExc.hashConteudo || '';
+          if (!hashExc) {
+            const arqExc = await curriculo.lerArquivoCurriculoImportado(idImp);
+            if (arqExc && arqExc.buffer && arqExc.buffer.length) hashExc = curriculo.hashDoConteudo(arqExc.buffer);
+          }
+          if (hashExc) {
+            await registrarImpressaoExcluidoHash(hashExc, {
+              nome: (metaImpExc.dados && metaImpExc.dados.nome) || '',
+              celular: soDigitos(metaImpExc.dados && metaImpExc.dados.celular),
+              nomeArquivo: metaImpExc.nomeArquivo || '', codigoImp: metaImpExc.codigo || '',
+              motivo: 'exclusao-importado-painel',
+              excluidoPor: { userId: user.id, nome: firstName(user.ident && user.ident.nome) },
+            });
+          }
+        }
         const apagou = await curriculo.apagarCurriculoImportado(idImp);
         if (!apagou) return send(404, { error: 'Currículo importado não encontrado.' });
         // Pastas (item 18): a exclusão do importado limpa também as
@@ -3114,6 +3305,80 @@ module.exports = async (req, res) => {
         await logActivity(st, 'Excluiu definitivamente um currículo importado (nível diretoria).');
         await saveState(st);
         return send(200, { ok: true });
+      }
+      case 'listarQuarentena': {
+        // QUARENTENA DA DIRETORIA (item 23): a lista de retornos de
+        // excluídos aguardando decisão. Poder do nível diretoria
+        // DESBLOQUEADO — recrutador comum nem enxerga que existe
+        // (403, como importar/excluir).
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
+        const metas = await curriculo.listarMetasQuarentena();
+        const itens = metas.map(resumoQuarentena);
+        return send(200, { ok: true, itens, total: itens.length });
+      }
+      case 'readmitirQuarentena': {
+        // READMISSÃO (item 23): a diretoria autoriza o retorno de UM
+        // item da quarentena e ele entra na base NORMALMENTE:
+        // - vindo de importação: o arquivo guardado entra como
+        //   currículo importado NOVO (número IMP novo, importadoPor =
+        //   quem readmitiu), a impressão de excluído daquele conteúdo
+        //   é apagada (ele voltou — se um dia for excluído de novo, a
+        //   exclusão grava uma impressão nova) e, se a trava era a
+        //   lápide de um participante, as lápides são levantadas;
+        // - vindo de tentativa de envio do próprio candidato: as
+        //   lápides do celular são levantadas e a pessoa volta a
+        //   poder enviar pelo fluxo normal (o arquivo da tentativa é
+        //   descartado com o item — o envio novo é dela).
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
+        const qid = String(body.id || '');
+        if (!/^quar-[a-z0-9]+-[a-z0-9]+$/i.test(qid)) return send(400, { error: 'Identificador de quarentena inválido.' });
+        const arqQ = await curriculo.lerArquivoQuarentena(qid);
+        if (!arqQ) return send(404, { error: 'Item da quarentena não encontrado.' });
+        const metaQ = arqQ.meta;
+        const st = await loadState();
+        if (metaQ.origemQuarentena === 'envio') {
+          await levantarLapidesExcluido(metaQ.exclusao && metaQ.exclusao.codigo, metaQ.celular);
+          await curriculo.apagarQuarentena(qid);
+          await logActivity(st, 'Autorizou o retorno de um participante que estava excluído (quarentena, nível diretoria).');
+          await saveState(st);
+          return send(200, { ok: true, readmitido: true, tipo: 'envio' });
+        }
+        if (!arqQ.buffer || !arqQ.buffer.length) return send(400, { error: 'Este item da quarentena não tem arquivo guardado para readmitir.' });
+        const seqImpQ = await kvCmd(['INCR', 'panel:cvimp:seq']);
+        const codigoImpQ = `IMP-${String(seqImpQ).padStart(4, '0')}`;
+        const idNovoImp = `imp-${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}`;
+        await curriculo.salvarCurriculoImportado(idNovoImp, arqQ.buffer, {
+          nomeArquivo: metaQ.nomeArquivo || 'curriculo', tipo: metaQ.tipo, tamanhoBytes: metaQ.tamanhoBytes, paginas: metaQ.paginas,
+          origem: 'importado', enviadoPor: 'importacao', codigo: codigoImpQ,
+          importadoEm: now(),
+          importadoPor: { userId: user.id, nome: firstName(user.ident && user.ident.nome), nomeFantasia: user.ident && user.ident.nomeFantasia, centroCusto: user.ident && user.ident.centroCusto },
+          lote: metaQ.lote || '', readmitidoDaQuarentena: true,
+          triagem: metaQ.triagem, dados: metaQ.dados, textoBusca: metaQ.textoBusca,
+        });
+        if (metaQ.hashConteudo) await apagarImpressaoExcluidoHash(metaQ.hashConteudo);
+        if (metaQ.exclusao && metaQ.exclusao.codigo) {
+          await levantarLapidesExcluido(metaQ.exclusao.codigo, metaQ.celular || metaQ.exclusao.celular);
+        }
+        await curriculo.apagarQuarentena(qid);
+        await logActivity(st, `Readmitiu um currículo da quarentena de excluídos como ${codigoImpQ} (nível diretoria).`);
+        await saveState(st);
+        return send(200, { ok: true, readmitido: true, tipo: 'importacao', codigo: codigoImpQ });
+      }
+      case 'manterExcluidoQuarentena': {
+        // MANTER EXCLUÍDO (item 23): a diretoria decide NÃO readmitir
+        // — o item sai da espera, mas a IMPRESSÃO da exclusão FICA
+        // (lápide ou registro de hash): se o arquivo/pessoa tentar
+        // voltar de novo, cai na quarentena outra vez.
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
+        const qid = String(body.id || '');
+        if (!/^quar-[a-z0-9]+-[a-z0-9]+$/i.test(qid)) return send(400, { error: 'Identificador de quarentena inválido.' });
+        const metaQ = await curriculo.lerMetaQuarentena(qid);
+        if (!metaQ) return send(404, { error: 'Item da quarentena não encontrado.' });
+        await curriculo.apagarQuarentena(qid);
+        const st = await loadState();
+        await logActivity(st, 'Manteve um retorno de excluído FORA da base (quarentena, nível diretoria).');
+        await saveState(st);
+        return send(200, { ok: true, mantidoExcluido: true });
       }
       case 'listMyActivity': {
         const st = await loadState();
