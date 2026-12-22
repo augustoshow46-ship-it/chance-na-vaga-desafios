@@ -227,7 +227,7 @@ for (const [id, tok] of [['aline', lgAline.token], ['danilo', lgDanilo.token], [
   // diretoria + segunda senha cadastrada: a identificação deles exige a
   // senha2 certa (item 13) — e já sai com a sessão desbloqueada.
   const senha2 = (USERS.find((x) => x.id === id) || {}).senha2 || '';
-  const r = await painel('saveIdentification', { token: tok, nome, cargo, nomeFantasia: fantasia, cnpj: cnpjTeste(base12), centroCusto: centro, senha2 });
+  const r = await painel('saveIdentification', { token: tok, nome, cargo, nomeFantasia: fantasia, cnpj: cnpjTeste(base12), centroCusto: centro, senha2, emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
   if (r.status !== 200) throw new Error(`ident ${id}: ${r.status} ${JSON.stringify(r.data)}`);
 }
 const tokAline = lgAline.token, tokDanilo = lgDanilo.token, tokAugusto = lgAugusto.token, tokFernanda = lgFernanda.token;
