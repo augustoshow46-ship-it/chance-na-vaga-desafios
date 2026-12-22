@@ -778,7 +778,11 @@ function resumoPublico(meta) {
     paginas: meta.paginas || null,
     enviadoEm: meta.enviadoEm || meta.guardadoEm || '',
     caminho: meta.caminho || '',
+    // FLUXO NOVO (22 dez 2026): os DOIS destinos do envio, quando houver
+    // (caminhos: ['vaga','banco']) + a origem declarada da vaga.
+    caminhos: Array.isArray(meta.caminhos) ? meta.caminhos : [],
     vagaTexto: meta.vagaTexto || '',
+    origemVaga: meta.origemVaga || '',
     areaInteresse: meta.areaInteresse || '',
     status: meta.triagem ? meta.triagem.status : '',
     rotulo: meta.triagem ? meta.triagem.rotulo : '',
