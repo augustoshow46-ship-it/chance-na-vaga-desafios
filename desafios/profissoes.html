@@ -613,7 +613,8 @@
           <span class="hero-badge">Desafio das Profissões</span>
           <h1>Quanto você sabe sobre <span class="hl">currículo</span>, <span class="hl2">entrevista</span> e as profissões do futuro?</h1>
           <div class="free-note decl-line">✅ Participar é grátis: é um treino para ajudar você a se preparar.</div>
-          <p class="aviso-registro">📋 Sua participação, suas respostas e sua pontuação ficam registradas e podem ser vistas pelas empresas parceiras somente para o processo da vaga (análise e indicação). A pontuação não aprova nem reprova ninguém.</p>
+          <div style="margin:12px auto 0;max-width:640px;background:linear-gradient(180deg,#0aa47a,#07795a);color:#fff;font-weight:900;font-size:1.22rem;line-height:1.35;border-radius:14px;padding:13px 16px;border:2px solid #065f46;box-shadow:0 8px 20px rgba(7,121,90,.3)">🎉 TUDO É GRATUITO — jogar, enviar o currículo e acompanhar: você não paga nada, em nenhuma etapa.</div>
+          <p class="aviso-registro">🎯 Jogar aqui é <strong>livre</strong>: sem nome, sem celular, sem cadastro — e <strong>nada fica registrado</strong>. Só quando VOCÊ decide enviar o seu currículo é que o resultado pode ir junto dele, para as empresas parceiras verem somente no processo da vaga (análise e indicação).</p>
         </div>
 
         <p class="jornada-dica">👆 Clique numa das opções:</p>
@@ -625,47 +626,57 @@
         </nav>
         <a class="btn-topo-andamento" href="/participante/">👉 Acompanhe seu andamento<small>Já participou? Toque aqui: veja quem já olhou seu currículo e envie o seu pela própria página.</small></a>
 
+        <!-- PROFISSÕES DO FUTURO (22 dez, fluxo novo): colchete arrumadinho
+             perto do topo — o detalhamento completo segue na vitrine,
+             mais abaixo nesta mesma página. -->
+        <div class="card" style="border:2px solid #6c3fd4">
+          <button type="button" class="fold-head" id="btnFoldFuturo" aria-expanded="false"><span>🚀 Profissões do futuro — em alta e em baixa</span><span class="fold-arrow">▾ toque para abrir</span></button>
+          <div class="fold-body hidden" id="foldFuturo">
+            <p><strong>📈 Em alta:</strong> tecnologia e inteligência artificial · dados · saúde e cuidados com pessoas · energia renovável (solar) · logística e entregas · segurança da informação.</p>
+            <p><strong>📉 Em baixa:</strong> tarefas repetitivas que a automação já faz — digitação simples sem especialidade, conferência manual de documentos e atendimento apenas por roteiro decorado.</p>
+            <p class="hint">Quer o detalhe de cada profissão — o que faz, quanto ganha (média de pesquisa) e o que precisa para entrar? Está na vitrine <strong>"Ver as profissões em alta"</strong>, mais abaixo nesta página.</p>
+          </div>
+        </div>
+
         <!-- SEÇÃO DO ALERTA (22 dez): o passo 4 da faixa rola até aqui e ABRE
              este colchete. Junta num lugar só o que vivia espalhado: alerta
              de golpe, dicas de segurança e dicas de currículo. -->
         <div class="alerta-fold" id="alertaBox">
           <button type="button" class="fold-head" id="btnFoldAlerta" aria-expanded="false"><span>⚠️ ALERTA: dicas importantes</span><span class="fold-arrow">▾ toque para abrir</span></button>
           <div class="fold-body hidden" id="foldAlerta">
-            <p class="alerta-golpe">🚨 <strong>ALERTA DE GOLPE:</strong> empresa de verdade <strong>NÃO cobra</strong> para receber o seu currículo, <strong>não vende vaga</strong> e <strong>não garante emprego</strong> para ninguém. Se alguém disser "me paga 100 reais que eu prometo a vaga", é <strong>GOLPE</strong> — não pague nada para ninguém. Nós não pactuamos com isso.</p>
-            <p><strong>🛡️ Dicas de segurança — proteja os seus dados:</strong></p>
+            <p><strong>⭐ 1) Participar vale a pena — é o seu treino de entrevista:</strong> o Desafio das Profissões mede o seu nível de atenção e prepara você para a entrevista de verdade. Os testes seguem as práticas reais do mercado de trabalho: <strong>ninguém inventou nada</strong> — é o tipo de pergunta que cai em entrevista, então pode cair uma parecida, ou até igual, na sua entrevista real. É uma <strong>simulação</strong>, um treinamento sério baseado no mercado.</p>
+            <p><strong>📄 2) O currículo certo e seguro:</strong></p>
             <ul>
+              <li>O currículo certo tem só isto: <strong>nome completo · e-mail · WhatsApp com DDD · cidade · estado · CEP · ano de nascimento</strong>.</li>
               <li><strong>Não coloque no currículo:</strong> CPF, RG, PIS, CNH nem dados de banco (agência e conta). Esses dados são só da fase da entrevista, pessoalmente.</li>
-              <li><strong>Nossa política é PROTEÇÃO DE DADOS:</strong> empresa que pede esses documentos já no currículo, a gente não indica — não é nossa política.</li>
-              <li>Desconfie de promessa fácil e de pressa para você pagar ou mandar documentos: golpe adora urgência.</li>
-            </ul>
-            <p><strong>📄 O currículo certo e seguro tem só isto:</strong><br />Nome completo · e-mail · WhatsApp com DDD · cidade · estado · CEP · ano de nascimento.</p>
-            <p><strong>✅ Dicas para um currículo bom:</strong></p>
-            <ul>
               <li>Confira o <strong>telefone e o e-mail</strong>: um número errado e a empresa não consegue falar com você.</li>
               <li>Deixe o seu <strong>objetivo claro</strong>: a vaga ou a área que você quer, logo no começo.</li>
               <li>Revise o <strong>português</strong> e deixe tudo organizado, fácil de ler.</li>
             </ul>
             <p class="frase-oficial">"Informação certa, objetivo claro e tudo arrumadinho: esse é o currículo que toda empresa gosta de receber."</p>
             <p class="banco-linha">🏦 Com o currículo nesse formato, você fica no <strong>Banco de Oportunidades</strong> das empresas, pronto para ser indicado.</p>
-          </div>
+            <p class="alerta-golpe">🚨 <strong>ALERTA DE GOLPE:</strong> empresa de verdade <strong>NÃO cobra</strong> para receber o seu currículo, <strong>não vende vaga</strong> e <strong>não garante emprego</strong> para ninguém. Se alguém disser "me paga 100 reais que eu prometo a vaga", é <strong>GOLPE</strong> — não pague nada para ninguém. Nós não pactuamos com isso.</p>
+            <p><strong>🛡️ Proteja os seus dados:</strong></p>
+            <ul>
+              <li><strong>Nossa política é PROTEÇÃO DE DADOS:</strong> empresa que pede CPF, RG ou dados de banco já no currículo, a gente não indica — não é nossa política.</li>
+              <li>Desconfie de promessa fácil e de pressa para você pagar ou mandar documentos: golpe adora urgência.</li>
+              <li>Aqui, quem só joga não registra nada: nome e celular só entram se VOCÊ decidir enviar o currículo — e aí é você quem confirma o número, com o código que chega nele.</li>
+            </ul>
+            <p><strong>📌 Sobre pontuação e participação:</strong> participar é um <strong>treino</strong> — uma simulação de entrevista baseada nas práticas do mercado. A pontuação <strong>não aprova nem reprova</strong> ninguém, <strong>não garante vaga nem entrevista</strong> e não marca data para começar: quem decide é sempre a empresa, depois da análise do seu perfil. Guarde esta explicação: ela existe para ninguém te prometer o que não existe.</p>
+          
+        <!-- OUTROS CAMINHOS E SERVIÇOS (22 dez, fluxo novo): caminhos
+             FORA desta ferramenta, cada um no seu lugar — o site de
+             vagas e o serviço PAGO de currículo do zero, com o selo
+             bem visível, sem misturar com o que aqui é gratuito. -->
+        <div class="card" id="cardOutrosCaminhos" style="border:2px solid #1d5fd6">
+          <h2 style="margin-top:0">🌐 Outros caminhos e serviços</h2>
+          <p><strong>🔎 Procurar vagas no site:</strong> em <strong>www.chancenavaga.com.br</strong> você pesquisa vagas e também pode enviar o seu currículo por lá — é outro caminho, gratuito, para quem prefere o site.</p>
+          <p><strong>✍️ Não tem currículo ainda?</strong> A gente monta o seu <strong>currículo do zero</strong>, prontinho para enviar. <span style="display:inline-block;background:#c4281c;color:#fff;font-weight:900;border-radius:999px;padding:3px 12px;font-size:.85rem">SERVIÇO PAGO</span></p>
+          <p class="hint">Atenção: o currículo do zero é um serviço <strong>pago e separado</strong>. Nada a ver com os Desafios: aqui, jogar, enviar o currículo e acompanhar é <strong>tudo gratuito</strong>.</p>
         </div>
 
-        <!-- ORDEM DA PRÉVIA APROVADA (22 dez 2026): os 3 caminhos ganharam
-             cartão próprio ANTES do formulário — a ordem enxuta é:
-             atalhos → acompanhar → alerta → 3 caminhos → formulário → apoio. -->
-        <div class="card" id="cardCaminhos">
-          <div class="caminhos" id="caminhosBox">
-            <h3 class="caminhos-titulo">O que você quer fazer?</h3>
-            <p class="caminhos-sub">Toque numa opção — a página te leva ao lugar certo:</p>
-            <button type="button" class="caminho c-vaga" id="caminhoVaga" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">💼</span><span class="caminho-txt"><strong>Estou me candidatando a uma vaga</strong><small>Escreva a vaga que você quer no campo logo abaixo.</small></span></button>
-            <button type="button" class="caminho c-banco" id="caminhoBanco" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">🏦</span><span class="caminho-txt"><strong>Quero entrar no Banco de Oportunidades</strong><small>Deixe seu currículo para futuras indicações — você escolhe a sua área.</small></span></button>
-            <button type="button" class="caminho c-so" id="caminhoSo" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">🎯</span><span class="caminho-txt"><strong>Só participei do desafio</strong><small>Sem compromisso: faça o desafio, receba seu código e guarde.</small></span></button>
-            <p class="caminho-nota" id="caminhoNota" role="note"></p>
-          </div>
-        </div>
-
-        <div class="card" id="cardInicio">
-          <h2>📋 Participar do Desafio das Profissões — simular entrevista</h2>
+        <div class="card" id="cardInicio">        <div class="card" id="cardInicio">
+          <h2>📋 Fazer o desafio — simular entrevista</h2>
           <p class="setup-sub">Leva menos de 1 minuto. Boa sorte e sucesso! 🍀</p>
           <p class="hint">É uma <strong>simulação de entrevista</strong>: um treinamento para você chegar preparado na entrevista de verdade.</p>
           <p class="pra-quem">Pra quem está se candidatando a vagas, enviando e <br />atualizando o currículo e se preparando para entrevistas</p>
@@ -696,53 +707,12 @@
             </div>
           </div>
 
-          <div id="nameFields">
-            <label class="field" for="vaga1">Para qual vaga você está se candidatando? *</label>
-            <input type="text" id="vaga1" maxlength="60" placeholder="Ex.: auxiliar administrativo, recepcionista…" autocomplete="off" />
-            <button type="button" class="vaga-indefinida" id="btnVagaIndefinida">Ainda não sei a vaga — estou aqui para pesquisar e analisar meu currículo</button>
-            <button type="button" class="vaga-talentos" id="btnVagaTalentos">Quero entrar no Banco de Oportunidades — deixar meu currículo para futuras indicações</button>
-            <div class="talentos-box hidden" id="talentosBox">
-              <p>Você não está se candidatando a uma vaga específica. Seu registro fica no <strong>Banco de Oportunidades</strong>, com a sua área, para futuras indicações.</p>
-              <p><strong>Escolha a sua área: é obrigatório, é por ela que as empresas te encontram.</strong></p>
-              <label class="field" for="areaTalentos">Sua área *</label>
-              <select id="areaTalentos">
-                <option value="">— escolha a sua área —</option>
-              </select>
-            </div>
-            <div class="vaga-fold">
-              <button type="button" class="fold-head" id="btnFoldVagas" aria-expanded="false"><span>👉 Ver vagas mais procuradas</span><span class="fold-arrow">▾ toque para abrir</span></button>
-              <div class="fold-body hidden" id="foldVagas">
-                <div class="vaga-chips" id="vagaChips">
-                  <button type="button" class="chip vaga-chip">Auxiliar Administrativo</button>
-                  <button type="button" class="chip vaga-chip">Assistente Financeiro</button>
-                  <button type="button" class="chip vaga-chip">Agente de Cobrança</button>
-                  <button type="button" class="chip vaga-chip">Agente de Negociações</button>
-                  <button type="button" class="chip vaga-chip">Recepcionista</button>
-                  <button type="button" class="chip vaga-chip">Auxiliar de RH</button>
-                  <button type="button" class="chip vaga-chip">Assistente de DP</button>
-                  <button type="button" class="chip vaga-chip">Digitador(a)</button>
-                  <button type="button" class="chip vaga-chip">Técnico de TI</button>
-                  <button type="button" class="chip vaga-chip">Vendedor(a)</button>
-                  <button type="button" class="chip vaga-chip">Motorista</button>
-                  <button type="button" class="chip vaga-chip">Operador de Caixa</button>
-                  <button type="button" class="chip vaga-chip">Atendente</button>
-                </div>
-                <p class="hint">Toque numa vaga para preencher o campo — ou escreva a sua no campo acima.</p>
-              </div>
-            </div>
-            <label class="field" for="name1">Seu nome *</label>
-            <input type="text" id="name1" maxlength="20" placeholder="Ex.: Maria" autocomplete="off" />
-            <label class="field" for="celular1">Seu celular (o mesmo do seu currículo) *</label>
-            <input type="tel" id="celular1" maxlength="20" placeholder="Ex.: (11) 98765-4321" autocomplete="tel" inputmode="tel" />
-            <p class="hint">Nome e celular são obrigatórios: é com eles que a gente confere a sua participação e cruza com o seu currículo. Seu código é único: entrando de novo com o mesmo celular, você recebe o mesmo código.</p>
-            <label class="consent-check" for="chkMaioridade">
-              <input type="checkbox" id="chkMaioridade" />
-              <span>Declaro que sou maior de 18 anos.</span>
-            </label>
-            <p class="hint" id="erroIdentidade" style="color:#c4281c;font-weight:700"></p>
+          <div style="background:#eef6ff;border:2px solid #1d5fd6;border-radius:14px;padding:14px 16px;margin:0 0 14px">
+            <p style="margin:0 0 6px;font-weight:900;font-size:1.08rem">🎯 Brincar no Desafio das Profissões — livre e sem compromisso</p>
+            <p class="hint" style="margin:0">É um <strong>simulador de entrevistas</strong>, <strong>GRATUITO</strong>: jogue quantas vezes quiser, <strong>sem nome, sem celular, sem cadastro</strong>. Nada do que você jogar fica registrado — quem só brinca não aparece para ninguém. No fim da partida, VOCÊ decide: enviar o currículo com o resultado junto, ou só brincar.</p>
           </div>
 
-          <label class="field">Dificuldade</label>
+                    <label class="field">Dificuldade</label>
           <div class="seg" id="segDiff">
             <button type="button" data-v="facil" class="sel">Fácil<small>25s por pergunta</small></button>
             <button type="button" data-v="medio">Médio<small>20s por pergunta</small></button>
@@ -762,9 +732,9 @@
           </div>
         </div>
 
-        <a class="faixa-curriculo" href="/participante/">
+        <a class="faixa-curriculo" href="/participante/?ir=enviar">
           <span class="faixa-ico" aria-hidden="true">📎</span>
-          <span class="faixa-txt"><strong>Envie seu currículo por aqui</strong><small>Depois do desafio, anexe seu currículo na sua área do participante — por foto ou arquivo (PDF, Word ou imagem). É por lá que as empresas parceiras encontram você.</small></span>
+          <span class="faixa-txt"><strong>Envie seu currículo por aqui</strong><small>Você anexa primeiro (foto ou arquivo: PDF, Word ou imagem), confirma seu celular com um código e escolhe o destino — com o resultado do Desafio junto, se quiser. É por lá que as empresas parceiras encontram você.</small></span>
           <span class="faixa-seta">Abrir ›</span>
         </a>
 
@@ -871,33 +841,27 @@
             <li>Descubra se o seu currículo está pronto para enviar</li>
             <li>Treine para a entrevista e chegue mais seguro</li>
             <li>Aprenda o que as empresas mais pedem hoje</li>
-            <li>Receba seu código de participação, só seu</li>
+            <li>Se decidir enviar, seu código único nasce na hora do envio — só seu</li>
             <li>Vale para quem busca emprego em todo o país</li>
           </ul>
         </div>
 
         <div id="playerResults"></div>
 
-        <div id="consentMain"></div>
-
-        <div class="card codigo-card">
-          <div class="codigo-label">SEU CÓDIGO DE PARTICIPAÇÃO</div>
-          <div class="codigo-numero" id="codigoNumero">Confirme abaixo 👇</div>
-          <p id="codigoTextoAviso">Guarde seu código único! Se você enviou seu currículo pra gente, avise no WhatsApp (11) 2450-7806 com seu nome e seu código.</p>
-          <p id="chamadaUmCaminho" style="margin:14px 0 0;font-size:1.02rem">Escolha <strong>UM</strong> caminho — um só basta:</p>
+        <div class="card" id="escolhaEnvioMain">
+          <h2>🎯 O que você quer fazer com este resultado?</h2>
+          <p id="resumoResultadoMain">Seu resultado está pronto — e <strong>nada foi registrado</strong>: jogar é livre.</p>
           <div class="btn-row">
-            <a class="btn whats" id="btnWhatsCodigo" href="https://wa.me/551124507806" target="_blank" rel="noopener">Avisar no WhatsApp</a>
-            <a class="btn andamento" href="/participante/">👉 Acompanhe seu andamento</a>
+            <button type="button" class="btn curriculo" id="btnEnviarComResultado">📎 Enviar meu currículo com este resultado junto</button>
           </div>
-          <div id="blocoCurriculoCodigo" style="margin-top:10px">
-            <a class="btn curriculo" href="/participante/">📎 Enviar meu currículo por aqui</a>
-            <p class="hint" style="margin-top:8px">Na área, você confirma seu celular com o código que chega nele e anexa seu currículo na própria ferramenta — pode ser <strong>foto ou arquivo</strong>. Enviando por aqui, sua participação já fica <strong>completa</strong> — <strong>não precisa avisar no WhatsApp</strong>.</p>
+          <p class="hint" id="envioMainMsg" role="note"></p>
+          <div class="btn-row">
+            <button type="button" class="btn secondary" id="btnSoBrincar">🎯 Só brincar — não registrar nada</button>
           </div>
-          <p class="hint" style="margin-top:10px">Na área <strong>“Acompanhe seu andamento”</strong> você vê quem já olhou seu currículo, pode <strong>enviar seu currículo pela própria página</strong> e acompanhar as novidades — é só confirmar seu celular com o código que chega nele.</p>
-          <p class="aviso-pequeno">Passatempo gratuito: sem aposta, sem dinheiro. Participar ajuda você a se preparar, mas não garante vaga: a contratação depende da entrevista presencial e da análise da empresa. Seu primeiro nome, seu celular e seu código ficam registrados para conferência da participação e cruzamento com o seu currículo.</p>
+          <p class="hint">Enviar é <strong>grátis</strong>: você anexa o currículo, confirma seu celular com o código que chega nele e escolhe o destino (uma vaga, o Banco de Oportunidades — ou os dois). É só nesse momento que o seu <strong>código único</strong> nasce. Quem só brinca não aparece para ninguém.</p>
         </div>
 
-        <div class="card">
+                <div class="card">
           <h2>Revisão pergunta por pergunta</h2>
           <p class="hint">Releia cada resposta certa e a explicação — é assim que o preparo cresce.</p>
           <div id="reviewList"></div>
@@ -978,7 +942,20 @@
         </div>
         <div id="simPlayerResult"></div>
 
-        <div id="consentSim"></div>
+        <div class="card" id="escolhaEnvioSim">
+          <h2>🎯 O que você quer fazer com este resultado?</h2>
+          <p id="resumoResultadoSim">Seu resultado está pronto — e <strong>nada foi registrado</strong>: simular é livre.</p>
+          <div class="btn-row">
+            <button type="button" class="btn curriculo" id="btnEnviarComResultadoSim">📎 Enviar meu currículo com este resultado junto</button>
+          </div>
+          <p class="hint" id="envioSimMsg" role="note"></p>
+          <div class="btn-row">
+            <button type="button" class="btn secondary" id="btnSoBrincarSim">🎯 Só brincar — não registrar nada</button>
+          </div>
+          <p class="hint">Enviar é <strong>grátis</strong>: você anexa o currículo, confirma seu celular com o código que chega nele e escolhe o destino. É só nesse momento que o seu <strong>código único</strong> nasce.</p>
+        </div>
+
+        
 
         <div class="card">
           <h2>Revisão pergunta por pergunta</h2>
@@ -1019,44 +996,18 @@
        Se TUDO falhar, a promessa REJEITA e a tela pede para tentar de novo:
        sorteio de código no navegador NUNCA MAIS (o sorteio antigo, de 5000 a
        5999, podia entregar o código de outra pessoa). */
-    function anmGerarCodigo(){
+    /* Contador de RODADAS (fluxo novo, 22 dez 2026): jogar NÃO gera
+       código nenhum — o código único nasce só na conclusão do envio,
+       lá na Área do Participante. Aqui, o que conta é o fluxo anônimo
+       do relatório: visitas x rodadas jogadas x envios. */
+    function anmContarRodada(){
+      anmPing('https://abacus.jasoncameron.dev/hit/anm-desafios-la/profissoes-rodadas');
       anmPing('https://abacus.jasoncameron.dev/hit/anm-desafios-la/profissoes-rodadas-' + ANM_ORIGEM);
-      return fetch('/api/codigo', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'emitir' })
-        })
-        .then(function(r){ if(!r.ok) throw new Error('endpoint indisponível'); return r.json(); })
-        .then(function(d){
-          var c = parseInt(d && d.codigo, 10);
-          if(!isFinite(c)) throw new Error('sem código');
-          return c;
-        })
-        .catch(function(){
-          return fetch('https://abacus.jasoncameron.dev/hit/anm-desafios-la/profissoes-rodadas')
-            .then(function(r){ return r.json(); })
-            .then(function(d){
-              var v = parseInt(d && d.value, 10);
-              if(!isFinite(v)) throw new Error('sem valor');
-              return 5000 + (v - 1);
-            });
-        });
     }
-    function anmCelularDigitos(){
-      var el = document.getElementById("celular1");
-      var c = ((el && el.value) || "").replace(/\D/g, "");
-      if(c.length > 11 && c.indexOf("55") === 0) c = c.slice(2);
-      if(c.length >= 11 && c.indexOf("0") === 0) c = c.slice(1);
-      return c;
-    }
-    /* Registro da participação para o relatório: primeiro nome + celular + código + origem
-       + área concluída + vaga. A pontuação vai JUNTO, SEMPRE: registro automático com
-       aviso fixo na tela inicial (ver anmMontarConsentimento). REVISÃO 18 dez: o botão
-       de retirada da pontuação foi REMOVIDO a pedido do Augusto — não há exceção:
-       salvou_pontuacao é sempre "sim" e os campos de pontuação sempre acompanham o
-       registro. Cai no e-mail oficial; falha em silêncio. */
-    var ANM_REGISTRO_URL = "https://formsubmit.co/ajax/augustoshow46@gmail.com";
-    var ANM_FORMS_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfqHgyFUYulXhcG6we3h8tyQR1gjCcxQbmSD4jqKY14VV6OFg/formResponse";
+    /* FLUXO NOVO: a página NÃO pede mais celular para jogar — a
+       função fica neutra (a memória anti-repetição usa a chave do
+       aparelho, como sempre fez quando não havia celular válido). */
+    function anmCelularDigitos(){ return ""; }
     /* DETALHE QUESTÃO POR QUESTÃO (decisão de 18 dez, sugestão do jornalista):
        monta o texto do campo "detalhe" do registro — uma linha por questão da
        partida concluída, com o nível da questão (o banco do desafio traz d:
@@ -1094,244 +1045,64 @@
       if(!(f + m + d)) return "";
       return "fáceis " + f + " · médias " + m + " · difíceis " + d;
     }
-    function anmRegistrarParticipacao(nomeCompleto, codigo, extras){
-      try{
-        var primeiro = (nomeCompleto || "").trim().split(/\s+/)[0] || "(sem nome)";
-        var agora = new Date();
-        var dados = {
-          _subject: "Desafios — nova participação no Desafio das Profissões",
-          _template: "table",
-          _captcha: "false",
-          nome: primeiro,
-          celular: anmCelularDigitos(),
-          codigo: codigo,
-          origem: ANM_ORIGEM,
-          desafio: "Desafio das Profissões",
-          area: (extras && extras.area) || "Desafio das Profissões",
-          vaga: (extras && extras.vaga) || "",
-          salvou_pontuacao: "sim",
-          data_hora: agora.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })
-        };
-        if(extras){
-          dados.questoes_respondidas = extras.acertos;
-          dados.total_questoes = extras.total;
-          dados.pontuacao = extras.pontuacao;
-          dados.detalhe = extras.detalhe || "";
-        }
-        fetch(ANM_REGISTRO_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          keepalive: true,
-          body: JSON.stringify(dados)
-        }).catch(function(){});
-        /* BASE CENTRAL (planilha): o MESMO registro vai TAMBÉM para o formulário
-           central (Google Forms), que alimenta a planilha de participantes —
-           envio silencioso, sem travar nada; falha em silêncio, igual ao e-mail.
-           A pontuação vai SEMPRE junto (decisão de 18 dez): pontuacao, acertos,
-           questoes_respondidas e total_questoes acompanham toda participação.
-           DETALHE (18 dez ~10:37): o campo detalhe leva as respostas questão
-           por questão (com o nível de cada uma) e o campo nivel leva o resumo
-           real dos níveis respondidos — os MESMOS valores do e-mail. */
-        try{
-          var fp = new URLSearchParams();
-          fp.append("entry.1563683144", dados.nome);
-          fp.append("entry.1003279497", dados.celular);
-          fp.append("entry.984696982", String(dados.codigo));
-          fp.append("entry.411163183", dados.origem);
-          fp.append("entry.53623161", dados.desafio);
-          fp.append("entry.905778527", dados.area);
-          fp.append("entry.290199244", dados.vaga);
-          fp.append("entry.1809586345", dados.salvou_pontuacao);
-          fp.append("entry.1319521481", dados.data_hora);
-          if(extras){
-            fp.append("entry.1526681054", String(extras.acertos));
-            fp.append("entry.1841773532", String(extras.total));
-            fp.append("entry.1513042487", String(extras.pontuacao));
-            fp.append("entry.574485142", String(extras.acertos));
-            fp.append("entry.1233831163", extras.detalhe || "");
-          }
-          fp.append("entry.1660106387", (extras && extras.nivel) || "");
-          fetch(ANM_FORMS_URL, {
-            method: "POST",
-            mode: "no-cors",
-            keepalive: true,
-            body: fp
-          }).catch(function(){});
-        }catch(e2){}
-      }catch(e){}
-    }
-    /* Código ÚNICO por celular: neste aparelho, o mesmo celular sempre recebe o mesmo
-       código (memória local) — vale para o desafio e para todas as áreas do simulador.
-       Celular novo = código novo, gerado uma única vez. */
-    function anmResolverCodigo(cb, errCb){
-      var chave = "anm_participante_" + anmCelularDigitos();
-      try{
-        var salvo = window.localStorage.getItem(chave);
-        if(salvo){
-          var cod = parseInt(salvo, 10);
-          if(isFinite(cod)){ cb(cod, false); return; }
-        }
-      }catch(e){}
-      anmGerarCodigo().then(function(codigo){
-        try{ window.localStorage.setItem(chave, String(codigo)); }catch(e){}
-        cb(codigo, true);
-      }).catch(function(){
-        if(errCb) errCb();
-      });
-    }
-    /* SÓ PARTICIPOU (decisão do Augusto, 21 dez 2026, noite): quem escolheu
-       "Ainda não sei a vaga" só faz o desafio — na tela final, o código vem
-       com a orientação "guarde seu código" e o passo de avisar no WhatsApp
-       NÃO é apresentado para esse caminho. Os caminhos vaga e Banco de
-       Oportunidades seguem com o fluxo normal (com WhatsApp). */
-    function anmSoParticipou(){
-      return ((($("vaga1") && $("vaga1").value) || "").trim().indexOf("Ainda não sei a vaga") === 0);
-    }
-    var ANM_TEXTO_SO_PARTICIPOU = "Guarde seu código único! Você escolheu só participar desta vez: não precisa avisar nada pelo WhatsApp. Se um dia quiser enviar seu currículo, volte aqui e toque em “Acompanhe seu andamento”, logo abaixo.";
-    var ANM_TEXTO_AVISO_WHATS = "Guarde seu código único! Se você enviou seu currículo pra gente, avise no WhatsApp (11) 2450-7806 com seu nome e seu código.";
-    function anmMostrarCodigo(codigo){
-      var nome = ($("name1").value || "").trim();
-      var saud = $("codigoSaudacao");
-      if(saud) saud.textContent = nome ? "Parabéns, " + nome + "!" : "Parabéns!";
-      var num = $("codigoNumero");
-      if(num) num.textContent = codigo;
-      var soPart = anmSoParticipou();
-      var txtAviso = $("codigoTextoAviso");
-      if(txtAviso) txtAviso.textContent = soPart ? ANM_TEXTO_SO_PARTICIPOU : ANM_TEXTO_AVISO_WHATS;
-      var msg = nome
-        ? "Olá! Sou " + nome + ", participei do Desafio das Profissões e meu código é " + codigo + "."
-        : "Olá! Participei do Desafio das Profissões e meu código é " + codigo + ".";
-      var btn = $("btnWhatsCodigo");
-      if(btn){
-        if(soPart){ btn.style.display = "none"; }
-        else { btn.style.display = ""; btn.href = "https://wa.me/551124507806?text=" + encodeURIComponent(msg); }
+    /* ============ FLUXO NOVO: o resultado viaja por TOKEN ============
+       Ao fim da partida, NADA é registrado. A pessoa escolhe:
+       (1) "Enviar meu currículo com este resultado junto" — o resultado
+       é depositado no servidor (POST /api/participante, ação
+       registrarResultado), que devolve um token de USO ÚNICO (vale
+       2h); o token vai no sessionStorage e a página segue para a Área
+       (/participante/?ir=enviar), onde o envio o apresenta na
+       conclusão. Sem nome, sem celular: o depósito é anônimo.
+       (2) "Só brincar" — nada é depositado, nada é registrado: a
+       pessoa simplesmente não aparece para ninguém. */
+    var ANM_ULTIMO_RESULTADO = null;
+    function anmEntregarResultado(alvo, dados){
+      ANM_ULTIMO_RESULTADO = { alvo: alvo, dados: dados, enviando: false };
+      var resumo = $(alvo === "sim" ? "resumoResultadoSim" : "resumoResultadoMain");
+      if(resumo){
+        resumo.innerHTML = "Você concluiu: <strong>" + escapeHtml(dados.area) + "</strong> (" +
+          dados.acertos + " acertos de " + dados.total + " perguntas, " + dados.pontuacao +
+          " pontos). <strong>Nada foi registrado</strong> — jogar é livre.";
       }
-      /* Botão de enviar currículo DENTRO da ferramenta (pedido do Augusto,
-         21 dez 2026, noite): nos caminhos vaga e Banco de Oportunidades, a
-         tela final mostra também o botão "📎 Enviar meu currículo por aqui"
-         (leva à Área, onde o envio acontece após a confirmação por SMS).
-         No caminho "só participou", o bloco some junto com o do WhatsApp. */
-      var blocoCv = $("blocoCurriculoCodigo");
-      if(blocoCv){ blocoCv.style.display = soPart ? "none" : ""; }
-      /* Caminhos ALTERNATIVOS (decisão do Augusto, 21 dez 2026, 21:13):
-         enviar o currículo pela ferramenta OU avisar no WhatsApp — um só
-         basta; quem envia pela ferramenta fica completo e NÃO precisa do
-         WhatsApp. A chamada "Escolha UM caminho" acompanha os botões de
-         envio: some junto no caminho "só participou". */
-      var chamada = $("chamadaUmCaminho");
-      if(chamada){ chamada.style.display = soPart ? "none" : ""; }
+      var card = $(alvo === "sim" ? "escolhaEnvioSim" : "escolhaEnvioMain");
+      if(card) setTimeout(function(){ try{ card.scrollIntoView({ behavior: "smooth", block: "nearest" }); }catch(e){} }, 350);
     }
-    /* REGISTRO AUTOMÁTICO COM AVISO (aprovado em 17 dez, ~13:59; REVISÃO 18 dez): a
-       pontuação é registrada JUNTO com a participação, automaticamente — o aviso fixo
-       está na tela inicial, junto da declaração. Na tela final de cada área concluída,
-       a pessoa vê "✅ Sua pontuação foi registrada." e confirma no botão "Confirmar
-       participação", que é quando o registro dispara. REVISÃO 18 dez: o Augusto decidiu
-       REMOVER o botão de retirada — a pontuação fica SEMPRE registrada, sem exceção. */
-    /* BANCO DE OPORTUNIDADES (18 dez): nesse caminho, a ÁREA do registro é a
-       área que a pessoa escolheu no seletor (obrigatória); nos demais
-       caminhos, segue a área padrão do desafio. */
-    function anmEhTalentos(){
-      return (($("vaga1") && $("vaga1").value) || "").trim() === "Banco de Oportunidades";
-    }
-    function anmAreaRegistro(){
-      if(anmEhTalentos()){
-        var sel = $("areaTalentos");
-        var a = sel ? (sel.value || "").trim() : "";
-        if(a) return a;
-      }
-      return "Desafio das Profissões";
-    }
-    /* Tela final do Banco de Oportunidades: o registro nasce da participação
-       (o teste acompanha o currículo — é treino, não aprova nem reprova
-       ninguém e não há vaga em jogo aqui). Pra completar o registro, enviar
-       o currículo por UM dos caminhos: pela ferramenta (Área, com
-       confirmação do celular) ou pelo WhatsApp oficial. Sem o currículo —
-       por qualquer caminho —, registro incompleto. */
-    function anmBlocoTalentosFinal(area){
-      if(!anmEhTalentos()) return "";
-      return "<div class='talentos-final'>💼 <strong>Banco de Oportunidades</strong><br>" +
-        "Seu registro no Banco nasce desta participação: o teste que você fez acompanha o seu currículo — " +
-        "ele é um treino pra você se preparar, não aprova nem reprova ninguém, e aqui não tem vaga em jogo. " +
-        "Pra completar seu registro, envie seu currículo por UM dos caminhos — um só basta: " +
-        "pela própria ferramenta, no botão \"Enviar meu currículo por aqui\" (você confirma seu celular com um código e anexa o currículo aqui mesmo), " +
-        "ou no nosso WhatsApp (11) 2450-7806, escrevendo seu nome, seu código e " +
-        "'currículo para indicação — área: " + escapeHtml(area || "") + "'. " +
-        "Sem o currículo — por qualquer um dos caminhos —, seu registro fica incompleto.</div>";
-    }
-    var ANM_PENDENTE = null;
-    function anmMontarConsentimento(alvo, dados){
-      ANM_PENDENTE = { alvo: alvo, dados: dados, feito: false };
-      var box = $(alvo === "sim" ? "consentSim" : "consentMain");
-      if(!box) return;
-      var btnId = alvo === "sim" ? "btnConfSim" : "btnConfMain";
-      box.innerHTML =
-        "<div class='card consent-card'>" +
-          "<h2>📋 Participação concluída</h2>" +
-          "<p>Você concluiu: <strong>" + escapeHtml(dados.area) + "</strong> (" +
-          dados.acertos + " acertos de " + dados.total + " perguntas, " + dados.pontuacao + " pontos). " +
-          "Vamos registrar sua participação com seu nome, seu código e esta área — é assim que a gente confere quem participou de verdade.</p>" +
-          "<p><strong>✅ Sua pontuação foi registrada.</strong> Ela fica registrada junto com a sua participação e pode ser vista pelas empresas parceiras somente para o processo da vaga (análise e indicação). " +
-          "Ela <strong>não aprova nem reprova</strong> ninguém: serve só para mostrar seu nível de atenção e ajudar no seu treino.</p>" +
-          "<p class='consent-erro' id='" + (alvo === "sim" ? "consentErroSim" : "consentErroMain") + "'></p>" +
-          "<div class='btn-row'><button type='button' class='btn' id='" + btnId + "'>Confirmar participação ✅</button></div>" +
-        "</div>";
-      var btn = $(btnId);
-      if(btn) btn.addEventListener("click", function(){ anmConfirmarParticipacao(); });
-      box.scrollIntoView({ behavior:"smooth", block:"nearest" });
-    }
-    function anmConfirmarParticipacao(){
-      var pend = ANM_PENDENTE;
-      if(!pend || pend.feito) return;
-      var sim = pend.alvo === "sim";
-      var nome = ($("name1").value || "").trim();
-      var celDig = anmCelularDigitos();
-      var erroEl = $(sim ? "consentErroSim" : "consentErroMain");
-      if(nome.length < 2 || !(celDig.length === 10 || celDig.length === 11)){
-        if(erroEl) erroEl.textContent = "Para registrar e gerar seu código, preencha seu nome e seu celular (com DDD) na tela inicial — é o mesmo celular do seu currículo.";
+    function anmEnviarComResultado(alvo){
+      var ult = ANM_ULTIMO_RESULTADO;
+      var msg = $(alvo === "sim" ? "envioSimMsg" : "envioMainMsg");
+      if(!ult || ult.alvo !== alvo){
+        if(msg) msg.textContent = "Jogue uma partida para ter um resultado para enviar junto.";
         return;
       }
-      pend.feito = true;
-      var btn = $(sim ? "btnConfSim" : "btnConfMain");
-      if(btn){ btn.disabled = true; btn.textContent = "Registrando…"; }
-      anmResolverCodigo(function(codigo, novoCodigo){
-        if(!novoCodigo){
-          /* Mesmo celular: código NÃO anda; só o contador de participações conta esta nova conclusão. */
-          anmPing('https://abacus.jasoncameron.dev/hit/anm-desafios-la/profissoes-rodadas');
-          anmPing('https://abacus.jasoncameron.dev/hit/anm-desafios-la/profissoes-rodadas-' + ANM_ORIGEM);
-        }
-        anmRegistrarParticipacao(nome, codigo, {
-          area: pend.dados.area,
-          vaga: (($("vaga1") && $("vaga1").value) || "").trim(),
-          acertos: pend.dados.acertos,
-          total: pend.dados.total,
-          pontuacao: pend.dados.pontuacao,
-          detalhe: pend.dados.detalhe || "",
-          nivel: pend.dados.nivel || "",
-          salvou: true
-        });
-        var box = $(sim ? "consentSim" : "consentMain");
-        if(box){
-          box.innerHTML =
-            "<div class='card consent-card consent-done'>" +
-              "<h2>✅ Participação registrada!</h2>" +
-              "<div class='codigo-label'>SEU CÓDIGO DE PARTICIPAÇÃO</div>" +
-              "<div class='codigo-numero'>" + codigo + "</div>" +
-              "<p>Este é o seu código único: ele vale para o desafio e para todas as áreas que você concluir com este celular. " +
-              "Sua pontuação desta área foi registrada junto com a participação. " +
-              (anmSoParticipou()
-                ? "Guarde seu código único! Você escolheu só participar desta vez: não precisa avisar nada pelo WhatsApp.</p>"
-                : "Guarde o código e avise no WhatsApp (11) 2450-7806 com seu nome e seu código.</p>") +
-            "</div>" + anmBlocoTalentosFinal(pend.dados.area);
-        }
-        if(!sim) anmMostrarCodigo(codigo);
-      }, function(){
-        /* Sem código (servidor de códigos e contador fora do ar): NÃO registra
-           nada e NÃO inventa código — pede para tentar de novo. */
-        pend.feito = false;
-        var btn2 = $(sim ? "btnConfSim" : "btnConfMain");
-        if(btn2){ btn2.disabled = false; btn2.textContent = "Tentar de novo ✅"; }
-        if(erroEl) erroEl.textContent = "Não consegui gerar o seu código agora. Confira sua conexão e toque em \"Tentar de novo\" — a sua participação ainda não foi registrada.";
+      if(ult.enviando) return;
+      ult.enviando = true;
+      if(msg) msg.textContent = "Guardando seu resultado com segurança…";
+      fetch('/api/participante', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'registrarResultado', resultado: {
+          desafio: alvo === "sim" ? "Simulador de Entrevista" : "Desafio das Profissões",
+          area: ult.dados.area, pontuacao: ult.dados.pontuacao, acertos: ult.dados.acertos,
+          questoes_respondidas: ult.dados.acertos, total_questoes: ult.dados.total,
+          nivel: ult.dados.nivel || "", detalhe: ult.dados.detalhe || "", origem: ANM_ORIGEM
+        } })
+      })
+      .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+      .then(function(res){
+        if(!res.ok || !res.d || !res.d.resultadoToken) throw new Error('sem token');
+        try{ window.sessionStorage.setItem('anm_resultado_token', res.d.resultadoToken); }catch(e){}
+        window.location.href = '/participante/?ir=enviar';
+      })
+      .catch(function(){
+        ult.enviando = false;
+        if(msg) msg.textContent = "Não consegui guardar o resultado agora (conexão?). Tente de novo — ou toque em Enviar o currículo, no topo da página, e faça o Desafio por lá: o convite aparece no fim do envio.";
       });
+    }
+    function anmSoBrincar(){
+      ANM_ULTIMO_RESULTADO = null;
+      try{ window.sessionStorage.removeItem('anm_resultado_token'); }catch(e){}
+      show("screen-setup");
+      window.scrollTo(0, 0);
     }
 
     /* ================= Banco de perguntas =================
@@ -2188,30 +1959,10 @@
 
     /* ================= Partida ================= */
     function startMatch(){
-      var nomeOk = ($("name1").value || "").trim().length >= 2;
-      var celDig = anmCelularDigitos();
-      var celOk = celDig.length === 10 || celDig.length === 11;
-      var maiorOk = !!($("chkMaioridade") && $("chkMaioridade").checked);
-      var vagaOk = (($("vaga1") && $("vaga1").value) || "").trim().length >= 3;
-      var talentosOk = !anmEhTalentos() || anmAreaRegistro() !== "Desafio das Profissões";
-      var erroId = $("erroIdentidade");
-      if(!nomeOk || !celOk || !maiorOk || !vagaOk || !talentosOk){
-        if(erroId){
-          erroId.textContent = (!nomeOk || !celOk)
-            ? "Para participar, preencha seu nome e seu celular com DDD — é rapidinho, e é com eles que a gente confere a sua participação."
-            : (!vagaOk
-              ? "Para participar, conte pra gente: para qual vaga você está se candidatando? Escreva no campo da vaga ou toque em \"Ainda não sei a vaga\"."
-              : (!talentosOk
-                ? "Você escolheu o Banco de Oportunidades: escolha a sua área no seletor logo abaixo do botão — é obrigatório, é por ela que as empresas te encontram."
-                : "Para participar, marque a caixinha \"Declaro que sou maior de 18 anos\"."));
-        }
-        var alvo = !nomeOk ? $("name1") : (!celOk ? $("celular1") : (!vagaOk ? $("vaga1") : (!talentosOk ? $("areaTalentos") : $("chkMaioridade"))));
-        if(alvo){ alvo.focus(); alvo.scrollIntoView({behavior:"smooth", block:"center"}); }
-        return;
-      }
-      if(erroId) erroId.textContent = "";
+      /* FLUXO NOVO: jogar é LIVRE — sem nome, sem celular, sem
+         cadastro. A pessoa escolhe área/dificuldade/tamanho e joga. */
       state = {
-        name: ($("name1").value || "").trim(),
+        name: "Você",
         questions: pickQuestions(),
         idx: 0,
         score: 0,
@@ -2367,14 +2118,11 @@
 
     function finishMatch(){
       clearInterval(clockTimer); clearInterval(qTimer);
-      var nomeRaw = ($("name1").value || "").trim();
       var saudEl = $("codigoSaudacao");
-      if(saudEl) saudEl.textContent = nomeRaw ? "Parabéns, " + nomeRaw + "!" : "Parabéns!";
-      var numEl = $("codigoNumero");
-      if(numEl) numEl.textContent = "Confirme abaixo 👇";
+      if(saudEl) saudEl.textContent = "Parabéns! Você concluiu o desafio 🎉";
       show("screen-result");
       $("finalTime").textContent = fmt(state.elapsed);
-      $("resultTitle").textContent = "Fim do desafio, " + state.name + "!";
+      $("resultTitle").textContent = "Fim do desafio!";
       var box = $("playerResults"); box.innerHTML = "";
       var total = state.answered || 1;
       var pct = Math.round(state.corrects / total * 100);
@@ -2406,8 +2154,9 @@
           "<div class='rexpl'>" + escapeHtml(h.e) + "</div>";
         rl.appendChild(d);
       });
-      anmMontarConsentimento("main", {
-        area: anmAreaRegistro(),
+      anmContarRodada();
+      anmEntregarResultado("main", {
+        area: "Desafio das Profissões",
         acertos: state.corrects || 0,
         total: state.answered || 0,
         pontuacao: state.score || 0,
@@ -2734,7 +2483,8 @@
           "<div class='rexpl'>" + escapeHtml(h.e) + "</div>";
         rl.appendChild(d);
       });
-      anmMontarConsentimento("sim", {
+      anmContarRodada();
+      anmEntregarResultado("sim", {
         area: "Simulador de Entrevista — " + sim.area.n,
         acertos: sim.corrects || 0,
         total: sim.answered || 0,
@@ -2972,6 +2722,10 @@
     segWire("segDiff","diff",false);
     segWire("segCount","count",true);
     $("btnStart").addEventListener("click", function(){ soundClick(); startMatch(); });
+    $("btnEnviarComResultado").addEventListener("click", function(){ soundClick(); anmEnviarComResultado("main"); });
+    $("btnSoBrincar").addEventListener("click", function(){ soundClick(); anmSoBrincar(); });
+    $("btnEnviarComResultadoSim").addEventListener("click", function(){ soundClick(); anmEnviarComResultado("sim"); });
+    $("btnSoBrincarSim").addEventListener("click", function(){ soundClick(); anmSoBrincar(); });
     $("btnAgain").addEventListener("click", function(){ soundClick(); startMatch(); });
     $("btnRules").addEventListener("click", function(){ soundClick(); clearInterval(clockTimer); clearInterval(qTimer); show("screen-setup"); });
     $("btnSimOpen").addEventListener("click", function(){ soundClick(); show("screen-sim-setup"); });
@@ -3003,7 +2757,6 @@
       btn.addEventListener("click", function(){
         soundClick();
         card.scrollIntoView({behavior:"smooth", block:"start"});
-        setTimeout(function(){ var n = $("name1"); if(n) n.focus({preventScroll:true}); }, 650);
       });
       atualizar();
     })();
@@ -3031,6 +2784,8 @@
       if(bI) wireFold("btnFoldInfo", "foldInfo", bI.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
       var bAl = byId("btnFoldAlerta");
       if(bAl) wireFold("btnFoldAlerta", "foldAlerta", bAl.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
+      var bFut = byId("btnFoldFuturo");
+      if(bFut) wireFold("btnFoldFuturo", "foldFuturo", bFut.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
       var bSim = byId("btnFoldSim");
       if(bSim) wireFold("btnFoldSim", "foldSim", bSim.querySelector(".fold-arrow"), "▾ toque para ver", "▴ fechar");
       var bV = byId("btnFoldVagas");
@@ -3127,91 +2882,18 @@
 })();
 </script>
 <script>
-/* NOVIDADES VISÍVEIS (21 dez): os 3 caminhos da tela da frente dirigem o
-   formulário REAL desta página — nada aqui é decorativo:
-   (a) vaga  -> foca o campo da vaga (e sai do modo Banco, se estiver nele,
-       usando o próprio mecanismo de limpeza da página);
-   (b) banco -> aperta o botão real do Banco de Oportunidades (preenche e
-       trava o campo e abre o seletor de área, obrigatório);
-   (c) só participei -> usa o caminho real "ainda não sei a vaga" e leva aos
-       campos de nome/celular: basta fazer o desafio e guardar o código. */
+/* Passo 4 da faixa de atalhos do topo (22 dez): "⚠️ Alerta: dicas
+   importantes" — o clique rola até a seção do alerta (#alertaBox) e
+   ABRE o colchete dela (se já estiver aberto, só rola). Sem JS, o
+   href "#alertaBox" ao menos desce até a seção. */
 (function(){
-  function byId(id){ return document.getElementById(id); }
-  var nota = byId("caminhoNota");
-  var botoes = { vaga: byId("caminhoVaga"), banco: byId("caminhoBanco"), so: byId("caminhoSo") };
-  if(!botoes.vaga || !botoes.banco || !botoes.so) return;
-  var reduz = false;
-  try{ reduz = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
-  function rolar(el){
-    if(!el) return;
-    try{ el.scrollIntoView({ behavior: reduz ? "auto" : "smooth", block: "center" }); }
-    catch(e){ try{ el.scrollIntoView(); }catch(e2){} }
-  }
-  function marcar(qual){
-    for(var k in botoes){
-      if(!botoes[k]) continue;
-      var on = (k === qual);
-      botoes[k].classList.toggle("sel", on);
-      botoes[k].setAttribute("aria-pressed", on ? "true" : "false");
-    }
-  }
-  function dizer(txt){
-    if(!nota) return;
-    nota.textContent = txt;
-    nota.classList.add("on");
-  }
-  var campo = byId("vaga1");
-  botoes.vaga.addEventListener("click", function(){
-    marcar("vaga");
-    if(campo && (campo.readOnly || campo.value === "Banco de Oportunidades")){
-      campo.value = "";
-      var limpou = false;
-      try{ campo.dispatchEvent(new Event("input", { bubbles: true })); limpou = !campo.readOnly; }catch(e){}
-      if(!limpou){ /* reserva: destrava na mão se o evento não rodar */
-        campo.readOnly = false;
-        var tb0 = byId("talentosBox");
-        if(tb0) tb0.classList.add("hidden");
-      }
-    }
-    dizer("Ótimo! Escreva a vaga que você quer no campo abaixo. Depois preencha seu nome e seu celular e toque em “Começar o desafio”.");
-    rolar(campo);
-    setTimeout(function(){ try{ if(campo) campo.focus({ preventScroll: true }); }catch(e){} }, reduz ? 60 : 450);
-  });
-  botoes.banco.addEventListener("click", function(){
-    marcar("banco");
-    var btnTal = byId("btnVagaTalentos");
-    var jaAtivo = campo && campo.readOnly && campo.value === "Banco de Oportunidades";
-    if(btnTal && !jaAtivo) btnTal.click();
-    dizer("Perfeito! Escolha a sua ÁREA no seletor que abriu — é obrigatório, é por ela que as empresas encontram você. Depois preencha seu nome e seu celular e toque em “Começar o desafio”.");
-    rolar(byId("talentosBox") || btnTal);
-  });
-  botoes.so.addEventListener("click", function(){
-    marcar("so");
-    var btnInd = byId("btnVagaIndefinida");
-    var jaAtivo = campo && !campo.readOnly && campo.value.indexOf("Ainda não sei a vaga") === 0;
-    if(btnInd && !jaAtivo) btnInd.click();
-    dizer("Tudo bem — sem compromisso! Preencha só seu nome e seu celular, faça o desafio e guarde o seu código de participação. Se um dia quiser enviar o currículo, volte e toque em “Acompanhe seu andamento”, no topo da página.");
-    rolar(byId("name1"));
-  });
-  /* Sincronia inversa: quem usa os botões que já existiam no formulário
-     também acende o caminho correspondente. */
-  var btnTal2 = byId("btnVagaTalentos");
-  if(btnTal2) btnTal2.addEventListener("click", function(){ marcar("banco"); });
-  var btnInd2 = byId("btnVagaIndefinida");
-  if(btnInd2) btnInd2.addEventListener("click", function(){ marcar("so"); });
-  if(campo) campo.addEventListener("input", function(){
-    if(!campo.readOnly && campo.value !== "Banco de Oportunidades" && campo.value.indexOf("Ainda não sei a vaga") !== 0) marcar("vaga");
-  });
-  /* Passo 4 da faixa de atalhos do topo (22 dez): "⚠️ Alerta: dicas
-     importantes" — o clique rola até a seção do alerta (#alertaBox) e
-     ABRE o colchete dela (se já estiver aberto, só rola). Sem JS, o
-     href "#alertaBox" ao menos desce até a seção. */
-  var passoAlerta = byId("passoAlerta");
-  if(passoAlerta) passoAlerta.addEventListener("click", function(ev){
+  var passoAlerta = document.getElementById("passoAlerta");
+  if(!passoAlerta) return;
+  passoAlerta.addEventListener("click", function(ev){
     ev.preventDefault();
-    var box = byId("alertaBox");
-    var btnAl = byId("btnFoldAlerta");
-    var corpo = byId("foldAlerta");
+    var box = document.getElementById("alertaBox");
+    var btnAl = document.getElementById("btnFoldAlerta");
+    var corpo = document.getElementById("foldAlerta");
     if(btnAl && corpo && corpo.classList.contains("hidden")) btnAl.click();
     if(box) box.scrollIntoView({ behavior:"smooth", block:"start" });
   });
