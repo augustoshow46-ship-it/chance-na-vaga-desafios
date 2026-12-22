@@ -205,6 +205,27 @@
 //     EXATA, além da busca por texto de sempre). Código de participante
 //     continua resolvendo participante, e "IMP-0049" completo continua
 //     funcionando nos dois lugares.
+// 15) TRAVA DE REPETIDOS NA IMPORTAÇÃO (pedido do Augusto em 21 dez
+//     2026, 22:46): arquivo EXATAMENTE igual (mesmos bytes) a um
+//     currículo já importado NÃO é guardado de novo. Cada importado tem
+//     o SHA-256 do conteúdo no meta (hashConteudo) e o índice
+//     panel:cvimp:byhash:<hash> -> id (módulo api/_curriculo.js). Na
+//     importCurriculos, ANTES de guardar, o hash do arquivo é
+//     consultado: existindo, o arquivo volta no relatório do lote como
+//     recusado com erro "repetido" e a mensagem "Repetido — já
+//     importado como IMP-XXXX" (a tela já mostra o motivo por arquivo,
+//     sem derrubar o lote) — e NÃO consome número da série IMP. Vale
+//     também para duplicado DENTRO do mesmo lote/envio (a conferência
+//     e a gravação acontecem sob a trava por hash, em sequência).
+//     Arquivo diferente, ainda que da mesma pessoa, NÃO é repetido: a
+//     trava é do arquivo, não da pessoa. Os importados anteriores à
+//     trava (a primeira leva, IMP-0001..) ganham o hash pelo BACKFILL
+//     idempotente garantirIndiceHashImportados: a importação o dispara
+//     uma única vez (flag panel:cvimp:hashidx:v1) e a ação de
+//     administração backfillHashImportados (chave do painel) o força e
+//     devolve as contagens. Excluir um importado apaga também a entrada
+//     do hash — reimportar o mesmo arquivo depois da exclusão é
+//     permitido (a exclusão é definitiva, não um bloqueio eterno).
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -589,6 +610,7 @@ function ipDo(req) {
 // panel:cvimp:bycel:<cel>    SET de ids importados com aquele celular
 // panel:cvimp:seq            contador da série IMP (código do importado)
 // panel:cvimp:bycode:<IMP-N> id do importado dono daquele código IMP
+// panel:cvimp:byhash:<sha256> id do importado dono daquele conteúdo (item 15)
 async function getUser(id) { return kvGetJson(`panel:user:${id}`, null); }
 async function saveUser(user) {
   await kvSetJson(`panel:user:${user.id}`, user);
@@ -855,13 +877,21 @@ module.exports = async (req, res) => {
     }
 
     // --- rotas de administração do sistema (seed/sync), protegidas pela PANEL_API_KEY
-    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones') {
+    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados') {
       const key = req.headers['x-panel-key'] || '';
       const expected = process.env.PANEL_API_KEY || '';
       if (!expected) return send(503, { error: 'PANEL_API_KEY não configurada na Vercel.' });
       const a = Buffer.from(String(key));
       const b = Buffer.from(expected);
       if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return send(401, { error: 'Chave inválida.' });
+
+      if (action === 'backfillHashImportados') {
+        // BACKFILL da trava de repetidos (item 15): popula o índice de
+        // hashes dos importados que entraram antes da trava existir.
+        // Idempotente — rodar de novo só confere. Devolve as contagens.
+        const r = await curriculo.garantirIndiceHashImportados({ forcar: true });
+        return send(200, { ok: true, ...r });
+      }
 
       if (action === 'listTombstones') {
         const lista = await kvCmd(['SMEMBERS', 'panel:tombstones:index']);
@@ -1189,6 +1219,12 @@ module.exports = async (req, res) => {
         if (arquivos.length > CV_IMPORT_POR_ENVIO_MAX) {
           return send(400, { error: `Muitos arquivos de uma vez: no máximo ${CV_IMPORT_POR_ENVIO_MAX} por envio (a tela manda em sequência, até ${CV_IMPORT_LOTE_MAX} por importação).` });
         }
+        // TRAVA DE REPETIDOS (item 15): antes do primeiro lote sob a
+        // trava, o backfill popula o índice de hashes dos importados
+        // antigos (uma única vez — a flag faz as próximas importações
+        // pularem a varredura). Sem isso, os repetidos da primeira leva
+        // passariam despercebidos justamente na leva seguinte.
+        await curriculo.garantirIndiceHashImportados();
         const lote = `lote-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
         const importadoPor = {
           userId: user.id, nome: firstName(user.ident.nome),
@@ -1214,30 +1250,49 @@ module.exports = async (req, res) => {
             resultados.push({ nomeArquivo, ok: false, erro: r.erro, mensagem: mensagens[r.erro] || 'Arquivo não aceito.' });
             continue;
           }
-          const id = `imp-${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}`;
-          // Código do importado na SÉRIE IMP (item 12): contador atômico
-          // — único, crescente, nunca reutilizado, e impossível de
-          // confundir com código de participante (que é só número).
-          // Só arquivo GUARDADO consome número da série.
-          const seqImp = await kvCmd(['INCR', 'panel:cvimp:seq']);
-          const codigoImp = `IMP-${String(seqImp).padStart(4, '0')}`;
-          const meta = await curriculo.salvarCurriculoImportado(id, buf, {
-            nomeArquivo, tipo: r.tipo, tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
-            origem: 'importado', enviadoPor: 'importacao', codigo: codigoImp,
-            importadoEm: now(), importadoPor, lote,
-            triagem: r.triagem, dados: r.dados, textoBusca: r.textoBusca,
+          // Conferência + gravação sob a trava DESTE hash: dois envios
+          // do mesmo arquivo (no mesmo lote ou em requisições vizinhas)
+          // não furam a trava — o segundo sempre encontra o índice que
+          // o primeiro acabou de gravar.
+          const hash = curriculo.hashDoConteudo(buf);
+          let resultado = null;
+          await withLock(`cvimp:hash:${hash}`, async () => {
+            const existente = await curriculo.buscarImportadoPorHash(hash);
+            if (existente) {
+              resultado = {
+                nomeArquivo, ok: false, erro: 'repetido', codigo: existente.codigo,
+                mensagem: `Repetido — este arquivo já foi importado como ${existente.codigo}. Não foi guardado de novo.`,
+              };
+              return;
+            }
+            const id = `imp-${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}`;
+            // Código do importado na SÉRIE IMP (item 12): contador
+            // atômico — único, crescente, nunca reutilizado, e
+            // impossível de confundir com código de participante (que
+            // é só número). Só arquivo GUARDADO consome número da
+            // série — repetido recusado NÃO consome.
+            const seqImp = await kvCmd(['INCR', 'panel:cvimp:seq']);
+            const codigoImp = `IMP-${String(seqImp).padStart(4, '0')}`;
+            const meta = await curriculo.salvarCurriculoImportado(id, buf, {
+              nomeArquivo, tipo: r.tipo, tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
+              origem: 'importado', enviadoPor: 'importacao', codigo: codigoImp,
+              importadoEm: now(), importadoPor, lote,
+              triagem: r.triagem, dados: r.dados, textoBusca: r.textoBusca,
+            });
+            const resumo = curriculo.resumoImportado(meta);
+            resultado = { nomeArquivo, ok: true, id, codigo: codigoImp, status: resumo.status, rotulo: resumo.rotulo, dados: resumo.dados };
           });
-          const resumo = curriculo.resumoImportado(meta);
-          resultados.push({ nomeArquivo, ok: true, id, codigo: codigoImp, status: resumo.status, rotulo: resumo.rotulo, dados: resumo.dados });
+          resultados.push(resultado);
         }
         const importados = resultados.filter((x) => x.ok).length;
+        const repetidos = resultados.filter((x) => !x.ok && x.erro === 'repetido').length;
         const recusados = resultados.length - importados;
         const st = await loadState();
         // Histórico registra a AÇÃO e as contagens — nunca nomes de
         // candidatos nem de arquivos (mesma regra LGPD das outras ações).
-        await logActivity(st, `Importou currículos de base externa (${importados} guardados, ${recusados} recusados nas travas).`);
+        await logActivity(st, `Importou currículos de base externa (${importados} guardados, ${recusados} recusados nas travas${repetidos ? `, ${repetidos} por repetição` : ''}).`);
         await saveState(st);
-        return send(200, { ok: true, lote, resultados, importados, recusados });
+        return send(200, { ok: true, lote, resultados, importados, recusados, repetidos });
       }
       case 'listCurriculosImportados': {
         // Pasta "📥 Currículos Importados": visível para TODOS os
@@ -1970,3 +2025,4 @@ module.exports.diretoriaDesbloqueada = diretoriaDesbloqueada;
 module.exports.ERRO_DIRETORIA = ERRO_DIRETORIA;
 module.exports.CV_IMPORT_LOTE_MAX = CV_IMPORT_LOTE_MAX;
 module.exports.CV_IMPORT_POR_ENVIO_MAX = CV_IMPORT_POR_ENVIO_MAX;
+
