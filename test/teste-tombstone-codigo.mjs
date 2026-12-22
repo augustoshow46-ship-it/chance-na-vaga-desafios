@@ -26,7 +26,7 @@ const USERS = [
 const REG = { codigo: '300001', nome: 'Participante Vai Excluir', celular: '11966665555', desafio: 'Desafio das Profissões', area: 'Vendas', origem: 'whatsapp', data_hora: '18/12/2026 10:00:00', salvou_pontuacao: 'sim', questoes_respondidas: '5', total_questoes: '5', acertos: '4', pontuacao: '700', vaga: 'Vendedor', nivel: '', detalhe: 'detalhe de teste' };
 
 function cnpjTeste(base12) {
-  const dig = (b) => { let s = 0, p = b.length + 1; for (const c of b) s += Number(c) * p--; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  const dig = (b) => { let s = 0, p = 2; for (let i = b.length - 1; i >= 0; i--) { s += Number(b[i]) * p; p = p === 9 ? 2 : p + 1; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
   const d1 = dig(base12); const d2 = dig(base12 + d1);
   return base12 + String(d1) + String(d2);
 }
@@ -73,7 +73,7 @@ check('sync importa o participante 300001', r.status === 200 && r.data.upserted 
 
 r = await painel('login', { username: 'danilo', password: USERS[0].senha });
 const tokDanilo = r.data.token;
-await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz' });
+await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 r = await painel('lookupParticipant', { token: tokDanilo, codigo: '300001' });
 check('Danilo consulta o 300001 antes da exclusão', r.status === 200, `status=${r.status}`);
 r = await painel('listMyActivity', { token: tokDanilo });
