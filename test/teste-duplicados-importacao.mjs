@@ -274,6 +274,51 @@ r = await importar([{ nomeArquivo: 'cv-fernanda-reenvio.pdf', arquivoBase64: b64
     JSON.stringify(r.data));
 }
 
+// ---------- GÊMEOS PRÉ-TRAVA: mesmo arquivo importado 2x ANTES da trava ----------
+// A primeira leva real (IMP-0001..0049) já tinha arquivos repetidos
+// entre si — importados antes de a trava existir, viraram DOIS
+// registros com o mesmo conteúdo. O índice aponta para um deles e o
+// backfill tem que considerar os dois conferidos (sem ficar virando o
+// ponteiro de um para o outro a cada rodada).
+const TEXTO_E = [
+  'Ricardo Almeida Prado',
+  'E-mail: ricardo.prado@teste.com',
+  'WhatsApp: (41) 94444-3333',
+  'Nascimento: 15/01/1991',
+  'CEP: 80010-000',
+  'Curitiba - PR',
+  'Motorista entregador com CNH D.',
+];
+r = await importar([{ nomeArquivo: 'cv-ricardo.pdf', arquivoBase64: b64(pdfFake(TEXTO_E)) }]);
+const idRicardo = ((r.data.resultados || [])[0] || {}).id;
+const codigoRicardo = ((r.data.resultados || [])[0] || {}).codigo;
+check('importa o arquivo E (base do gêmeo)', r.status === 200 && r.data.importados === 1, JSON.stringify(r.data));
+{
+  // Clona o registro do Ricardo como um "gêmeo pré-trava": outro id,
+  // outro código IMP, MESMOS bytes e o mesmo hashConteudo na meta.
+  const metaE = JSON.parse(kvMap.get(`panel:cvimpmeta:${idRicardo}`).value);
+  const idGemeo = 'imp-gemeo-pre-trava';
+  const metaGemeo = { ...metaE, id: idGemeo, codigo: 'IMP-9007' };
+  kvMap.set(`panel:cvimpmeta:${idGemeo}`, { value: JSON.stringify(metaGemeo), exp: null });
+  for (let n = 0; n < (metaE.pedacos || 0); n++) {
+    const parte = kvMap.get(`panel:cvimpfile:${idRicardo}:${n}`);
+    kvMap.set(`panel:cvimpfile:${idGemeo}:${n}`, { value: parte.value, exp: null });
+  }
+  kvMap.get('panel:cvimp:index').members.add(idGemeo);
+  const bf = await cv.garantirIndiceHashImportados({ forcar: true });
+  check('backfill com gêmeo pré-trava: NADA reindexa (os dois contam como conferidos)',
+    bf.indexados === 0 && bf.jaOk === bf.total && bf.total === 7 && bf.semArquivo === 0,
+    JSON.stringify(bf));
+  const dono = await cv.buscarImportadoPorHash(cv.hashDoConteudo(pdfFake(TEXTO_E)));
+  check('o índice segue apontando para o registro original (sem virar o ponteiro)',
+    Boolean(dono && dono.id === idRicardo && dono.codigo === codigoRicardo), JSON.stringify(dono && dono.id));
+  r = await importar([{ nomeArquivo: 'cv-ricardo-3a-vez.pdf', arquivoBase64: b64(pdfFake(TEXTO_E)) }]);
+  const res = (r.data.resultados || [])[0] || {};
+  check('reenviar o arquivo do gêmeo → repetido apontando o IMP original',
+    r.status === 200 && r.data.importados === 0 && res.erro === 'repetido' && res.codigo === codigoRicardo,
+    JSON.stringify(r.data));
+}
+
 console.log(`\n== teste-duplicados-importacao: ${pass} PASS, ${fail} FAIL ==`);
 server.close();
 process.exit(fail ? 1 : 0);
