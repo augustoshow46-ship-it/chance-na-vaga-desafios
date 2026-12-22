@@ -150,7 +150,7 @@
       <div class="cartao">
         <h2>Consultar participante pelo código</h2>
         <div class="linha">
-          <input id="codigo" inputmode="numeric" placeholder="Ex.: 5056" />
+          <input id="codigo" inputmode="numeric" placeholder="Ex.: 5056 ou 49 (importado)" />
           <button id="btn-consultar" class="fixo">Consultar</button>
         </div>
         <div id="consulta-erro"></div>
@@ -405,12 +405,26 @@ async function consultarCodigo(codigo) {
 async function consultar() {
   erro($('consulta-erro'), '');
   $('resultado').innerHTML = '';
-  const codigo = $('codigo').value.trim();
-  if (!codigo) { erro($('consulta-erro'), 'Digite o código do participante.'); return; }
-  if (!codigoSoNumeros(codigo)) { erro($('consulta-erro'), 'Código inválido: o código do participante é formado só por números.'); return; }
+  const bruto = $('codigo').value.trim();
+  if (!bruto) { erro($('consulta-erro'), 'Digite o código do participante ou o número do currículo importado.'); return; }
+  // Currículo importado: vale "IMP-0049" ou SÓ os números ("0049",
+  // "49") — sem precisar digitar o prefixo. A consulta segue só com os
+  // dígitos e a API resolve o participante E o importado daquela
+  // sequência; existindo os dois, os dois cartões aparecem.
+  const soImp = /^imp-(\d+)$/i.exec(bruto);
+  const codigo = soImp ? soImp[1] : bruto;
+  if (!codigoSoNumeros(codigo)) { erro($('consulta-erro'), 'Código inválido: o código é formado só por números — digite o código do participante ou o número do importado (ex.: 49 ou IMP-0049).'); return; }
+  $('codigo').value = codigo;
   try {
     const r = await api('lookupParticipant', { codigo });
     const p = r.participant;
+    const impConsulta = r.curriculoImportado || null;
+    if (!p && impConsulta) {
+      // Só existe o importado com esse número: mostra o cartão dele.
+      $('resultado').innerHTML = '<h3>📥 Currículo importado encontrado</h3>' + impItemHtml(impConsulta);
+      window._codigoAtual = '';
+      return;
+    }
     const cross = r.cross;
     const tags = [];
     tags.push('<span class="tag verde">Consultado por você</span>');
@@ -575,7 +589,7 @@ async function consultar() {
           <div id="ct-erro"></div>
         </div>
         ${dirZonaHtml}
-      </div>`;
+      </div>` + (impConsulta ? `<h3 style="margin-top:16px">📥 Currículo importado com o mesmo número (${esc(impConsulta.codigo)})</h3>${impItemHtml(impConsulta)}` : '');
     window._codigoAtual = codigo;
   } catch (e) { erro($('consulta-erro'), e.message); }
 }
