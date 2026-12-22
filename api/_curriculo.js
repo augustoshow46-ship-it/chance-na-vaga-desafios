@@ -293,14 +293,22 @@ function extrairTextoDoc(buf) {
 
 // ---------------------------------------------------------------- análise
 const DDDS = new Set(('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99').split(' '));
-function celularValidoDeTexto(texto) {
+// TODOS os celulares válidos do texto (Augusto, 22 dez 2026,
+// 08:45): tem currículo com 2–3 números — a conferência compara o
+// número da pessoa contra TODOS eles; batendo com QUALQUER um, está
+// certo (ela escolhe um como número de acesso).
+function celularesValidosDeTexto(texto) {
   const candidatos = String(texto || '').match(/\(?\d{2}\)?[\s.\-]?\d{4,5}[\s.\-]?\d{4}/g) || [];
+  const achados = [];
   for (const c of candidatos) {
     let n = c.replace(/\D/g, '');
     if (n.length === 10 && '6789'.includes(n[2])) n = `${n.slice(0, 2)}9${n.slice(2)}`;
-    if (n.length === 11 && DDDS.has(n.slice(0, 2)) && n[2] === '9' && !/^(\d)\1+$/.test(n.slice(2))) return n;
+    if (n.length === 11 && DDDS.has(n.slice(0, 2)) && n[2] === '9' && !/^(\d)\1+$/.test(n.slice(2)) && !achados.includes(n)) achados.push(n);
   }
-  return null;
+  return achados;
+}
+function celularValidoDeTexto(texto) {
+  return celularesValidosDeTexto(texto)[0] || null;
 }
 function cpfValido(digitos) {
   const n = String(digitos || '').replace(/\D/g, '');
@@ -464,9 +472,24 @@ function nomeDoNomeArquivo(nomeArquivo) {
 }
 function extrairDados(texto, nomeArquivo) {
   const original = String(texto || '');
-  const dados = { nome: '', celular: '', email: '', cep: '', cidade: '', uf: '' };
-  const cel = celularValidoDeTexto(original);
-  if (cel) dados.celular = cel;
+  const dados = { nome: '', celular: '', celularSemDdd: '', celulares: [], celularesSemDdd: [], email: '', cep: '', cidade: '', uf: '' };
+  // TODOS os números do currículo (pode ter 2–3): o primeiro segue
+  // sendo "o" celular principal (triagem/painel como sempre), e a
+  // lista completa alimenta a conferência (envio e volta).
+  dados.celulares = celularesValidosDeTexto(original);
+  if (dados.celulares.length) dados.celular = dados.celulares[0];
+  // Números SEM o DDD (9 dígitos começando por 9): a extração estrita
+  // não aceita (falta o DDD), mas a CONFERÊNCIA do celular
+  // (api/participante.js) usa estes achados para tratar o caso como
+  // correção simples ("só falta o DDD"), nunca como erro grave.
+  // Ignora os que já são a cauda de um número completo achado.
+  const mTodos = original.match(/\b9\d{4}[\s.\-]?\d{4}\b/g) || [];
+  for (const m of mTodos) {
+    const n = m.replace(/\D/g, '');
+    if (dados.celulares.some((c) => c.endsWith(n))) continue;
+    if (!dados.celularesSemDdd.includes(n)) dados.celularesSemDdd.push(n);
+  }
+  if (dados.celularesSemDdd.length) dados.celularSemDdd = dados.celularesSemDdd[0];
   const mEmail = original.match(/[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}/i);
   if (mEmail) dados.email = mEmail[0].toLowerCase();
   const mCep = original.match(/\b\d{5}-\d{3}\b/);
@@ -604,6 +627,18 @@ async function atualizarDadosCurriculo(codigo, dados) {
   const meta = await lerMetaDaColecao(COLECAO_RECEBIDOS, codigo);
   if (!meta) return null;
   meta.dados = dados || {};
+  await kvSetJson(COLECAO_RECEBIDOS.meta(codigo), meta);
+  return meta;
+}
+// Nota INTERNA da conferência do celular (inversão da rota, 22 dez
+// 2026): quando o participante valida o celular no acompanhar, a Área
+// compara o número extraído DESTE currículo com o validado e grava o
+// resultado AQUI, na meta — é nota do PAINEL, o candidato nunca vê
+// (resumoPublico não inclui este campo). Só mexe no JSON da meta.
+async function registrarConferenciaCurriculo(codigo, conferencia) {
+  const meta = await lerMetaDaColecao(COLECAO_RECEBIDOS, codigo);
+  if (!meta) return null;
+  meta.conferenciaCelular = conferencia || null;
   await kvSetJson(COLECAO_RECEBIDOS.meta(codigo), meta);
   return meta;
 }
@@ -973,10 +1008,10 @@ module.exports = {
   detectarTipo, contarPaginasPdf, paginasDocx,
   extrairTextoPdf, extrairTextoDocx, extrairTextoDoc,
   analisarTexto, triarCurriculo, extrairDados, triarCurriculoCompleto,
-  celularValidoDeTexto,
+  celularValidoDeTexto, celularesValidosDeTexto,
   salvarCurriculo, lerMetaCurriculo, lerArquivoCurriculo, apagarCurriculo,
   listarMetasCurriculos, contadoresDeMetas, resumoPublico,
-  atualizarDadosCurriculo, textoCompletoCurriculo, textoCompletoCurriculoImportado,
+  atualizarDadosCurriculo, registrarConferenciaCurriculo, textoCompletoCurriculo, textoCompletoCurriculoImportado,
   salvarCurriculoImportado, lerMetaCurriculoImportado, lerArquivoCurriculoImportado,
   apagarCurriculoImportado, listarMetasImportados, listarIdsImportadosPorCelular,
   buscarImportadoPorCodigo,
