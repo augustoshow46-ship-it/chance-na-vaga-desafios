@@ -132,7 +132,13 @@ async function kvSetJson(key, value, ttlS) {
 const now = () => new Date().toISOString();
 const firstName = (nome) => String(nome || '').trim().split(/\s+/)[0] || '';
 const FOLDERS = ['consultados', 'aprovados', 'reprovados', 'entrevista', 'entrevistados', 'banco'];
-const ERRO_NEUTRO = 'Não encontrei esse código com esse celular. Confira os dois e tente de novo.';
+const ERRO_NEUTRO = 'Não encontrei esse código com esse celular. Confira os dois e tente de novo. Lembre: o código é o da tela final do Desafio — e ele vale junto do celular usado naquele Desafio.';
+// Sem participação para o celular confirmado: a resposta "não encontrei" está
+// CERTA, mas a mensagem precisa distinguir os casos sem culpar o número —
+// (a) a pessoa ainda não fez o Desafio (o código só nasce no fim dele) ou
+// (b) acabou de fazer e a base ainda não atualizou. O caso de exclusão
+// definitiva (lápide) usa o MESMO texto, para não revelar que houve exclusão.
+const ERRO_SEM_PARTICIPACAO = 'Não encontrei participação com este celular. Se você ainda não fez o Desafio, faça primeiro — o código nasce quando você termina. Se você acabou de fazer, aguarde alguns minutos e toque de novo: a base atualiza rapidinho.';
 const ERRO_SESSAO = 'Confirme o seu celular com o código de confirmação para continuar.';
 const MSG_SEM_PROVEDOR = 'A confirmação por código no celular está sendo ativada. Por enquanto, fale com a gente no WhatsApp (11) 2450-7806.';
 
@@ -393,7 +399,7 @@ module.exports = async (req, res) => {
     // --- recuperação do código: só depois de confirmar a posse do celular
     if (action === 'recuperarCodigo') {
       if (await isTombstoned('', celSessao)) {
-        return send(404, { error: 'Não encontrei participação com esse celular. Confira o número e tente de novo.' });
+        return send(404, { error: ERRO_SEM_PARTICIPACAO });
       }
       const codigos = await kvCmd(['SMEMBERS', 'panel:participants:index']);
       const achados = [];
@@ -402,7 +408,7 @@ module.exports = async (req, res) => {
         if (p && celularBate(p.celular, celSessao)) achados.push(p);
       }
       if (!achados.length) {
-        return send(404, { error: 'Não encontrei participação com esse celular. Confira o número e tente de novo.' });
+        return send(404, { error: ERRO_SEM_PARTICIPACAO });
       }
       achados.sort((a, b) => Number(b.codigo) - Number(a.codigo));
       const p = achados[0];
@@ -529,6 +535,8 @@ module.exports = async (req, res) => {
 };
 
 module.exports.ERRO_NEUTRO = ERRO_NEUTRO;
+module.exports.ERRO_SEM_PARTICIPACAO = ERRO_SEM_PARTICIPACAO;
 module.exports.ERRO_SESSAO = ERRO_SESSAO;
 module.exports.ERRO_CODIGO = ERRO_CODIGO;
 module.exports.codigoNumerico = codigoNumerico;
+
