@@ -456,9 +456,11 @@ function cnpjValido(cnpj) {
   const n = String(cnpj || '').replace(/\D/g, '');
   if (n.length !== 14 || /^(\d)\1{13}$/.test(n)) return false;
   const digito = (base) => {
-    let soma = 0;
-    let peso = base.length + 1;
-    for (const ch of base) soma += Number(ch) * peso--;
+    let soma = 0, peso = 2;
+    for (let i = base.length - 1; i >= 0; i--) {
+      soma += Number(base[i]) * peso;
+      peso = peso === 9 ? 2 : peso + 1;
+    }
     const resto = soma % 11;
     return resto < 2 ? 0 : 11 - resto;
   };
