@@ -1050,6 +1050,25 @@ async function excluirParticipanteDefinitivo(p, motivo) {
 
   if (await curriculo.apagarCurriculo(codigo)) resumo.curriculoApagado = true;
 
+  // FLUXO NOVO (22 dez 2026): currículos ESTAGIADOS daquele celular
+  // (anexo temporário da Área, chaves panel:cvstage* de
+  // participante.js) também são apagados — a exclusão definitiva é de
+  // TUDO, inclusive do temporário. Saem também o índice celular ->
+  // código e a trava de tentativas do dia.
+  if (celular) {
+    const tokensStage = await kvCmd(['SMEMBERS', `panel:cvstage:bycel:${celular}`]);
+    for (const t of tokensStage) {
+      const metaStage = await kvGetJson(`panel:cvstage:${t}`, null);
+      if (metaStage && metaStage.pedacos) {
+        for (let i = 0; i < metaStage.pedacos; i++) await kvCmd(['DEL', `panel:cvstagefile:${t}:${i}`]);
+      }
+      await kvCmd(['DEL', `panel:cvstage:${t}`]);
+      resumo.estagiadosApagados = (resumo.estagiadosApagados || 0) + 1;
+    }
+    await kvCmd(['DEL', `panel:cvstage:bycel:${celular}`]);
+    await kvCmd(['DEL', `panel:bycel:${celular}`]);
+  }
+
   const cross = await kvGetJson(`panel:cross:${codigo}`, { consultations: [], invites: [] });
   resumo.consultas = (cross.consultations || []).length;
   resumo.convites = (cross.invites || []).length;
