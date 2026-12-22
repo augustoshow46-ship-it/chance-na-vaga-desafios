@@ -123,8 +123,8 @@ const TEXTO_CANDIDATO = [
 
 // ---------- usuários fictícios ----------
 const USERS = [
-  { id: 'augusto', label: 'Augusto (admin)', role: 'admin', senha: 'Teste!Augusto#2026' },
-  { id: 'aline', label: 'Aline', role: 'recruiter', master: true, senha: 'Teste!Aline#2026' },
+  { id: 'augusto', label: 'Augusto (admin)', role: 'admin', senha: 'Teste!Augusto#2026', senha2: '24681357' },
+  { id: 'aline', label: 'Aline', role: 'recruiter', master: true, senha: 'Teste!Aline#2026', senha2: '13572468' },
   { id: 'danilo', label: 'Danilo', role: 'recruiter', senha: 'Teste!Danilo#2026' },
   { id: 'fernanda', label: 'Fernanda', role: 'recruiter', senha: 'Teste!Fernanda#2026' },
 ];
@@ -188,6 +188,8 @@ function check(nome, cond, extra = '') {
 const seedPayload = (comMaster) => USERS.map((u) => ({
   id: u.id, label: u.label, role: u.role, pwHash: panel.hashPassword(u.senha),
   ...(comMaster ? { master: Boolean(u.master) } : {}),
+  // Segunda senha de diretoria (item 13): hash no seed, como em produção.
+  ...(u.senha2 ? { dirHash: panel.hashPassword(u.senha2) } : {}),
 }));
 await painel('seedUsers', { users: seedPayload(true) }, process.env.PANEL_API_KEY);
 await painel('syncParticipants', { records }, process.env.PANEL_API_KEY);
@@ -202,9 +204,10 @@ const lgAline = await login('aline');
 const lgDanilo = await login('danilo');
 const lgAugusto = await login('augusto');
 const lgFernanda = await login('fernanda');
-check('login: Aline (master) enxerga canImportCurriculos', lgAline.master === true && lgAline.canImportCurriculos === true, JSON.stringify(lgAline));
-check('login: Danilo (comum) NÃO é master', lgDanilo.master === false && lgDanilo.canImportCurriculos === false, JSON.stringify(lgDanilo));
-check('login: Augusto (admin) é master pelo papel', lgAugusto.master === true && lgAugusto.canImportCurriculos === true, JSON.stringify(lgAugusto));
+check('login: Aline é master e TEM segunda senha de diretoria', lgAline.master === true && lgAline.temSenhaDiretoria === true, JSON.stringify(lgAline));
+check('login: sessão nova nasce SEM diretoria (canImportCurriculos=false mesmo p/ master)', lgAline.canImportCurriculos === false && lgAline.diretoriaDesbloqueada === false, JSON.stringify(lgAline));
+check('login: Danilo (comum) NÃO é master e NÃO tem segunda senha', lgDanilo.master === false && lgDanilo.canImportCurriculos === false && lgDanilo.temSenhaDiretoria === false, JSON.stringify(lgDanilo));
+check('login: Augusto (admin) é master pelo papel e tem segunda senha', lgAugusto.master === true && lgAugusto.temSenhaDiretoria === true && lgAugusto.canImportCurriculos === false, JSON.stringify(lgAugusto));
 
 // Re-seed no formato ANTIGO (sem o campo master) não derruba o nível.
 await painel('seedUsers', { users: seedPayload(false) }, process.env.PANEL_API_KEY);
@@ -220,7 +223,11 @@ const idents = {
 };
 for (const [id, tok] of [['aline', lgAline.token], ['danilo', lgDanilo.token], ['augusto', lgAugusto.token], ['fernanda', lgFernanda.token]]) {
   const [nome, cargo, fantasia, base12, centro] = idents[id];
-  const r = await painel('saveIdentification', { token: tok, nome, cargo, nomeFantasia: fantasia, cnpj: cnpjTeste(base12), centroCusto: centro });
+  // Aline ("Diretora de RH") e Augusto ("Diretor") têm cargo de
+  // diretoria + segunda senha cadastrada: a identificação deles exige a
+  // senha2 certa (item 13) — e já sai com a sessão desbloqueada.
+  const senha2 = (USERS.find((x) => x.id === id) || {}).senha2 || '';
+  const r = await painel('saveIdentification', { token: tok, nome, cargo, nomeFantasia: fantasia, cnpj: cnpjTeste(base12), centroCusto: centro, senha2 });
   if (r.status !== 200) throw new Error(`ident ${id}: ${r.status} ${JSON.stringify(r.data)}`);
 }
 const tokAline = lgAline.token, tokDanilo = lgDanilo.token, tokAugusto = lgAugusto.token, tokFernanda = lgFernanda.token;
@@ -372,6 +379,21 @@ check('importados: continuam 4 — recepcionado NÃO mistura',
   check('download com id inválido → 400', ruim.status === 400, `status=${ruim.status}`);
   const falta = await fetch(`${base}/api/panel?action=downloadCurriculoImportado&token=${encodeURIComponent(tokDanilo)}&id=imp-zzzz-zzzzzzzzzz`);
   check('download de id inexistente → 404', falta.status === 404, `status=${falta.status}`);
+}
+
+// ---------- RE-GATE nível diretoria (item 13): master sozinho não basta ----------
+// Sessão NOVA da Aline (master, com segunda senha): nasce travada —
+// importar é recusado até o desbloqueio com a senha2 nesta sessão.
+{
+  const lg = await login('aline');
+  let rr = await painel('importCurriculos', { token: lg.token, arquivos: [{ nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_VERDE)) }] });
+  check('RE-GATE: Aline master em sessão nova (sem desbloqueio) importando → 403', rr.status === 403, `status=${rr.status} ${JSON.stringify(rr.data)}`);
+  rr = await painel('unlockDiretoria', { token: lg.token, senha2: '99999999' });
+  check('RE-GATE: desbloqueio com segunda senha ERRADA → 401', rr.status === 401, `status=${rr.status}`);
+  rr = await painel('unlockDiretoria', { token: lg.token, senha2: '13572468' });
+  check('RE-GATE: desbloqueio com a segunda senha certa → 200', rr.status === 200 && rr.data.diretoriaDesbloqueada === true, `status=${rr.status} ${JSON.stringify(rr.data)}`);
+  rr = await painel('importCurriculos', { token: lg.token, arquivos: [{ nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_VERDE)) }] });
+  check('RE-GATE: depois do desbloqueio, a mesma sessão importa', rr.status === 200 && rr.data.importados === 1, `status=${rr.status} ${JSON.stringify(rr.data)}`);
 }
 
 console.log(`\n== teste-importacao-curriculos: ${pass} PASS, ${fail} FAIL ==`);
