@@ -163,13 +163,13 @@ const DIGITOS_FALA = 'um um nove nove nove nove nove zero zero zero zero';
   ok(cp[0] === 'motorista' && cp[1] === 'vendas' && cp[2] === null, 'A8 gatilhos de pesquisa extraem o termo', JSON.stringify(cp));
   const pres = await page.evaluate(() => ({
     mics: document.querySelectorAll('.btn-mic').length,
-    porCampo: ['env-nome', 'env-vaga', 'cv-vaga', 'env-celular', 'celular', 'codigo-confirmacao', 'codigo']
+    porCampo: ['env-nome', 'env-vaga', 'cv-vaga', 'env-celular', 'celular', 'codigo-entrada', 'codigo-confirmacao', 'codigo']
       .map((id) => { const el = document.getElementById(id); return Boolean(el && el.closest('.voz-linha') && el.closest('.voz-linha').querySelector('.btn-mic')); }),
     cartoes: document.querySelectorAll('.maga-card').length,
     chave: (document.querySelector('.maga-chave') || {}).textContent || '',
     aviso: Array.from(document.querySelectorAll('.maga-sub')).some((e) => e.textContent.includes('Sem poder digitar? Toque no 🎤 e fale.')),
   }));
-  ok(pres.mics === 7 && pres.porCampo.every(Boolean), 'A9 microfone ao lado dos 7 campos-chave (o envio não pede mais código — inversão da rota)', JSON.stringify(pres.porCampo));
+  ok(pres.mics === 8 && pres.porCampo.every(Boolean), 'A9 microfone ao lado dos 8 campos-chave (entrou o código único do Passo 1 — varredura na volta)', JSON.stringify(pres.porCampo));
   ok(pres.cartoes === 2 && pres.chave.includes('Conversar com a Maga'), 'A10 cartão "Conversar com a Maga 🎤" nas duas telas', pres.chave);
   ok(pres.aviso, 'A11 aviso "Sem poder digitar? Toque no 🎤 e fale." presente');
   ok(errors.length === 0, 'A12 sem erros de página', errors.join(' | '));
@@ -206,7 +206,10 @@ const DIGITOS_FALA = 'um um nove nove nove nove nove zero zero zero zero';
 
 /* ================= C) conversa — acompanhar ============================= */
 {
-  const fila = [DIGITOS_FALA, 'sim', 'um dois três quatro cinco seis', 'cinco zero cinco meia', 'sim'];
+  // Ordem da conversa NOVA (varredura na volta, 22 dez): celular +
+  // confirmação, código único (já no Passo 1, pra conferência) +
+  // confirmação, e só então o código de validação por SMS.
+  const fila = [DIGITOS_FALA, 'sim', 'cinco zero cinco meia', 'sim', 'um dois três quatro cinco seis'];
   const { page, errors } = await novaPagina({ suporte: true, stubApi: true, fila }, urlPart);
   await page.evaluate(() => { document.querySelector('#tela-consulta .maga-chave').click(); });
   let resultado = false;
