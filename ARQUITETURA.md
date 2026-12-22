@@ -306,6 +306,16 @@ dois, nem clicar duas vezes.
   pré-existente de rede sob `file://`, idêntico no arquivo original —
   a página busca os contadores na API ao carregar); bateria completa
   do pacote **329 PASS · 0 FAIL**.
+- **Regra de 21 dez 2026 — currículo só com o teste feito
+  (amarração).** Decisão do Augusto (21:23): o envio do currículo
+  pela ferramenta é só para quem **fez o Desafio** — o código de
+  participação é a chave (a Área já exigia o código para consultar e
+  enviar; a regra passou a estar **escrita** junto ao Passo 3 da
+  Área, com o atalho "🚀 Fazer o Desafio agora" para quem ainda não
+  fez). **Experimento de 10 dias (até 31 dez 2026):** medir o
+  fluxo; se a adesão cair, volta o plano B guardado: recomendar
+  forte o teste, aceitar o currículo sem ele e marcar **"sem
+  teste"** para o recrutador.
 
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
