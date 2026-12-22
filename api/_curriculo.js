@@ -303,6 +303,29 @@ function celularesValidosDeTexto(texto) {
   const incluir = (n) => {
     if (n.length === 11 && DDDS.has(n.slice(0, 2)) && n[2] === '9' && !/^(\d)\1+$/.test(n.slice(2)) && !achados.includes(n)) achados.push(n);
   };
+  // ZERO DE TRONCO primeiro (22 dez 2026, alerta do Fábio via
+  // Augusto): em currículo aparece MUITO o formato de ligação
+  // interurbana — "011 95247-1612", "011 9 5247-1612" (o 9 separado),
+  // "021 9 8765-4321", "055 11 95247-1612", "043 9 8765-4321" e o
+  // 0 + código da operadora (15/21/31/41/43/55…) + DDD + número
+  // ("0 15 11 9 5247-1612"). As passadas comuns FALHAVAM nesses
+  // formatos: o 9 separado quebrava a leitura e, no número colado
+  // ("011952471612"), a primeira tentativa de leitura consumia os
+  // dígitos na ordem errada e o número sumia. Aqui a leitura é
+  // estrutural: acha a sequência que começa com 0 (sem dígito antes),
+  // tira o 0 — e a operadora, quando ela existe (14/13 dígitos no
+  // total) — e valida o DDD+número que sobra, com a regra 10→11.
+  const tronco = t.match(/(?<!\d)0[\d\s.\-()]{9,20}/g) || [];
+  for (const c of tronco) {
+    const n = c.replace(/\D/g, '');
+    for (const total of [14, 13, 12, 11]) {
+      if (n.length < total) continue;
+      const seg = n.slice(0, total);
+      let resto = total >= 13 ? seg.slice(3) : seg.slice(1);
+      if (resto.length === 10 && '6789'.includes(resto[2])) resto = `${resto.slice(0, 2)}9${resto.slice(2)}`;
+      if (resto.length === 11 && DDDS.has(resto.slice(0, 2)) && resto[2] === '9') { incluir(resto); break; }
+    }
+  }
   // FORMATO INTERNACIONAL primeiro (22 dez 2026, teste real do
   // Augusto): número escrito com o código do Brasil colado —
   // "+5511952471612", "55 11 95247-1612" — a varredura comum lia o
