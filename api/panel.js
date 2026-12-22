@@ -1012,6 +1012,10 @@ function cardResumo(p) {
     codigo: p.codigo, nome: p.nome || '', celular: p.celular || '', area: p.area || '',
     vaga: p.vaga || '', pontuacao: p.pontuacao || '', data_hora: p.data_hora || '',
     origem: p.origem || '', completo: completo(p),
+    // Selo da inversão da rota (22 dez 2026): false = cadastro nasceu
+    // no primeiro envio SEM validação por SMS (valida no acompanhar);
+    // true = já validado; null = registro anterior a esta marcação.
+    celularValidado: p.celularValidado === true ? true : (p.celularValidado === false ? false : null),
   };
 }
 // ------------------------------------------------- "só participou" (item 11)
@@ -1847,6 +1851,11 @@ module.exports = async (req, res) => {
           const r = curriculo.resumoPublico(meta);
           r.nome = p ? (p.nome || '') : '';
           r.celular = p ? (p.celular || '') : '';
+          // Inversão da rota (22 dez 2026): selo de validação do
+          // celular + nota INTERNA da conferência (o número de dentro
+          // do currículo x o validado) — só o painel vê.
+          r.celularValidado = p ? (p.celularValidado === true ? true : (p.celularValidado === false ? false : null)) : null;
+          r.conferenciaCelular = meta.conferenciaCelular || null;
           itens.push(r);
         }
         return send(200, { ok: true, contadores: curriculo.contadoresDeMetas(metas), itens });
@@ -2249,6 +2258,7 @@ module.exports = async (req, res) => {
         const minhaEntradaImportada = await getGroupImportParaCodigo(meuGrupoId, p.celular, codigo);
         const meuGrupoReg = meuGrupoId ? await getGroup(meuGrupoId) : null;
         const cvMeta = await curriculo.lerMetaCurriculo(codigo);
+        const prefAvisos = await kvGetJson(`panel:pref:${codigo}`, null);
         return send(200, {
           ok: true,
           // A consulta pelo código acha TODO mundo (item 11): quem só
@@ -2258,10 +2268,18 @@ module.exports = async (req, res) => {
             soParticipou: soParticipou(p, cvMeta),
             caminho: caminhoDoParticipante(p, cvMeta),
           },
+          // Opt-in de avisos do participante (botão 🔔 da Área/tela
+          // final): o recrutador VÊ no cartão quem ativou.
+          avisosCelular: Boolean(prefAvisos && prefAvisos.avisos_celular),
+          avisosPush: Boolean(prefAvisos && prefAvisos.push),
           curriculo: curriculo.resumoPublico(cvMeta),
           // Item 14: importado com a mesma sequência de dígitos da
           // consulta (ou null) — a tela mostra os dois cartões.
           curriculoImportado: importadoConsulta,
+          // Nota INTERNA da conferência do celular (inversão da rota,
+          // 22 dez 2026): número de dentro do currículo x validado —
+          // gravada pela Área na volta do participante; só o painel vê.
+          conferenciaCelular: cvMeta ? (cvMeta.conferenciaCelular || null) : null,
           groupAlert: groupAlertPublico(meuAlerta, user),
           groupImportAlert: groupImportPublico(minhaEntradaImportada),
           groupObservations: minhasObsGrupo,
