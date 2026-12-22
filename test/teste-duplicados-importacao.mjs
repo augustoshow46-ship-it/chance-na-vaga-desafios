@@ -148,6 +148,7 @@ const lgAline = await login('aline');
   const r = await painel('saveIdentification', {
     token: lgAline.token, nome: 'Aline Teste', cargo: 'Diretora de RH',
     nomeFantasia: 'Empresa Aline', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz', senha2: '13572468',
+    emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000',
   });
   if (r.status !== 200) throw new Error(`ident aline: ${r.status} ${JSON.stringify(r.data)}`);
 }
