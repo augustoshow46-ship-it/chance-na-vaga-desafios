@@ -499,18 +499,24 @@
       .jornada .passo.p1{ border-color:#b5e3c8; } .jornada .passo.p1 b{ background:#1d9e57; }
       .jornada .passo.p2{ border-color:#c9d9f6; } .jornada .passo.p2 b{ background:#0b3d91; }
       .jornada .passo.p3{ border-color:#f6ddab; } .jornada .passo.p3 b{ background:#d97c06; }
-      .jornada .passo.p4{ border-color:#ddd0f7; } .jornada .passo.p4 b{ background:#6d28d9; }
+      /* Passo 4 = ALERTA (22 dez): VERMELHO, com pisca própria de alerta */
+      .jornada .passo.p4{ border-color:#f0b3ac; background:#fff5f4; } .jornada .passo.p4 b{ background:#c4281c; }
       /* Realce suave ANDANDO em sequência 1→2→3→4→1 (um pulso por vez) */
       @keyframes passoPulso{
         0%{ box-shadow:0 0 0 0 rgba(242,183,5,.55); }
         22%{ box-shadow:0 0 0 7px rgba(242,183,5,0); }
         100%{ box-shadow:0 0 0 0 rgba(242,183,5,0); }
       }
+      @keyframes passoAlertaPulso{
+        0%{ box-shadow:0 0 0 0 rgba(196,40,28,.55); }
+        22%{ box-shadow:0 0 0 8px rgba(196,40,28,0); }
+        100%{ box-shadow:0 0 0 0 rgba(196,40,28,0); }
+      }
       .jornada a.passo{ animation:passoPulso 4s ease-out infinite; }
       .jornada a.passo.p2{ animation-delay:1s; }
       .jornada a.passo.p3{ animation-delay:2s; }
-      .jornada a.passo.p4{ animation-delay:3s; }
-      @media (prefers-reduced-motion: reduce){ .jornada a.passo{ animation:none; } }
+      .jornada a.passo.p4{ animation-name:passoAlertaPulso; animation-delay:3s; }
+      @media (prefers-reduced-motion: reduce){ .jornada a.passo, .jornada a.passo.p4{ animation:none; } }
       .jornada .passo b{
         flex:0 0 auto; width:28px; height:28px; border-radius:50%;
         background:#0b3d91; color:#fff; display:flex; align-items:center; justify-content:center;
@@ -519,6 +525,7 @@
       .jornada .seta{ align-self:center; color:var(--ink-soft); font-weight:900; font-size:1.1rem; }
       .jornada a.passo{ text-decoration:none; cursor:pointer; transition:border-color .15s, background .15s, transform .1s; }
       .jornada a.passo:hover{ border-color:#0b3d91; background:#eef4ff; }
+      .jornada a.passo.p4:hover{ border-color:#c4281c; background:#fdecea; }
       .jornada a.passo:active{ transform:scale(.98); }
       .jornada a.passo:focus-visible{ outline:3px solid #0b3d91; outline-offset:2px; }
       @media (max-width:520px){ .jornada .seta{ display:none; } .jornada .passo{ flex:1 1 44%; } }
@@ -575,6 +582,24 @@
       .faixa-curriculo .faixa-seta{ flex:0 0 auto; font-weight:900; font-size:.95rem; background:#fff; color:#07795a; border-radius:999px; padding:9px 13px; white-space:nowrap; }
       .faixa-curriculo:active{ transform:scale(.99); }
       .faixa-curriculo:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+      /* ÂNCORAS DA FAIXA (22 dez): a rolagem até os alvos ganha respiro no
+         topo (scroll-margin) e fica VISÍVEL (suave) — no teste do Augusto o
+         salto seco "nem subia" aos olhos dele. Respeita reduced-motion. */
+      html{ scroll-behavior:smooth; }
+      @media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
+      #cardInicio, #alertaBox, #caminhosBox{ scroll-margin-top:20px; }
+      /* ===== SEÇÃO DO ALERTA (22 dez): o "colchete que abre" do passo 4 —
+         junta golpe, segurança e dicas de currículo num lugar só ===== */
+      .alerta-fold{ border:2.5px solid #c4281c; border-radius:16px; padding:10px 12px; margin:0 0 12px; background:#fff5f4; }
+      .alerta-fold .fold-head{ font-size:1.08rem; color:#8f1d12; }
+      .alerta-fold .fold-body{ font-size:.98rem; line-height:1.5; }
+      .alerta-fold .fold-body p{ margin:0 0 10px; }
+      .alerta-fold .fold-body ul{ margin:0 0 10px; padding-left:20px; }
+      .alerta-fold .fold-body li{ margin-bottom:5px; }
+      .alerta-fold .frase-oficial{
+        background:#fdf3d8; border:2px solid var(--gold); border-radius:12px;
+        padding:10px 12px; font-weight:800; line-height:1.5; margin:0 0 10px; text-align:center;
+      }
 
     </style>
   </head>
@@ -596,9 +621,34 @@
           <a class="passo p1" href="/participante/?ir=enviar"><b>1</b><span class="passo-txt">Enviar o currículo</span></a><span class="seta" aria-hidden="true">›</span>
           <a class="passo p2" href="/participante/?ir=acompanhar"><b>2</b><span class="passo-txt">Acompanhar</span></a><span class="seta" aria-hidden="true">›</span>
           <a class="passo p3" href="#cardInicio"><b>3</b><span class="passo-txt">Fazer o desafio</span></a><span class="seta" aria-hidden="true">›</span>
-          <a class="passo p4" id="passoBanco" href="#caminhosBox"><b>4</b><span class="passo-txt">Banco de Oportunidades</span></a>
+          <a class="passo p4" id="passoAlerta" href="#alertaBox"><b>4</b><span class="passo-txt">⚠️ Alerta: dicas importantes</span></a>
         </nav>
         <a class="btn-topo-andamento" href="/participante/">👉 Acompanhe seu andamento<small>Já participou? Toque aqui: veja quem já olhou seu currículo e envie o seu pela própria página.</small></a>
+
+        <!-- SEÇÃO DO ALERTA (22 dez): o passo 4 da faixa rola até aqui e ABRE
+             este colchete. Junta num lugar só o que vivia espalhado: alerta
+             de golpe, dicas de segurança e dicas de currículo. -->
+        <div class="alerta-fold" id="alertaBox">
+          <button type="button" class="fold-head" id="btnFoldAlerta" aria-expanded="false"><span>⚠️ ALERTA: dicas importantes</span><span class="fold-arrow">▾ toque para abrir</span></button>
+          <div class="fold-body hidden" id="foldAlerta">
+            <p class="alerta-golpe">🚨 <strong>ALERTA DE GOLPE:</strong> empresa de verdade <strong>NÃO cobra</strong> para receber o seu currículo, <strong>não vende vaga</strong> e <strong>não garante emprego</strong> para ninguém. Se alguém disser "me paga 100 reais que eu prometo a vaga", é <strong>GOLPE</strong> — não pague nada para ninguém. Nós não pactuamos com isso.</p>
+            <p><strong>🛡️ Dicas de segurança — proteja os seus dados:</strong></p>
+            <ul>
+              <li><strong>Não coloque no currículo:</strong> CPF, RG, PIS, CNH nem dados de banco (agência e conta). Esses dados são só da fase da entrevista, pessoalmente.</li>
+              <li><strong>Nossa política é PROTEÇÃO DE DADOS:</strong> empresa que pede esses documentos já no currículo, a gente não indica — não é nossa política.</li>
+              <li>Desconfie de promessa fácil e de pressa para você pagar ou mandar documentos: golpe adora urgência.</li>
+            </ul>
+            <p><strong>📄 O currículo certo e seguro tem só isto:</strong><br />Nome completo · e-mail · WhatsApp com DDD · cidade · estado · CEP · ano de nascimento.</p>
+            <p><strong>✅ Dicas para um currículo bom:</strong></p>
+            <ul>
+              <li>Confira o <strong>telefone e o e-mail</strong>: um número errado e a empresa não consegue falar com você.</li>
+              <li>Deixe o seu <strong>objetivo claro</strong>: a vaga ou a área que você quer, logo no começo.</li>
+              <li>Revise o <strong>português</strong> e deixe tudo organizado, fácil de ler.</li>
+            </ul>
+            <p class="frase-oficial">"Informação certa, objetivo claro e tudo arrumadinho: esse é o currículo que toda empresa gosta de receber."</p>
+            <p class="banco-linha">🏦 Com o currículo nesse formato, você fica no <strong>Banco de Oportunidades</strong> das empresas, pronto para ser indicado.</p>
+          </div>
+        </div>
 
         <div class="card" id="cardInicio">
           <h2>Faça sua participação gratuita</h2>
@@ -622,10 +672,10 @@
                 <li>Pra <strong>descobrir se o seu currículo está seguro</strong>.</li>
               </ul>
               <p>O <strong>Chance na Vaga</strong>, em parceria com a <strong>LA Brasil</strong>, faz <strong>indicação e recomendação profissional</strong>: as vagas são de <strong>empresas parceiras</strong> em todo o Brasil e até fora do país. Quem contrata é a empresa.</p>
-              <p><strong>📄 Nossa dica — o currículo certo e seguro tem só isto:</strong><br />Nome completo · e-mail · WhatsApp com DDD · cidade · estado · CEP · ano de nascimento.</p>
-              <p><strong>Nossa política é PROTEÇÃO DE DADOS:</strong> empresa que pede RG, CPF, número de conta bancária, CNH ou PIS no currículo, a gente não indica — não é nossa política. Esses dados são só da fase da entrevista.</p>
-              <p class="alerta-golpe">⚠️ CUIDADO COM O GOLPE: NÃO se paga para se candidatar a uma vaga. Empresa que cobra para você participar está aplicando golpe — nós não pactuamos com isso. Não pague nada para ninguém.</p>
-              <p class="banco-linha">🏦 Com o currículo nesse formato, você fica no <strong>BANCO DE TALENTOS</strong> das empresas, pronto para ser indicado.</p>
+              <!-- 22 dez: o alerta de golpe, a política de proteção de dados, a
+                   dica do currículo certo/seguro e a linha do banco MUDARAM
+                   para a seção "⚠️ ALERTA: dicas importantes" (#alertaBox, no
+                   topo da página) — conteúdo consolidado, sem duplicar. -->
               <p>Pesquise vagas e faça a <strong>pré-análise do seu currículo DE GRAÇA</strong> em <strong>www.chancenavaga.com.br</strong> — se estiver no seu perfil, mande seu currículo, é gratuito. Serviços opcionais pagos: análise completa e currículo do zero.</p>
               <p class="info-discreta">Você pode ter nos conhecido por indicação de amigos, internet, redes sociais, rádio e TV ou plataformas de emprego.</p>
             </div>
@@ -741,6 +791,7 @@
 
         <div class="card">
           <h2>🎤 Simulador de Entrevista</h2>
+          <p class="hint"><strong>É um treino extra</strong>, só de entrevista — a simulação principal é o <strong>Desafio das Profissões</strong>, no topo da página.</p>
           <p class="hint">Treine como se fosse para valer: escolha a área da entrevista e responda perguntas reais que os recrutadores fazem. A melhor resposta pontua — e cada resposta vem com a explicação do porquê e do que evitar.</p>
           <button type="button" class="btn secondary" id="btnSimOpen">Abrir o Simulador de Entrevista</button>
         </div>
@@ -2970,6 +3021,8 @@
       if(bA) wireFold("btnFoldArea", "foldArea", bA.querySelector(".fold-arrow"), "▾ toque para ver", "▴ fechar");
       var bI = byId("btnFoldInfo");
       if(bI) wireFold("btnFoldInfo", "foldInfo", bI.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
+      var bAl = byId("btnFoldAlerta");
+      if(bAl) wireFold("btnFoldAlerta", "foldAlerta", bAl.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
       var bV = byId("btnFoldVagas");
       if(bV) wireFold("btnFoldVagas", "foldVagas", bV.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
       /* EXIGÊNCIA 17dez (5): tocar numa vaga comum PREENCHE o campo da vaga;
@@ -3139,16 +3192,18 @@
   if(campo) campo.addEventListener("input", function(){
     if(!campo.readOnly && campo.value !== "Banco de Oportunidades" && campo.value.indexOf("Ainda não sei a vaga") !== 0) marcar("vaga");
   });
-  /* Passo 4 da faixa de atalhos do topo (21 dez, noite): "Banco de
-     Oportunidades" NÃO é um caminho novo — ele aperta o botão real do
-     Banco deste bloco (o mesmo #caminhoBanco), com o comportamento
-     completo: marca a opção, preenche e trava o campo da vaga, abre o
-     seletor de área obrigatório e rola até ele. Sem JS, o href
-     "#caminhosBox" ao menos desce até este bloco. */
-  var passoBanco = byId("passoBanco");
-  if(passoBanco) passoBanco.addEventListener("click", function(ev){
+  /* Passo 4 da faixa de atalhos do topo (22 dez): "⚠️ Alerta: dicas
+     importantes" — o clique rola até a seção do alerta (#alertaBox) e
+     ABRE o colchete dela (se já estiver aberto, só rola). Sem JS, o
+     href "#alertaBox" ao menos desce até a seção. */
+  var passoAlerta = byId("passoAlerta");
+  if(passoAlerta) passoAlerta.addEventListener("click", function(ev){
     ev.preventDefault();
-    botoes.banco.click();
+    var box = byId("alertaBox");
+    var btnAl = byId("btnFoldAlerta");
+    var corpo = byId("foldAlerta");
+    if(btnAl && corpo && corpo.classList.contains("hidden")) btnAl.click();
+    if(box) box.scrollIntoView({ behavior:"smooth", block:"start" });
   });
 })();
 </script>
