@@ -300,6 +300,25 @@ r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(
 r = await area('concluirEnvio', { token: tokSess1c, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora' } } });
 check('celular com exclusão definitiva NÃO ressuscita pelo envio → 403', r.status === 403, `status=${r.status} ${JSON.stringify(r.data)}`);
 
+// ---------- 10) origem "chancenavaga.com.br" (pedido do Augusto, 22 dez 01:41) ----------
+// A opção entra no TOPO da lista "Onde você viu essa vaga?": a página
+// mostra e o servidor ACEITA e GRAVA como qualquer outra origem.
+{
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../participante/index.html', import.meta.url), 'utf8');
+  const iNova = html.indexOf('<option>chancenavaga.com.br</option>');
+  const iLinkedIn = html.indexOf('<option>LinkedIn</option>');
+  check('página: opção chancenavaga.com.br existe e vem ANTES do LinkedIn (topo da lista)',
+    iNova > 0 && iLinkedIn > iNova, `nova=${iNova} linkedin=${iLinkedIn}`);
+}
+const tokSess6 = await confirmar('61988887777');
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
+const staged6 = r.data.stagedToken;
+r = await area('concluirEnvio', { token: tokSess6, stagedToken: staged6, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Atendente', origem: 'chancenavaga.com.br' } } });
+check('origem chancenavaga.com.br → conclui 200 e fica GRAVADA no currículo',
+  r.status === 200 && r.data.curriculo && r.data.curriculo.origemVaga === 'chancenavaga.com.br',
+  JSON.stringify(r.data.curriculo || r.data));
+
 console.log(`\n== teste-fluxo-novo-envio: ${pass} PASS, ${fail} FAIL ==`);
 server.close();
 process.exit(fail ? 1 : 0);
