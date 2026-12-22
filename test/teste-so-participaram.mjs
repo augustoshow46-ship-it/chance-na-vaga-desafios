@@ -32,7 +32,7 @@ const records = [
   { codigo: '7105', nome: 'Lead Que Envia Depois Teste', celular: '11987657105', desafio: 'Desafio das Profissões', area: 'Atendimento', origem: 'whatsapp', data_hora: '21/12/2026 19:04:00', questoes_respondidas: '7', total_questoes: '7', acertos: '7', pontuacao: '900', vaga: TEXTO_INDEFINIDA, nivel: '', detalhe: 'detalhe' },
 ];
 function cnpjTeste(base12) {
-  const dig = (b) => { let s = 0, p = b.length + 1; for (const c of b) s += Number(c) * p--; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  const dig = (b) => { let s = 0, p = 2; for (let i = b.length - 1; i >= 0; i--) { s += Number(b[i]) * p; p = p === 9 ? 2 : p + 1; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
   return base12 + String(dig(base12)) + String(dig(base12 + dig(base12)));
 }
 
@@ -85,7 +85,7 @@ await painel('seedUsers', { users: USERS.map((u) => ({ id: u.id, label: u.label,
 await painel('syncParticipants', { records }, process.env.PANEL_API_KEY);
 let r = await painel('login', { username: 'danilo', password: USERS[0].senha });
 const tokDanilo = r.data.token;
-await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz' });
+await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 
 // ---------- a regra na listagem ----------
 r = await painel('listParticipants', { token: tokDanilo });
