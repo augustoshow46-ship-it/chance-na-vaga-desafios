@@ -1,5 +1,5 @@
 // Teste de ponta a ponta LOCAL do PORTÃO DE ENTRADA DOS CONTATOS DE
-// RECUPERAÇÃO (item 20 de api/panel.js; correção exigida pelo Augusto
+// RECUPERAÇÃO (item 22 de api/panel.js; correção exigida pelo Augusto
 // em 22 dez 2026, 02:51). A Etapa 17 (teste-recuperacao.mjs) cobrava
 // os contatos só no SALVAR a identificação — o Augusto, com a
 // identificação antiga já salva, entrou com login + segunda senha de
