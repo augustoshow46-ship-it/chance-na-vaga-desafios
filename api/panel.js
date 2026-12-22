@@ -427,7 +427,7 @@
 //       needsRecuperacao. O seed NÃO cria nem apaga contatos: usuário
 //       novo nasce sem (recuperacao: null) e o re-seed preserva o
 //       registro inteiro, como já preserva a identificação.
-// 20) PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (correção exigida
+// 22) PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (correção exigida
 //     pelo Augusto em 22 dez 2026, 02:51 — ele entrou com login +
 //     segunda senha de diretoria e NÃO foi cobrado, porque a Etapa 17
 //     cobrava os contatos só no SALVAR a identificação, e a dele já
@@ -1390,7 +1390,7 @@ module.exports = async (req, res) => {
       const dlUser = await getUser(dlSession.userId);
       if (!dlUser) return send(401, { error: 'Usuário não encontrado.' });
       if (dlUser.blocked) return send(403, { error: 'Acesso bloqueado.' });
-      // PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 20):
+      // PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 22):
       // baixar/ver arquivo também é USAR o painel — sem os contatos
       // cadastrados, o GET responde a mesma cobrança das ações POST.
       if (!temRecuperacao(dlUser)) return send(403, { error: 'Para concluir seu acesso, cadastre um e-mail e um celular seus — são eles que recuperam sua senha se você esquecer.', needsRecuperacao: true });
@@ -1678,7 +1678,7 @@ module.exports = async (req, res) => {
         });
       }
       case 'unlockDiretoria': {
-        // PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 20):
+        // PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 22):
         // desbloquear a diretoria também é USAR o painel — sem os
         // contatos cadastrados, a cobrança vem primeiro e a segunda
         // senha nem é conferida (não gasta tentativa). As exceções do
@@ -1797,7 +1797,7 @@ module.exports = async (req, res) => {
     // --- daqui para baixo, exige identificação salva
     if (!user.ident) return send(403, { error: 'Falta salvar sua identificação.', needsIdentification: true });
 
-    // --- PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 20):
+    // --- PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 22):
     // com a identificação salva mas SEM os contatos, TODA ação daqui
     // para baixo responde a cobrança (403 + needsRecuperacao) até a
     // pessoa completar o cadastro pelo saveIdentification — que fica
