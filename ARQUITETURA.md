@@ -67,6 +67,9 @@ Os 7 pontos da revisão foram corrigidos NESTA branch, para a segunda revisão:
    15 min por usuário+IP, contadores no KV; erro de login genérico, sem revelar se
    falhou o usuário ou a senha). O seed passou a ATUALIZAR o hash em re-seed
    (preservando identificação e bloqueio), para a troca de senhas valer na ativação.
+   **Atualização (21 dez 2026, 22:10):** por ordem do Augusto, as senhas
+   principais voltaram a ser de **6 dígitos numéricos** (únicas por pessoa) —
+   ver Etapa 10. A trava de tentativas segue igual.
 2. **Área do Participante** — digitar o celular **não mostra mais nada**. Antes de
    consultar, recuperar o código ou excluir, a pessoa **confirma a posse do número**:
    `solicitarConfirmacao` gera um código de 6 dígitos (só o HASH fica no KV,
@@ -321,7 +324,7 @@ dois, nem clicar duas vezes.
 
 Desenho do Augusto (21 dez 2026, ~19:40; estava agendado para 22 dez
 10h e ele antecipou para a noite de 21 dez): por cima do login
-usuário + senha forte, quem se identifica com **cargo de diretoria**
+usuário + senha principal, quem se identifica com **cargo de diretoria**
 precisa de uma **segunda senha de 8 dígitos** ("senha complementar")
 para liberar os poderes de diretoria. A lógica anti-fraude é a dele:
 um recrutador mal-intencionado que se identifique como "diretoria"
@@ -385,6 +388,57 @@ com a própria senha de login **não entra** — a senha de diretoria tem
   `teste-importacao-curriculos` e `teste-importacao-grupo` ajustados ao
   re-gate (desbloqueio antes de importar). Suíte completa do pacote:
   **381 PASS · 0 FAIL** (14 arquivos).
+
+## Etapa 10 — Senhas principais de 6 dígitos numéricos (21 dez 2026, 22:10 — PUBLICADO)
+
+Ordem do Augusto (21 dez 2026, 22:10): as senhas principais longas da
+revisão de 19 dez eram difíceis demais de decorar e digitar. TODAS as
+senhas principais dos 6 usuários (augusto, danilo, fernanda, sueli,
+aline, gustavo) foram trocadas por **senhas de 6 dígitos numéricos**,
+únicas (nenhuma igual à outra) e sem sequências óbvias (nada de
+corrida crescente/decrescente, repetição, padrão ou ano). A troca
+valeu pelo mesmo caminho de sempre: valores novos no arquivo oficial
+de senhas (fora do repo), hashes PBKDF2 gerados na hora pelo
+`seed/sincronizar-base.mjs` (`seedUsers`) e seed rodado em produção —
+as senhas antigas pararam de funcionar (verificado: login novo dos 6
+= 200; senha antiga = 401). **Nada mais mudou:** a trava de login
+(5 erros → 15 min por usuário+IP) segue igual, e a **segunda senha de
+diretoria (8 dígitos, Etapa 9) ficou exatamente como estava**. Suíte
+completa do pacote após a troca: **381 PASS · 0 FAIL** (14 arquivos).
+
+## Etapa 11 — Busca do importado só pelos números (21 dez 2026, 22:40 — PUBLICADO)
+
+Pedido do Augusto (21 dez 2026, 22:40, testando a importação dos 49
+currículos): o recrutador **não deve precisar digitar o prefixo
+"IMP-"** para achar um currículo importado — digita **só os números**
+da sequência (49, 0049, 12345...) e o sistema encontra. Implementado
+(item 14 do cabeçalho de `api/panel.js`):
+
+- **Resolvedor único** `codigoImpDeEntrada(entrada)` (exportado):
+  aceita o código completo ("IMP-0049", qualquer caixa) ou só os
+  dígitos, normaliza zeros à esquerda e devolve o canônico
+  `IMP-<seq com no mínimo 4 dígitos>`; lixo e sequência zero → null.
+- **Consulta pelo código** (`lookupParticipant`): o portão de código
+  aceita também a forma "IMP-…" (só nesta ação) e normaliza zeros à
+  esquerda da sequência; a ação resolve participante E importado com
+  os mesmos dígitos — achando os dois, devolve os dois (importado no
+  campo `curriculoImportado`); achando só o importado, responde 200
+  com `participant: null` em vez do 404; o 404 antigo só volta quando
+  não existe nenhum dos dois. A tela mostra o cartão do importado
+  (sozinho ou logo abaixo do cartão do participante, com o título
+  "Currículo importado com o mesmo número").
+- **Pesquisa da pasta de importados** (`listCurriculosImportados`):
+  busca de dígitos (ou do código completo) casa a sequência EXATA,
+  além da busca por texto de sempre.
+- Nada mais mudou: código de participante segue resolvendo
+  participante, "IMP-0049" completo segue funcionando nos dois
+  lugares, e as demais ações seguem exigindo código só numérico.
+
+Teste novo `test/teste-busca-imp-digitos.mjs`: **25 PASS · 0 FAIL**
+(unidade do resolvedor; 49/0049/IMP-0049 equivalentes; participante
+preservado; colisão participante '1' × IMP-0001 devolve os dois;
+404s mantidos; pesquisa da pasta). Suíte completa do pacote:
+**414 PASS · 0 FAIL** (15 arquivos).
 
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
