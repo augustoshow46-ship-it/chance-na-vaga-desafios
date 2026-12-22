@@ -788,3 +788,94 @@ Todas sobem as funções de verdade (HTTP + KV em memória) com dados FICTÍCIOS
 O que NÃO foi testado (depende do passo do Jonathan): o deploy real na Vercel, a
 leitura/escrita no KV de produção e o envio real do código de confirmação por
 um provedor de SMS/WhatsApp.
+
+## Etapa 15 — FLUXO NOVO DE ENVIO: currículo primeiro, Desafio vira convite (22 dez 2026, 00:30 — PUBLICADO)
+
+Autorização expressa do Augusto (22 dez 2026, 00:30: "pode subir, pode atualizar"),
+a partir da prévia aprovada `previa-novo-envio-com-convite-teste` (v3). A
+amarração da Etapa 8 (currículo só com o teste feito) está SUBSTITUÍDA por
+este desenho. Restrição dele respeitada à risca: "Não pode atrapalhar nada" —
+login, senhas (principal e diretoria), seed, sessões e regras de acesso
+intocados; participantes e importados existentes intactos; painel igual.
+
+### O desenho
+- **Jogar é LIVRE**: a página do Desafio não pede mais nome/celular para
+  jogar. Nada é registrado ao jogar — nem nome, nem celular, nem resultado.
+  Os contadores anônimos de visita/rodada continuam (base do relatório de
+  fluxo: visitas × rodadas × envios).
+- **Tela final do jogo** mostra o resultado e DUAS escolhas:
+  [📎 Enviar meu currículo com este resultado junto] e [🎯 Só brincar].
+  "Só brincar" não registra nada. "Enviar" deposita o resultado no
+  servidor (`registrarResultado`) e recebe um **token de uso único**
+  (TTL 2h, chave `panel:resultado:<token>`), guardado no sessionStorage;
+  a Área o apresenta na conclusão. Token apresentado é APAGADO na hora —
+  anexado ou não, não serve para um segundo envio.
+- **Área — fluxo de ENVIAR novo** (modo `?ir=enviar`; o modo acompanhar
+  NÃO mudou):
+  1. **Anexar o currículo primeiro** — upload ESTAGIADO
+     (`estagiarCurriculo`): mesma validação de sempre (formato, 4
+     páginas, 5 MB) e a pré-varredura roda na hora. O arquivo fica em
+     `panel:cvstage:<token>` (metadados) + `panel:cvstagefile:<token>:<n>`
+     (pedaços base64 de 300 KB), amarrado a um token aleatório de 256
+     bits que só o navegador da pessoa guarda. **TTL do estágio: 24h**
+     (EXPIRE em meta e pedaços). Índice `panel:cvstage:bycel:<celular>`
+     liga os estágios ao celular quando ele já foi confirmado na visita.
+     Ações irmãs: `estagiadoResumo` (só resumo, só com o token) e
+     `descartarEstagiado`. Limite por IP: 20 anexos/h, 30 resultados/h.
+  2. **Confirmar o celular** — o fluxo SMS de posse de sempre, intacto.
+  3. **Destinos (≥1, pode os DOIS)**: vaga (nome da vaga + "Onde você
+     viu essa vaga?", lista fechada `ORIGENS_VAGA`, gravada em
+     `origemVaga`) e/ou Banco de Oportunidades (seletor único de área
+     com busca, as 60 áreas do sistema; **sem área = 400**, como
+     sempre). Nome: o digitado, senão o extraído da pré-varredura,
+     senão 400 pedindo o nome. O currículo grava `caminhos: ['vaga',
+     'banco']` (os que foram escolhidos) + `caminho` principal
+     (compatibilidade com a lógica atual do painel); o painel mostra
+     os DOIS selos (`destinoCvHtml` em `painel/index.html`).
+  4. **O convite** — só benefícios na tela (a ressalva sobre pontuação
+     mora no fim do colchete ALERTA da página do Desafio). Resultado
+     carregado aparece como "vai junto" (com opção de não anexar);
+     sem resultado, o convite oferece fazer o Desafio (o estágio
+     espera no sessionStorage) ou enviar só o currículo.
+- **TRAVA DE TENTATIVAS** (servidor, chave
+  `panel:diateste:<celular>:<AAAA-MM-DD>` em America/Sao_Paulo, TTL
+  36h): no máximo **2 resultados por envio/dia** — vale o escolhido;
+  depois de um envio COM teste concluído no dia, novos envios do mesmo
+  celular naquele dia **não anexam** resultado novo (avisos
+  `limite-tentativas` / `ja-enviou-com-teste-hoje`). A trava NUNCA
+  recusa o envio: o currículo vai de qualquer jeito.
+- **Conclusão (`concluirEnvio`, exige sessão)**: cria/atualiza a
+  participação do celular (índice novo `panel:bycel:<celular>` +
+  varredura do índice geral, que pega quem nasceu no Forms/planilha);
+  **mesmo celular = mesmo código único**, emitido pelo emissor oficial
+  (`api/codigo.js`) quando é novo; o arquivo sai do estágio para a
+  coleção oficial (`salvarCurriculo`) e o estágio é apagado; o
+  histórico de participações só ganha entrada quando um resultado foi
+  anexado de verdade. Celular com exclusão definitiva (lápide por
+  celular) recebe **403** — o envio não ressuscita ninguém.
+- **Exclusão definitiva** (Área e painel) apaga também os currículos
+  ESTAGIADOS daquele celular, o índice `panel:bycel` e a trava do dia.
+- A aba "🧑 Só participaram" não recebe mais ninguém pelo fluxo novo
+  (quem só brinca não registra); os registros antigos ficam.
+- Sync de 10 min, relatórios das 22:35 e o painel inteiro (buscas, CEP,
+  importação, diretoria, regimes): INTOCADOS.
+
+### Testes
+- Novo `test/teste-fluxo-novo-envio.mjs`: **42 PASS · 0 FAIL** (estágio:
+  formato/páginas/tamanho/resumo/descarte; conclusão criando
+  participação e código; mesmo celular = mesmo código; destinos
+  vaga/banco/ambos com banco sem área = 400; origem gravada; trava de
+  2/dia e de 1 envio com teste/dia; envio sem teste aceito; resultado
+  anexado quando aceito e token de uso único; acompanhar achando quem
+  enviou; exclusão apagando estágio e tudo; lápide barrando o retorno).
+  A expiração real do estágio (24h) é provada pela constante exportada
+  `STAGE_TTL_S` + pelo comportamento idêntico do token
+  descartado/vencido (404/400) — não dá para esperar 24h num teste.
+- **Suíte completa do pacote: 603 PASS · 0 FAIL (21 arquivos)** — os
+  561 da base, intactos, + os 42 novos.
+- Páginas (hidden_files): jornada **89 PASS · 0 FAIL** (atualizado:
+  caminhos saíram, ALERTA na ordem nova, TUDO É GRATUITO, outros
+  caminhos com SERVIÇO PAGO); área **25 PASS · 0 FAIL** (reescreito
+  para o fluxo novo + acompanhar intacto); tela-final **11 PASS ·
+  0 FAIL** (reescreito: partida jogada de verdade contra a API real —
+  só brincar não registra nada; enviar deposita e navega com o token).
