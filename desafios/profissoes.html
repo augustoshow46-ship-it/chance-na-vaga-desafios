@@ -1159,15 +1159,22 @@
       }
       return "Desafio das Profissões";
     }
-    /* Tela final do Banco de Oportunidades: além do código, o próximo passo —
-       enviar o currículo no WhatsApp oficial escrevendo nome, código e
-       "currículo para indicação — área: X". Sem o envio, registro incompleto. */
+    /* Tela final do Banco de Oportunidades: o registro nasce da participação
+       (o teste acompanha o currículo — é treino, não aprova nem reprova
+       ninguém e não há vaga em jogo aqui). Pra completar o registro, enviar
+       o currículo por UM dos caminhos: pela ferramenta (Área, com
+       confirmação do celular) ou pelo WhatsApp oficial. Sem o currículo —
+       por qualquer caminho —, registro incompleto. */
     function anmBlocoTalentosFinal(area){
       if(!anmEhTalentos()) return "";
       return "<div class='talentos-final'>💼 <strong>Banco de Oportunidades</strong><br>" +
-        "Agora envie seu currículo no nosso WhatsApp (11) 2450-7806 escrevendo: seu nome, seu código e " +
+        "Seu registro no Banco nasce desta participação: o teste que você fez acompanha o seu currículo — " +
+        "ele é um treino pra você se preparar, não aprova nem reprova ninguém, e aqui não tem vaga em jogo. " +
+        "Pra completar seu registro, envie seu currículo por UM dos caminhos — um só basta: " +
+        "pela própria ferramenta, no botão \"Enviar meu currículo por aqui\" (você confirma seu celular com um código e anexa o currículo aqui mesmo), " +
+        "ou no nosso WhatsApp (11) 2450-7806, escrevendo seu nome, seu código e " +
         "'currículo para indicação — área: " + escapeHtml(area || "") + "'. " +
-        "Sem o envio, seu registro fica incompleto.</div>";
+        "Sem o currículo — por qualquer um dos caminhos —, seu registro fica incompleto.</div>";
     }
     var ANM_PENDENTE = null;
     function anmMontarConsentimento(alvo, dados){
