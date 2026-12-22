@@ -509,11 +509,28 @@ async function salvarIdent() {
   } catch (e) { erro($('ident-erro'), e.message); }
 }
 
+// Nota INTERNA da conferência do celular (inversão da rota, 22 dez
+// 2026): a Área grava na meta do currículo o resultado da comparação
+// número-de-dentro-do-currículo x celular validado. Só o painel vê —
+// o candidato só é avisado na Área, e só com leitura certa.
+function conferenciaHtml(conf) {
+  if (!conf || !conf.estado || conf.estado === 'bate' || conf.estado === 'sem-curriculo') return '';
+  const noCv = conf.noCurriculo ? mascaraCel(conf.noCurriculo) : '';
+  const val = conf.validado ? mascaraCel(conf.validado) : '';
+  if (conf.estado === 'divergente') {
+    return `<div style="margin-top:6px">☎️ <strong>Conferência do celular:</strong> o número dentro do currículo (${esc(noCv)}) é <strong>DIFERENTE</strong> do celular validado (${esc(val)}). O candidato foi avisado na Área dele e pode reenviar o currículo corrigido (substitui o guardado).</div>`;
+  }
+  if (conf.estado === 'divergente-simples') {
+    return `<div style="margin-top:6px">☎️ <strong>Conferência do celular:</strong> o número do currículo (${esc(noCv)}) difere do validado (${esc(val)}) <strong>só no DDD</strong> — correção simples; o candidato foi avisado na Área dele.</div>`;
+  }
+  return `<div class="muted" style="margin-top:6px">☎️ Conferência do celular: leitura incerta (foto ou texto não lido por completo) — nenhum aviso foi dado ao candidato. Conferir à mão se precisar.</div>`;
+}
+
 function cartaoParticipante(p, clicavel = true) {
   return `<div class="participante">
     <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
     <div>📱 ${esc(mascaraCel(p.celular))} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
-    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
+    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
 }
@@ -586,6 +603,8 @@ async function consultar() {
     const tags = [];
     tags.push('<span class="tag verde">Consultado por você</span>');
     if (p.soParticipou) tags.push('<span class="tag">🧑 Só participou — sem currículo</span>');
+    if (p.celularValidado === false) tags.push('<span class="tag alerta">📵 Celular ainda não validado (valida no 1º acompanhar)</span>');
+    if (r.avisosCelular) tags.push(`<span class="tag verde">🔔 Avisos ativados pelo participante${r.avisosPush ? ' (com aviso no aparelho)' : ''}</span>`);
     for (const c of cross.consultedByOthers) tags.push(`<span class="tag alerta">Já consultado por ${esc(c.nome)} · ${esc(c.nomeFantasia)}</span>`);
     for (const i of cross.invites) tags.push(`<span class="tag alerta">Convidado p/ entrevista por ${esc(i.nome)} · ${esc(i.nomeFantasia)}</span>`);
     if (cross.invitedByMe) tags.push('<span class="tag verde">Você já convidou p/ entrevista</span>');
@@ -745,6 +764,7 @@ async function consultar() {
         <div class="muted" style="color:inherit">${esc(cv.nomeArquivo)} · ${esc(cv.tipo.toUpperCase())}${cv.paginas ? ` · ${cv.paginas} página(s)` : ''} · enviado em ${esc(new Date(cv.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(cv)}</div>
         ${cv.faltantes && cv.faltantes.length ? `<div>Para ficar completo, falta: <strong>${cv.faltantes.map(esc).join(', ')}</strong>.</div>` : ''}
         ${cv.sensiveis && cv.sensiveis.length ? `<div>⚠️ Contém dado que não devia estar no currículo: <strong>${cv.sensiveis.map(esc).join(', ')}</strong> — orientar o candidato a tirar.</div>` : ''}
+        ${conferenciaHtml(r.conferenciaCelular)}
         <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculo&token=${encodeURIComponent(token)}&codigo=${encodeURIComponent(String(p.codigo))}">⬇️ Baixar o currículo</a></p>
       </div>` : '<p class="muted" style="margin-top:10px">📄 Este participante ainda não enviou currículo pela ferramenta (pode ter enviado pelo WhatsApp).</p>';
 
@@ -1027,8 +1047,9 @@ function cvItemHtml(m) {
   const linksCv = linksArquivoCv('verCurriculo', 'downloadCurriculo', 'codigo', m.codigo);
   return `<div class="participante">
     <h3>${esc(m.nome || 'Participante')} <span class="muted">· código ${esc(m.codigo)}</span></h3>
-    <div>📱 ${esc(mascaraCel(m.celular))} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></div>
+    <div>📱 ${esc(mascaraCel(m.celular))} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.celularValidado === false ? ' · <span class="tag alerta">📵 celular não validado</span>' : ''}</div>
     <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''} · enviado em ${esc(new Date(m.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(m)}</div>
+    ${conferenciaHtml(m.conferenciaCelular)}
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
     <p style="margin:8px 0 0">
