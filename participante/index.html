@@ -46,8 +46,12 @@
   a.botao-desafio{display:block;background:var(--verde);color:#fff;border-radius:10px;padding:14px 20px;font-size:17px;font-weight:700;text-align:center;text-decoration:none}
   .cv-botao{display:block;cursor:pointer;border-radius:10px;padding:16px 20px;font-size:18px;font-weight:700;background:var(--dourado);color:#3a2c00;text-align:center;flex:1;min-width:220px}
   .cv-botao.secundaria{background:var(--azul2);color:#fff}
-  .cv-opcao{display:flex;gap:10px;align-items:flex-start;background:#fffdf4;border:1px solid var(--borda);border-radius:12px;padding:12px;margin-top:10px}
+  .cv-opcao{display:flex;gap:12px;align-items:flex-start;background:#fffdf4;border:2px solid var(--borda);border-radius:12px;padding:16px;margin:10px 0 4px;cursor:pointer}
+  .cv-opcao strong{font-size:17px;line-height:1.35}
+  .cv-opcao.sel{border-color:var(--azul2);background:#eef4ff}
   .cv-opcao input{width:24px;height:24px;flex:0 0 auto;margin-top:2px}
+  .dois-codigos{background:#fff8e1;border:2px solid var(--dourado);border-radius:12px;padding:12px 14px;margin:14px 0 4px;font-size:15px;line-height:1.55}
+  .dois-codigos strong{color:var(--azul)}
   .veio-enviar{background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:14px;margin-bottom:14px}
   .veio-enviar h2{margin:0 0 4px}
   @keyframes pulsoCv{ 0%,100%{ box-shadow:0 0 0 0 rgba(242,183,5,0);} 50%{ box-shadow:0 0 0 6px rgba(242,183,5,.5);} }
@@ -58,8 +62,8 @@
 </head>
 <body>
 <header>
-  <h1>Acompanhe seu andamento</h1>
-  <p>Desafio das Profissões — veja como está o seu currículo</p>
+  <h1 id="titulo-pagina">Acompanhe seu andamento</h1>
+  <p id="subtitulo-pagina">Desafio das Profissões — veja como está o seu currículo</p>
   <div class="selo">Chance na Vaga — uma parceria com a LA Brasil · Apoio: Augusto na Mídia</div>
 </header>
 <main>
@@ -69,8 +73,13 @@
       <h2>📎 Você veio para ENVIAR SEU CURRÍCULO</h2>
       <p class="muted" style="margin:0">O caminho é curtinho: <strong>1)</strong> confirme seu celular com o código que chega nele → <strong>2)</strong> digite seu código de participação → <strong>3)</strong> anexe o currículo (foto ou arquivo). Quando o seu código der certo, a gente rola a página direto até o anexo.</p>
     </div>
-    <h2>Já participou? 👉 Acompanhe seu andamento</h2>
+    <h2 id="titulo-consulta">Já participou? 👉 Acompanhe seu andamento</h2>
     <p class="muted">Para proteger os seus dados, primeiro a gente confirma que o celular é seu: você recebe um <strong>código de confirmação</strong> no seu celular e digita ele aqui. Só depois disso o seu andamento aparece — e só para você.</p>
+    <div class="dois-codigos" id="dois-codigos">
+      <strong>🔑 Aqui você usa DOIS códigos diferentes:</strong><br />
+      <strong>1) Código de participação:</strong> é só seu, é único e nasce no fim do Desafio. Ele é sempre o mesmo — <strong>guarde ele</strong>.<br />
+      <strong>2) Código de confirmação:</strong> chega por SMS no seu celular a cada visita, só para provar que o celular é seu. Ele é novo a cada vez e vale por <strong>10 minutos</strong>.
+    </div>
 
     <div id="passo-1">
       <p><span class="passo">Passo 1</span></p>
@@ -126,21 +135,21 @@
       <h2>📎 Envie seu currículo por aqui</h2>
       <p class="muted">Além do WhatsApp, você pode anexar o currículo <strong>direto nesta página</strong>: arquivo PDF ou Word (até 4 páginas ou 5 MB) ou uma <strong>foto do currículo</strong>. Ele fica guardado junto do seu código de participação, e só as empresas parceiras veem.</p>
       <div id="cv-atual"></div>
-      <p style="font-weight:600;margin:14px 0 4px">Este currículo é para…</p>
-      <div class="cv-opcao">
+      <p style="font-weight:700;margin:16px 0 6px;font-size:17px">Este currículo é para…</p>
+      <label class="cv-opcao sel" for="cv-caminho-vaga">
         <input type="radio" name="cv-caminho" id="cv-caminho-vaga" value="vaga" checked />
-        <label for="cv-caminho-vaga" style="margin:0">Uma vaga que eu quero
-          <span class="muted pequeno" style="display:block;font-weight:400">Depois de anexar, escreva qual é a vaga aqui embaixo.</span></label>
-      </div>
+        <span><strong>Para uma vaga que estou me candidatando</strong>
+          <span class="muted pequeno" style="display:block;font-weight:400">Se quiser, escreva qual é a vaga aqui embaixo.</span></span>
+      </label>
       <div id="cv-vaga-box">
-        <label for="cv-vaga">Qual vaga?</label>
+        <label for="cv-vaga">Qual vaga? (se quiser escrever)</label>
         <input id="cv-vaga" maxlength="120" placeholder="Ex.: auxiliar de estoque, atendente…" />
       </div>
-      <div class="cv-opcao">
+      <label class="cv-opcao" for="cv-caminho-banco">
         <input type="radio" name="cv-caminho" id="cv-caminho-banco" value="banco" />
-        <label for="cv-caminho-banco" style="margin:0">Banco de Oportunidades
-          <span class="muted pequeno" style="display:block;font-weight:400">Deixar meu currículo guardado para futuras indicações. A área de interesse é obrigatória neste caminho.</span></label>
-      </div>
+        <span><strong>Banco de Oportunidades — deixar meu currículo para futuras oportunidades</strong>
+          <span class="muted pequeno" style="display:block;font-weight:400">Deixar meu currículo guardado para futuras indicações. A área é obrigatória neste caminho: sem ela, o envio não completa.</span></span>
+      </label>
       <div id="cv-banco-box" class="escondido">
         <label for="cv-area">Sua área de interesse (obrigatório)</label>
         <input id="cv-area" maxlength="80" placeholder="Ex.: vendas, logística, atendimento…" />
@@ -192,7 +201,18 @@
   // o anexo quando o código de participação dá certo). Sem o parâmetro — ou
   // com ?ir=acompanhar — a página fica exatamente como sempre foi.
   const veioEnviar = new URLSearchParams(window.location.search).get('ir') === 'enviar';
-  if (veioEnviar) { $('bloco-veio-enviar').classList.remove('escondido'); }
+  if (veioEnviar) {
+    $('bloco-veio-enviar').classList.remove('escondido');
+    // Quem chegou pelo botão 1 ("Enviar o currículo") encontra a página
+    // FALANDO DE ENVIO (Augusto, 21 dez 2026, 21:59 — o bloco sozinho não
+    // bastou no teste dele): o cabeçalho e o título do cartão trocam de
+    // verdade, e a linha "Já participou?" sai neste modo. No modo
+    // acompanhar (ou sem parâmetro), NADA muda.
+    document.title = 'Enviar seu currículo — Desafio das Profissões';
+    $('titulo-pagina').textContent = 'Enviar seu currículo';
+    $('subtitulo-pagina').textContent = 'Desafio das Profissões — envie por aqui, com o seu código de participação';
+    $('titulo-consulta').textContent = 'Envie seu currículo por aqui 📎';
+  }
 
   async function api(action, extra) {
     const resp = await fetch('/api/participante', {
@@ -333,12 +353,21 @@
       const banco = caminhoCv() === 'banco';
       $('cv-banco-box').classList.toggle('escondido', !banco);
       $('cv-vaga-box').classList.toggle('escondido', banco);
+      document.querySelectorAll('.cv-opcao').forEach((op) => {
+        const inp = op.querySelector('input[name="cv-caminho"]');
+        op.classList.toggle('sel', Boolean(inp && inp.checked));
+      });
     });
   });
   function mostrarCvAtual(cv) {
     if (!cv) { $('cv-atual').innerHTML = ''; return; }
     const quando = cv.enviadoEm ? new Date(cv.enviadoEm).toLocaleString('pt-BR') : '';
-    $('cv-atual').innerHTML = `<div class="ok">📄 Currículo já guardado aqui: <strong>${esc(cv.nomeArquivo)}</strong>${quando ? ` (enviado em ${esc(quando)})` : ''}. Se enviar outro, ele substitui este.</div>`;
+    // Mostra também o DESTINO gravado na escolha (vaga ou Banco), pra
+    // pessoa conferir que a escolha dela ficou registrada.
+    const destino = cv.caminho === 'banco'
+      ? `<br />Destino: <strong>Banco de Oportunidades</strong>${cv.areaInteresse ? ` — área: ${esc(cv.areaInteresse)}` : ''}`
+      : (cv.caminho === 'vaga' ? `<br />Destino: <strong>uma vaga</strong>${cv.vagaTexto ? ` — ${esc(cv.vagaTexto)}` : ''}` : '');
+    $('cv-atual').innerHTML = `<div class="ok">📄 Currículo já guardado aqui: <strong>${esc(cv.nomeArquivo)}</strong>${quando ? ` (enviado em ${esc(quando)})` : ''}.${destino} Se enviar outro, ele substitui este.</div>`;
   }
   async function enviarArquivoCv(file) {
     erro($('cv-msg'), ''); okMsg($('cv-msg'), '');
