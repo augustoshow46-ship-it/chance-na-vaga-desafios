@@ -54,9 +54,15 @@ const SESSAO_TTL_S = 30 * 60;
 // (TTL de 24h, amarrado a um token aleatório de 256 bits que só o
 // navegador da pessoa guarda); o resultado do Desafio viaja como um
 // token de USO ÚNICO (TTL de 2h) emitido pela página do Desafio; e a
-// participação (com o código único) só NASCE na conclusão do envio,
-// depois da confirmação de posse do celular. Participar sem enviar não
-// registra nada — nem nome, nem celular, nem resultado.
+// participação (com o código único) só NASCE na conclusão do envio.
+// Participar sem enviar não registra nada — nem nome, nem celular,
+// nem resultado.
+// INVERSÃO DA ROTA (22 dez 2026, 07:59 — SMS atrasando demais): a
+// conclusão NÃO exige mais a confirmação de posse: sem sessão, o
+// celular é o digitado e o cadastro nasce celularValidado=false
+// (selo interno no painel). A validação por SMS acontece no
+// ACOMPANHAR — e é lá que roda a conferência do número de dentro do
+// currículo contra o validado (ver conferenciaCelular).
 const STAGE_TTL_S = 24 * 60 * 60;
 const RESULT_TTL_S = 2 * 60 * 60;
 const STAGE_PEDACO = 300 * 1024; // bruto por pedaço (~400 KB em base64)
@@ -290,6 +296,96 @@ function resumoEstagiado(meta) {
     nomeArquivo: meta.nomeArquivo || '', tipo: meta.tipo || '',
     tamanhoBytes: meta.tamanhoBytes || 0,
   };
+}
+
+// ------------------------------------------- conferência do celular (22 dez)
+// INVERSÃO DA ROTA (Augusto, 22 dez 2026, 07:59): o SMS atrasava demais
+// (códigos chegando todos de uma vez, gente esperando 1h30), então o
+// PRIMEIRO envio NÃO pede código nenhum — a validação virou ato do
+// SEGUNDO acesso (acompanhar). É SÓ AÍ, com o celular validado por SMS,
+// que roda esta conferência: o número que está DENTRO do currículo
+// recepcionado contra o celular validado.
+// Estados:
+//   'bate'               — mesmo número: silêncio total.
+//   'divergente-simples' — só o DDD difere ou falta no currículo:
+//                          correção simples (aviso calmo + corrigir).
+//   'divergente'         — número diferente, com leitura CERTA: aviso
+//                          calmo "ATENÇÃO" + caminho de corrigir.
+//   'incerto'            — foto, leitura parcial/incerta ou nenhum
+//                          número lido: NENHUM aviso ao candidato
+//                          ("senão ele vai ficar nervoso") — só a nota
+//                          interna no painel.
+// A CERTEZA exige leitura completa e confiável do texto (PDF/Word com
+// a varredura feita — status verde/amarelo/orientar). Divergência
+// NUNCA bloqueia ninguém: a pessoa entra na área normalmente.
+function conferenciaCelular(meta, celularValidado) {
+  const validado = soDigitos(celularValidado);
+  if (!meta) return { estado: 'sem-curriculo', certeza: false, noCurriculo: '' };
+  const tipoTexto = ['pdf', 'doc', 'docx'].includes(meta.tipo);
+  const leituraFeita = Boolean(meta.triagem) && ['verde', 'amarelo', 'orientar'].includes(meta.triagem.status);
+  const certeza = Boolean(tipoTexto && leituraFeita);
+  const extraido = soDigitos(meta.dados && meta.dados.celular);
+  const semDdd = soDigitos(meta.dados && meta.dados.celularSemDdd);
+  let estado = 'incerto';
+  let noCurriculo = '';
+  if (extraido) {
+    noCurriculo = extraido;
+    if (!certeza) estado = 'incerto';
+    else if (extraido === validado) estado = 'bate';
+    else if (extraido.slice(-8) === validado.slice(-8)) estado = 'divergente-simples';
+    else estado = 'divergente';
+  } else if (semDdd) {
+    noCurriculo = semDdd;
+    if (!certeza) estado = 'incerto';
+    else if (semDdd.slice(-8) === validado.slice(-8)) estado = 'divergente-simples';
+    else estado = 'divergente';
+  }
+  return { estado, certeza, noCurriculo };
+}
+// Grava a nota interna na meta do currículo (só quando muda) e devolve
+// o recorte PÚBLICO da conferência: o alerta do candidato, quando ele
+// existe — só os 4 últimos dígitos do número lido, nunca o número todo.
+async function registrarConferencia(codigo, meta, celularValidado) {
+  const conf = conferenciaCelular(meta, celularValidado);
+  if (meta) {
+    const nota = {
+      estado: conf.estado, certeza: conf.certeza, noCurriculo: conf.noCurriculo,
+      validado: soDigitos(celularValidado), em: now(),
+    };
+    const atual = meta.conferenciaCelular;
+    if (!atual || atual.estado !== nota.estado || atual.noCurriculo !== nota.noCurriculo || atual.validado !== nota.validado) {
+      await curriculo.registrarConferenciaCurriculo(codigo, nota);
+    }
+  }
+  const alerta = (conf.estado === 'divergente' || conf.estado === 'divergente-simples')
+    ? {
+      divergente: true,
+      simples: conf.estado === 'divergente-simples',
+      enviadoEm: (meta && (meta.enviadoEm || meta.guardadoEm)) || '',
+      finalNumero: conf.noCurriculo ? conf.noCurriculo.slice(-4) : '',
+    }
+    : null;
+  return { conf, alerta };
+}
+
+// ------------------------------------------- preferência de avisos (opt-in)
+// Botão "🔔 Ativar notificações" (Augusto, 22 dez 2026, 08:14): a
+// preferência fica gravada por participante em panel:pref:<codigo> —
+// o painel VÊ quem ativou (cartão do participante). Tocar de novo
+// desativa. Quando o aparelho suporta Web Push, a inscrição do
+// navegador é registrada junto (campo push) — sem prometer na tela o
+// que o aparelho não entrega. O ENVIO de avisos continua sob a regra
+// de sempre: só em momentos grandes (convite/aprovação), pelos canais
+// existentes — esta função NUNCA envia nada.
+async function gravarPrefAvisos(codigo, body) {
+  const anterior = (await kvGetJson(`panel:pref:${codigo}`, null)) || {};
+  const pref = { ...anterior, avisos_celular: Boolean(body.avisos), atualizadoEm: now() };
+  if (body.push !== undefined) {
+    pref.push = body.push && typeof body.push === 'object' ? body.push : null;
+    pref.pushEm = pref.push ? now() : null;
+  }
+  await kvSetJson(`panel:pref:${codigo}`, pref);
+  return pref;
 }
 
 // ------------------------------------------------------- confirmação de posse
@@ -627,11 +723,32 @@ module.exports = async (req, res) => {
       return send(200, { ok: true, descartado: true });
     }
 
-    // --- daqui para baixo, TUDO exige a sessão da confirmação (posse do número)
+    // --- daqui para baixo, TUDO exige a sessão da confirmação (posse
+    // do número) — EXCETO o concluirEnvio (INVERSÃO DA ROTA, Augusto,
+    // 22 dez 2026, 07:59): o SMS estava atrasando demais (códigos
+    // chegando todos de uma vez, gente esperando 1h30), então o
+    // PRIMEIRO envio não pede mais código nenhum. Sem sessão, o celular
+    // dono do envio é o DIGITADO no Passo 4 e o cadastro nasce marcado
+    // "celular não validado" (selo interno no painel); a validação por
+    // SMS vira ato do SEGUNDO acesso (acompanhar), como sempre foi lá.
     const sessToken = String(body.token || '');
     const sessao = sessToken ? await kvGetJson(`part:session:${sessToken}`, null) : null;
-    if (!sessao) return send(401, { error: ERRO_SESSAO, precisaConfirmar: true });
-    const celSessao = soDigitos(sessao.celular);
+    if (!sessao && action !== 'concluirEnvio') {
+      // ÚNICA exceção além do concluirEnvio: o botão de notificações
+      // da tela final do envio, com o token de uso único emitido na
+      // conclusão (vale 2h, só grava a preferência de avisos).
+      if (action === 'salvarAvisos' && body.notifToken) {
+        const nt = await kvGetJson(`panel:notiftoken:${String(body.notifToken)}`, null);
+        const codigoNt = codigoNumerico(String(body.codigo || ''));
+        if (!nt || !codigoNt || String(nt.codigo) !== codigoNt || Number(nt.expira || 0) < Date.now()) {
+          return send(401, { error: 'Este botão venceu. Entre em Acompanhar o andamento para ligar os avisos por lá.' });
+        }
+        const pref = await gravarPrefAvisos(codigoNt, body);
+        return send(200, { ok: true, avisosCelular: pref.avisos_celular, envioAtivo: false });
+      }
+      return send(401, { error: ERRO_SESSAO, precisaConfirmar: true });
+    }
+    const celSessao = sessao ? soDigitos(sessao.celular) : soDigitos(body.celular);
 
     // --- recuperação do código: só depois de confirmar a posse do celular
     if (action === 'recuperarCodigo') {
@@ -652,11 +769,23 @@ module.exports = async (req, res) => {
       return send(200, { ok: true, codigo: p.codigo, primeiroNome: firstName(p.nome) });
     }
 
-    // --- FLUXO NOVO: concluir o envio. Exige a sessão da confirmação
-    // (posse do celular) — é AQUI que a participação NASCE: antes
-    // disso, participar não registrou nada e o currículo era só um anexo
-    // temporário. Mesmo celular = mesmo código único, como sempre.
+    // --- FLUXO NOVO: concluir o envio. É AQUI que a participação
+    // NASCE: antes disso, participar não registrou nada e o currículo
+    // era só um anexo temporário. Mesmo celular = mesmo código único,
+    // como sempre. Com sessão, o celular dono é o VALIDADO por SMS;
+    // sem sessão (a rota nova), é o digitado no Passo 4 — a credencial
+    // deste caminho é o token do anexo estagiado (256 bits, só no
+    // navegador da pessoa), com ritmo limitado por IP.
     if (action === 'concluirEnvio') {
+      const envioValidado = Boolean(sessao);
+      if (!envioValidado) {
+        if (celSessao.length < 10 || celSessao.length > 11) {
+          return send(400, { error: 'Digite o celular com DDD no Passo 4 — é por ele que as empresas encontram você.' });
+        }
+        if (await limitePorIp(req, 'concluir-sem-validacao', 30, 3600)) {
+          return send(429, { error: 'Muitos envios em pouco tempo. Aguarde um pouco e tente de novo.' });
+        }
+      }
       if (await isTombstoned('', celSessao)) {
         // Celular que pediu exclusão definitiva: o envio NÃO
         // ressuscita registro nenhum por este caminho.
@@ -782,6 +911,16 @@ module.exports = async (req, res) => {
       p.codigo = codigo;
       p.nome = nome;
       p.celular = celSessao;
+      // Selo da validação (inversão da rota): envio COM sessão nasce
+      // validado; envio SEM sessão nasce "celular não validado" — o
+      // selo some quando a pessoa validar o celular no acompanhar.
+      // Quem já validou um dia NUNCA volta a não-validado.
+      if (envioValidado) {
+        p.celularValidado = true;
+        p.celularValidadoEm = now();
+      } else if (p.celularValidado !== true) {
+        p.celularValidado = false;
+      }
       p.data_hora = dataHora;
       if (!p.origem) p.origem = 'ferramenta';
       if (destVaga) p.vaga = vagaTexto;
@@ -837,11 +976,22 @@ module.exports = async (req, res) => {
         triagem: staged.meta.triagem, dados: staged.meta.dados || {},
       });
       await apagarEstagiado(stagedToken);
+      // Envio já validado nesta visita: a conferência do número dentro
+      // do currículo roda agora e a nota interna fica no painel. No
+      // envio sem validação, a conferência espera a volta (acompanhar).
+      if (envioValidado) await registrarConferencia(codigo, metaCv, celSessao);
+      // Token de uso único do botão de notificações da tela final:
+      // quem acabou de enviar (sem sessão, no fluxo novo) pode ligar/
+      // desligar os avisos DESTE código por até 2h com ele — e só isso.
+      const notifToken = crypto.randomBytes(32).toString('hex');
+      await kvSetJson(`panel:notiftoken:${notifToken}`, { codigo, expira: Date.now() + 2 * 3600 * 1000 }, 2 * 3600);
       return send(200, {
         ok: true, codigo, primeiroNome: firstName(nome),
         curriculo: curriculo.resumoPublico(metaCv),
         resultadoAnexado: Boolean(resultadoAnexado),
         avisoTentativas,
+        celularValidado: envioValidado,
+        notifToken,
         destinos: { vaga: Boolean(destVaga), banco: Boolean(destBanco) },
       });
     }
@@ -857,6 +1007,15 @@ module.exports = async (req, res) => {
     const p = codigo ? await getParticipant(codigo) : null;
     if (!p || !celularBate(p.celular, celSessao)) {
       return send(404, { error: ERRO_NEUTRO });
+    }
+    // A VALIDAÇÃO ACONTECE AQUI (inversão da rota): quem chegou a este
+    // ponto provou a posse do celular por SMS nesta visita. Se o
+    // cadastro nasceu "celular não validado" (primeiro envio sem
+    // código), o selo cai agora — o celular fica oficialmente validado.
+    if (p.celularValidado !== true) {
+      p.celularValidado = true;
+      p.celularValidadoEm = now();
+      await kvSetJson(`panel:participant:${codigo}`, p);
     }
 
     switch (action) {
@@ -884,6 +1043,13 @@ module.exports = async (req, res) => {
         const status = await statusDoParticipante(codigo);
         const pref = await kvGetJson(`panel:pref:${codigo}`, null);
         const metaCv = await curriculo.lerMetaCurriculo(codigo);
+        // CONFERÊNCIA NA VOLTA (inversão da rota): só agora, com o
+        // celular validado por SMS, o número de dentro do currículo é
+        // comparado ao validado. A pessoa ENTRA normalmente de todo
+        // jeito — divergência CERTA vira o alerta calmo da tela
+        // (alertaCelular); leitura incerta fica em silêncio para o
+        // candidato e só a nota interna é gravada no painel.
+        const { alerta: alertaCelular } = await registrarConferencia(codigo, metaCv, celSessao);
         return send(200, {
           ok: true,
           primeiroNome: firstName(p.nome),
@@ -894,13 +1060,15 @@ module.exports = async (req, res) => {
           participacoes: historico,
           avisosCelular: Boolean(pref && pref.avisos_celular),
           curriculo: curriculo.resumoPublico(metaCv),
+          alertaCelular,
         });
       }
       case 'salvarAvisos': {
-        // Só guarda a preferência. O ENVIO de avisos está desligado: esta
-        // função não envia SMS, WhatsApp nem e-mail para ninguém.
-        const pref = { avisos_celular: Boolean(body.avisos), atualizadoEm: now() };
-        await kvSetJson(`panel:pref:${codigo}`, pref);
+        // Só guarda a preferência (e a inscrição de Web Push, quando o
+        // aparelho suporta e a pessoa ativou). O ENVIO de avisos segue
+        // a regra de sempre — só em momentos grandes, pelos canais
+        // existentes: esta função não envia SMS, WhatsApp nem e-mail.
+        const pref = await gravarPrefAvisos(codigo, body);
         return send(200, { ok: true, avisosCelular: pref.avisos_celular, envioAtivo: false });
       }
       case 'meuCurriculo': {
@@ -950,7 +1118,12 @@ module.exports = async (req, res) => {
           caminho, vagaTexto, areaInteresse, triagem: r.triagem,
           dados: r.dados || {},
         });
-        return send(200, { ok: true, curriculo: curriculo.resumoPublico(meta) });
+        // Reenvio — inclusive o CORRIGIDO, pelo aviso da conferência:
+        // o arquivo novo SUBSTITUI o guardado e a conferência roda de
+        // novo sobre ele; corrigiu, o aviso some (a resposta já traz o
+        // alerta recalculado e a nota interna é regravada).
+        const { alerta: alertaCelular } = await registrarConferencia(codigo, meta, celSessao);
+        return send(200, { ok: true, curriculo: curriculo.resumoPublico(meta), alertaCelular });
       }
       case 'excluirMeusDados': {
         if (body.confirmar !== true) {
