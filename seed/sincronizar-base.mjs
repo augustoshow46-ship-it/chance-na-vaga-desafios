@@ -38,11 +38,23 @@ async function apiPost(action, body) {
 //   Rótulo | usuário: <id> | senha: <senha forte>
 // (As senhas antigas de 6 dígitos foram substituídas por usuário + senha forte,
 // com bloqueio após tentativas erradas no login — ver api/panel.js.)
+// SEGUNDA SENHA DE DIRETORIA (nível diretoria, 21 dez 2026): a seção
+// "SENHAS DE DIRETORIA" do mesmo arquivo traz, uma por linha:
+//   Nome | diretoria: <8 dígitos>
+// Os valores são lidos daqui, viram hash PBKDF2 na hora (dirHash) e são
+// enviados ao seed — o texto puro nunca é impresso nem salvo em outro
+// lugar, igual às senhas principais.
 const senhasTxt = readFileSync('/home/hatch/workspace/your_files/painel-adm-modelo/senhas-acesso.txt', 'utf-8');
 const senhas = {};
 for (const linha of senhasTxt.split('\n')) {
   const m = linha.trim().match(/^(.+?)\s*\|\s*usuário:\s*(\S+)\s*\|\s*senha:\s*(\S+)$/);
   if (m) senhas[m[1]] = m[3];
+}
+const DIR_IDS = { Augusto: 'augusto', Aline: 'aline', Sueli: 'sueli' };
+const dirSenhas = {};
+for (const linha of senhasTxt.split('\n')) {
+  const m = linha.trim().match(/^(.+?)\s*\|\s*diretoria:\s*(\d{8})$/);
+  if (m && DIR_IDS[m[1]]) dirSenhas[DIR_IDS[m[1]]] = m[2];
 }
 // 4º elemento (opcional): nível MASTER — pode importar currículos de
 // outras bases no painel (item 12 de api/panel.js). Decisão do Augusto
@@ -55,8 +67,15 @@ const DEFS = [
 ];
 const users = DEFS.map(([rotulo, id, role, master]) => {
   if (!senhas[rotulo]) throw new Error(`Senha não encontrada para ${rotulo}`);
-  return { id, label: rotulo, role, master: Boolean(master), pwHash: handler.hashPassword(senhas[rotulo]) };
+  return {
+    id, label: rotulo, role, master: Boolean(master), pwHash: handler.hashPassword(senhas[rotulo]),
+    // Segunda senha de diretoria: só entra no payload de quem tem uma
+    // cadastrada no arquivo oficial (Augusto, Aline, Sueli). Para os
+    // demais o campo nem vai — e o seed preserva o que já existir.
+    ...(dirSenhas[id] ? { dirHash: handler.hashPassword(dirSenhas[id]) } : {}),
+  };
 });
+console.log('diretoria: segundas senhas encontradas para', Object.keys(dirSenhas).length, 'usuário(s)');
 console.log('seed:', await apiPost('seedUsers', { users }));
 
 // ---------- 2a) participantes do Google Forms ----------
