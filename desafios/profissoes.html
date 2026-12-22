@@ -596,7 +596,7 @@
           <a class="passo p1" href="/participante/?ir=enviar"><b>1</b><span class="passo-txt">Enviar o currículo</span></a><span class="seta" aria-hidden="true">›</span>
           <a class="passo p2" href="/participante/?ir=acompanhar"><b>2</b><span class="passo-txt">Acompanhar</span></a><span class="seta" aria-hidden="true">›</span>
           <a class="passo p3" href="#cardInicio"><b>3</b><span class="passo-txt">Fazer o desafio</span></a><span class="seta" aria-hidden="true">›</span>
-          <a class="passo p4" href="#cardInicio"><b>4</b><span class="passo-txt">Participar</span></a>
+          <a class="passo p4" id="passoBanco" href="#caminhosBox"><b>4</b><span class="passo-txt">Banco de Oportunidades</span></a>
         </nav>
         <a class="btn-topo-andamento" href="/participante/">👉 Acompanhe seu andamento<small>Já participou? Toque aqui: veja quem já olhou seu currículo e envie o seu pela própria página.</small></a>
 
@@ -3138,6 +3138,17 @@
   if(btnInd2) btnInd2.addEventListener("click", function(){ marcar("so"); });
   if(campo) campo.addEventListener("input", function(){
     if(!campo.readOnly && campo.value !== "Banco de Oportunidades" && campo.value.indexOf("Ainda não sei a vaga") !== 0) marcar("vaga");
+  });
+  /* Passo 4 da faixa de atalhos do topo (21 dez, noite): "Banco de
+     Oportunidades" NÃO é um caminho novo — ele aperta o botão real do
+     Banco deste bloco (o mesmo #caminhoBanco), com o comportamento
+     completo: marca a opção, preenche e trava o campo da vaga, abre o
+     seletor de área obrigatório e rola até ele. Sem JS, o href
+     "#caminhosBox" ao menos desce até este bloco. */
+  var passoBanco = byId("passoBanco");
+  if(passoBanco) passoBanco.addEventListener("click", function(ev){
+    ev.preventDefault();
+    botoes.banco.click();
   });
 })();
 </script>
