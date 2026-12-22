@@ -440,6 +440,55 @@ preservado; colisão participante '1' × IMP-0001 devolve os dois;
 404s mantidos; pesquisa da pasta). Suíte completa do pacote:
 **414 PASS · 0 FAIL** (15 arquivos).
 
+## Etapa 12 — Trava de repetidos na importação (21 dez 2026, 22:46 — PUBLICADO)
+
+Pedido do Augusto (21 dez 2026, 22:46): prestes a subir outra leva de
+~49 currículos, ele desconfiou que os arquivos tinham se misturado com
+os da primeira leva — o sistema tem que **recusar automaticamente o
+arquivo exatamente repetido**. Implementado (item 15 do cabeçalho de
+`api/panel.js`):
+
+- **Hash do conteúdo**: cada importado guarda o SHA-256 dos bytes
+  exatos no meta (`hashConteudo`) e o índice
+  `panel:cvimp:byhash:<hash> -> id` (em `api/_curriculo.js`:
+  `hashDoConteudo`, `buscarImportadoPorHash`; `salvarCurriculoImportado`
+  mantém o índice; `apagarCurriculoImportado` o limpa — reimportar
+  após exclusão definitiva é permitido).
+- **Na importação** (`importCurriculos`): triagem → conferência do
+  hash sob `withLock` por hash → se já existe, o arquivo volta no
+  relatório do lote com `erro: 'repetido'`, `codigo` do IMP original e
+  a mensagem "Repetido — este arquivo já foi importado como IMP-XXXX.
+  Não foi guardado de novo." (a tela já exibe a mensagem por arquivo);
+  a resposta ganha o contador `repetidos`. Repetido **não consome**
+  número da série IMP. Vale para duplicado dentro do mesmo envio.
+  Arquivo diferente da mesma pessoa **não** é repetido — a trava é do
+  arquivo, não da pessoa.
+- **Backfill obrigatório e idempotente**
+  (`garantirIndiceHashImportados`): os 49 da primeira leva entraram
+  antes do índice — a função relê cada arquivo guardado, calcula o
+  hash e popula meta + índice. A importação o dispara uma única vez
+  (flag `panel:cvimp:hashidx:v1`); a ação de administração
+  `backfillHashImportados` (chave do painel) o força e devolve as
+  contagens. **Gêmeos pré-trava** (o mesmo arquivo importado 2x antes
+  da trava — a primeira leva real tinha: 49 registros, 20 conteúdos
+  distintos) contam como conferidos pelo dono do índice, sem virar o
+  ponteiro entre eles.
+- **Verificação no ar (21 dez, ~23:0x)**: backfill real devolveu
+  `total 49, indexados 49, semArquivo 0`; após o ajuste dos gêmeos,
+  rodadas seguintes: `indexados 0, jaOk 49` (índice completo e
+  estável). Sem a chave → 401.
+
+Teste novo `test/teste-duplicados-importacao.mjs`: **22 PASS · 0
+FAIL** (mesmos bytes 2x → repetido do IMP original; duplicado no
+mesmo envio; arquivo diferente da mesma pessoa entra; backfill via
+ação de administração pega o legado simulado; backfill preguiçoso
+dentro da importação pega o legado seguinte; gêmeos pré-trava;
+exclusão libera o hash). Ajuste incidental: o bloco RE-GATE de
+`teste-importacao-curriculos.mjs` reimportava os bytes do IMP-0001 —
+passou a usar um arquivo diferente da mesma pessoa. Suíte completa do
+pacote: **476 PASS · 0 FAIL** (17 arquivos, já com a busca por CEP em
+desenvolvimento no pacote).
+
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
 Pedido das empresas parceiras (via Augusto, 21 dez 2026): unidades do
