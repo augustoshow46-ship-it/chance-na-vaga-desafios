@@ -92,10 +92,10 @@
       <p class="muted">Pode ser <strong>foto</strong> ou <strong>arquivo</strong> (PDF, Word ou imagem, até 4 páginas ou 5 MB). Ele fica guardado aqui, no ponto — o envio só acontece no fim, quando você tocar em Enviar.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
         <label class="cv-botao" for="env-foto">📷 Tirar foto do currículo</label>
-        <label class="cv-botao secundaria" for="env-arquivo">📁 Anexar arquivo</label>
+        <label class="cv-botao secundaria" for="env-arquivo">📁 Anexar arquivo (PDF, Word ou foto)</label>
       </div>
       <input type="file" id="env-foto" accept="image/*" capture="environment" class="escondido" />
-      <input type="file" id="env-arquivo" accept=".pdf,.doc,.docx,image/*" class="escondido" />
+      <input type="file" id="env-arquivo" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png" class="escondido" />
       <div id="env-cv-resumo"></div>
       <div id="env-cv-msg"></div>
       <p class="muted pequeno" style="margin-top:10px">[ Dicas do currículo certo estão no ALERTA da página do Desafio: só nome, e-mail, WhatsApp, cidade, estado, CEP e ano de nascimento — sem CPF, RG ou dados de banco. ]</p>
@@ -700,12 +700,24 @@
     }
   })();
 
+  // Passo 1: o candidato vê SÓ a confirmação neutra do anexo — a
+  // pré-varredura (triagem) é interna, do painel; nada de selo, cor,
+  // faltantes ou dado extraído aparece aqui (regra do Augusto,
+  // 22 dez 2026, 01:01). O nome do Passo 3 é digitado pela pessoa —
+  // o servidor confere com o que leu do currículo, sem mostrar nada.
   function mostrarResumoEstagiado(cv) {
     if (!cv) { $('env-cv-resumo').innerHTML = ''; return; }
-    const faltam = (cv.faltantes && cv.faltantes.length)
-      ? `<br /><span class="muted">Quando puder, complete no currículo: <strong>${cv.faltantes.map(esc).join(', ')}</strong>.</span>` : '';
-    $('env-cv-resumo').innerHTML = `<div class="ok">📄 Currículo no ponto: <strong>${esc(cv.nomeArquivo)}</strong>${cv.paginas ? ` · ${cv.paginas} página(s)` : ''} — <strong>${esc(cv.rotulo || 'recebido')}</strong>. Ele fica guardado aqui até você concluir o envio (vale por 24 horas).${faltam}</div>`;
-    if (cv.nomeExtraido && !$('env-nome').value) $('env-nome').value = cv.nomeExtraido;
+    $('env-cv-resumo').innerHTML = `<div class="ok">✅ <strong>Currículo anexado e guardado: ${esc(cv.nomeArquivo)}</strong><br />Ele fica guardado aqui até você concluir o envio (vale por 24 horas).<br /><button id="env-cv-trocar" class="cinza" type="button" style="margin-top:10px">Trocar ou descartar este currículo</button></div>`;
+    const btnTrocar = $('env-cv-trocar');
+    if (btnTrocar) btnTrocar.addEventListener('click', descartarAnexoEstagiado);
+  }
+  async function descartarAnexoEstagiado() {
+    const tok = envio.stagedToken || ssGet('anm_staged_token');
+    if (tok) { try { await api('descartarEstagiado', { stagedToken: tok }); } catch (e) { /* some local de todo jeito */ } }
+    envio.stagedToken = '';
+    ssDel('anm_staged_token');
+    $('env-cv-resumo').innerHTML = '';
+    okMsg($('env-cv-msg'), 'Currículo descartado. Anexe outro quando quiser.');
   }
   async function anexarEstagiado(file) {
     erro($('env-cv-msg'), ''); okMsg($('env-cv-msg'), '');
