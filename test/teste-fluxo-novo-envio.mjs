@@ -147,9 +147,15 @@ r = await area('registrarResultado', { resultado: { desafio: 'Desafio das Profis
 check('registrarResultado válido → token de uso único', r.status === 200 && /^[0-9a-f]{64}$/.test(r.data.resultadoToken || ''), JSON.stringify(r.data));
 const resTok1 = r.data.resultadoToken;
 
-// ---------- 3) conclusão SEM sessão → 401 ----------
+// ---------- 3) conclusão SEM sessão e SEM celular → 400 ----------
+// INVERSÃO DA ROTA (22 dez 2026): o primeiro envio não pede mais
+// SMS — sem sessão, quem manda é o celular DIGITADO no corpo. Sem
+// celular (ou curto demais), o envio não conclui: 400, nunca 401
+// (ninguém fica trancado pra fora por falta de código).
 r = await area('concluirEnvio', { stagedToken: staged1, destinos: { vaga: { texto: 'Vendedora' } } });
-check('concluir sem sessão confirmada → 401', r.status === 401, `status=${r.status}`);
+check('concluir sem sessão e sem celular → 400', r.status === 400, `status=${r.status}`);
+r = await area('concluirEnvio', { stagedToken: staged1, celular: '123', destinos: { vaga: { texto: 'Vendedora' } } });
+check('concluir sem sessão e com celular curto demais → 400', r.status === 400, `status=${r.status}`);
 
 // ---------- 4) conclusão completa: vaga + resultado ----------
 const tokSess1 = await confirmar(CEL1);
