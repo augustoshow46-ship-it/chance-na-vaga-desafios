@@ -1,10 +1,12 @@
 // Guarda da LISTA DE ÁREAS/FUNÇÕES do seletor de envio (AREAS_ENVIO,
 // participante/index.html) — enriquecida por ordem do Augusto em
-// 22 dez 2026 (02:40): de 60 para 398 itens cobrindo todos os setores.
+// 22 dez 2026 (02:40): de 60 para 398 itens cobrindo todos os setores;
+// e de novo em 22 dez 2026 (10:37, alerta do Augusto + Fábio): 398 →
+// 685, cobrindo ainda mais setores e funções do mercado brasileiro.
 // Regras permanentes:
 //  - os 60 valores ORIGINAIS continuam presentes, EXATOS (cadastros já
 //    gravados com esses valores precisam continuar reconhecíveis);
-//  - 300–450 itens, sem duplicatas (comparando sem acento/caixa);
+//  - 600–750 itens, sem duplicatas (comparando sem acento/caixa);
 //  - ordem alfabética (pt-BR), com 'Geral / Outra área' fixo no fim;
 //  - cada item com até 80 caracteres (o servidor corta a área em 80);
 //  - nenhuma palavra banida (família de "jogo", "prioridade").
@@ -28,7 +30,7 @@ const AREAS = m ? eval('[' + m[1] + ']') : [];
 
 const LEGADO = ['Vendas','Cobrança e Negociação','Atendimento e Call Center','Administração','Recepção','Aviação e Aeroportos','Primeiro Emprego','Babá','Cuidador de Idosos','Suporte Técnico / TI','Desenvolvedor / Programador','Dados e Big Data','Segurança da Informação','Inteligência Artificial','Financeiro','Digitador(a) / Digitação','Pesquisador','Jornalismo','Motorista de Diretoria','Segurança','Porteiro','Auxiliar de Limpeza','Logística e Estoque','Motorista e Entregas','Cozinha e Alimentação','Construção Civil','Beleza e Estética','Saúde','Representante Comercial','CEO / Direção Executiva','Recursos Humanos','Departamento Pessoal','Tesouraria','Internet','Home Office','Turismo','Produção / Indústria','Operador de Caixa','Frentista','Manutenção e Reparos','Atendente de Loja / Repositor','Supermercado e Atacado','Farmácia e Drogaria','Restaurante e Bar','Educação e Ensino','Trabalho Doméstico','Agro e Campo','Mecânica e Oficina','Costura e Confecção','Pet e Veterinária','Condomínio e Zeladoria','Imobiliário','Contabilidade','Hotelaria e Hospedagem','Eventos e Fotografia','Energia e Climatização','Compras e Suprimentos','Transporte Coletivo','Jardinagem e Paisagismo','Geral / Outra área'];
 
-check(`total entre 300 e 450 (atual: ${AREAS.length})`, AREAS.length >= 300 && AREAS.length <= 450);
+check(`total entre 600 e 750 (atual: ${AREAS.length})`, AREAS.length >= 600 && AREAS.length <= 750);
 const faltando = LEGADO.filter((x) => !AREAS.includes(x));
 check('os 60 valores originais estão todos presentes e exatos', faltando.length === 0, faltando.join(' | '));
 
