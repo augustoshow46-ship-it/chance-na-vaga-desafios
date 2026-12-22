@@ -40,6 +40,10 @@
 //   panel:cvimpfile:<id>:<n>     pedaço n do arquivo (base64)
 //   panel:cvimp:index            SET de ids importados
 //   panel:cvimp:bycel:<celular>  SET de ids importados com aquele celular
+//   panel:cvimp:byhash:<sha256>  id importado dono daquele CONTEÚDO
+//                                (trava de repetidos da importação: o
+//                                hash é dos bytes exatos do arquivo —
+//                                arquivo idêntico NÃO é guardado 2 vezes)
 // O <id> é gerado na importação ("imp-...") — importado NÃO tem código de
 // participação e NÃO aparece na Área do Participante. O importado TEM um
 // código próprio, de OUTRA série: "IMP-0001", "IMP-0002", ... (contador
@@ -50,6 +54,7 @@
 // decisão futura — ver ARQUITETURA.md, Etapa 7).
 
 const zlib = require('zlib');
+const crypto = require('crypto');
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_PAGINAS = 4;
@@ -592,8 +597,38 @@ async function listarMetasCurriculos() {
 }
 
 // --- coleção IMPORTADOS (bases externas, importação master no painel)
+// TRAVA DE REPETIDOS (22 dez 2026 — pedido do Augusto): o conteúdo de
+// cada arquivo importado ganha um SHA-256 dos bytes exatos, guardado no
+// meta (hashConteudo) e indexado em panel:cvimp:byhash:<hash> -> id.
+// Arquivo EXATAMENTE igual (mesmos bytes) a um já guardado NÃO entra de
+// novo — a importação o recusa como "repetido" apontando o IMP original
+// (a decisão é do painel, que consulta buscarImportadoPorHash ANTES de
+// guardar). Arquivo diferente, mesmo que da mesma pessoa, NÃO é
+// repetido: a trava é do arquivo, não da pessoa.
+function hashDoConteudo(buf) {
+  return crypto.createHash('sha256').update(buf).digest('hex');
+}
+function chaveHashImportado(hash) {
+  return `panel:cvimp:byhash:${hash}`;
+}
+async function buscarImportadoPorHash(hash) {
+  const h = String(hash || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) return null;
+  const id = await kvCmd(['GET', chaveHashImportado(h)]);
+  if (!id) return null;
+  return lerMetaDaColecao(COLECAO_IMPORTADOS, id);
+}
 async function salvarCurriculoImportado(id, buf, meta) {
-  const completo = await salvarNaColecao(COLECAO_IMPORTADOS, id, buf, meta);
+  const hash = hashDoConteudo(buf);
+  // Regravação do MESMO id com conteúdo diferente (não é o fluxo normal
+  // da importação, que gera id novo): o hash antigo sai do índice para
+  // não apontar para um conteúdo que não é mais o dele.
+  const anterior = await lerMetaDaColecao(COLECAO_IMPORTADOS, id);
+  if (anterior && anterior.hashConteudo && anterior.hashConteudo !== hash) {
+    const dono = await kvCmd(['GET', chaveHashImportado(anterior.hashConteudo)]);
+    if (dono === String(id)) await kvCmd(['DEL', chaveHashImportado(anterior.hashConteudo)]);
+  }
+  const completo = await salvarNaColecao(COLECAO_IMPORTADOS, id, buf, { ...meta, hashConteudo: hash });
   // Índice por celular: se o mesmo celular um dia participar do desafio,
   // o cruzamento na consulta nasce desta chave (a fusão é decisão
   // futura; por enquanto o índice fica pronto e nada é fundido).
@@ -601,7 +636,45 @@ async function salvarCurriculoImportado(id, buf, meta) {
   if (cel) await kvCmd(['SADD', `panel:cvimp:bycel:${cel}`, String(id)]);
   // Índice pelo código da série IMP: o código resolve para o registro.
   if (completo.codigo) await kvCmd(['SET', `panel:cvimp:bycode:${completo.codigo}`, String(id)]);
+  // Índice pelo hash do conteúdo: é ele que faz a trava de repetidos.
+  await kvCmd(['SET', chaveHashImportado(hash), String(id)]);
   return completo;
+}
+// BACKFILL do índice de hashes (idempotente): os importados que entraram
+// ANTES da trava existir não têm hashConteudo nem entrada no índice —
+// sem esta passada, a trava não pegaria justamente os repetidos deles.
+// Para cada importado sem índice conferido, relê o arquivo guardado,
+// calcula o hash dos bytes e popula meta + índice. Rodar de novo não
+// refaz nada (quem já confere é pulado). A flag panel:cvimp:hashidx:v1
+// marca a passada completa: a importação só varre de novo se a flag
+// sumir ou se forcar=true (ação de administração backfillHashImportados).
+const FLAG_HASHIDX = 'panel:cvimp:hashidx:v1';
+async function garantirIndiceHashImportados({ forcar = false } = {}) {
+  if (!forcar) {
+    const flag = await kvGetJson(FLAG_HASHIDX, null);
+    if (flag) return { pulado: true, total: flag.total || 0, indexados: 0, jaOk: flag.total || 0, semArquivo: 0 };
+  }
+  const metas = await listarMetasImportados();
+  let indexados = 0;
+  let jaOk = 0;
+  let semArquivo = 0;
+  for (const meta of metas) {
+    const id = String(meta.id);
+    if (meta.hashConteudo) {
+      const dono = await kvCmd(['GET', chaveHashImportado(meta.hashConteudo)]);
+      if (dono === id) { jaOk++; continue; }
+    }
+    const lido = await lerArquivoDaColecao(COLECAO_IMPORTADOS, id);
+    if (!lido || !lido.buffer || !lido.buffer.length) { semArquivo++; continue; }
+    const hash = hashDoConteudo(lido.buffer);
+    if (hash !== meta.hashConteudo) {
+      await kvSetJson(COLECAO_IMPORTADOS.meta(id), { ...meta, hashConteudo: hash });
+    }
+    await kvCmd(['SET', chaveHashImportado(hash), id]);
+    indexados++;
+  }
+  await kvSetJson(FLAG_HASHIDX, { em: now(), total: metas.length, indexados });
+  return { pulado: false, total: metas.length, indexados, jaOk, semArquivo };
 }
 async function lerMetaCurriculoImportado(id) {
   return lerMetaDaColecao(COLECAO_IMPORTADOS, id);
@@ -614,6 +687,13 @@ async function apagarCurriculoImportado(id) {
   const cel = meta && meta.dados && meta.dados.celular;
   if (cel) await kvCmd(['SREM', `panel:cvimp:bycel:${cel}`, String(id)]);
   if (meta && meta.codigo) await kvCmd(['DEL', `panel:cvimp:bycode:${meta.codigo}`]);
+  // O hash do conteúdo excluído sai do índice: se o MESMO arquivo for
+  // importado de novo depois da exclusão, ele entra (a exclusão é
+  // definitiva — a trava não pode virar um bloqueio eterno fantasma).
+  if (meta && meta.hashConteudo) {
+    const dono = await kvCmd(['GET', chaveHashImportado(meta.hashConteudo)]);
+    if (dono === String(id)) await kvCmd(['DEL', chaveHashImportado(meta.hashConteudo)]);
+  }
   return apagarDaColecao(COLECAO_IMPORTADOS, id);
 }
 async function buscarImportadoPorCodigo(codigoImp) {
@@ -714,5 +794,7 @@ module.exports = {
   salvarCurriculoImportado, lerMetaCurriculoImportado, lerArquivoCurriculoImportado,
   apagarCurriculoImportado, listarMetasImportados, listarIdsImportadosPorCelular,
   buscarImportadoPorCodigo,
+  hashDoConteudo, buscarImportadoPorHash, garantirIndiceHashImportados,
   contadoresDeImportados, resumoImportado,
 };
+
