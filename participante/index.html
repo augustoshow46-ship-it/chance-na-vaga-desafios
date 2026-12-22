@@ -81,10 +81,11 @@
 </header>
 <main>
   <!-- FLUXO NOVO DE ENVIO (22 dez 2026) — só aparece com ?ir=enviar.
-       Ordem do desenho aprovado: 1) anexar o currículo (fica guardado,
-       estagiado) -> 2) confirmar o celular -> 3) destinos (vaga, Banco
-       ou os dois) -> 4) o convite do Desafio -> concluir. O código
-       único NASCE na conclusão. Quem já tem código e quer acompanhar
+       Ordem do desenho aprovado (revisada em 22 dez, ajuste 4):
+       1) anexar o currículo (fica guardado, estagiado) -> 2) finalidade
+       e área (destinos: vaga, Banco ou os dois) -> 3) o convite do
+       Desafio -> 4) validar o celular (Código de Validação de Acesso)
+       e concluir. O Código Único do Participante NASCE na conclusão. Quem já tem código e quer acompanhar
        usa a tela de sempre (sem ?ir=enviar), que não muda. -->
   <section id="tela-envio" class="escondido">
     <div class="cartao" id="env-passo1">
@@ -102,29 +103,10 @@
     </div>
 
     <div class="cartao" id="env-passo2">
-      <h2>Passo 2 — Confirme seu celular 📩</h2>
-      <p class="muted">A gente manda um <strong>código de confirmação</strong> por SMS para provar que o número é seu. É essa confirmação que amarra o currículo a você.</p>
-      <div id="env-tel-box">
-        <label for="env-celular">Seu celular (com DDD) — o mesmo do seu currículo</label>
-        <input id="env-celular" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 99999-0000" />
-        <div id="env-erro-tel"></div>
-        <p style="margin-top:14px"><button id="env-btn-codigo" class="dourado" type="button">Receber código de confirmação</button></p>
-      </div>
-      <div id="env-conf-box" class="escondido">
-        <p class="muted">Enviamos um código de 6 dígitos para o seu celular. Ele vale por 10 minutos. <strong>A mensagem pode levar de 1 a 2 minutos para chegar</strong> — no iPhone, confira também <strong>Mensagens → Filtros → Desconhecidos/Spam</strong>.</p>
-        <label for="env-codigo-conf">Código de confirmação</label>
-        <input id="env-codigo-conf" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" />
-        <div id="env-erro-conf"></div>
-        <p style="margin-top:14px"><button id="env-btn-confirmar" class="dourado" type="button">Confirmar</button></p>
-      </div>
-      <div id="env-tel-ok"></div>
-    </div>
-
-    <div class="cartao escondido" id="env-passo3">
-      <h2>Passo 3 — Para onde vai o seu currículo? 🎯</h2>
+      <h2>Passo 2 — Finalidade: para onde vai o seu currículo? 🎯</h2>
       <label for="env-nome">Seu nome completo</label>
       <input id="env-nome" autocomplete="name" maxlength="120" placeholder="Seu nome completo" />
-      <p class="muted pequeno">A gente tenta ler o nome do seu currículo. Se estiver vazio ou errado, é só corrigir aqui.</p>
+      <p class="muted pequeno">Escreva o seu nome completo, do jeitinho que está no seu currículo.</p>
       <p style="font-weight:700;margin:16px 0 6px;font-size:17px">Escolha pelo menos um destino — pode ser os dois:</p>
       <label class="cv-opcao" for="env-dest-vaga">
         <input type="checkbox" id="env-dest-vaga" />
@@ -157,8 +139,8 @@
       <div id="env-erro-dest"></div>
     </div>
 
-    <div class="cartao escondido" id="env-passo4">
-      <h2>Passo 4 — Um convite para você 🎯</h2>
+    <div class="cartao" id="env-passo3">
+      <h2>Passo 3 — Um convite para você 🎯</h2>
       <div id="env-convite-com" class="escondido">
         <div class="ok">🏅 <strong>Seu resultado do Desafio vai junto do currículo!</strong> Você já fez o Desafio e o resultado está guardado aqui, pronto para acompanhar o envio.</div>
         <div class="interruptor">
@@ -176,8 +158,27 @@
           <li>👀 As empresas parceiras veem o resultado <strong>junto do seu currículo</strong>.</li>
         </ul>
         <p><a class="botao-desafio" href="/desafios/profissoes.html">🎯 Fazer o Desafio agora — leva 1 minutinho</a></p>
-        <p class="muted pequeno">Seu currículo já anexado fica guardado aqui. Quando você voltar com o resultado, é só concluir o envio nesta mesma tela. Se preferir, pode enviar <strong>só o currículo</strong> agora, no botão aqui embaixo — sem problema nenhum.</p>
+        <p class="muted pequeno">Seu currículo já anexado fica guardado aqui. Quando você voltar com o resultado, é só concluir o envio nesta mesma tela. Se preferir, pode enviar <strong>só o currículo</strong> agora: é só validar o celular e concluir no Passo 4, aqui embaixo — sem problema nenhum.</p>
       </div>
+    </div>
+
+    <div class="cartao" id="env-passo4">
+      <h2>Passo 4 — Valide seu celular e conclua o envio 📩</h2>
+      <p class="muted">A gente manda um <strong>Código de Validação de Acesso</strong> por SMS para provar que o número é seu. É essa validação que amarra o currículo a você — e é com ela que o seu envio se conclui.</p>
+      <div id="env-tel-box">
+        <label for="env-celular">Seu celular (com DDD) — o mesmo do seu currículo</label>
+        <input id="env-celular" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 99999-0000" />
+        <div id="env-erro-tel"></div>
+        <p style="margin-top:14px"><button id="env-btn-codigo" class="dourado" type="button">Receber o Código de Validação de Acesso</button></p>
+      </div>
+      <div id="env-conf-box" class="escondido">
+        <p class="muted">Enviamos o seu <strong>Código de Validação de Acesso</strong>, de 6 dígitos, para o seu celular. Ele vale por 10 minutos. <strong>A mensagem pode levar de 1 a 2 minutos para chegar</strong> — no iPhone, confira também <strong>Mensagens → Filtros → Desconhecidos/Spam</strong>.</p>
+        <label for="env-codigo-conf">Código de Validação de Acesso</label>
+        <input id="env-codigo-conf" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" />
+        <div id="env-erro-conf"></div>
+        <p style="margin-top:14px"><button id="env-btn-confirmar" class="dourado" type="button">Validar meu celular</button></p>
+      </div>
+      <div id="env-tel-ok"></div>
       <div id="env-erro-concluir"></div>
       <p style="margin-top:16px"><button id="env-btn-concluir" class="verde" type="button" style="font-size:19px;padding:16px 20px">✅ Enviar agora</button></p>
       <p class="muted pequeno">Um caminho só basta: enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp.</p>
@@ -189,9 +190,9 @@
     <div class="cartao" style="text-align:center">
       <h2 id="enviado-titulo">✅ Enviado!</h2>
       <p class="muted" id="enviado-texto">Seu currículo já está com a gente.</p>
-      <p style="margin:10px 0 2px;font-weight:700;color:var(--azul)">SEU CÓDIGO ÚNICO</p>
+      <p style="margin:10px 0 2px;font-weight:700;color:var(--azul)">SEU CÓDIGO ÚNICO DO PARTICIPANTE</p>
       <div id="enviado-codigo" style="font-size:44px;font-weight:900;color:var(--azul);letter-spacing:2px">—</div>
-      <p class="muted">Guarde esse código! É só seu, é sempre o mesmo neste celular — é com ele que você acompanha o seu andamento aqui.</p>
+      <p class="muted">Guarde bem esse código: ele foi gerado agora e entregue aqui para você. É só seu e é sempre o mesmo — é com ele que você acompanha o seu andamento. Quando voltar para acompanhar, a gente manda um novo <strong>Código de Validação de Acesso</strong> por SMS para confirmar que é você: sem essa validação, ninguém acessa as suas informações, nem com o código.</p>
       <div id="enviado-detalhes"></div>
       <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:var(--azul2)">👉 Acompanhar meu andamento</a></p>
       <p class="muted pequeno" style="margin-top:10px">Você NÃO precisa avisar no WhatsApp — sua participação já está completa.</p>
@@ -202,21 +203,21 @@
   <section id="tela-consulta" class="cartao">
     <div id="bloco-veio-enviar" class="veio-enviar escondido">
       <h2>📎 Você veio para ENVIAR SEU CURRÍCULO</h2>
-      <p class="muted" style="margin:0">O caminho é curtinho: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> confirme seu celular com o código que chega nele → <strong>3)</strong> escolha o destino → <strong>4)</strong> aceite o convite do Desafio, se quiser → <strong>envie</strong>. Seu <strong>código único</strong> nasce no fim do envio.</p>
+      <p class="muted" style="margin:0">O caminho é curtinho: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> escolha o destino e a sua área → <strong>3)</strong> aceite o convite do Desafio, se quiser → <strong>4)</strong> valide seu celular com o <strong>Código de Validação de Acesso</strong> que chega por SMS e conclua o envio. Seu <strong>Código Único do Participante</strong> nasce no fim do envio.</p>
     </div>
     <h2 id="titulo-consulta">Já participou? 👉 Acompanhe seu andamento</h2>
-    <p class="muted">Para proteger os seus dados, primeiro a gente confirma que o celular é seu: você recebe um <strong>código de confirmação</strong> no seu celular e digita ele aqui. Só depois disso o seu andamento aparece — e só para você.</p>
+    <p class="muted">Para proteger os seus dados, primeiro a gente confirma que o celular é seu: você recebe um <strong>Código de Validação de Acesso</strong> no seu celular e digita ele aqui. Só depois disso o seu andamento aparece — e só para você.</p>
     <div class="dois-codigos" id="dois-codigos">
       <strong>🔑 Aqui você usa DOIS códigos diferentes:</strong><br />
-      <strong>1) Seu CÓDIGO ÚNICO (o de participação):</strong> é só seu, nasce no fim do Desafio e é <strong>sempre o mesmo</strong> — guarde ele.<br />
-      <strong>2) Código de confirmação:</strong> chega por SMS a cada visita, só para provar que o celular é seu — vale <strong>10 minutos</strong>.
+      <strong>1) Código de Validação de Acesso:</strong> chega por SMS a cada visita, só para provar que o celular é seu — vale <strong>10 minutos</strong>. É ele que libera o seu acesso.<br />
+      <strong>2) Seu Código Único do Participante:</strong> é só seu e é <strong>sempre o mesmo</strong> — é com ele que você consulta o seu currículo, vê quem viu o seu perfil e acompanha o seu andamento. Guarde bem!
     </div>
     <div class="colchete">
       <button type="button" class="colchete-btn" id="abre-dois-codigos" aria-expanded="false">[ Entenda os dois códigos ]</button>
       <div class="colchete-corpo escondido" id="bloco-dois-codigos">
-        <p style="margin:0 0 8px"><strong>🔑 Código único — é o seu, para sempre:</strong> ele nasce no fim do Desafio das Profissões e <strong>não muda nunca</strong>. É com ele que você envia o currículo e acompanha o seu andamento. Guarde bem: é a sua chave aqui dentro.</p>
-        <p style="margin:0 0 8px"><strong>📩 Código de confirmação — um novo a cada visita:</strong> ele chega por <strong>SMS</strong> no seu celular cadastrado e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong>. Na próxima visita, chega outro — é assim que os seus dados ficam protegidos.</p>
-        <p style="margin:0">Resumindo: a <strong>confirmação</strong> prova que o celular é seu; o <strong>código único</strong> é a sua identidade no processo.</p>
+        <p style="margin:0 0 8px"><strong>📩 Código de Validação de Acesso — um novo a cada visita:</strong> ele chega por <strong>SMS</strong> no seu celular e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong>. Na próxima visita, chega outro — é assim que os seus dados ficam protegidos: sem essa validação, ninguém acessa as suas informações, nem com o seu código.</p>
+        <p style="margin:0 0 8px"><strong>🔑 Código Único do Participante — é o seu, para sempre:</strong> ele nasce no fim do envio e <strong>não muda nunca</strong>. É com ele que você consulta o seu currículo, vê quem viu o seu perfil e acompanha o seu andamento. Guarde bem: é a sua chave aqui dentro.</p>
+        <p style="margin:0">Resumindo: a <strong>validação de acesso</strong> prova que o celular é seu; o <strong>Código Único do Participante</strong> é a sua identidade no processo.</p>
       </div>
     </div>
 
@@ -229,14 +230,14 @@
       <label for="celular">Celular cadastrado (com DDD) — o mesmo do seu currículo</label>
       <input id="celular" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 99999-0000" />
       <div id="erro-passo1"></div>
-      <p style="margin-top:14px"><button id="btn-enviar-codigo" class="dourado" type="button">Receber código de confirmação</button></p>
+      <p style="margin-top:14px"><button id="btn-enviar-codigo" class="dourado" type="button">Receber o Código de Validação de Acesso</button></p>
     </div>
 
     <div id="passo-2" class="escondido">
       <div class="seta-baixo" aria-hidden="true">⬇</div>
       <p><span class="passo">Passo 2</span></p>
-      <p class="muted">Enviamos um código de 6 dígitos para o seu celular. Ele vale por 10 minutos. <strong>A mensagem pode levar de 1 a 2 minutos para chegar</strong> — se não aparecer na hora, espere um pouquinho e olhe de novo no aplicativo de mensagens (SMS) do celular.</p>
-      <label for="codigo-confirmacao">Código de confirmação</label>
+      <p class="muted">Enviamos o seu <strong>Código de Validação de Acesso</strong>, de 6 dígitos, para o seu celular. Ele vale por 10 minutos. <strong>A mensagem pode levar de 1 a 2 minutos para chegar</strong> — se não aparecer na hora, espere um pouquinho e olhe de novo no aplicativo de mensagens (SMS) do celular.</p>
+      <label for="codigo-confirmacao">Código de Validação de Acesso</label>
       <input id="codigo-confirmacao" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" />
       <div id="erro-passo2"></div>
       <p style="margin-top:14px"><button id="btn-confirmar" class="dourado" type="button">Confirmar</button></p>
@@ -250,16 +251,16 @@
 
     <div id="passo-3" class="escondido">
       <div class="seta-baixo" aria-hidden="true">⬇</div>
-      <div class="ok">✅ Celular confirmado! Agora é só informar o seu código de participação.</div>
+      <div class="ok">✅ Celular validado! Agora é só informar o seu Código Único do Participante.</div>
       <p><span class="passo">Passo 3</span></p>
-      <label for="codigo">Digite seu código único</label>
+      <label for="codigo">Digite seu Código Único do Participante</label>
       <input id="codigo" inputmode="numeric" autocomplete="off" placeholder="Ex.: 5056" />
       <div id="erro-consulta"></div>
       <p style="margin-top:14px"><button id="btn-consultar" class="dourado" type="button">Ver meu andamento</button></p>
       <div class="colchete">
         <button class="colchete-btn" id="abre-recuperar" type="button" aria-expanded="false">[ Não lembra o seu código? ]</button>
         <div id="bloco-recuperar" class="escondido colchete-corpo">
-        <p class="muted">Como o seu celular já está confirmado, a gente mostra o seu código aqui mesmo:</p>
+        <p class="muted">Como o seu celular já está validado, a gente mostra o seu Código Único do Participante aqui mesmo:</p>
         <div id="erro-recuperar"></div>
         <p style="margin-top:12px"><button id="btn-recuperar" class="cinza" type="button">Mostrar meu código</button></p>
         <div id="ok-recuperar"></div>
@@ -707,7 +708,7 @@
   // o servidor confere com o que leu do currículo, sem mostrar nada.
   function mostrarResumoEstagiado(cv) {
     if (!cv) { $('env-cv-resumo').innerHTML = ''; return; }
-    $('env-cv-resumo').innerHTML = `<div class="ok">✅ <strong>Currículo anexado e guardado: ${esc(cv.nomeArquivo)}</strong><br />Ele fica guardado aqui até você concluir o envio (vale por 24 horas).<br /><button id="env-cv-trocar" class="cinza" type="button" style="margin-top:10px">Trocar ou descartar este currículo</button></div>`;
+    $('env-cv-resumo').innerHTML = `<div class="ok">✅ <strong>Currículo anexado: ${esc(cv.nomeArquivo)}</strong><br />Agora é só concluir o envio — é rapidinho, nos passos aqui embaixo.<br /><button id="env-cv-trocar" class="cinza" type="button" style="margin-top:10px">Trocar ou descartar este currículo</button></div>`;
     const btnTrocar = $('env-cv-trocar');
     if (btnTrocar) btnTrocar.addEventListener('click', descartarAnexoEstagiado);
   }
@@ -755,11 +756,9 @@
     envio.confirmado = true;
     $('env-tel-box').classList.add('escondido');
     $('env-conf-box').classList.add('escondido');
-    okMsg($('env-tel-ok'), '✅ Celular confirmado! Agora escolha o destino aqui embaixo.');
-    $('env-passo3').classList.remove('escondido');
-    $('env-passo4').classList.remove('escondido');
+    okMsg($('env-tel-ok'), '✅ Celular validado! Agora é só tocar em ✅ Enviar agora, aqui embaixo, para concluir o envio.');
     atualizarConvite();
-    $('env-passo3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('env-btn-concluir').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function iniciarEnvio() {
@@ -829,7 +828,7 @@
   async function concluirEnvioNovo() {
     erro($('env-erro-concluir'), ''); erro($('env-erro-dest'), '');
     if (!envio.stagedToken) { erro($('env-erro-concluir'), 'Primeiro anexe seu currículo no Passo 1 — é ele que vai neste envio.'); $('env-passo1').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if (!envio.confirmado || !sessao.token) { erro($('env-erro-concluir'), 'Confirme seu celular no Passo 2 para concluir — é a confirmação que amarra o currículo a você.'); $('env-passo2').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (!envio.confirmado || !sessao.token) { erro($('env-erro-concluir'), 'Valide seu celular no Passo 4 para concluir — é a validação que amarra o currículo a você.'); $('env-passo4').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const destinos = {};
     if ($('env-dest-vaga').checked) {
       const texto = $('env-vaga').value.trim();
