@@ -76,6 +76,11 @@ const CV_INTL = [ // número de dentro em formato internacional: +5511966664444
   'WhatsApp: +5511966664444', 'Nascimento: 10/05/1995',
   'CEP: 01311-200', 'São Paulo - SP', 'Experiência com logística.',
 ];
+const CV_TRONCO = [ // número de dentro em formato de tronco: 011 9 6666-5555
+  'Téo Amostra Teste', 'E-mail: teo.teste@exemplo.com',
+  'Celular: 011 9 6666-5555', 'Nascimento: 10/05/1995',
+  'CEP: 01311-200', 'São Paulo - SP', 'Experiência com transporte.',
+];
 const CV_PAGINA = [ // número de dentro: (21) 97000-3333
   'Paulo Amostra Teste', 'E-mail: paulo.teste@exemplo.com',
   'WhatsApp: (21) 97000-3333', 'Nascimento: 10/05/1995',
@@ -146,6 +151,27 @@ const semSms = (cel) => !enviados.has(cel);
   check('V0c DDD 55 nacional segue valendo (não confunde com o país)', JSON.stringify(l2) === JSON.stringify(['55999887766']), JSON.stringify(l2));
   const l3 = curriculoMod.celularesValidosDeTexto('Fone: (11) 3456-7890');
   check('V0d fixo não vira celular', l3.length === 0, JSON.stringify(l3));
+  // ZERO DE TRONCO (22 dez 2026, alerta do Fábio): 0+DDD direto,
+  // 0+operadora+DDD, o 9 separado, colado ou formatado — TODOS têm
+  // que normalizar pro mesmo DDD+número dos formatos já cobertos.
+  const tronco = [
+    ['011 95247-1612', '11952471612'], ['011 9 5247-1612', '11952471612'],
+    ['0 11 95247-1612', '11952471612'], ['(011) 95247-1612', '11952471612'],
+    ['011952471612', '11952471612'], ['021 9 8765-4321', '21987654321'],
+    ['021 11 95247-1612', '11952471612'], ['02111952471612', '11952471612'],
+    ['0 15 11 9 5247-1612', '11952471612'], ['0 21 11 9 5247-1612', '11952471612'],
+    ['0 31 21 9 8765-4321', '21987654321'], ['0 41 31 9 9988-7766', '31999887766'],
+    ['055 11 95247-1612', '11952471612'], ['055 9 1234-5678', '55912345678'],
+    ['043 9 8765-4321', '43987654321'], ['0 43 11 91234-5678', '11912345678'],
+  ];
+  tronco.forEach(([txt, esp], i) => {
+    const got = curriculoMod.celularesValidosDeTexto(`Contato: ${txt}`);
+    check(`V0t${i + 1} tronco "${txt}" → ${esp}`, JSON.stringify(got) === JSON.stringify([esp]), JSON.stringify(got));
+  });
+  for (const [rotulo, txt] of [['0800', '0800 777 1234'], ['fixo com 0', '0 11 3456-7890'], ['CEP', 'CEP 01311-200']]) {
+    const got = curriculoMod.celularesValidosDeTexto(txt);
+    check(`V0x ${rotulo} NÃO vira celular`, got.length === 0, JSON.stringify(got));
+  }
 }
 
 /* ================= V1/V2 — BATE: veredito ANTES de qualquer SMS ======== */
@@ -238,6 +264,18 @@ const codIntl = await criarParticipante('cv-intl.pdf', pdfFake(CV_INTL), CEL_INT
   const r = await area('conferirAntesDoCodigo', { codigo: codIntl, celular: CEL_INTL });
   check('V9 CV com "+5511966664444" e cadastro 11966664444 → "bate"', r.status === 200 && r.data.veredito === 'bate', `status=${r.status} ${JSON.stringify(r.data)}`);
   check('V9b NENHUM SMS saiu', semSms(CEL_INTL));
+}
+
+/* ============ V10 — número de TRONCO (011 9…) DENTRO do CV: bate ====== */
+// O envio em si já prova metade: a conferência do envio (Etapa 23)
+// compara o celular digitado com o extraído — se o extrator não
+// enxergasse o formato de tronco, o concluirEnvio barrava com 409.
+const CEL_TRONCO = '11966665555';
+const codTronco = await criarParticipante('cv-tronco.pdf', pdfFake(CV_TRONCO), CEL_TRONCO, 'Téo Amostra Teste');
+{
+  const r = await area('conferirAntesDoCodigo', { codigo: codTronco, celular: CEL_TRONCO });
+  check('V10 CV com "011 9 6666-5555" e cadastro 11966665555 → "bate"', r.status === 200 && r.data.veredito === 'bate', `status=${r.status} ${JSON.stringify(r.data)}`);
+  check('V10b NENHUM SMS saiu', semSms(CEL_TRONCO));
 }
 
 /* ================= PÁGINA — a ordem inteira na tela ==================== */
