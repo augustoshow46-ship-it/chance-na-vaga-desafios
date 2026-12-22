@@ -595,6 +595,17 @@ const COLECAO_IMPORTADOS = {
   index: 'panel:cvimp:index',
   campoId: 'id',
 };
+// QUARENTENA DA DIRETORIA (item 23 de api/panel.js): arquivos que
+// tentaram VOLTAR depois de uma exclusão definitiva ficam guardados
+// NESTA coleção, separados da base, aguardando a decisão da diretoria
+// (segunda senha). Não é a base: nada daqui aparece em busca, pasta ou
+// consulta — só a lista da quarentena, que é do nível diretoria.
+const COLECAO_QUARENTENA = {
+  meta: (id) => `panel:quarmeta:${id}`,
+  file: (id, n) => `panel:quarfile:${id}:${n}`,
+  index: 'panel:quar:index',
+  campoId: 'id',
+};
 async function salvarNaColecao(col, id, buf, meta) {
   const anterior = await kvGetJson(col.meta(id), null);
   if (anterior && anterior.pedacos) {
@@ -805,9 +816,12 @@ async function apagarCurriculoImportado(id) {
   const cel = meta && meta.dados && meta.dados.celular;
   if (cel) await kvCmd(['SREM', `panel:cvimp:bycel:${cel}`, String(id)]);
   if (meta && meta.codigo) await kvCmd(['DEL', `panel:cvimp:bycode:${meta.codigo}`]);
-  // O hash do conteúdo excluído sai do índice: se o MESMO arquivo for
-  // importado de novo depois da exclusão, ele entra (a exclusão é
-  // definitiva — a trava não pode virar um bloqueio eterno fantasma).
+  // O hash do conteúdo excluído sai do índice DA BASE: a trava de
+  // repetidos é da base atual, não da história. Quem guarda a memória
+  // da exclusão é a IMPRESSÃO DURÁVEL (panel:excl:hash:<hash>, gravada
+  // por api/panel.js na exclusão — item 23): se o MESMO arquivo for
+  // importado de novo, ele NÃO entra direto nem é recusado em
+  // silêncio — cai na QUARENTENA da diretoria.
   if (meta && meta.hashConteudo) {
     const dono = await kvCmd(['GET', chaveHashImportado(meta.hashConteudo)]);
     if (dono === String(id)) await kvCmd(['DEL', chaveHashImportado(meta.hashConteudo)]);
@@ -828,6 +842,51 @@ async function listarIdsImportadosPorCelular(celular) {
   const cel = String(celular || '').replace(/\D/g, '');
   if (!cel) return [];
   return kvCmd(['SMEMBERS', `panel:cvimp:bycel:${cel}`]);
+}
+
+// --- coleção QUARENTENA (trava de retorno de excluídos, item 23 do
+// painel): mesma mecânica de pedaços das outras coleções, chaves
+// próprias. O hash do conteúdo é indexado em panel:quar:byhash:<hash>
+// -> id para a conferência da importação achar uma quarentena ABERTA
+// do mesmo arquivo (não duplica a espera: o arquivo já aguardando a
+// diretoria é apontado, não guardado de novo).
+function chaveHashQuarentena(hash) {
+  return `panel:quar:byhash:${hash}`;
+}
+async function salvarQuarentena(id, buf, meta) {
+  const hash = buf && buf.length ? hashDoConteudo(buf) : '';
+  const anterior = await lerMetaDaColecao(COLECAO_QUARENTENA, id);
+  if (anterior && anterior.hashConteudo && anterior.hashConteudo !== hash) {
+    const dono = await kvCmd(['GET', chaveHashQuarentena(anterior.hashConteudo)]);
+    if (dono === String(id)) await kvCmd(['DEL', chaveHashQuarentena(anterior.hashConteudo)]);
+  }
+  const completo = await salvarNaColecao(COLECAO_QUARENTENA, id, buf || Buffer.alloc(0), { ...meta, hashConteudo: hash });
+  if (hash) await kvCmd(['SET', chaveHashQuarentena(hash), String(id)]);
+  return completo;
+}
+async function lerMetaQuarentena(id) {
+  return lerMetaDaColecao(COLECAO_QUARENTENA, id);
+}
+async function lerArquivoQuarentena(id) {
+  return lerArquivoDaColecao(COLECAO_QUARENTENA, id);
+}
+async function apagarQuarentena(id) {
+  const meta = await lerMetaDaColecao(COLECAO_QUARENTENA, id);
+  if (meta && meta.hashConteudo) {
+    const dono = await kvCmd(['GET', chaveHashQuarentena(meta.hashConteudo)]);
+    if (dono === String(id)) await kvCmd(['DEL', chaveHashQuarentena(meta.hashConteudo)]);
+  }
+  return apagarDaColecao(COLECAO_QUARENTENA, id);
+}
+async function listarMetasQuarentena() {
+  return listarMetasDaColecao(COLECAO_QUARENTENA);
+}
+async function buscarQuarentenaPorHash(hash) {
+  const h = String(hash || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) return null;
+  const id = await kvCmd(['GET', chaveHashQuarentena(h)]);
+  if (!id) return null;
+  return lerMetaDaColecao(COLECAO_QUARENTENA, id);
 }
 function contadoresDeMetas(metas) {
   const c = { recebidos: metas.length, varridos: 0, verdes: 0, amarelos: 0, orientar: 0, fotos: 0, naoLidos: 0, banco: 0 };
@@ -860,6 +919,10 @@ function resumoPublico(meta) {
     caminhos: Array.isArray(meta.caminhos) ? meta.caminhos : [],
     vagaTexto: meta.vagaTexto || '',
     origemVaga: meta.origemVaga || '',
+    // Área da vaga (obrigatória desde 22 dez 2026, 10:37): o painel
+    // mostra a vaga IDENTIFICADA pela área — inclusive área livre,
+    // digitada fora da lista.
+    areaVaga: meta.areaVaga || '',
     areaInteresse: meta.areaInteresse || '',
     status: meta.triagem ? meta.triagem.status : '',
     rotulo: meta.triagem ? meta.triagem.rotulo : '',
@@ -1058,6 +1121,8 @@ module.exports = {
   apagarCurriculoImportado, listarMetasImportados, listarIdsImportadosPorCelular,
   buscarImportadoPorCodigo,
   hashDoConteudo, buscarImportadoPorHash, garantirIndiceHashImportados,
+  salvarQuarentena, lerMetaQuarentena, lerArquivoQuarentena,
+  apagarQuarentena, listarMetasQuarentena, buscarQuarentenaPorHash,
   contadoresDeImportados, resumoImportado,
   registrarVisualizacaoImportado, resumoImportadoComVistas,
   validarDocumento, salvarDocumentoContratacao, lerMetaDocumento,
