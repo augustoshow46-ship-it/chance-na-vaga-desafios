@@ -22,7 +22,7 @@ const REG1 = { codigo: '8001', nome: 'Participante Concorrente Um', celular: '11
 const REG2 = { codigo: '8002', nome: 'Participante Concorrente Dois', celular: '11911110002', desafio: 'Desafio das Profissões', area: 'RH', origem: 'whatsapp', data_hora: '18/12/2026 10:05:00', salvou_pontuacao: 'sim', questoes_respondidas: '5', total_questoes: '5', acertos: '3', pontuacao: '610', vaga: 'Analista', nivel: '', detalhe: 'detalhe de teste' };
 
 function cnpjTeste(base12) {
-  const dig = (b) => { let s = 0, p = b.length + 1; for (const c of b) s += Number(c) * p--; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  const dig = (b) => { let s = 0, p = 2; for (let i = b.length - 1; i >= 0; i--) { s += Number(b[i]) * p; p = p === 9 ? 2 : p + 1; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
   const d1 = dig(base12); const d2 = dig(base12 + d1);
   return base12 + String(d1) + String(d2);
 }
@@ -65,10 +65,10 @@ function check(nome, cond, extra = '') {
 await painel('seedUsers', { users: USERS.map((u) => ({ id: u.id, label: u.label, role: u.role, pwHash: panel.hashPassword(u.senha) })) }, process.env.PANEL_API_KEY);
 let r = await painel('login', { username: 'danilo', password: USERS[0].senha });
 const tokDanilo = r.data.token;
-await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz' });
+await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 r = await painel('login', { username: 'sueli', password: USERS[1].senha });
 const tokSueli = r.data.token;
-await painel('saveIdentification', { token: tokSueli, nome: 'Sueli Teste', cargo: 'Recrutadora', nomeFantasia: 'Outra Empresa', cnpj: cnpjTeste('445556660001'), centroCusto: 'Filial' });
+await painel('saveIdentification', { token: tokSueli, nome: 'Sueli Teste', cargo: 'Recrutadora', nomeFantasia: 'Outra Empresa', cnpj: cnpjTeste('445556660001'), centroCusto: 'Filial', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 
 // 1) duas sincronizações AO MESMO TEMPO, registros diferentes: ninguém se perde
 const [s1, s2] = await Promise.all([
