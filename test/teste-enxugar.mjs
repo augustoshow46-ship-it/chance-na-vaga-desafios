@@ -1,0 +1,148 @@
+// Teste-guarda da LEVA ENXUGAR (22 dez 2026, Etapa 22): as páginas do
+// candidato ficaram compactas, quadro por quadro, pelo método do Augusto —
+// destaque curto em cima + explicação longa dentro de COLCHETE fechado;
+// nada repetido, nada pedindo a mesma coisa duas vezes; AÇÃO sempre
+// visível. Este teste trava o arranjo novo:
+//   PROFISSÕES: botão gigante de Acompanhar fora (a ação vive no atalho 2);
+//   botão "Já participei" fora do cartão do desafio; faixa do currículo
+//   curta e SEM o texto antigo do SMS; lista de benefícios do resultado
+//   dentro de colchete que ABRE no clique físico; dicas de envio curtas.
+//   PARTICIPANTE: benefícios do convite dentro de colchete que abre no
+//   clique; caixa-dica e caixa dos 2 testes VISÍVEIS (destaques dele);
+//   colchete antigo de avisos FORA (a preferência vive só no botão 🔔);
+//   bloco repetido de "enviar currículo" fora do Passo 3 da consulta.
+// Rode: node test/teste-enxugar.mjs
+import puppeteer from '/home/hatch/workspace/tools/browser-shots/node_modules/puppeteer/lib/puppeteer/puppeteer.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const aqui = path.dirname(fileURLToPath(import.meta.url));
+const arqProfissoes = path.join(aqui, '..', 'desafios', 'profissoes.html');
+const arqParticipante = path.join(aqui, '..', 'participante', 'index.html');
+
+let pass = 0, fail = 0;
+function ok(cond, label, extra = '') {
+  if (cond) { pass++; console.log('PASS', label); }
+  else { fail++; console.log('FAIL', label, extra); }
+}
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
+async function novaPagina(url) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => { if (!String(e).includes('Failed to fetch')) errors.push(String(e)); });
+  await page.evaluateOnNewDocument(() => {
+    window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ok: true }), text: async () => '{}' });
+  });
+  await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+  await esperar(400);
+  return { page, errors };
+}
+
+/* ================= PROFISSÕES ================= */
+{
+  const { page, errors } = await novaPagina('file://' + arqProfissoes);
+  const info = await page.evaluate(() => {
+    const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+    return {
+      semBotaoTopo: !document.querySelector('.btn-topo-andamento'),
+      semBotaoAndamentoCartao: !document.querySelector('#cardInicio a.btn.andamento'),
+      passos: document.querySelectorAll('nav.jornada a.passo').length,
+      faixaPequeno: txt(document.querySelector('.faixa-curriculo .faixa-txt small')),
+      hintMain: txt(document.querySelector('#escolhaEnvioMain .hint:last-of-type')),
+      hintSim: txt(document.querySelector('#escolhaEnvioSim .hint:last-of-type')),
+      beneficiosFechado: (() => { const f = document.getElementById('foldBeneficios'); return !!f && f.classList.contains('hidden'); })(),
+      beneficiosItens: document.querySelectorAll('#foldBeneficios .beneficios li').length,
+      avisoCurto: txt(document.querySelector('.aviso-registro')).length,
+    };
+  });
+  ok(info.semBotaoTopo, 'P1 botão gigante "Acompanhe seu andamento" saiu (ação vive no atalho 2)');
+  ok(info.semBotaoAndamentoCartao, 'P2 botão "Já participei — acompanhar" saiu do cartão do desafio');
+  ok(info.passos === 4, 'P3 faixa de atalhos segue com exatamente 4 passos', String(info.passos));
+  ok(!info.faixaPequeno.includes('confirma seu celular') && info.faixaPequeno.includes('Código Único'),
+    'P4 faixa do currículo curta e no fluxo novo (sem SMS no envio)', info.faixaPequeno);
+  ok(!info.hintMain.includes('confirma seu celular com o código') && info.hintMain.includes('nasce na hora do envio'),
+    'P5 dica do envio (resultado) curta e corrigida', info.hintMain);
+  ok(!info.hintSim.includes('confirma seu celular com o código') && info.hintSim.includes('nasce na hora do envio'),
+    'P6 dica do envio (simulador) curta e corrigida', info.hintSim);
+  ok(info.beneficiosFechado && info.beneficiosItens === 5,
+    'P7 benefícios do resultado nascem FECHADOS no colchete (5 itens dentro)', JSON.stringify(info));
+  ok(info.avisoCurto > 40 && info.avisoCurto < 240, 'P8 aviso do topo enxuto (1 bloco curto)', String(info.avisoCurto));
+
+  // Clique físico no colchete dos benefícios (a tela de resultado é ligada
+  // pelo fluxo da página; aqui provamos o mecanismo do colchete em si).
+  const clique = await page.evaluate(() => {
+    const b = document.getElementById('btnFoldBeneficios');
+    const f = document.getElementById('foldBeneficios');
+    if (!b || !f) return { ok: false };
+    b.click();
+    const abriu = !f.classList.contains('hidden') && b.getAttribute('aria-expanded') === 'true';
+    b.click();
+    const fechou = f.classList.contains('hidden') && b.getAttribute('aria-expanded') === 'false';
+    return { ok: abriu && fechou, abriu, fechou };
+  });
+  ok(clique.ok, 'P9 colchete dos benefícios ABRE e FECHA no clique', JSON.stringify(clique));
+  ok(errors.length === 0, 'P10 zero erros de JS na página do Desafio', errors.join(' | '));
+  await page.close();
+}
+
+/* ================= PARTICIPANTE ================= */
+{
+  const { page, errors } = await novaPagina('file://' + arqParticipante + '?ir=enviar');
+  const info = await page.evaluate(() => {
+    const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+    const sem = document.getElementById('env-convite-sem');
+    return {
+      semColcheteAvisos: !document.getElementById('abre-avisos') && !document.getElementById('bloco-avisos') && !document.getElementById('avisos'),
+      botoesNotif: !!document.getElementById('btn-notif-enviado') && !!document.getElementById('btn-notif-area'),
+      beneficiosFechado: (() => { const f = document.getElementById('bloco-convite-beneficios'); return !!f && f.classList.contains('escondido'); })(),
+      beneficiosItens: document.querySelectorAll('#bloco-convite-beneficios li').length,
+      dicaForaDoColchete: (() => {
+        const f = document.getElementById('bloco-convite-beneficios');
+        const tudo = txt(sem);
+        return tudo.includes('Nossa dica: faça seu teste') && !(f && txt(f).includes('Nossa dica'));
+      })(),
+      presenteForaDoColchete: txt(sem).includes('você ganha até 2 testes') && txt(sem).includes('uma rodada de 7 perguntas'),
+      semBlocoRepetidoPasso3: !txt(document.getElementById('passo-3')).includes('Quer enviar o seu currículo por aqui'),
+      cartaoCurriculoExiste: !!document.getElementById('cartao-curriculo'),
+    };
+  });
+  ok(info.semColcheteAvisos, 'A1 colchete antigo de avisos saiu (a preferência vive só no botão 🔔)');
+  ok(info.botoesNotif, 'A2 botões 🔔 seguem nas duas telas (enviado e área)');
+  ok(info.beneficiosFechado && info.beneficiosItens === 4,
+    'A3 benefícios do convite nascem FECHADOS no colchete (4 itens dentro)', JSON.stringify(info));
+  ok(info.dicaForaDoColchete, 'A4 caixa-dica dele segue VISÍVEL, fora do colchete');
+  ok(info.presenteForaDoColchete, 'A5 caixa dos 2 testes segue VISÍVEL, fora do colchete');
+  ok(info.semBlocoRepetidoPasso3 && info.cartaoCurriculoExiste,
+    'A6 bloco repetido de enviar saiu do Passo 3; o cartão de currículo da área segue lá');
+
+  const clique = await page.evaluate(() => {
+    const b = document.getElementById('abre-convite-beneficios');
+    const f = document.getElementById('bloco-convite-beneficios');
+    if (!b || !f) return { ok: false };
+    b.click();
+    const abriu = !f.classList.contains('escondido') && b.getAttribute('aria-expanded') === 'true';
+    b.click();
+    const fechou = f.classList.contains('escondido') && b.getAttribute('aria-expanded') === 'false';
+    return { ok: abriu && fechou, abriu, fechou };
+  });
+  ok(clique.ok, 'A7 colchete dos benefícios do convite ABRE e FECHA no clique', JSON.stringify(clique));
+  ok(errors.length === 0, 'A8 zero erros de JS na página do participante', errors.join(' | '));
+  await page.close();
+}
+
+/* ================= FONTES (guardas rápidas) ================= */
+{
+  const prof = fs.readFileSync(arqProfissoes, 'utf8');
+  const part = fs.readFileSync(arqParticipante, 'utf8');
+  ok(!prof.includes('btn-topo-andamento'), 'F1 fonte do Desafio sem nenhum resto do botão gigante');
+  ok(!part.includes('abre-avisos') && !part.includes("getElementById('avisos')") && !part.includes("$('avisos').addEventListener"),
+    'F2 fonte do participante sem fiação pendurada do colchete de avisos');
+  ok(part.includes('pintarNotificacoes') && part.includes('btn-notif-area'), 'F3 botão 🔔 e sua pintura intactos na fonte');
+}
+
+await browser.close();
+console.log(`\n== teste-enxugar: ${pass} PASS · ${fail} FAIL`);
+process.exit(fail ? 1 : 0);
