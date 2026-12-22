@@ -123,13 +123,17 @@ check('estagiar: PDF de 6 páginas → 400 (limite de 4)', r.status === 400 && /
   r = await area('estagiarCurriculo', { nomeArquivo: 'grande.pdf', arquivoBase64: b64(grande) });
   check('estagiar: arquivo > 5 MB → 400', r.status === 400, `status=${r.status}`);
 }
+const CAMPOS_VARREDURA = ['status', 'rotulo', 'faltantes', 'sensiveis', 'nomeExtraido', 'celularExtraido', 'paginas'];
 r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_JULIANA)) });
-check('estagiar: PDF completo → token + triagem verde + nome extraído',
-  r.status === 200 && /^[0-9a-f]{64}$/.test(r.data.stagedToken || '') && r.data.curriculo.status === 'verde' && /Juliana/.test(r.data.curriculo.nomeExtraido || ''),
+check('estagiar: PDF completo → token + resumo público NEUTRO (sem NENHUM campo da varredura)',
+  r.status === 200 && /^[0-9a-f]{64}$/.test(r.data.stagedToken || '') && r.data.curriculo && r.data.curriculo.nomeArquivo === 'cv.pdf'
+  && CAMPOS_VARREDURA.every((k) => !(k in r.data.curriculo)) && !/Juliana/.test(JSON.stringify(r.data.curriculo)),
   JSON.stringify(r.data));
 const staged1 = r.data.stagedToken;
 r = await area('estagiadoResumo', { stagedToken: staged1 });
-check('estagiadoResumo com o token → resumo do anexo', r.status === 200 && r.data.curriculo.nomeArquivo === 'cv.pdf', JSON.stringify(r.data));
+check('estagiadoResumo com o token → resumo NEUTRO do anexo (sem varredura)',
+  r.status === 200 && r.data.curriculo.nomeArquivo === 'cv.pdf' && CAMPOS_VARREDURA.every((k) => !(k in r.data.curriculo)),
+  JSON.stringify(r.data));
 r = await area('estagiadoResumo', { stagedToken: 'a'.repeat(64) });
 check('estagiadoResumo com token inexistente → 404', r.status === 404, `status=${r.status}`);
 check('constantes: TTL do estágio = 24h e do resultado = 2h',
@@ -175,9 +179,10 @@ check('acompanhar: consultar acha quem enviou (currículo + participação)',
   JSON.stringify(r.data.participacoes || r.data));
 // painel vê o registro com os selos
 r = await painel('lookupParticipant', { token: tokDanilo, codigo: codigo1 });
-check('painel: consulta traz a participação do fluxo novo com o currículo',
-  r.status === 200 && r.data.participant && r.data.participant.celular === CEL1 && r.data.curriculo && r.data.curriculo.origemVaga === 'LinkedIn',
-  JSON.stringify(r.data.participant || r.data));
+check('painel: consulta traz a participação com o currículo E a triagem INTERNA gravada (verde)',
+  r.status === 200 && r.data.participant && r.data.participant.celular === CEL1 && r.data.curriculo && r.data.curriculo.origemVaga === 'LinkedIn'
+  && r.data.curriculo.status === 'verde' && Array.isArray(r.data.curriculo.faltantes),
+  JSON.stringify((r.data.curriculo || r.data.participant) || r.data));
 r = await painel('listParticipants', { token: tokDanilo });
 {
   const todos = [...(r.data.completos || []), ...(r.data.outros || [])];
@@ -255,7 +260,9 @@ check('2º envio COM teste no mesmo dia → não anexa (aviso), envio passa',
 const tokSess5 = await confirmar('51966667777');
 r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_SEM_NOME)) });
 const staged5 = r.data.stagedToken;
-check('pré-varredura sem nome extraível', r.status === 200 && !r.data.curriculo.nomeExtraido, JSON.stringify(r.data.curriculo || r.data));
+check('resumo público do estágio segue NEUTRO mesmo sem nome no currículo',
+  r.status === 200 && r.data.curriculo && !('nomeExtraido' in r.data.curriculo) && !('status' in r.data.curriculo) && !('faltantes' in r.data.curriculo),
+  JSON.stringify(r.data.curriculo || r.data));
 r = await area('concluirEnvio', { token: tokSess5, stagedToken: staged5, destinos: { vaga: { texto: 'Atendente' } } });
 check('sem nome (nem do currículo, nem digitado) → 400', r.status === 400, `status=${r.status}`);
 r = await area('concluirEnvio', { token: tokSess5, stagedToken: staged5, nome: 'Pessoa Sem Nome No Cv', destinos: { vaga: { texto: 'Atendente' } } });
