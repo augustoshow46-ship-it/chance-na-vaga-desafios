@@ -188,11 +188,11 @@ const tokDanilo = await login('danilo');
 const tokSueli = await login('sueli');
 const tokAline = await login('aline');
 {
-  let r = await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: CNPJ_A, centroCusto: 'Matriz' });
+  let r = await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: CNPJ_A, centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
   check('setup: Danilo identificado', r.status === 200, `status=${r.status}`);
-  r = await painel('saveIdentification', { token: tokSueli, nome: 'Sueli Teste', cargo: 'Recrutadora', nomeFantasia: 'Outra Empresa', cnpj: CNPJ_B, centroCusto: 'Filial' });
+  r = await painel('saveIdentification', { token: tokSueli, nome: 'Sueli Teste', cargo: 'Recrutadora', nomeFantasia: 'Outra Empresa', cnpj: CNPJ_B, centroCusto: 'Filial', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
   check('setup: Sueli identificada (outra empresa)', r.status === 200, `status=${r.status}`);
-  r = await painel('saveIdentification', { token: tokAline, nome: 'Aline Teste', cargo: 'Diretora de RH', nomeFantasia: 'Empresa Teste', cnpj: CNPJ_A, centroCusto: 'Matriz', senha2: '13572468' });
+  r = await painel('saveIdentification', { token: tokAline, nome: 'Aline Teste', cargo: 'Diretora de RH', nomeFantasia: 'Empresa Teste', cnpj: CNPJ_A, centroCusto: 'Matriz', senha2: '13572468', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
   check('setup: Aline identificada com diretoria desbloqueada', r.status === 200 && r.data.diretoriaDesbloqueada === true, `status=${r.status}`);
 }
 
