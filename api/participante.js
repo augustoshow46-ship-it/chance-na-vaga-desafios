@@ -14,7 +14,7 @@
 // REVISÃO DE SEGURANÇA (19 dez 2026, pós-revisão do Jonathan):
 // - NADA é mostrado nem apagado só com o número do celular. Antes de qualquer
 //   consulta, recuperação de código ou exclusão, a pessoa CONFIRMA A POSSE do
-//   número: pedimos um código de confirmação de 6 dígitos enviado ao celular
+//   número: pedimos um Código de Validação de Acesso de 6 dígitos enviado ao celular
 //   (hash guardado no KV, validade de 10 min, no máximo 3 tentativas) e a
 //   confirmação abre uma sessão curta (30 min) amarrada àquele celular.
 // - O ENVIO do código passa por um provedor configurável por variável de
@@ -157,8 +157,8 @@ const ERRO_NEUTRO = 'Não encontrei esse código com esse celular. Confira os do
 // (b) acabou de fazer e a base ainda não atualizou. O caso de exclusão
 // definitiva (lápide) usa o MESMO texto, para não revelar que houve exclusão.
 const ERRO_SEM_PARTICIPACAO = 'Não encontrei participação com este celular. Se você ainda não fez o Desafio, faça primeiro — o código nasce quando você termina. Se você acabou de fazer, aguarde alguns minutos e toque de novo: a base atualiza rapidinho.';
-const ERRO_SESSAO = 'Confirme o seu celular com o código de confirmação para continuar.';
-const MSG_SEM_PROVEDOR = 'A confirmação por código no celular está sendo ativada. Por enquanto, fale com a gente no WhatsApp (11) 2450-7806.';
+const ERRO_SESSAO = 'Confirme o seu celular com o Código de Validação de Acesso para continuar.';
+const MSG_SEM_PROVEDOR = 'A validação de acesso por código no celular está sendo ativada. Por enquanto, fale com a gente no WhatsApp (11) 2450-7806.';
 
 function soDigitos(v) {
   let n = String(v || '').replace(/\D/g, '');
