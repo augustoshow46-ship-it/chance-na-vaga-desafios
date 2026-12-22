@@ -1109,3 +1109,65 @@ ADITIVA: login, senhas, seed, sessões e regras de acesso INTOCADOS.
   resolver não registra e abrir registra; portões 401/403; vitrine da
   tela). **Suíte completa do pacote: 762 PASS · 0 FAIL (27
   arquivos)** — os 733 anteriores intactos.
+
+## Etapa 19 — Portão de entrada dos contatos de recuperação (22 dez 2026, 02:51 — código PUBLICADO no fork; implantação no ar PENDENTE na Vercel)
+
+- **A falha que o Augusto achou testando**: a Etapa 17 cobrava os
+  contatos (e-mail + celular de recuperação) só no SALVAR a
+  identificação. Ele — identificação antiga já salva, contatos
+  vazios — entrou com login + segunda senha de diretoria e foi
+  direto ao painel, sem cobrança nenhuma. Nas palavras dele:
+  "cadastro tem que ter isso — e-mail de todo mundo, diretoria
+  geral, todo mundo".
+- **A correção (item 22 de api/panel.js)**: a cobrança virou PORTÃO
+  DE ENTRADA. Enquanto o usuário logado estiver sem os contatos
+  válidos (`temRecuperacao` = false), TODA ação do painel responde
+  **403** com `needsRecuperacao` e o aviso dele — consultas, pastas,
+  importações, exclusões, admin, o `unlockDiretoria` (a segunda
+  senha nem é conferida, não gasta tentativa) e os
+  downloads/visualizações por GET. **Exceções, só três:**
+  `saveIdentification` (é por ele que a pessoa completa o
+  cadastro), `me` (é ele que avisa a tela) e `logout`. O portão fica
+  DEPOIS do portão da identificação: quem não tem nem identificação
+  cai primeiro no 403 `needsIdentification` de sempre (a tela de
+  identificação colhe identificação + contatos no mesmo salvar).
+  Quem já cadastrou NÃO é cobrado de novo — o portão nem aparece.
+  Senhas, sessões, seed e demais regras intocados.
+- **Tela** (`painel/index.html`): `entrar` e `abrirPainel` desviam
+  para a tela de completar o cadastro (`mostrarCompletarCadastro`)
+  sempre que o login/`me` disser `needsRecuperacao` — a mesma tela
+  da identificação, com os dados de quem já tem preenchidos, o
+  título "Complete seu cadastro para continuar" e o aviso do portão
+  em destaque. Sem acesso ao restante até concluir; concluir libera
+  na hora (o salvar já chamava `abrirPainel`).
+- **Testes**: novo `test/teste-recuperacao-portao.mjs` — **25
+  PASS · 0 FAIL**. O estado legado é construído de verdade
+  (identificação salva + contatos apagados direto no KV local):
+  `me` responde com a cobrança; consulta, consulta por código,
+  pastas, `unlockDiretoria` com a senha2 CERTA e download por GET
+  respondem 403 `needsRecuperacao`; completar pelo
+  `saveIdentification` libera tudo na hora; precedência do portão
+  da identificação preservada; quem já cadastrou nunca é cobrado
+  (GET passa direto pras validações normais, 400/404).
+  **Suíte completa no estado final fundido: 813 PASS · 0 FAIL
+  (29 arquivos).**
+- **Publicação**: os arquivos entraram no fork
+  augustoshow46-ship-it dentro dos commits da leva da consulta por
+  celular/nome (05:56Z — o diretório de trabalho é compartilhado e
+  os pushes da madrugada carregaram o estado fundido), o teste novo
+  no commit `8ba7d1e` e a renumeração do item (20 → 22, porque o 20
+  ficou com a consulta e o 21 com a importação em escala) nos
+  commits `8b35a27`/`149106f`/`7c84068`. Fork conferido byte a byte
+  igual ao pacote ao fim de cada passo.
+- **⚠️ IMPLANTAÇÃO NO AR PENDENTE**: desde ~02:56 (05:56Z) a Vercel
+  não promoveu nenhum push novo a produção — a API no ar ainda
+  responde "Ação desconhecida" para as ações da leva das 05:56Z e o
+  `/painel/` segue servindo os bytes anteriores, embora o fork
+  esteja correto e completo (a leva da importação em escala e a da
+  consulta estão na mesma situação). Provável fila/limite diário de
+  implantações do plano — a conferir quando a Vercel retomar; pode
+  ser preciso um push novo para disparar a construção do HEAD.
+  As provas de login no ar foram rodadas e mostraram o
+  comportamento ANTIGO (Augusto: login 200, `needsRecuperacao=true`,
+  consulta 200 — ainda sem o portão), justamente por a implantação
+  não ter virado. **Nada foi cadastrado por ele.**
