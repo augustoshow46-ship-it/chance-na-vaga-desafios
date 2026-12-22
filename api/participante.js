@@ -227,11 +227,18 @@ function dataHoraBR(d) {
   const m = partesData('br', d);
   return `${m.day}/${m.month}/${m.year} ${m.hour}:${m.minute}:${m.second}`;
 }
-// Dia de hoje em America/Sao_Paulo ('AAAA-MM-DD') — é a chave da trava
-// de tentativas do Desafio (2 por envio/dia, por celular confirmado).
+// Dia de hoje em America/Sao_Paulo ('AAAA-MM-DD').
 function diaSP(d) {
   const m = partesData('iso', d);
   return `${m.year}-${m.month}-${m.day}`;
+}
+
+// Nível de uma tentativa JÁ DEPOSITADA (trava das participações por
+// envio): o campo novo (nivelTentativa, gravado no depósito) manda;
+// depósito antigo sem o campo cai em 'outro' — mesmo teto de 2.
+function nivelTentativaDe(resultado) {
+  const n = String((resultado && resultado.nivelTentativa) || '');
+  return ['facil', 'medio', 'desafiador', 'outro'].includes(n) ? n : 'outro';
 }
 
 // ------------------------------------------- currículo ESTAGIADO (temporário)
@@ -288,6 +295,53 @@ async function apagarEstagiadosDoCelular(celular) {
   for (const t of tokens) if (await apagarEstagiado(t)) n++;
   await kvCmd(['DEL', `panel:cvstage:bycel:${cel}`]);
   return n;
+}
+// TRAVA DE RETORNO DE EXCLUÍDOS (item 23 de api/panel.js): o envio de
+// um celular com lápide continua barrado — mas a TENTATIVA fica
+// registrada na QUARENTENA da diretoria (origem 'envio'), com nome,
+// celular, o currículo estagiado (quando há) e DE QUAL EXCLUSÃO VEIO.
+// Tentativa repetida do mesmo celular NÃO duplica a espera: soma no
+// contador da mesma entrada e guarda o arquivo mais recente. Quem
+// decide o retorno é a diretoria, com a segunda senha, na tela da
+// quarentena do painel (readmitirQuarentena levanta as lápides).
+async function registrarTentativaRetornoExcluido(body, celSessao) {
+  const tombCel = await kvGetJson(`panel:tombcel:${celSessao}`, null);
+  const codigoExc = tombCel ? String(tombCel.codigo || '') : '';
+  const tomb = codigoExc ? await kvGetJson(`panel:tomb:${codigoExc}`, null) : null;
+  const staged = await lerEstagiado(String((body && body.stagedToken) || ''));
+  const nome = String((body && body.nome) || (staged && staged.meta.dados && staged.meta.dados.nome) || '')
+    .replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
+  const metas = await curriculo.listarMetasQuarentena();
+  const aberta = metas.find((m) => m.origemQuarentena === 'envio' && m.celular === celSessao);
+  if (aberta) {
+    const anterior = await curriculo.lerArquivoQuarentena(aberta.id);
+    const buf = (staged && staged.buffer) || (anterior && anterior.buffer) || Buffer.alloc(0);
+    await curriculo.salvarQuarentena(aberta.id, buf, {
+      ...aberta,
+      nome: nome || aberta.nome || '',
+      nomeArquivo: staged ? (staged.meta.nomeArquivo || aberta.nomeArquivo || '') : (aberta.nomeArquivo || ''),
+      tentativas: (aberta.tentativas || 1) + 1, ultimaTentativaEm: now(),
+      semArquivo: !buf.length,
+    });
+    return aberta.id;
+  }
+  const qid = `quar-${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}`;
+  await curriculo.salvarQuarentena(qid, (staged && staged.buffer) || Buffer.alloc(0), {
+    nomeArquivo: staged ? (staged.meta.nomeArquivo || '') : '',
+    tipo: staged ? staged.meta.tipo : '', tamanhoBytes: staged ? staged.meta.tamanhoBytes : 0,
+    paginas: staged ? staged.meta.paginas : 0,
+    origemQuarentena: 'envio', motivo: 'tentativa-envio-excluido',
+    nome, celular: celSessao,
+    exclusao: {
+      codigo: codigoExc, celular: celSessao,
+      ts: (tomb && tomb.ts) || (tombCel && tombCel.ts) || '',
+      motivo: (tomb && tomb.motivo) || '', nome: (tomb && tomb.nome) || '',
+    },
+    tentativas: 1, criadoEm: now(), ultimaTentativaEm: now(),
+    semArquivo: !staged,
+    triagem: staged ? staged.meta.triagem : null, dados: (staged && staged.meta.dados) || {},
+  });
+  return qid;
 }
 // Resumo do estágio para a tela (sem o arquivo): SÓ a confirmação
 // neutra do anexo — nome do arquivo, tipo e tamanho. A pré-varredura
@@ -480,7 +534,7 @@ async function excluirDefinitivo(p, stagedTokenExtra) {
 
   // 1) Lápides PRIMEIRO: a partir daqui, sincronização e leituras ignoram o
   //    código e o celular, mesmo se uma escrita antiga chegar atrasada.
-  await kvSetJson(`panel:tomb:${codigo}`, { celular, ts: now(), motivo: 'exclusao-pedida-pelo-participante' });
+  await kvSetJson(`panel:tomb:${codigo}`, { celular, ts: now(), motivo: 'exclusao-pedida-pelo-participante', nome: p.nome || '' });
   if (celular) await kvSetJson(`panel:tombcel:${celular}`, { codigo, ts: now() });
   await kvCmd(['SADD', 'panel:tombstones:index', codigo]);
 
@@ -507,7 +561,9 @@ async function excluirDefinitivo(p, stagedTokenExtra) {
   // celular (anexo temporário ainda não concluído) também morrem na
   // exclusão definitiva — cópia temporária não sobrevive à lápide. O
   // token que a própria Área manda junto do pedido é apagado também,
-  // e saem o índice celular->código e a trava de tentativas do dia.
+  // e sai o índice celular->código. (A trava de tentativas por dia
+  // saiu de cena em 22 dez 2026, 10:37 — a regra nova é por envio e
+  // não guarda estado nenhum; a DEL abaixo só limpa chave legada.)
   resumo.estagiadosApagados = await apagarEstagiadosDoCelular(celular);
   if (stagedTokenExtra && tokenAleatorioOk(stagedTokenExtra)) {
     if (await apagarEstagiado(stagedTokenExtra)) resumo.estagiadosApagados++;
@@ -751,6 +807,18 @@ module.exports = async (req, res) => {
         return send(400, { error: 'Resultado inválido. Participe de novo e tente enviar outra vez.' });
       }
       const respondidas = num(r.questoes_respondidas != null ? r.questoes_respondidas : acertos);
+      // NÍVEL DA TENTATIVA (Augusto + Fábio, 22 dez 2026, 10:37/10:40):
+      // a página do Desafio manda a dificuldade ESCOLHIDA da partida
+      // ('facil' | 'medio' | 'dificil') — é ela que alimenta a trava de
+      // 2 participações por nível em cada envio e o contador que o
+      // painel mostra ("usou X de 6"). Sem o campo (página antiga ou o
+      // Simulador, que não tem nível), a tentativa cai no balde 'outro',
+      // com o mesmo teto de 2 por envio.
+      const difBruta = String(r.dificuldade || r.nivelTentativa || '').toLowerCase();
+      const nivelTentativa = difBruta === 'facil' ? 'facil'
+        : difBruta === 'medio' ? 'medio'
+        : (difBruta === 'dificil' || difBruta === 'desafiador') ? 'desafiador'
+        : 'outro';
       const resultado = {
         desafio: String(r.desafio || 'Desafio das Profissões').trim().slice(0, 80) || 'Desafio das Profissões',
         area: String(r.area || '').trim().slice(0, 80),
@@ -760,6 +828,7 @@ module.exports = async (req, res) => {
         questoes_respondidas: String(Math.round(respondidas == null ? acertos : respondidas)),
         total_questoes: String(Math.round(total)),
         nivel: String(r.nivel || '').slice(0, 160),
+        nivelTentativa,
         detalhe: String(r.detalhe || '').slice(0, 6000),
         origem: String(r.origem || 'direto').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || 'direto',
         criadoEm: now(),
@@ -911,7 +980,13 @@ module.exports = async (req, res) => {
       }
       if (await isTombstoned('', celSessao)) {
         // Celular que pediu exclusão definitiva: o envio NÃO
-        // ressuscita registro nenhum por este caminho.
+        // ressuscita registro nenhum por este caminho. TRAVA DE
+        // RETORNO (item 23 do painel, ordem do Augusto em 22 dez
+        // 2026, 10:50): a tentativa é REGISTRADA na quarentena da
+        // diretoria — ela decide se a pessoa volta. A resposta ao
+        // candidato NÃO muda (o mesmo 403 de sempre) e uma falha no
+        // registro nunca muda a resposta.
+        try { await registrarTentativaRetornoExcluido(body, celSessao); } catch { /* segue */ }
         return send(403, { error: 'Este celular pediu a exclusão dos dados. Para participar de novo, fale com a gente no WhatsApp (11) 2450-7806.' });
       }
       const stagedToken = String(body.stagedToken || '');
@@ -927,6 +1002,7 @@ module.exports = async (req, res) => {
       }
       let vagaTexto = '';
       let origemVaga = '';
+      let areaVaga = '';
       if (destVaga) {
         vagaTexto = String(destVaga.texto || '').trim().slice(0, 120);
         if (!vagaTexto) return send(400, { error: 'Para o destino "vaga", escreva o nome da vaga que você quer.' });
@@ -934,13 +1010,22 @@ module.exports = async (req, res) => {
         if (origemVaga && !ORIGENS_VAGA.includes(origemVaga)) {
           return send(400, { error: 'Origem da vaga inválida. Escolha uma opção da lista "Onde você viu essa vaga?".' });
         }
+        // ÁREA DA VAGA OBRIGATÓRIA (Augusto + Fábio, 22 dez 2026,
+        // 10:37): a vaga tem que estar IDENTIFICADA pela área — sem a
+        // área, o currículo NÃO sai, igual à regra do Banco. A área é
+        // texto livre: o que a pessoa escolher na lista OU digitar
+        // vale — o servidor nunca confere contra lista fechada.
+        areaVaga = String(destVaga.area || '').trim().slice(0, 80);
+        if (!areaVaga) {
+          return send(400, { error: 'Falta escolher a sua área — a área da vaga é obrigatória para concluir o envio.' });
+        }
       }
       let areaBanco = '';
       if (destBanco) {
         areaBanco = String(destBanco.area || '').trim().slice(0, 80);
         if (!areaBanco) {
           // A regra de sempre do Banco: sem a área, o envio NÃO completa.
-          return send(400, { error: 'Para o Banco de Oportunidades, escolha a sua área — sem ela o envio não completa.' });
+          return send(400, { error: 'Falta escolher a sua área — para o Banco de Oportunidades, sem ela o envio não completa.' });
         }
       }
       // CONFERÊNCIA JÁ NO ENVIO (Augusto, 22 dez 2026, 08:36 — refino
@@ -971,10 +1056,15 @@ module.exports = async (req, res) => {
       }
       // Nome: o digitado no Passo 3; sem ele, o extraído do currículo
       // na pré-varredura; sem nenhum dos dois, o envio não completa.
+      // NOME COMPLETO OBRIGATÓRIO (Augusto + Fábio, 22 dez 2026,
+      // 10:37): nome E sobrenome, igual ao do currículo — nome de uma
+      // palavra só NÃO conclui (é por esse nome que o recrutador
+      // encontra a pessoa; sem ele, vira bagunça).
       let nome = String(body.nome || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
       if (nome.replace(/\s/g, '').length < 3) nome = String((staged.meta.dados && staged.meta.dados.nome) || '').trim();
-      if (nome.replace(/\s/g, '').length < 3) {
-        return send(400, { error: 'Não consegui ler seu nome no currículo. Digite seu nome completo no Passo 3 para concluir.' });
+      const partesNome = nome.split(/\s+/).filter((w) => (w.match(/\p{L}/gu) || []).length >= 2);
+      if (partesNome.length < 2) {
+        return send(400, { error: 'Precisamos do seu nome completo, igual ao do currículo — com nome e sobrenome — para concluir o envio.' });
       }
 
       // Participação existente DESTE celular: primeiro pelo índice
@@ -994,17 +1084,17 @@ module.exports = async (req, res) => {
         }
       }
 
-      // TRAVA DE TENTATIVAS (regra do Augusto, 22 dez 2026): no
-      // máximo 2 resultados por envio, por celular confirmado, por
-      // DIA (America/Sao_Paulo) — vale o escolhido (o melhor). Depois
-      // de um envio COM teste concluído naquele dia, novos envios do
-      // mesmo celular naquele dia NÃO anexam resultado novo (brincar
-      // continua livre). A trava NUNCA recusa o envio: o currículo
-      // vai de qualquer jeito, com ou sem resultado.
-      // Chave: panel:diateste:<celular>:<AAAA-MM-DD> (TTL de 36h).
-      const hoje = diaSP();
-      const chaveTrava = `panel:diateste:${celSessao}:${hoje}`;
-      const trava = await kvGetJson(chaveTrava, { tentativasUsadas: 0, enviosComTeste: 0 });
+      // TRAVA DE PARTICIPAÇÕES — REGRA NOVA (Augusto + Fábio, 22 dez
+      // 2026, 10:37/10:40, SUBSTITUI a trava de 2 por envio/dia): o
+      // direito nasce NESTE envio — até 2 participações em CADA nível
+      // (Fácil, Médio, Desafiador) = até 6 neste envio; vale a MELHOR
+      // pontuação das apresentadas. Concluiu o envio, acabou: a
+      // tentativa não usada morre com ele (os tokens são de uso único
+      // e têm TTL de 2h) — nada de voltar outro dia pra refazer o
+      // teste DESTE envio. Um NOVO envio de currículo abre um direito
+      // novo, julgado só pelos tokens DELE (sem chave por dia, sem
+      // memória entre envios). A trava NUNCA recusa o envio: o
+      // currículo vai de qualquer jeito, com ou sem resultado.
       const tokensApresentados = [];
       const brutos = [];
       if (Array.isArray(body.resultadoTokens)) brutos.push(...body.resultadoTokens);
@@ -1024,18 +1114,29 @@ module.exports = async (req, res) => {
       }
       let resultadoAnexado = null;
       let avisoTentativas = '';
+      let usoTentativas = null;
       if (querAnexar && resultadosValidos.length) {
-        if ((trava.enviosComTeste || 0) >= 1) {
-          avisoTentativas = 'ja-enviou-com-teste-hoje';
-        } else if ((trava.tentativasUsadas || 0) + resultadosValidos.length > 2) {
+        const porNivel = { facil: 0, medio: 0, desafiador: 0, outro: 0 };
+        for (const x of resultadosValidos) porNivel[nivelTentativaDe(x.resultado)]++;
+        if (Object.values(porNivel).some((n) => n > 2)) {
           avisoTentativas = 'limite-tentativas';
         } else {
-          const escolhido = resultadosValidos.find((x) => x.token === String(body.resultadoToken || '')) || resultadosValidos[0];
+          // Vale a MELHOR pontuação; no empate, a escolhida pela
+          // pessoa (resultadoToken) — e, sem escolha, a primeira.
+          const maior = Math.max(...resultadosValidos.map((x) => Number(x.resultado.pontuacao) || 0));
+          const escolhido = resultadosValidos.find((x) => x.token === String(body.resultadoToken || '') && (Number(x.resultado.pontuacao) || 0) === maior)
+            || resultadosValidos.find((x) => (Number(x.resultado.pontuacao) || 0) === maior);
           resultadoAnexado = escolhido.resultado;
+          // Uso gravado no registro: é o que o painel mostra pro
+          // recrutador ("usou X de 6 — Fácil a, Médio b, Desafiador
+          // c"): usar todas é sinal de empenho; usar só a primeira,
+          // participou por participar (leitura do Augusto/Fábio).
+          usoTentativas = {
+            facil: porNivel.facil, medio: porNivel.medio, desafiador: porNivel.desafiador,
+            outro: porNivel.outro,
+            total: porNivel.facil + porNivel.medio + porNivel.desafiador,
+          };
         }
-        trava.tentativasUsadas = (trava.tentativasUsadas || 0) + resultadosValidos.length;
-        if (resultadoAnexado) trava.enviosComTeste = (trava.enviosComTeste || 0) + 1;
-        await kvSetJson(chaveTrava, trava, 36 * 3600);
       }
 
       // Código único: o de sempre deste celular, ou um novo do
@@ -1074,7 +1175,6 @@ module.exports = async (req, res) => {
       if (!p.origem) p.origem = 'ferramenta';
       if (destVaga) p.vaga = vagaTexto;
       else if (destBanco && !String(p.vaga || '').trim()) p.vaga = 'Banco de Oportunidades';
-      if (destBanco) p.area = areaBanco;
       if (resultadoAnexado) {
         p.desafio = resultadoAnexado.desafio || p.desafio || 'Desafio das Profissões';
         if (!destBanco && resultadoAnexado.area) p.area = resultadoAnexado.area;
@@ -1085,7 +1185,16 @@ module.exports = async (req, res) => {
         p.nivel = resultadoAnexado.nivel || '';
         p.detalhe = resultadoAnexado.detalhe || '';
         p.salvou_pontuacao = 'sim';
+        // Uso das participações DESTE envio (por nível e no total) —
+        // o painel mostra no cartão do candidato.
+        if (usoTentativas) p.tentativasUso = usoTentativas;
       }
+      // A área DECLARADA no envio manda no registro (Augusto, 22 dez
+      // 2026, 10:37): Banco → a área de atuação; vaga → a área da
+      // vaga. É ela que o recrutador vê no cartão — inclusive quando
+      // foi digitada livre, fora da lista.
+      if (destBanco) p.area = areaBanco;
+      else if (destVaga) p.area = areaVaga;
       await kvSetJson(`panel:participant:${codigo}`, p);
       await kvCmd(['SADD', 'panel:participants:index', codigo]);
       await kvCmd(['SET', `panel:bycel:${celSessao}`, codigo]);
@@ -1104,6 +1213,7 @@ module.exports = async (req, res) => {
           questoes_respondidas: resultadoAnexado.questoes_respondidas,
           total_questoes: resultadoAnexado.total_questoes,
           nivel: resultadoAnexado.nivel || '', detalhe: resultadoAnexado.detalhe || '',
+          tentativasUso: usoTentativas || null,
         };
         const chaveEntrada = `${entrada.data_hora}|${entrada.desafio}|${entrada.pontuacao}`;
         if (!hist.some((e) => `${e.data_hora}|${e.desafio}|${e.pontuacao}` === chaveEntrada)) {
@@ -1121,7 +1231,7 @@ module.exports = async (req, res) => {
         tamanhoBytes: staged.meta.tamanhoBytes, paginas: staged.meta.paginas,
         enviadoEm: now(), enviadoPor: 'participante',
         caminho: caminhoPrincipal, caminhos,
-        vagaTexto, areaInteresse: areaBanco, origemVaga,
+        vagaTexto, areaInteresse: destBanco ? areaBanco : areaVaga, areaVaga, origemVaga,
         triagem: staged.meta.triagem, dados: staged.meta.dados || {},
       });
       await apagarEstagiado(stagedToken);
@@ -1139,6 +1249,7 @@ module.exports = async (req, res) => {
         curriculo: curriculo.resumoPublico(metaCv),
         resultadoAnexado: Boolean(resultadoAnexado),
         avisoTentativas,
+        tentativasUso: resultadoAnexado ? usoTentativas : null,
         celularValidado: envioValidado,
         notifToken,
         destinos: { vaga: Boolean(destVaga), banco: Boolean(destBanco) },
