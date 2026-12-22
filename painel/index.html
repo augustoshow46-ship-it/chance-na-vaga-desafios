@@ -491,6 +491,7 @@ async function consultar() {
       ? '<span class="tag verde">Reservado para o seu departamento</span>'
       : `<span class="tag alerta">Já reservado para ${esc(cross.reservation.byNome)} · ${esc(cross.reservation.byNomeFantasia)}</span>`);
     if (cross.hiring) tags.push(`<span class="tag verde">✅ CONTRATADO (${esc(cross.hiring.regime)}) por ${esc(cross.hiring.nomeFantasia)}</span>`);
+    if (cross.naoContratacao) tags.push(`<span class="tag alerta">❌ NÃO CONTRATADO por ${esc(cross.naoContratacao.nomeFantasia || cross.naoContratacao.nome || '')}</span>`);
 
     const pastasBtns = ['consultados','aprovados','reprovados','entrevista','entrevistados','banco'].map((f) => {
       const dentro = r.myFolders.includes(f);
@@ -597,6 +598,41 @@ async function consultar() {
         <div id="gobs-erro"></div>
       </div>`;
 
+    // --- Não contratação (item 17): o desfecho negativo fica no MESMO
+    // bloco do registro de contratação — motivos registrados ali mesmo
+    // e, se o recrutador marcar, o ALERTA DO GRUPO nasce junto (a ação
+    // setGroupAlert de sempre, com a lista fechada de motivos do
+    // alerta). Sem alerta ativo, o bloco oferece a marcação; com
+    // alerta ativo, o banner e a remoção vivem no bloco do alerta,
+    // como sempre. Desfazer segue a regra do botão da contratação:
+    // dono do registro ou admin; para os demais, aviso nomeando quem
+    // registrou (a trava de verdade é a do servidor: 409/403).
+    const nc = cross.naoContratacao;
+    const ncQuem = nc && nc.nomeFantasia ? `${esc(nc.nome || '')} · ${esc(nc.nomeFantasia)}` : esc(nc ? (nc.nome || '') : '');
+    const ncHtml = nc
+      ? `<div style="margin-top:12px;border-top:1px solid #e5e0d5;padding-top:10px">
+          <strong>❌ Não contratado</strong>
+          <div>Motivos: ${esc(nc.motivos)}</div>
+          <div class="muted">Registrado por ${ncQuem} · ${esc(new Date(nc.ts).toLocaleString('pt-BR'))}</div>
+          <p>${(nc.userId === (eu && eu.userId) || (eu && eu.role === 'admin'))
+            ? '<button class="perigo" onclick="desfazerNaoContratacao()">Desfazer não contratação</button>'
+            : `<button class="cinza" disabled style="cursor:default">🔒 Não contratação registrada por ${ncQuem}</button>`}</p>
+          <div id="nc-erro"></div>
+        </div>`
+      : `<div style="margin-top:12px;border-top:1px solid #e5e0d5;padding-top:10px">
+          <strong>❌ Não contratou?</strong>
+          <p class="muted">Registre o desfecho e os motivos aqui mesmo — fica registrado no histórico do candidato.</p>
+          <textarea id="nc-motivos" rows="2" placeholder="Motivos da não contratação"></textarea>
+          ${ga ? '' : `<p><label><input type="checkbox" id="nc-alerta" onchange="document.getElementById('nc-alerta-campos').classList.toggle('escondido', !this.checked)" /> Registrar também o 🔴 <strong>ALERTA DO GRUPO</strong> (recomenda-se não contratar) com estes motivos — vale para todas as unidades do seu grupo</label></p>
+          <div id="nc-alerta-campos" class="escondido">
+            <div class="linha">
+              <select id="nc-ga-motivo"><option value="">Motivo do alerta…</option><option value="processou-empresa">Processou a empresa</option><option value="furto-ou-dano">Furto ou dano à empresa</option><option value="conduta-grave">Conduta grave</option><option value="nao-contratar-outro">Não contratar (outro motivo)</option></select>
+            </div>
+          </div>`}
+          <p><button class="perigo" onclick="registrarNaoContratacao()">Registrar não contratação</button></p>
+          <div id="nc-erro"></div>
+        </div>`;
+
     // --- Currículo enviado pela ferramenta (lote de 21 dez 2026): selo
     // da triagem automática + o que falta + download (só recrutador
     // logado; o link carrega a sessão e o servidor confere de novo).
@@ -631,8 +667,9 @@ async function consultar() {
         ${grupoObsHtml}
         <div class="pasta">
           <strong>Registrar contratação</strong>
+          <label>Regime de contratação</label>
           <div class="linha">
-            <select id="ct-regime"><option value="">Regime…</option><option>CLT</option><option>PJ</option></select>
+            <select id="ct-regime"><option value="">Regime…</option><option>CLT</option><option>PJ</option><option>Temporário</option><option>Intermitente</option><option>Estágio</option><option>Aprendiz</option><option>Autônomo</option><option>Diarista</option></select>
             <input id="ct-unidade" placeholder="Unidade" />
           </div>
           <div class="linha">
@@ -642,6 +679,7 @@ async function consultar() {
           <p><button class="verde" onclick="registrarContratacao()">✅ Registrar contratação</button>
           ${ctBtn}</p>
           <div id="ct-erro"></div>
+          ${ncHtml}
         </div>
         ${dirZonaHtml}
       </div>` + (impConsulta ? `<h3 style="margin-top:16px">📥 Currículo importado com o mesmo número (${esc(impConsulta.codigo)})</h3>${impItemHtml(impConsulta)}` : '');
@@ -707,6 +745,32 @@ async function registrarContratacao() {
 async function desfazerContratacao() {
   try { await api('removeHiring', { codigo: window._codigoAtual }); await consultar(); }
   catch (e) { erro($('ct-erro'), e.message); }
+}
+async function registrarNaoContratacao() {
+  erro($('nc-erro'), '');
+  const querAlerta = Boolean($('nc-alerta') && $('nc-alerta').checked);
+  // Se marcou o alerta junto, o motivo do alerta (lista fechada) é
+  // conferido ANTES de gravar qualquer coisa — sem meio-registro.
+  if (querAlerta && !$('nc-ga-motivo').value) { erro($('nc-erro'), 'Escolha o motivo do alerta na lista.'); return; }
+  try {
+    await api('registerNaoContratacao', {
+      codigo: window._codigoAtual, motivos: $('nc-motivos').value,
+    });
+    if (querAlerta) {
+      // O alerta nasce pela ação de sempre (setGroupAlert): o texto é
+      // os próprios motivos (o servidor corta em 500) e o motivo é o
+      // da lista fechada escolhido acima.
+      await api('setGroupAlert', {
+        codigo: window._codigoAtual, on: true,
+        motivo: $('nc-ga-motivo').value, texto: $('nc-motivos').value,
+      });
+    }
+    await consultar();
+  } catch (e) { erro($('nc-erro'), e.message); }
+}
+async function desfazerNaoContratacao() {
+  try { await api('removeNaoContratacao', { codigo: window._codigoAtual }); await consultar(); }
+  catch (e) { erro($('nc-erro') || $('consulta-erro'), e.message); }
 }
 
 // ---------- Nível diretoria: exclusões definitivas ----------
