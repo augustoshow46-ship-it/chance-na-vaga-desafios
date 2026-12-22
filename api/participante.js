@@ -47,7 +47,14 @@ const emitirCodigoUnico = require('./codigo.js').emitirCodigo;
 const CONFIRM_TTL_S = 10 * 60;
 const CONFIRM_MAX_TENTATIVAS = 3;
 const CONFIRM_RL_S = 60;
-const SESSAO_TTL_S = 30 * 60;
+// SESSÃO DE 24 HORAS (ideia do Fábio, aprovada pelo Augusto em
+// 22 dez 2026, 08:45 — o item do custo): depois que a pessoa valida
+// o celular com o Código de Validação de Acesso, a sessão dela vale
+// por 24 HORAS enquanto ela não clicar em Sair — a página guarda a
+// sessão no aparelho (localStorage) e ela entra direto ao reabrir,
+// sem novo SMS. Sem limite de acessos dentro das 24h. Os limites de
+// REENVIO de código (anti-abuso) continuam os mesmos.
+const SESSAO_TTL_S = 24 * 3600;
 
 // FLUXO NOVO DE ENVIO (22 dez 2026, desenho aprovado pelo Augusto):
 // o currículo é anexado PRIMEIRO, como arquivo ESTAGIADO temporário
@@ -320,27 +327,31 @@ function resumoEstagiado(meta) {
 // NUNCA bloqueia ninguém: a pessoa entra na área normalmente.
 function conferenciaCelular(meta, celularValidado) {
   const validado = soDigitos(celularValidado);
-  if (!meta) return { estado: 'sem-curriculo', certeza: false, noCurriculo: '' };
+  if (!meta) return { estado: 'sem-curriculo', certeza: false, noCurriculo: '', noCurriculoTodos: [], finais: [] };
   const tipoTexto = ['pdf', 'doc', 'docx'].includes(meta.tipo);
   const leituraFeita = Boolean(meta.triagem) && ['verde', 'amarelo', 'orientar'].includes(meta.triagem.status);
   const certeza = Boolean(tipoTexto && leituraFeita);
-  const extraido = soDigitos(meta.dados && meta.dados.celular);
-  const semDdd = soDigitos(meta.dados && meta.dados.celularSemDdd);
+  const dados = (meta && meta.dados) || {};
+  // VÁRIOS NÚMEROS NO CURRÍCULO (Augusto, 22 dez 2026, 08:45): tem
+  // currículo com 2–3 celulares — a conferência compara contra
+  // TODOS os extraídos; se o número da pessoa for QUALQUER um deles,
+  // está certo (ela escolhe UM como número de acesso e não cadastra
+  // os outros). Nunca trava por isso.
+  const completos = (Array.isArray(dados.celulares) && dados.celulares.length
+    ? dados.celulares : (dados.celular ? [dados.celular] : [])).map(soDigitos).filter(Boolean);
+  const semDddLista = (Array.isArray(dados.celularesSemDdd) && dados.celularesSemDdd.length
+    ? dados.celularesSemDdd : (dados.celularSemDdd ? [dados.celularSemDdd] : [])).map(soDigitos).filter(Boolean);
+  const ultimos8 = (n) => n.slice(-8);
   let estado = 'incerto';
-  let noCurriculo = '';
-  if (extraido) {
-    noCurriculo = extraido;
+  if (completos.length || semDddLista.length) {
     if (!certeza) estado = 'incerto';
-    else if (extraido === validado) estado = 'bate';
-    else if (extraido.slice(-8) === validado.slice(-8)) estado = 'divergente-simples';
-    else estado = 'divergente';
-  } else if (semDdd) {
-    noCurriculo = semDdd;
-    if (!certeza) estado = 'incerto';
-    else if (semDdd.slice(-8) === validado.slice(-8)) estado = 'divergente-simples';
+    else if (completos.includes(validado)) estado = 'bate';
+    else if (completos.some((n) => ultimos8(n) === ultimos8(validado)) || semDddLista.some((n) => ultimos8(n) === ultimos8(validado))) estado = 'divergente-simples';
     else estado = 'divergente';
   }
-  return { estado, certeza, noCurriculo };
+  const noCurriculo = completos[0] || semDddLista[0] || '';
+  const finais = [...new Set(completos.map((n) => n.slice(-4)))].slice(0, 3);
+  return { estado, certeza, noCurriculo, noCurriculoTodos: completos, finais };
 }
 // Grava a nota interna na meta do currículo (só quando muda) e devolve
 // o recorte PÚBLICO da conferência: o alerta do candidato, quando ele
@@ -350,10 +361,13 @@ async function registrarConferencia(codigo, meta, celularValidado) {
   if (meta) {
     const nota = {
       estado: conf.estado, certeza: conf.certeza, noCurriculo: conf.noCurriculo,
+      todos: conf.noCurriculoTodos,
       validado: soDigitos(celularValidado), em: now(),
     };
     const atual = meta.conferenciaCelular;
-    if (!atual || atual.estado !== nota.estado || atual.noCurriculo !== nota.noCurriculo || atual.validado !== nota.validado) {
+    if (!atual || atual.estado !== nota.estado || atual.noCurriculo !== nota.noCurriculo
+      || atual.validado !== nota.validado
+      || JSON.stringify(atual.todos || []) !== JSON.stringify(nota.todos || [])) {
       await curriculo.registrarConferenciaCurriculo(codigo, nota);
     }
   }
@@ -362,7 +376,8 @@ async function registrarConferencia(codigo, meta, celularValidado) {
       divergente: true,
       simples: conf.estado === 'divergente-simples',
       enviadoEm: (meta && (meta.enviadoEm || meta.guardadoEm)) || '',
-      finalNumero: conf.noCurriculo ? conf.noCurriculo.slice(-4) : '',
+      finalNumero: conf.finais[0] || '',
+      finais: conf.finais,
     }
     : null;
   return { conf, alerta };
@@ -723,6 +738,28 @@ module.exports = async (req, res) => {
       return send(200, { ok: true, descartado: true });
     }
 
+    if (action === 'baixarEstagiado') {
+      // A pessoa VÊ o próprio arquivo que anexou (Augusto, 22 dez
+      // 2026, 08:36): no alerta de divergência do envio, ela precisa
+      // abrir o currículo anexado pra conferir o número que está
+      // dentro dele. A credencial é o próprio token do estágio (256
+      // bits, só no navegador dela) — mesmo portão do estagiadoResumo.
+      // Devolve SÓ o arquivo dela: nenhum dado extraído, nenhuma
+      // triagem (a pré-varredura continua interna, como sempre).
+      const st = await lerEstagiado(String(body.stagedToken || ''));
+      if (!st) return send(404, { error: 'O currículo anexado não está mais aqui (pode ter vencido). Anexe de novo.' });
+      const MIMES = {
+        pdf: 'application/pdf', doc: 'application/msword',
+        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+      };
+      return send(200, {
+        ok: true, nomeArquivo: st.meta.nomeArquivo || 'curriculo',
+        tipo: st.meta.tipo || '', mime: MIMES[st.meta.tipo] || 'application/octet-stream',
+        arquivoBase64: st.buffer.toString('base64'),
+      });
+    }
+
     // --- daqui para baixo, TUDO exige a sessão da confirmação (posse
     // do número) — EXCETO o concluirEnvio (INVERSÃO DA ROTA, Augusto,
     // 22 dez 2026, 07:59): o SMS estava atrasando demais (códigos
@@ -819,6 +856,32 @@ module.exports = async (req, res) => {
           // A regra de sempre do Banco: sem a área, o envio NÃO completa.
           return send(400, { error: 'Para o Banco de Oportunidades, escolha a sua área — sem ela o envio não completa.' });
         }
+      }
+      // CONFERÊNCIA JÁ NO ENVIO (Augusto, 22 dez 2026, 08:36 — refino
+      // da Etapa 21, VALE JUNTO com a conferência da volta, que fica):
+      // o concluir compara o celular do envio com o número lido de
+      // dentro do currículo anexado (a pré-varredura do estágio).
+      // Divergência CERTA (leitura completa de PDF/Word) → o envio
+      // NÃO conclui: 409 com o recorte público (nome do arquivo + 4
+      // últimos dígitos do número lido) pra tela mostrar o alerta
+      // vermelho piscando e a pessoa corrigir — digitando o número
+      // certo ou trocando o currículo. NESTE PONTO NADA FOI GRAVADO:
+      // nenhum código emitido, nenhum token de resultado consumido,
+      // nenhuma trava mexida, o anexo continua estagiado. Leitura
+      // incerta/foto → NÃO bloqueia e NÃO alerta (trava de certeza
+      // preservada): o envio segue e a conferência da volta continua
+      // valendo. Divergência SIMPLES (só o DDD difere ou falta)
+      // também NÃO bloqueia aqui: é correção simples, tratada com
+      // calma na volta, como desenhado às 08:04.
+      const confEnvio = conferenciaCelular(staged.meta, celSessao);
+      if (confEnvio.estado === 'divergente') {
+        return send(409, {
+          error: 'ATENÇÃO: o celular que você cadastrou não é o mesmo que está no seu currículo. Confira o número dentro do currículo anexado e corrija o celular — ou anexe o currículo certo. O envio ainda não foi concluído.',
+          divergenciaCelular: true,
+          nomeArquivo: staged.meta.nomeArquivo || '',
+          finalNumero: confEnvio.finais[0] || '',
+          finais: confEnvio.finais,
+        });
       }
       // Nome: o digitado no Passo 3; sem ele, o extraído do currículo
       // na pré-varredura; sem nenhum dos dois, o envio não completa.
@@ -994,6 +1057,14 @@ module.exports = async (req, res) => {
         notifToken,
         destinos: { vaga: Boolean(destVaga), banco: Boolean(destBanco) },
       });
+    }
+
+    // SAIR / FECHAR ACESSO (22 dez 2026, 08:45): encerra a sessão NA
+    // HORA, sem precisar resolver o participante — o próximo acesso
+    // pede um Código de Validação de Acesso novo.
+    if (action === 'encerrarSessao') {
+      await kvCmd(['DEL', `part:session:${sessToken}`]);
+      return send(200, { ok: true, encerrada: true });
     }
 
     // --- consulta/exclusão: código + celular da SESSÃO no mesmo registro
