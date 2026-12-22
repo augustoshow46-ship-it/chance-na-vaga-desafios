@@ -798,13 +798,14 @@
           <div class="codigo-label">SEU CÓDIGO DE PARTICIPAÇÃO</div>
           <div class="codigo-numero" id="codigoNumero">Confirme abaixo 👇</div>
           <p id="codigoTextoAviso">Guarde esse código! Se você enviou seu currículo pra gente, avise no WhatsApp (11) 2450-7806 com seu nome e seu código.</p>
+          <p id="chamadaUmCaminho" style="margin:14px 0 0;font-size:1.02rem">Escolha <strong>UM</strong> caminho — um só basta:</p>
           <div class="btn-row">
             <a class="btn whats" id="btnWhatsCodigo" href="https://wa.me/551124507806" target="_blank" rel="noopener">Avisar no WhatsApp</a>
             <a class="btn andamento" href="/participante/">👉 Acompanhe seu andamento</a>
           </div>
           <div id="blocoCurriculoCodigo" style="margin-top:10px">
             <a class="btn curriculo" href="/participante/">📎 Enviar meu currículo por aqui</a>
-            <p class="hint" style="margin-top:8px">Na área, você confirma seu celular com o código que chega nele e anexa seu currículo na própria ferramenta — pode ser <strong>foto ou arquivo</strong>.</p>
+            <p class="hint" style="margin-top:8px">Na área, você confirma seu celular com o código que chega nele e anexa seu currículo na própria ferramenta — pode ser <strong>foto ou arquivo</strong>. Enviando por aqui, sua participação já fica <strong>completa</strong> — <strong>não precisa avisar no WhatsApp</strong>.</p>
           </div>
           <p class="hint" style="margin-top:10px">Na área <strong>“Acompanhe seu andamento”</strong> você vê quem já olhou seu currículo, pode <strong>enviar seu currículo pela própria página</strong> e acompanhar as novidades — é só confirmar seu celular com o código que chega nele.</p>
           <p class="aviso-pequeno">Passatempo gratuito: sem aposta, sem dinheiro. Participar ajuda você a se preparar, mas não garante vaga: a contratação depende da entrevista presencial e da análise da empresa. Seu primeiro nome, seu celular e seu código ficam registrados para conferência da participação e cruzamento com o seu currículo.</p>
@@ -1126,6 +1127,13 @@
          No caminho "só participou", o bloco some junto com o do WhatsApp. */
       var blocoCv = $("blocoCurriculoCodigo");
       if(blocoCv){ blocoCv.style.display = soPart ? "none" : ""; }
+      /* Caminhos ALTERNATIVOS (decisão do Augusto, 21 dez 2026, 21:13):
+         enviar o currículo pela ferramenta OU avisar no WhatsApp — um só
+         basta; quem envia pela ferramenta fica completo e NÃO precisa do
+         WhatsApp. A chamada "Escolha UM caminho" acompanha os botões de
+         envio: some junto no caminho "só participou". */
+      var chamada = $("chamadaUmCaminho");
+      if(chamada){ chamada.style.display = soPart ? "none" : ""; }
     }
     /* REGISTRO AUTOMÁTICO COM AVISO (aprovado em 17 dez, ~13:59; REVISÃO 18 dez): a
        pontuação é registrada JUNTO com a participação, automaticamente — o aviso fixo
