@@ -1029,8 +1029,11 @@ module.exports = async (req, res) => {
         // Desbloqueio do NÍVEL DIRETORIA no meio da sessão (item 13):
         // para quem tem segunda senha cadastrada e não a digitou na
         // identificação (ou entrou por uma sessão nova). A conferência
-        // usa a mesma trava de erros do login (conferirSenha2).
-        if (!user.ident) return send(403, { error: 'Falta salvar sua identificação.', needsIdentification: true });
+        // usa a mesma trava de erros do login (conferirSenha2). O
+        // desbloqueio NÃO exige identificação salva: ele só marca a
+        // sessão — toda ação que usa o poder (importar/excluir) fica
+        // DEPOIS do portão da identificação, então desbloquear antes de
+        // se identificar não libera nada sozinho.
         const conf = await conferirSenha2(body.senha2);
         if (!conf.ok) return send(conf.status, { error: conf.error });
         await desbloquearDiretoria();
