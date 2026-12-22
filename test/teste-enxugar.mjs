@@ -11,6 +11,14 @@
 //   clique; caixa-dica e caixa dos 2 testes VISÍVEIS (destaques dele);
 //   colchete antigo de avisos FORA (a preferência vive só no botão 🔔);
 //   bloco repetido de "enviar currículo" fora do Passo 3 da consulta.
+// TELA ÚNICA / MODO PREGUIÇOSO (22 dez, depois do teste dele como usuário
+// às 12:24 e da visão confirmada às 12:28): a página vira UMA tela só —
+// na cara, só o caminho (faixa sem custo, atalhos, cartão do desafio com
+// o destaque de 1 linha, faixa de envio); explicação, benefício, alerta,
+// vitrine e institucional moram em COLCHETES FECHADOS com setinha visível
+// e animada (setaDesce), posicionados DEPOIS da faixa de envio ou no fim
+// da página. Na participante, a mesma régua onde coube: a nota do Passo 1
+// e o parágrafo do convite-com viraram colchetes fechados de verdade.
 // Rode: node test/teste-enxugar.mjs
 import puppeteer from '/home/hatch/workspace/tools/browser-shots/node_modules/puppeteer/lib/puppeteer/puppeteer.js';
 import fs from 'node:fs';
@@ -59,6 +67,15 @@ async function novaPagina(url) {
       destaqueTopo: txt(document.querySelector('.hero')),
       simDestaque: txt(document.querySelector('#cardInicio .sim-destaque')),
       passo2rotulo: txt(document.querySelector('nav.jornada a.passo.p2 .passo-txt')),
+      foldHeroFechado: (() => { const f = document.getElementById('foldComoFunciona'); return !!f && f.classList.contains('hidden'); })(),
+      foldHeroTxt: txt(document.getElementById('foldComoFunciona')),
+      heroLimpo: (() => { const h = txt(document.querySelector('.hero')); return !h.includes('Empresas parceiras') && !h.includes('Só quer treinar') && !h.includes('gestora de indicação'); })(),
+      ordemPosFaixa: (() => { const fx = document.querySelector('.faixa-curriculo'); const depois = (el) => !!(fx && el && (fx.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)); return depois(document.getElementById('foldComoFunciona')) && depois(document.getElementById('foldFuturo')) && depois(document.getElementById('alertaBox')); })(),
+      particFechado: (() => { const f = document.getElementById('foldPartic'); return !!f && f.classList.contains('hidden') && txt(f).includes('ganha 6 participações'); })(),
+      dicaForaDoCartao: !document.querySelector('#cardInicio > p.hint'),
+      outrosFechado: (() => { const f = document.getElementById('foldOutros'); return !!f && f.classList.contains('hidden') && txt(f).includes('SERVIÇO PAGO'); })(),
+      sobreFechado: (() => { const f = document.getElementById('foldSobre'); return !!f && f.classList.contains('hidden') && txt(f).includes('Passatempo'); })(),
+      setaAnimada: (() => { const a = document.querySelector('.fold-arrow'); return !!a && getComputedStyle(a).animationName === 'setaDesce'; })(),
     };
   });
   ok(info.semBotaoTopo, 'P1 botão gigante "Acompanhe seu andamento" saiu (ação vive no atalho 2)');
@@ -87,11 +104,26 @@ async function novaPagina(url) {
     return { ok: abriu && fechou, abriu, fechou };
   });
   ok(clique.ok, 'P9 colchete dos benefícios ABRE e FECHA no clique', JSON.stringify(clique));
+  const cliqueHero = await page.evaluate(() => {
+    const b = document.getElementById('btnFoldComoFunciona');
+    const f = document.getElementById('foldComoFunciona');
+    if (!b || !f) return { ok: false };
+    b.click();
+    const abriu = !f.classList.contains('hidden') && b.getAttribute('aria-expanded') === 'true';
+    b.click();
+    const fechou = f.classList.contains('hidden') && b.getAttribute('aria-expanded') === 'false';
+    return { ok: abriu && fechou, abriu, fechou };
+  });
+  ok(cliqueHero.ok, 'P19 TELA ÚNICA: colchete "Como funciona" ABRE e FECHA no clique', JSON.stringify(cliqueHero));
   ok(errors.length === 0, 'P10 zero erros de JS na página do Desafio', errors.join(' | '));
   ok(info.destaqueTopo.includes('acompanhe o andamento') && info.destaqueTopo.includes('sem custo') && info.destaqueTopo.includes('Banco de Oportunidades'),
     'P11 AJUSTE FINAL 22 dez: destaque do topo = enviar o currículo + acompanhar o andamento no celular, sem custo, Banco e mercado', info.destaqueTopo.slice(0, 160));
-  ok(info.destaqueTopo.includes('Empresas parceiras de todo o país poderão ver o seu perfil e entrar em contato') && info.destaqueTopo.includes('gestora de indicação e recomendação profissional'),
-    'P12 AJUSTE FINAL 22 dez: motivação (empresas parceiras) + linha institucional curta no topo');
+  ok(info.foldHeroFechado && info.foldHeroTxt.includes('Empresas parceiras de todo o país poderão ver o seu perfil e entrar em contato') && info.foldHeroTxt.includes('gestora de indicação e recomendação profissional') && info.heroLimpo,
+    'P12 TELA ÚNICA 22 dez: motivação + institucional FECHADOS no colchete "Como funciona" (fora da cara do topo)');
+  ok(info.ordemPosFaixa, 'P15 TELA ÚNICA: colchetes do topo, do futuro e do ALERTA moram DEPOIS da faixa de envio');
+  ok(info.particFechado && info.dicaForaDoCartao, 'P16 TELA ÚNICA: dica das 6 participações FECHADA no colchete do cartão (nada aberto competindo com o Começar)');
+  ok(info.outrosFechado && info.sobreFechado, 'P17 TELA ÚNICA: "Outros caminhos" e o rodapé institucional nascem FECHADOS nos colchetes');
+  ok(info.setaAnimada, 'P18 TELA ÚNICA: setinha dos colchetes visível e animada (setaDesce)');
   ok(info.passo2rotulo === 'Acompanhar minha candidatura',
     'P13 AJUSTE FINAL 22 dez: atalho 2 renomeado para "Acompanhar minha candidatura"', info.passo2rotulo);
   ok(info.simDestaque.includes('Simulação de entrevista') && info.simDestaque.includes('gera pontuação'),
@@ -118,6 +150,8 @@ async function novaPagina(url) {
       presenteForaDoColchete: txt(sem).includes('6 participações neste envio') && txt(sem).includes('2 no Fácil, 2 no Médio e 2 no Desafiador'),
       semBlocoRepetidoPasso3: !txt(document.getElementById('passo-3')).includes('Quer enviar o seu currículo por aqui'),
       cartaoCurriculoExiste: !!document.getElementById('cartao-curriculo'),
+      dicasFechado: (() => { const f = document.getElementById('bloco-dicas-curriculo'); return !!f && f.classList.contains('escondido') && txt(f).includes('sem CPF, RG ou dados de banco'); })(),
+      particConviteFechado: (() => { const f = document.getElementById('bloco-partic-convite'); return !!f && f.classList.contains('escondido') && txt(f).includes('6 participações neste envio'); })(),
     };
   });
   ok(info.semColcheteAvisos, 'A1 colchete antigo de avisos saiu (a preferência vive só no botão 🔔)');
@@ -140,6 +174,19 @@ async function novaPagina(url) {
     return { ok: abriu && fechou, abriu, fechou };
   });
   ok(clique.ok, 'A7 colchete dos benefícios do convite ABRE e FECHA no clique', JSON.stringify(clique));
+  ok(info.dicasFechado, 'A15 TELA ÚNICA: dicas do currículo certo do Passo 1 FECHADAS no colchete');
+  ok(info.particConviteFechado, 'A16 TELA ÚNICA: parágrafo das participações do convite-com FECHADO no colchete');
+  const cliqueDicas = await page.evaluate(() => {
+    const b = document.getElementById('abre-dicas-curriculo');
+    const f = document.getElementById('bloco-dicas-curriculo');
+    if (!b || !f) return { ok: false };
+    b.click();
+    const abriu = !f.classList.contains('escondido') && b.getAttribute('aria-expanded') === 'true';
+    b.click();
+    const fechou = f.classList.contains('escondido') && b.getAttribute('aria-expanded') === 'false';
+    return { ok: abriu && fechou, abriu, fechou };
+  });
+  ok(cliqueDicas.ok, 'A17 TELA ÚNICA: colchete das dicas do Passo 1 ABRE e FECHA no clique', JSON.stringify(cliqueDicas));
   ok(errors.length === 0, 'A8 zero erros de JS na página do participante', errors.join(' | '));
   await page.close();
 }
@@ -190,6 +237,12 @@ async function novaPagina(url) {
     'F2 fonte do participante sem fiação pendurada do colchete de avisos');
   ok(part.includes('pintarNotificacoes') && part.includes('btn-notif-area'), 'F3 botão 🔔 e sua pintura intactos na fonte');
   ok(part.includes("ligaColchete('abre-porque-whats', 'bloco-porque-whats')"), 'F4 AJUSTE FINAL: fiação do colchete do porquê/WhatsApp ligada na fonte');
+  ok(prof.includes('wireFold("btnFoldComoFunciona", "foldComoFunciona"') && prof.includes('wireFold("btnFoldPartic", "foldPartic"') && prof.includes('wireFold("btnFoldOutros", "foldOutros"') && prof.includes('wireFold("btnFoldSobre", "foldSobre"'),
+    'F5 TELA ÚNICA: fiação dos 4 colchetes novos ligada na fonte do Desafio');
+  ok(part.includes("ligaColchete('abre-dicas-curriculo', 'bloco-dicas-curriculo')") && part.includes("ligaColchete('abre-partic-convite', 'bloco-partic-convite')"),
+    'F6 TELA ÚNICA: fiação dos colchetes novos ligada na fonte do participante');
+  ok(prof.includes('@keyframes setaDesce') && part.includes('button.colchete-btn::after'),
+    'F7 TELA ÚNICA: setinha animada presente nas duas páginas');
 }
 
 await browser.close();
