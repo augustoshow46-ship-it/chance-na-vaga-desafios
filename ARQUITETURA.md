@@ -343,7 +343,9 @@ com a própria senha de login **não entra** — a senha de diretoria tem
   desbloqueada = salvar exige a senha2 certa, senão nada é salvo);
   (2) na **caixa de desbloqueio** no topo do painel (ação
   `unlockDiretoria`), visível só para quem tem segunda senha
-  cadastrada. Quem tem cargo de diretoria mas **não** tem segunda
+  cadastrada. O desbloqueio em si não exige identificação salva — ele
+  só marca a sessão; toda ação que usa o poder continua atrás do
+  portão da identificação. Quem tem cargo de diretoria mas **não** tem segunda
   senha cadastrada salva a identificação normalmente — e continua sem
   poder nenhum (sem `dirHash` não existe desbloqueio).
 - **Poderes liberados com o desbloqueio (vale só para a sessão; login
