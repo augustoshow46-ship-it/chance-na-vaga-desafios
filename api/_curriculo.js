@@ -663,6 +663,16 @@ async function garantirIndiceHashImportados({ forcar = false } = {}) {
     if (meta.hashConteudo) {
       const dono = await kvCmd(['GET', chaveHashImportado(meta.hashConteudo)]);
       if (dono === id) { jaOk++; continue; }
+      // GÊMEO PRÉ-TRAVA: outro importado com o MESMO hash já é o dono
+      // do índice (arquivo idêntico importado 2 vezes ANTES da trava
+      // existir — a primeira leva real tinha desses). O índice aponta
+      // para um deles e isso basta: a trava já pega o conteúdo. Sem
+      // esta conferência, os gêmeos se reindexariam para sempre,
+      // virando o ponteiro um para o outro a cada rodada.
+      if (dono) {
+        const metaDono = await lerMetaDaColecao(COLECAO_IMPORTADOS, dono);
+        if (metaDono && metaDono.hashConteudo === meta.hashConteudo) { jaOk++; continue; }
+      }
     }
     const lido = await lerArquivoDaColecao(COLECAO_IMPORTADOS, id);
     if (!lido || !lido.buffer || !lido.buffer.length) { semArquivo++; continue; }
