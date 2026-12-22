@@ -317,6 +317,73 @@ dois, nem clicar duas vezes.
   forte o teste, aceitar o currículo sem ele e marcar **"sem
   teste"** para o recrutador.
 
+## Etapa 9 — Nível Diretoria: segunda senha de 8 dígitos (21 dez 2026, noite — PUBLICADO)
+
+Desenho do Augusto (21 dez 2026, ~19:40; estava agendado para 22 dez
+10h e ele antecipou para a noite de 21 dez): por cima do login
+usuário + senha forte, quem se identifica com **cargo de diretoria**
+precisa de uma **segunda senha de 8 dígitos** ("senha complementar")
+para liberar os poderes de diretoria. A lógica anti-fraude é a dele:
+um recrutador mal-intencionado que se identifique como "diretoria"
+com a própria senha de login **não entra** — a senha de diretoria tem
+8 dígitos e é outra.
+
+- **Cargos de diretoria** (lista dele): diretor, diretor geral,
+  diretor de recursos humanos, gerente geral de recursos humanos,
+  gerente geral, presidente, CEO. Comparação sem caixa e sem acento
+  (`cargoEhDiretoria` em `api/panel.js`): igualdade ou prefixo com
+  fronteira de palavra — "diretor" cobre "diretor comercial", "gerente
+  geral" cobre "gerente geral de RH"; formas femininas (diretora,
+  presidenta) incluídas. Cargo comum ("gerente de RH", "analista",
+  "recrutador") **não** casa.
+- **Onde a senha é pedida:** (1) na **identificação** — o formulário
+  mostra o campo extra só quando o cargo digitado é de diretoria
+  (caixa escondida ligada ao campo cargo; a trava de verdade é o
+  servidor: cargo de diretoria + segunda senha cadastrada + sessão não
+  desbloqueada = salvar exige a senha2 certa, senão nada é salvo);
+  (2) na **caixa de desbloqueio** no topo do painel (ação
+  `unlockDiretoria`), visível só para quem tem segunda senha
+  cadastrada. Quem tem cargo de diretoria mas **não** tem segunda
+  senha cadastrada salva a identificação normalmente — e continua sem
+  poder nenhum (sem `dirHash` não existe desbloqueio).
+- **Poderes liberados com o desbloqueio (vale só para a sessão; login
+  novo nasce travado):** importar currículos (`importCurriculos`),
+  importar bases/listas do grupo (`importGroupList`), retirar lote
+  importado (`removeGroupImportBatch`) e **excluir definitivamente**
+  (`excluirParticipante`, `excluirCurriculo`,
+  `excluirCurriculoImportado` — ações novas; a de participante espelha
+  a exclusão da Área: lápides primeiro e limpeza completa, inclusive
+  alertas/observações de grupo e entradas importadas do celular).
+- **RE-GATE:** a marca `master` (item 12) **não autoriza mais**
+  importar sozinha — nem o papel de admin. `master` fica no registro
+  como histórico/exibição; quem autoriza é `session.diretoria` +
+  `dirHash` presente. `canImportCurriculos` (login/`me`/lista de
+  importados) passou a refletir o desbloqueio da sessão.
+- **RH comum não muda:** consultar, pastas, reservar, registrar
+  contratação, anotações e observações seguem iguais, sem campo extra
+  e sem pedido de segunda senha. RH **não pode** excluir, importar,
+  trocar o celular do candidato (nenhuma ação do painel altera o
+  celular — a ficha é somente leitura nesse campo) nem alterar campos
+  protegidos.
+- **Segurança:** a segunda senha vive só como **hash PBKDF2**
+  (`dirHash` no registro do usuário, mesmo padrão da senha principal),
+  gravado pelo seed a partir da seção "SENHAS DE DIRETORIA" do arquivo
+  oficial de senhas — o valor em texto puro só existe nesse arquivo.
+  Erro na segunda senha conta na **mesma trava do login** (chaves
+  `panel:loginfail/panel:loginlock` por usuário+IP: 5 erros → 15 min);
+  a senha nunca aparece em log nem em resposta. Re-seed sem o campo
+  `dirHash` **preserva** a segunda senha já cadastrada.
+- **Quem tem:** Augusto, Aline e Sueli (valores somente no arquivo
+  oficial de senhas, seção própria).
+- Testes: `test/teste-diretoria.mjs` novo (**47 PASS**) cobrindo
+  reconhecimento de cargo, vitrine do front-end, RH sem incômodo e sem
+  poderes, exigência na identificação (400/401/200), trava de 5 erros
+  (429 e destrava), re-gate do master, exclusões com lápide respeitada
+  pela sincronização, desbloqueio por sessão e preservação no re-seed;
+  `teste-importacao-curriculos` e `teste-importacao-grupo` ajustados ao
+  re-gate (desbloqueio antes de importar). Suíte completa do pacote:
+  **381 PASS · 0 FAIL** (14 arquivos).
+
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
 Pedido das empresas parceiras (via Augusto, 21 dez 2026): unidades do
