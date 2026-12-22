@@ -132,7 +132,7 @@ const records = [
   { codigo: '7001', nome: 'Maria Clara Souza', celular: '11987654321', desafio: 'Desafio das Profissões', area: 'Vendas', origem: 'whatsapp', data_hora: '21/12/2026 18:00:00', questoes_respondidas: '7', total_questoes: '7', acertos: '6', pontuacao: '900', vaga: 'Vendedora', nivel: '', detalhe: 'detalhe' },
 ];
 function cnpjTeste(base12) {
-  const dig = (b) => { let s = 0, p = b.length + 1; for (const c of b) s += Number(c) * p--; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  const dig = (b) => { let s = 0, p = 2; for (let i = b.length - 1; i >= 0; i--) { s += Number(b[i]) * p; p = p === 9 ? 2 : p + 1; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
   return base12 + String(dig(base12)) + String(dig(base12 + dig(base12)));
 }
 
@@ -392,7 +392,11 @@ check('importados: continuam 4 — recepcionado NÃO mistura',
   check('RE-GATE: desbloqueio com segunda senha ERRADA → 401', rr.status === 401, `status=${rr.status}`);
   rr = await painel('unlockDiretoria', { token: lg.token, senha2: '13572468' });
   check('RE-GATE: desbloqueio com a segunda senha certa → 200', rr.status === 200 && rr.data.diretoriaDesbloqueada === true, `status=${rr.status} ${JSON.stringify(rr.data)}`);
-  rr = await painel('importCurriculos', { token: lg.token, arquivos: [{ nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(TEXTO_VERDE)) }] });
+  // Arquivo DIFERENTE do IMP-0001 (mesma pessoa, conteúdo novo): a
+  // trava de repetidos (item 15) é por bytes exatos — reimportar os
+  // bytes do IMP-0001 aqui seria recusado como repetido (ver
+  // teste-duplicados-importacao.mjs).
+  rr = await painel('importCurriculos', { token: lg.token, arquivos: [{ nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake([...TEXTO_VERDE, 'Currículo atualizado em dezembro de 2026.'])) }] });
   check('RE-GATE: depois do desbloqueio, a mesma sessão importa', rr.status === 200 && rr.data.importados === 1, `status=${rr.status} ${JSON.stringify(rr.data)}`);
 }
 
