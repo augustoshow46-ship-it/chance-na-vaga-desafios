@@ -123,6 +123,11 @@ async function novaPagina(opcoes, url) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => { if (!String(e).includes('Failed to fetch')) errors.push(String(e)); });
+  // Cada seção começa com o aparelho LIMPO: desde a sessão de 24h
+  // (correção das 08:36), o token mora no localStorage e vazaria de
+  // uma seção pra outra (a página nova "lembraria" da validação da
+  // seção anterior e pularia direto pro Passo 3).
+  await page.evaluateOnNewDocument(() => { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} });
   await page.evaluateOnNewDocument(scriptFakes(opcoes), opcoes);
   await page.goto(url, { waitUntil: 'load', timeout: 60000 });
   await esperar(500);
