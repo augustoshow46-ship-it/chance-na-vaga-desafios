@@ -489,6 +489,88 @@ passou a usar um arquivo diferente da mesma pessoa. Suíte completa do
 pacote: **476 PASS · 0 FAIL** (17 arquivos, já com a busca por CEP em
 desenvolvimento no pacote).
 
+## Etapa 13 — Busca por CEP com raio + ver currículo completo (21 dez 2026, 22:45–22:54 — PUBLICADO)
+
+Pedido do Augusto (21 dez 2026, 22:45; ideia convergente do Fábio,
+da Letícia e da Aline — caso concreto da Aline: escritório em
+Pinheiros, candidatos a até 10 km), com quatro refinos na mesma
+passada (22:48, 22:50, 22:51 e 22:54). Implementado (item 16 do
+cabeçalho de `api/panel.js`):
+
+- **Ação `buscarPorCep`** (sessão + identificação, como as demais
+  leituras): **passo 1 = CEP da vaga** (onde o candidato vai
+  TRABALHAR); **passo 2 = raio de moradia** (onde o candidato MORA) —
+  chips de 5, 10, 15, 20, 25, 30, 40, 50 e 60 km OU qualquer valor
+  digitado de **1 a 2.000 km** (vale achar quem mora em Porto Seguro,
+  a mais de 1.000 km). O raio é sempre **ATÉ** X km (de zero até o
+  valor); a tela abre com o total "Tem N candidatos até X km desta
+  vaga". Cobre as **duas coleções** (recepcionados `panel:cv*` +
+  importados `panel:cvimp*`), cada resultado com o selo da coleção.
+- **Coordenadas**: AwesomeAPI (gratuita, lat/lng em nível de rua)
+  como fonte principal; BrasilAPI CEP v2 como reserva (as
+  coordenadas dela são o **centro da cidade** — aproximação). Cache
+  no KV em `panel:cepgeo:<cep8>` (positivo OU negativo definitivo;
+  falha de rede **não** é cacheada). Distância: **haversine**.
+- **CEP do recepcionado**: envios novos guardam os dados extraídos
+  na meta (`participante.js` passou a usar `triarCurriculoCompleto`,
+  que agora repassa `nomeEsperado`); metas antigas sem dados são
+  completadas **na busca** — lê o arquivo, extrai e grava de volta
+  uma única vez (`atualizarDadosCurriculo` em `_curriculo.js`). O
+  importado já nascia com dados.
+- **Cruzamento cidade × estado (22:51)**: numa base de 10 mil, só
+  ~2 mil têm CEP — quem não tem **não fica invisível**. Do CEP da
+  vaga saem cidade + UF (a fonte devolve), e a resposta agrupa nesta
+  ordem: **(1) `dentro`** — com CEP, dentro do raio, distância
+  medida, no mapa; **(2) `mesmaCidade`** — não medido (sem CEP, ou
+  CEP não localizado; o cartão mostra a situação real), da mesma
+  cidade da vaga, selo "achado pela cidade — sem CEP: distância não
+  medida"; **(3) `mesmoEstado`** — idem pelo estado. Quem teve a
+  distância **medida e ficou fora do raio NÃO entra** nos grupos
+  2/3. Sem CEP e sem cidade/UF que cruze: segue na seção
+  `semLocalizacao`, visível, com o motivo. Fluxo-alvo: o recrutador
+  chama o candidato do grupo 2/3 no **WhatsApp** (botão no cartão) e
+  pergunta o CEP para confirmar bairro/região.
+- **Mapa (22:50)**: Leaflet + OpenStreetMap (gratuito, sem chave)
+  sobre a MESMA busca: vaga no centro, círculo do raio, um pino por
+  candidato do grupo 1 (a resposta traz `lat`/`lng` de cada um e o
+  `centro`); clicar no pino **destaca o candidato na lista**. Se o
+  mapa falhar (CDN/tiles fora), a lista segue sozinha — o código do
+  mapa é isolado em try/catch e a lista é renderizada antes.
+- **Privacidade do mapa (22:53, observação do Fábio)**: o marcador
+  da vaga é rotulado por **rua + bairro** do CEP (`vagaRua`/
+  `vagaBairro` na resposta) — nunca o número/prédio exato da
+  empresa; os pinos são o ponto do CEP do candidato (rua/região),
+  nunca a casa de ninguém. Nota na tela: "Pesquisa interna da
+  empresa — o candidato não vê esta busca." Tudo vive só no painel
+  logado; a Área do Participante não lê nada disto.
+- **Pastas no resultado (22:54)**: cada resultado **recepcionado**
+  traz os botões das pastas do recrutador (a MESMA ação
+  `toggleFolder` do cartão; estado em `myFolders` na resposta).
+  **Importado** não tem código de participante e as pastas são por
+  código: o cartão dele mostra a explicação curta em vez de botão
+  morto (a fusão importado×participante segue etapa futura — ver
+  Etapa 7).
+- **Ver currículo completo (22:48)**: além do download existente,
+  os GETs `verCurriculo`/`verCurriculoImportado` servem o mesmo
+  arquivo com `Content-Disposition: inline` (PDF/imagem abrem em
+  tela; mesma sessão do download) e as ações `textoCurriculo`/
+  `textoCurriculoImportado` devolvem o **texto completo** extraído
+  (`textoCompletoCurriculo*` em `_curriculo.js`, sem o truncamento
+  do índice de busca). Botões nos cartões das duas pastas, no
+  cartão do importado da consulta e em todos os resultados da
+  busca. Foto não tem texto: a tela manda abrir o arquivo.
+- **Erros claros**: CEP da vaga malformado ou não localizado → 400
+  com mensagem direta; raio fora de 1–2.000 → 400; sem sessão → 401.
+
+Teste novo `test/teste-busca-cep.mjs`: **35 PASS · 0 FAIL**
+(unidades de distância/normalização; busca nas duas coleções com
+cache de coordenadas semeado — determinístico, sem rede; write-back
+da meta antiga; cruzamento cidade/estado completo, inclusive a
+regra "medido fora do raio não cai no fallback"; raio livre de
+2.000 km alcançando Salvador; erros 400/401; texto completo; GET
+inline × attachment). Suíte completa do pacote: **471 PASS · 0
+FAIL** (17 arquivos).
+
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
 Pedido das empresas parceiras (via Augusto, 21 dez 2026): unidades do
