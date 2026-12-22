@@ -311,6 +311,40 @@
 //       ARQUITETURA). E o raio é sempre ATÉ X km (de zero até o
 //       valor): a tela abre os resultados com o total "Tem N
 //       candidatos até X km desta vaga".
+// 17) REGISTRO DE CONTRATAÇÃO COMPLETO (pedido do Augusto em 21 dez
+//     2026, 23:37; melhoria ESTRITAMENTE ADITIVA — constrição expressa
+//     dele na mesma noite: "Não pode atrapalhar nada. Sistema,
+//     acessos, nada." Nada de login, senhas, seed, sessões ou regras
+//     de acesso foi tocado):
+//     - REGIMES DE CONTRATAÇÃO: o seletor do registro de contratação
+//       tinha só CLT e PJ; a lista fechada REGIMES_CONTRATACAO junta
+//       os modelos reais do mercado brasileiro, cada um com base
+//       legal conferida em fonte oficial (planalto.gov.br):
+//       Temporário (Lei nº 6.019/1974), Intermitente (CLT, art. 443,
+//       § 3º, e art. 452-A, da Lei nº 13.467/2017), Estágio (Lei nº
+//       11.788/2008), Aprendiz (Lei nº 10.097/2000; CLT, art. 428),
+//       Autônomo (CLT, art. 442-B, da Lei nº 13.467/2017) e Diarista
+//       (trabalho eventual por diária; LC nº 150/2015, art. 1º —
+//       acima de 2 dias por semana na mesma casa é empregado
+//       doméstico). O regime gravado continua indo para o registro
+//       (cross.hiring) e para o snapshot do grupo, como sempre.
+//     - NÃO CONTRATOU → MOTIVOS + ALERTA NA HORA: no mesmo fluxo do
+//       cartão, o desfecho "não contratou" ganhou registro próprio
+//       (registerNaoContratacao/removeNaoContratacao, campo
+//       cross.naoContratacao, com a MESMA trava de dono do registro
+//       de contratação: outro recrutador não sobrescreve — 409
+//       nomeando quem registrou; desfazer, só quem registrou ou o
+//       admin). Os motivos ficam no registro; e, do mesmo bloco da
+//       tela, o recrutador pode registrar JUNTO o ALERTA DO GRUPO
+//       (a ação setGroupAlert de sempre, com a lista fechada de
+//       motivos do alerta e o texto curto) — visível só dentro do
+//       grupo, nunca na Área do Participante.
+//     - PERMISSÃO (decisão do Augusto, conferida no código): registrar
+//       alerta do grupo e motivos NÃO exige nível diretoria — a ação
+//       setGroupAlert nunca teve essa trava: qualquer recrutador
+//       logado e identificado registra. Diretoria segue exigida SÓ
+//       para importar e excluir, como ele definiu. Editar/remover o
+//       alerta segue a regra de sempre (quem registrou, ou o admin).
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -330,6 +364,20 @@ const ALERTA_MOTIVO_LABELS = {
   'conduta-grave': 'Conduta grave',
   'nao-contratar-outro': 'Não contratar (outro motivo registrado)',
 };
+// Regimes/modelos de contratação do registro de contratação (item 17
+// do cabeçalho): lista fechada, só modelos reais do mercado brasileiro,
+// cada um com base legal em fonte oficial (planalto.gov.br). CLT e PJ
+// são os dois que já existiam; os demais foram pedidos pelo Augusto.
+const REGIMES_CONTRATACAO = [
+  'CLT',          // contrato de trabalho padrão (CLT)
+  'PJ',           // prestação de serviços por pessoa jurídica
+  'Temporário',   // Lei nº 6.019/1974
+  'Intermitente', // CLT, art. 443, § 3º, e art. 452-A (Lei nº 13.467/2017)
+  'Estágio',      // Lei nº 11.788/2008
+  'Aprendiz',     // Lei nº 10.097/2000 (CLT, art. 428)
+  'Autônomo',     // CLT, art. 442-B (Lei nº 13.467/2017)
+  'Diarista',     // trabalho eventual por diária (LC nº 150/2015, art. 1º)
+];
 // ------------------------------------------------- importação em massa (item 10)
 // DDDs válidos no Brasil (para recusar número malformado na importação).
 const DDDS_VALIDOS = new Set([
@@ -851,7 +899,7 @@ async function saveUser(user) {
 async function listUserIds() { return kvCmd(['SMEMBERS', 'panel:users:index']); }
 async function getParticipant(codigo) { return kvGetJson(`panel:participant:${codigo}`, null); }
 async function getCross(codigo) {
-  return kvGetJson(`panel:cross:${codigo}`, { consultations: [], reservation: null, hiring: null, invites: [] });
+  return kvGetJson(`panel:cross:${codigo}`, { consultations: [], reservation: null, hiring: null, naoContratacao: null, invites: [] });
 }
 async function saveCross(codigo, cross) { await kvSetJson(`panel:cross:${codigo}`, cross); }
 
@@ -1400,7 +1448,7 @@ module.exports = async (req, res) => {
     // --- TODA ação que recebe código de participante exige código SÓ
     // NUMÉRICO: a recusa (400) acontece aqui, antes de qualquer leitura ou
     // escrita, para nenhuma ação precisar repetir a checagem.
-    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert', 'excluirParticipante', 'excluirCurriculo'];
+    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'registerNaoContratacao', 'removeNaoContratacao', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert', 'excluirParticipante', 'excluirCurriculo'];
     let codigoAcao = null;
     if (ACOES_COM_CODIGO.includes(action)) {
       codigoAcao = codigoNumerico(body.codigo);
@@ -1844,6 +1892,7 @@ module.exports = async (req, res) => {
             invites: (cross.invites || []).filter((i) => i.userId !== user.id),
             invitedByMe: (cross.invites || []).some((i) => i.userId === user.id),
             hiring: cross.hiring || null,
+            naoContratacao: cross.naoContratacao || null,
           },
           myNote: st.notes[codigo] || '',
           myFolders: FOLDERS.filter((f) => (st.folders[f] || []).includes(codigo)),
@@ -2249,8 +2298,8 @@ module.exports = async (req, res) => {
           cnpj: String(body.cnpj || user.ident.cnpj || '').replace(/\D/g, ''),
           centroCusto: String(body.centroCusto || user.ident.centroCusto || '').trim(),
         };
-        if (!['CLT', 'PJ'].includes(hiring.regime) || !hiring.unidade || !hiring.equipe || !hiring.setor) {
-          return send(400, { error: 'Preencha regime (CLT ou PJ), unidade, equipe e setor/cargo.' });
+        if (!REGIMES_CONTRATACAO.includes(hiring.regime) || !hiring.unidade || !hiring.equipe || !hiring.setor) {
+          return send(400, { error: 'Preencha o regime de contratação, unidade, equipe e setor/cargo.' });
         }
         // Se a unidade estiver no cadastro do grupo com regime padrão
         // (ex.: empresa que só contrata PJ), o padrão fica registrado
@@ -2305,6 +2354,67 @@ module.exports = async (req, res) => {
         if (resultado.status !== 200) return send(resultado.status, { error: resultado.error });
         const st = await loadState();
         await logActivity(st, `Desfez o registro de contratação do código ${codigo}.`);
+        await saveState(st);
+        return send(200, { ok: true });
+      }
+      case 'registerNaoContratacao': {
+        // NÃO CONTRATOU (item 17): o desfecho negativo do processo ganha
+        // registro próprio, com os MOTIVOS, no mesmo fluxo do cartão. A
+        // trava é a mesma do registro de contratação: já registrado por
+        // OUTRO recrutador, não pode ser sobrescrito (409 nomeando quem
+        // registrou); só o próprio registrador, ou o admin, altera.
+        // Registrar NÃO exige nível diretoria — é ato comum do
+        // recrutador, como consultar, reservar e registrar contratação.
+        // O ALERTA DO GRUPO, quando o recrutador decide registrar junto,
+        // é a ação setGroupAlert de sempre, chamada pela tela a partir
+        // deste mesmo bloco — aqui não nasce nenhuma regra nova.
+        const codigo = codigoAcao;
+        const motivos = String(body.motivos || '').trim().slice(0, 1000);
+        if (!motivos) return send(400, { error: 'Escreva os motivos da não contratação.' });
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        const gravado = await withLock(`cross:${codigo}`, async () => {
+          const cross = await getCross(codigo);
+          const atual = cross.naoContratacao || null;
+          if (atual && atual.userId !== user.id && user.role !== 'admin') {
+            const dono = await getUser(atual.userId);
+            const donoNome = atual.nome || (dono && dono.ident ? firstName(dono.ident.nome) : (dono ? dono.label : ''));
+            const donoFantasia = atual.nomeFantasia || (dono && dono.ident ? dono.ident.nomeFantasia : '');
+            const donoRotulo = donoFantasia ? `${donoNome} · ${donoFantasia}` : donoNome;
+            return { recusado: `Não contratação já registrada por ${donoRotulo}. Só quem registrou (ou o Augusto, admin) pode alterar.` };
+          }
+          cross.naoContratacao = {
+            motivos, userId: user.id, nome: firstName(user.ident.nome),
+            nomeFantasia: user.ident.nomeFantasia, ts: now(),
+          };
+          await saveCross(codigo, cross);
+          return { naoContratacao: cross.naoContratacao };
+        });
+        if (gravado.recusado) return send(409, { error: gravado.recusado });
+        const st = await loadState();
+        // O histórico registra a AÇÃO, nunca o conteúdo dos motivos
+        // (mesma regra do alerta do grupo: sem dado sensível no log).
+        await logActivity(st, `Registrou NÃO contratação do código ${codigo} (com motivos).`);
+        await saveState(st);
+        return send(200, { ok: true, naoContratacao: gravado.naoContratacao });
+      }
+      case 'removeNaoContratacao': {
+        // Desfazer a não contratação segue a mesma trava do registro:
+        // só quem registrou, ou o admin (Augusto).
+        const codigo = codigoAcao;
+        const resultado = await withLock(`cross:${codigo}`, async () => {
+          const cross = await getCross(codigo);
+          const nc = cross.naoContratacao || null;
+          if (!nc) return { status: 404, error: 'Não há não contratação registrada para esse código.' };
+          if (nc.userId !== user.id && user.role !== 'admin') return { status: 403, error: 'Só quem registrou a não contratação (ou o Augusto, admin) pode desfazer.' };
+          cross.naoContratacao = null;
+          await saveCross(codigo, cross);
+          return { status: 200 };
+        });
+        if (resultado.status !== 200) return send(resultado.status, { error: resultado.error });
+        const st = await loadState();
+        await logActivity(st, `Desfez o registro de não contratação do código ${codigo}.`);
         await saveState(st);
         return send(200, { ok: true });
       }
@@ -2404,6 +2514,7 @@ module.exports.normalizarCelularBR = normalizarCelularBR;
 module.exports.processarLinhasImportacao = processarLinhasImportacao;
 module.exports.ALERTA_MOTIVOS = ALERTA_MOTIVOS;
 module.exports.ALERTA_MOTIVO_LABELS = ALERTA_MOTIVO_LABELS;
+module.exports.REGIMES_CONTRATACAO = REGIMES_CONTRATACAO;
 module.exports.isMaster = isMaster;
 module.exports.cargoEhDiretoria = cargoEhDiretoria;
 module.exports.CARGOS_DIRETORIA_BASE = CARGOS_DIRETORIA_BASE;
