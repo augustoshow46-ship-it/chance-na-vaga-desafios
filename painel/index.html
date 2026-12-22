@@ -69,6 +69,9 @@
   .topo-user{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   a.wpp{display:inline-block;background:var(--verde);color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px}
   #cep-mapa{height:340px;border-radius:12px;border:1px solid var(--borda);margin:10px 0;z-index:0;background:#eef2f8}
+  .cep-camadas{display:flex;gap:6px;background:rgba(255,255,255,.94);padding:6px;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+  .cep-camadas button{font-size:16px;font-weight:700;padding:10px 14px;border-radius:10px;border:2px solid var(--azul);background:#fff;color:var(--azul);cursor:pointer}
+  .cep-camadas button.ativa{background:var(--azul);color:#fff}
   .participante.destacado{outline:3px solid var(--dourado);background:#fff6d8}
   .cv-texto{white-space:pre-wrap;word-break:break-word;background:#f7f8fa;border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:13px;line-height:1.45;max-height:320px;overflow:auto;text-align:left}
   @media (max-width:560px){ header h1{font-size:22px} }
@@ -199,7 +202,7 @@
         </div>
         <div id="cep-erro"></div>
         <div id="cep-mapa-wrap" class="escondido"><div id="cep-mapa"></div>
-          <p class="muted" style="margin:4px 0 0">🗺️ Mapa com a <strong>vaga no centro</strong> e um pino por candidato com CEP dentro do raio. <strong>Clique num pino</strong> para destacar o candidato na lista. Quem foi achado pela cidade/estado não tem ponto no mapa — está na lista, logo abaixo.</p>
+          <p class="muted" style="margin:4px 0 0">🗺️ Mapa com a <strong>vaga no centro</strong> e um pino por candidato com CEP dentro do raio. <strong>Clique num pino</strong> para destacar o candidato na lista. Nos botões <strong>🗺️ Mapa / 🛰️ Satélite</strong>, no canto do mapa, você alterna a visão: o satélite mostra a região de cima — e os pinos continuam no nível da <strong>rua/região do CEP</strong>, nunca a casa exata de ninguém. Quem foi achado pela cidade/estado não tem ponto no mapa — está na lista, logo abaixo.</p>
         </div>
         <div id="cep-resultado"></div>
       </div>
@@ -881,21 +884,68 @@ function cepItemHtml(m) {
   </div>`;
 }
 let cepMapa = null;
+let cepCamadaMapa = null;
+let cepCamadaSatelite = null;
+let cepCamadaAtual = 'mapa';
+// Camadas do mapa da busca por CEP: 🗺️ Mapa (OpenStreetMap) ×
+// 🛰️ Satélite (Esri World Imagery — tiles abertos da Esri, gratuitos,
+// sem chave; NUNCA Google Maps, que exige chave paga). Trocar a camada
+// não mexe nos pinos nem no círculo do raio. E a privacidade vale nas
+// duas visões: os pinos são o ponto da RUA/REGIÃO do CEP — no satélite
+// se vê a região de cima, sem marcar a casa/prédio exato de ninguém.
+function trocarCamadaCep(qual) {
+  cepCamadaAtual = qual === 'satelite' ? 'satelite' : 'mapa';
+  document.querySelectorAll('#cep-mapa .cep-camada-btn').forEach((b) => b.classList.toggle('ativa', b.dataset.camada === cepCamadaAtual));
+  if (!cepMapa || !cepCamadaMapa || !cepCamadaSatelite) return;
+  const entra = cepCamadaAtual === 'satelite' ? cepCamadaSatelite : cepCamadaMapa;
+  const sai = cepCamadaAtual === 'satelite' ? cepCamadaMapa : cepCamadaSatelite;
+  if (cepMapa.hasLayer(sai)) cepMapa.removeLayer(sai);
+  if (!cepMapa.hasLayer(entra)) entra.addTo(cepMapa);
+}
+function criarControleCamadasCep() {
+  const controle = L.control({ position: 'topright' });
+  controle.onAdd = function () {
+    const div = L.DomUtil.create('div', 'cep-camadas');
+    div.innerHTML = '<button type="button" class="cep-camada-btn" data-camada="mapa">🗺️ Mapa</button>' +
+      '<button type="button" class="cep-camada-btn" data-camada="satelite">🛰️ Satélite</button>';
+    L.DomEvent.disableClickPropagation(div);
+    L.DomEvent.disableScrollPropagation(div);
+    div.querySelectorAll('.cep-camada-btn').forEach((b) => {
+      b.classList.toggle('ativa', b.dataset.camada === cepCamadaAtual);
+      b.addEventListener('click', () => trocarCamadaCep(b.dataset.camada));
+    });
+    return div;
+  };
+  return controle;
+}
 function desenharMapaCep(r) {
   const wrap = $('cep-mapa-wrap');
   try {
     if (!window.L || !r.centro) { wrap.classList.add('escondido'); return; }
     wrap.classList.remove('escondido');
     if (!cepMapa) {
-      cepMapa = L.map('cep-mapa');
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(cepMapa);
+      // Zoom SUAVE e controlável (ele testou e reclamou: "eu toco no
+      // zoom, ele abre tudo de uma vez, não dá nem tempo de fazer um
+      // zoom direito"): passos fracionados — botões +/- e duplo clique
+      // andam meio nível por vez (zoomDelta 0,5 com zoomSnap 0,25) —,
+      // roda do mouse bem mais lenta (wheelPxPerZoomLevel 140: precisa
+      // girar muito mais pra andar o mesmo zoom) e pinça normal no
+      // celular. E clicar num pino NÃO chama fitBounds nem muda o
+      // zoom: só destaca o cartão na lista (ver o mk.on('click')).
+      cepMapa = L.map('cep-mapa', { zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 140 });
+      cepCamadaMapa = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+      cepCamadaSatelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics' });
+      (cepCamadaAtual === 'satelite' ? cepCamadaSatelite : cepCamadaMapa).addTo(cepMapa);
+      criarControleCamadasCep().addTo(cepMapa);
     }
     cepMapa.eachLayer((l) => { if (!(l instanceof L.TileLayer)) cepMapa.removeLayer(l); });
     const centro = [r.centro.lat, r.centro.lng];
     L.circle(centro, { radius: r.raioKm * 1000, color: '#0b3d91', weight: 1, fillOpacity: 0.05 }).addTo(cepMapa);
     // Privacidade: o marcador da vaga é a RUA + BAIRRO do CEP — nunca
     // o número/prédio exato da empresa. Os pinos dos candidatos são o
-    // ponto do CEP deles (rua/região), nunca a casa de ninguém.
+    // ponto do CEP deles (rua/região), nunca a casa de ninguém. Vale
+    // também na visão de satélite: ela mostra a região de cima, sem
+    // prometer nem marcar endereço exato de ninguém.
     const rotuloVaga = [r.vagaRua, r.vagaBairro].filter(Boolean).join(', ');
     L.marker(centro).addTo(cepMapa).bindPopup(`<strong>🏢 Vaga</strong><br>${esc(rotuloVaga || 'Região do CEP da vaga')}<br>CEP ${esc(r.cepVaga)} — ponto da rua/região, sem o endereço exato`);
     const pontos = [centro];
