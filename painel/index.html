@@ -431,6 +431,19 @@ async function carregarLista() {
   } catch (e) { $('lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
 }
 
+// O cartão completo (do participante e do importado) aparece na área
+// da consulta, no TOPO da página. Sem rolar até ele, quem clica em
+// "Ver cartão completo" a partir das listas de baixo não vê nada
+// acontecer — o botão parece cinza e morto (defeito relatado pelo
+// Augusto em 21 dez 2026, 23:03: "ele tá em cinza e não abre; nenhum
+// abre"). Toda abertura de cartão rola a página até o cartão.
+function rolarParaResultado() {
+  const el = $('resultado');
+  if (el && typeof el.scrollIntoView === 'function') {
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* navegador sem rolagem suave: o cartão segue no topo */ }
+  }
+}
+
 async function consultarCodigo(codigo) {
   if (!codigoSoNumeros(codigo)) {
     erro($('consulta-erro'), 'Código inválido: o código do participante é formado só por números.');
@@ -461,6 +474,7 @@ async function consultar() {
       // Só existe o importado com esse número: mostra o cartão dele.
       $('resultado').innerHTML = '<h3>📥 Currículo importado encontrado</h3>' + impItemHtml(impConsulta);
       window._codigoAtual = '';
+      rolarParaResultado();
       return;
     }
     const cross = r.cross;
@@ -629,6 +643,7 @@ async function consultar() {
         ${dirZonaHtml}
       </div>` + (impConsulta ? `<h3 style="margin-top:16px">📥 Currículo importado com o mesmo número (${esc(impConsulta.codigo)})</h3>${impItemHtml(impConsulta)}` : '');
     window._codigoAtual = codigo;
+    rolarParaResultado();
   } catch (e) { erro($('consulta-erro'), e.message); }
 }
 
@@ -964,6 +979,11 @@ const IMP_LOTE_MAX = 50;      // arquivos por importação (espelha a API)
 const IMP_ENVIO_MB = 3.2;     // acima disso o navegador pode não conseguir enviar (limite da plataforma)
 let impFiltroAtual = 'todos';
 let impItensCache = [];
+// Registro dos importados já exibidos nesta abertura da página
+// (consulta e pasta): é daqui que o "Ver cartão completo" do importado
+// monta o cartão completo dele sem nova chamada — com a consulta como
+// reserva quando o item não estiver no registro.
+const impRegistro = {};
 for (const uf of ['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO']) {
   const opt = document.createElement('option');
   opt.value = uf; opt.textContent = uf;
@@ -974,6 +994,7 @@ function impItemHtml(m) {
   const d = m.dados || {};
   const quem = m.importadoPor ? `${esc(m.importadoPor.nome || '')}${m.importadoPor.nomeFantasia ? ` · ${esc(m.importadoPor.nomeFantasia)}` : ''}` : '—';
   const linksImp = linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id);
+  if (m && m.id) impRegistro[String(m.id)] = m;
   return `<div class="participante">
     <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></h3>
     <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}</div>
@@ -981,10 +1002,57 @@ function impItemHtml(m) {
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
     <div class="muted">Importado por ${quem} em ${esc(new Date(m.importadoEm).toLocaleString('pt-BR'))}</div>
+    <p style="margin:8px 0 0"><button class="cinza" onclick="verCartaoImportado('${esc(String(m.id))}','${esc(String(m.codigo || ''))}')">Ver cartão completo</button></p>
     <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="${linksImp.ver}">👁️ Ver currículo completo</a> <a class="baixar" target="_blank" rel="noopener" href="${linksImp.baixar}">⬇️ Baixar</a>${window._dirUnlock ? ` <button class="perigo" onclick="excluirCvImp('${esc(String(m.id))}')">Excluir</button>` : ''}</p>
     <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-imp-${esc(String(m.id))}" onclick="alternarTextoCv(this,'textoCurriculoImportado',{id:'${esc(String(m.id))}'})">📖 Ver texto do currículo</button></p>
     <pre id="texto-imp-${esc(String(m.id))}" class="cv-texto escondido"></pre>
   </div>`;
+}
+// Cartão COMPLETO do currículo importado (defeito relatado pelo Augusto
+// em 21 dez 2026, 23:03): o participante sempre teve cartão completo
+// pela consulta; o importado só tinha o resuminho da pasta/consulta,
+// sem botão nem destino de cartão. Este cartão junta tudo do importado:
+// dados extraídos, selo e detalhe da triagem (o que falta e o que não
+// devia estar no arquivo), o arquivo (ver/baixar/texto), WhatsApp e a
+// nota honesta das pastas (importado entra nas pastas pelo cartão de
+// participante quando fizer o Desafio — mesmo desenho da busca por CEP).
+function cartaoImportadoCompleto(m) {
+  const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
+  const d = m.dados || {};
+  const quem = m.importadoPor ? `${esc(m.importadoPor.nome || '')}${m.importadoPor.nomeFantasia ? ` · ${esc(m.importadoPor.nomeFantasia)}` : ''}` : '—';
+  const linksImp = linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id);
+  const wppNumero = String(d.celular || '').replace(/\D/g, '');
+  const wppTexto = encodeURIComponent(`Olá, ${d.nome || ''}! Aqui é da equipe de recrutamento. Recebemos o seu currículo e queremos falar com você sobre uma oportunidade. Podemos conversar?`);
+  const tamanho = m.tamanhoBytes ? (m.tamanhoBytes >= 1048576 ? `${(m.tamanhoBytes / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(m.tamanhoBytes / 1024))} KB`) : '';
+  return `<div class="participante">
+    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo || '')}</span></h3>
+    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
+    ${m.faltantes && m.faltantes.length ? `<div>Para ficar completo, falta: <strong>${m.faltantes.map(esc).join(', ')}</strong>.</div>` : ''}
+    ${m.sensiveis && m.sensiveis.length ? `<div>⚠️ Contém dado que não devia estar no currículo: <strong>${m.sensiveis.map(esc).join(', ')}</strong> — orientar o candidato a tirar.</div>` : ''}
+    <div class="muted">Arquivo: ${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}${tamanho ? ` · ${tamanho}` : ''}</div>
+    <div class="muted">Importado por ${quem} em ${esc(new Date(m.importadoEm).toLocaleString('pt-BR'))}${m.lote ? ` · lote ${esc(m.lote)}` : ''}</div>
+    <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="${linksImp.ver}">👁️ Ver currículo completo</a> <a class="baixar" target="_blank" rel="noopener" href="${linksImp.baixar}">⬇️ Baixar</a>${window._dirUnlock ? ` <button class="perigo" onclick="excluirCvImp('${esc(String(m.id))}')">Excluir</button>` : ''}</p>
+    ${wppNumero ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
+    <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-impcard-${esc(String(m.id))}" onclick="alternarTextoCv(this,'textoCurriculoImportado',{id:'${esc(String(m.id))}'})">📖 Ver texto do currículo</button></p>
+    <pre id="texto-impcard-${esc(String(m.id))}" class="cv-texto escondido"></pre>
+    <p class="muted" style="margin:8px 0 0">🗂️ Currículo <strong>importado</strong>: as pastas guardam participantes pelo código de participação — quando ele fizer o Desafio, entra nas pastas pelo cartão dele.</p>
+  </div>`;
+}
+async function verCartaoImportado(id, codigo) {
+  let m = impRegistro[String(id)] || null;
+  if (!m && codigo) {
+    // Fora do registro desta abertura da página: resolve pela consulta,
+    // que devolve o importado da sequência de dígitos do código IMP.
+    try {
+      const digitos = String(codigo).replace(/\D/g, '');
+      if (digitos) { const r = await api('lookupParticipant', { codigo: digitos }); m = r.curriculoImportado || null; }
+    } catch (e) { /* cai no aviso abaixo */ }
+  }
+  if (!m) { erro($('consulta-erro'), 'Não achei esse currículo importado. Atualize a página e tente de novo.'); return; }
+  erro($('consulta-erro'), '');
+  $('resultado').innerHTML = '<h3>📥 Cartão completo do currículo importado</h3>' + cartaoImportadoCompleto(m);
+  window._codigoAtual = '';
+  rolarParaResultado();
 }
 function renderImpLista() {
   const itens = impItensCache.filter((m) => {
