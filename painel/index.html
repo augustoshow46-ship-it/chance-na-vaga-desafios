@@ -149,6 +149,7 @@
       <button data-aba="importados">📥 Importados <span id="contador-imp"></span></button>
       <button data-aba="soparticiparam">🧑 Só participaram <span id="contador-so"></span></button>
       <button data-aba="pastas">🗂️ Minhas pastas</button>
+      <button data-aba="contratos">📄 Contratos para Assinar</button>
       <button data-aba="dialogo">📝 O que eu fiz</button>
       <button data-aba="admin" id="aba-admin" class="escondido">🛡️ Admin</button>
     </div>
@@ -275,6 +276,17 @@
       <div class="cartao">
         <h2>Minhas 6 pastas</h2>
         <div id="pastas"></div>
+      </div>
+    </div>
+
+    <!-- CONTRATOS PARA ASSINAR (leva de 22 dez 2026) -->
+    <div id="aba-contratos" class="escondido">
+      <div class="cartao">
+        <h2>📄 Contratos para Assinar</h2>
+        <p class="muted">A pasta segura dos <strong>documentos de cada contratação</strong>: contrato assinado, termos de comissão, tabela de comissão, termo de desligamento, desempenho e os <strong>modelos de contrato</strong> da empresa. Os documentos de uma contratação ficam <strong>no cartão do contratado</strong> (consulte o código dele e anexe na seção da contratação). Aqui embaixo fica a <strong>biblioteca de modelos</strong>, visível para todos os recrutadores logados.</p>
+        <p class="muted">🔒 Ver e baixar documento é só com o painel logado; <strong>excluir</strong> documento é do <strong>nível diretoria</strong>. A assinatura digital por dentro do painel é uma fase futura — por enquanto a assinatura segue no fluxo de sempre, e o contrato assinado é guardado aqui.</p>
+        <h3>📚 Biblioteca de modelos de contrato</h3>
+        <div id="modelos-lista"><p class="muted">Nenhum modelo guardado ainda. Para guardar o primeiro: consulte o código de um contratado, anexe o arquivo na seção “📄 Contratos para Assinar” do cartão dele e escolha a categoria <strong>Modelo de contrato</strong>.</p></div>
       </div>
     </div>
 
@@ -656,6 +668,27 @@ async function consultar() {
         <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculo&token=${encodeURIComponent(token)}&codigo=${encodeURIComponent(String(p.codigo))}">⬇️ Baixar o currículo</a></p>
       </div>` : '<p class="muted" style="margin-top:10px">📄 Este participante ainda não enviou currículo pela ferramenta (pode ter enviado pelo WhatsApp).</p>';
 
+    // --- Documentos da contratação (leva de 22 dez 2026): a seção da
+    // aba "📄 Contratos para Assinar" dentro do cartão. Com contratação
+    // registrada: lista (carregada por carregarDocumentos) + anexar com
+    // a categoria da lista fechada. Sem contratação: o aviso de que a
+    // pasta é da contratação. Excluir documento: só com o nível
+    // diretoria desbloqueado (o botão nem aparece; a trava é o 403).
+    const docsHtml = `
+      <div class="pasta">
+        <strong>📄 Contratos para Assinar — documentos desta contratação</strong>
+        ${cross.hiring ? `
+        <div id="docs-lista"><p class="muted">Carregando os documentos…</p></div>
+        <div class="linha">
+          <select id="doc-categoria"><option value="">Categoria…</option><option>Contrato de trabalho</option><option>Contrato de prestação de serviço</option><option>Termos de comissão</option><option>Tabela de comissão</option><option>Termo de desligamento</option><option>Desempenho/performance</option><option>Modelo de contrato</option><option>Outro</option></select>
+          <input id="doc-arquivo" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
+        </div>
+        <p><button class="verde" id="btn-anexar-doc" onclick="anexarDocumento()">📎 Anexar documento</button></p>
+        <div id="docs-erro"></div>
+        <p class="muted">PDF, Word ou foto, até 5 MB e ${'30'} páginas. Quem anexa fica registrado. Excluir documento é do nível diretoria.</p>`
+        : '<p class="muted">Os documentos ficam guardados na pasta da contratação. Registre a contratação acima para liberar o anexo de documentos deste candidato.</p>'}
+      </div>`;
+
     $('resultado').innerHTML = `
       <div class="participante">
         <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
@@ -665,6 +698,7 @@ async function consultar() {
         ${importadoBannerHtml}
         ${cvHtml}
         <p>${tags.join(' ')}</p>
+        ${quemViuHtml(cross.consultations)}
         ${wppNumero ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
         <p class="linha">${pastasBtns}</p>
         <p class="linha">${reservaBtn}</p>
@@ -691,9 +725,11 @@ async function consultar() {
           <div id="ct-erro"></div>
           ${ncHtml}
         </div>
+        ${docsHtml}
         ${dirZonaHtml}
       </div>` + (impConsulta ? `<h3 style="margin-top:16px">📥 Currículo importado com o mesmo número (${esc(impConsulta.codigo)})</h3>${impItemHtml(impConsulta)}` : '');
     window._codigoAtual = codigo;
+    if (cross.hiring) carregarDocumentos(codigo);
     rolarParaResultado();
   } catch (e) { erro($('consulta-erro'), e.message); }
 }
@@ -908,7 +944,9 @@ document.querySelectorAll('#cv-filtros button').forEach((b) => {
 const PASTAS_CEP = [['consultados', 'Consultados'], ['aprovados', 'Aprovados'], ['reprovados', 'Reprovados'], ['entrevista', 'Chamar para entrevista'], ['entrevistados', 'Entrevistados'], ['banco', 'Banco de Oportunidades']];
 function pastasCepHtml(m) {
   if (m.origem === 'importado') {
-    return '<p class="muted" style="margin:8px 0 0">🗂️ Currículo <strong>importado</strong>: as pastas guardam participantes pelo código de participação — quando ele fizer o Desafio, entra nas pastas pelo cartão dele.</p>';
+    // Importado TAMBÉM tem pastas (leva de 22 dez 2026): os botões são
+    // os mesmos, pela ação toggleFolderImportado (chave = código IMP).
+    return pastasImpHtml(m);
   }
   const minhas = m.myFolders || [];
   const btns = PASTAS_CEP.map(([f, rot]) => {
@@ -1095,6 +1133,106 @@ $('cep-raio').addEventListener('input', () => {
   document.querySelectorAll('#cep-raios button').forEach((x) => x.classList.toggle('ativa', x.dataset.raio === $('cep-raio').value));
 });
 
+// ---------- Consulta automática + pastas do importado (leva 22 dez 2026) ----------
+// "👁️ Quem viu": a lista de aberturas do cartão (mais recente
+// primeiro), gravada SOZINHA pelo servidor a cada abertura — abriu,
+// contou. Mostra até 10 e resume o restante.
+const ROTULOS_PASTAS = {consultados:'Consultados',aprovados:'Aprovados',reprovados:'Reprovados',entrevista:'Chamar para entrevista',entrevistados:'Entrevistados',banco:'Banco de Oportunidades'};
+function quemViuHtml(lista) {
+  const itens = Array.isArray(lista) ? lista : [];
+  if (!itens.length) return '';
+  const mostra = itens.slice(0, 10).map((v) => `<div class="item" style="background:#f7f9fc;border:1px solid #e3e9f2;border-radius:10px;padding:6px 10px;margin:4px 0;font-size:15px">👁️ <strong>${esc(v.nome || '')}</strong>${v.nomeFantasia ? ` · ${esc(v.nomeFantasia)}` : ''} <span class="muted">· ${esc(new Date(v.ts).toLocaleString('pt-BR'))}</span></div>`).join('');
+  const resto = itens.length > 10 ? `<p class="muted" style="margin:4px 0 0">… e mais ${itens.length - 10} abertura(s) registrada(s).</p>` : '';
+  return `<div class="grupo-obs"><strong>👁️ Quem viu este cartão</strong><p class="muted" style="margin:4px 0">Toda abertura do cartão fica registrada aqui sozinha — quem só viu, sem fazer nada, deixa o candidato livre para os outros.</p>${mostra}${resto}</div>`;
+}
+// Pastas do IMPORTADO: os mesmos 6 botões das pastas do participante,
+// pela ação toggleFolderImportado (a chave guardada é o código IMP).
+function pastasImpHtml(m) {
+  const minhas = m.myFoldersImp || [];
+  const btns = Object.keys(ROTULOS_PASTAS).map((f) => {
+    const dentro = minhas.includes(f);
+    return `<button class="${dentro ? 'dourado' : 'cinza'}" onclick="alternarPastaImp(this,'${esc(String(m.id))}','${f}')">${dentro ? '✓ ' : ''}${ROTULOS_PASTAS[f]}</button>`;
+  }).join(' ');
+  return `<div class="pasta" style="margin-top:8px"><strong>🗂️ Mandar pra uma pasta:</strong><p style="margin:6px 0 0">${btns}</p><p class="muted" style="margin:6px 0 0">Currículo <strong>importado</strong>: a pasta guarda o registro IMP dele, só para você — o candidato importado não é avisado de nada.</p></div>`;
+}
+async function alternarPastaImp(btn, id, folder) {
+  try {
+    const r = await api('toggleFolderImportado', { id, folder });
+    const rot = btn.textContent.replace(/^✓\s*/, '');
+    btn.className = r.saved ? 'dourado' : 'cinza';
+    btn.textContent = (r.saved ? '✓ ' : '') + rot;
+  } catch (e) { alert(e.message); }
+}
+
+// ---------- Documentos da contratação — aba "📄 Contratos para Assinar" ----------
+function linksDocumento(doc) {
+  const t = encodeURIComponent(token);
+  const c = encodeURIComponent(String(doc.codigo));
+  const d = encodeURIComponent(String(doc.docId));
+  return {
+    ver: `/api/panel?action=verDocumento&token=${t}&codigo=${c}&docId=${d}`,
+    baixar: `/api/panel?action=downloadDocumento&token=${t}&codigo=${c}&docId=${d}`,
+  };
+}
+function documentoItemHtml(doc) {
+  const links = linksDocumento(doc);
+  const quem = doc.anexadoPor ? `${esc(doc.anexadoPor.nome || '')}${doc.anexadoPor.nomeFantasia ? ` · ${esc(doc.anexadoPor.nomeFantasia)}` : ''}` : '—';
+  const tamanho = doc.tamanhoBytes ? (doc.tamanhoBytes >= 1048576 ? `${(doc.tamanhoBytes / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(doc.tamanhoBytes / 1024))} KB`) : '';
+  return `<div class="item" style="background:#f7f9fc;border:1px solid #e3e9f2;border-radius:10px;padding:8px 10px;margin:6px 0">
+    <div>📄 <strong>${esc(doc.nomeArquivo)}</strong> <span class="tag">${esc(doc.categoria)}</span></div>
+    <div class="muted">${esc(String(doc.tipo || '').toUpperCase())}${doc.paginas ? ` · ${doc.paginas} página(s)` : ''}${tamanho ? ` · ${tamanho}` : ''} · anexado por ${quem} em ${esc(new Date(doc.anexadoEm).toLocaleString('pt-BR'))}</div>
+    <p style="margin:6px 0 0"><a class="baixar" target="_blank" rel="noopener" href="${links.ver}">👁️ Ver</a> <a class="baixar" target="_blank" rel="noopener" href="${links.baixar}">⬇️ Baixar</a>${window._dirUnlock ? ` <button class="perigo" onclick="excluirDocumento('${esc(String(doc.docId))}','${esc(String(doc.codigo))}')">Excluir</button>` : ''}</p>
+  </div>`;
+}
+async function carregarDocumentos(codigo) {
+  const alvo = $('docs-lista');
+  if (!alvo) return;
+  try {
+    const r = await api('listarDocumentosContratacao', { codigo });
+    alvo.innerHTML = r.documentos && r.documentos.length
+      ? r.documentos.map(documentoItemHtml).join('')
+      : '<p class="muted">Nenhum documento guardado nesta contratação ainda.</p>';
+  } catch (e) { alvo.innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
+}
+async function anexarDocumento() {
+  erro($('docs-erro'), '');
+  const input = $('doc-arquivo');
+  const file = input && input.files && input.files[0];
+  if (!file) { erro($('docs-erro'), 'Escolha o arquivo do documento primeiro.'); return; }
+  if (file.size > 5 * 1024 * 1024) { erro($('docs-erro'), 'Arquivo maior que 5 MB — o limite por documento é o mesmo dos currículos.'); return; }
+  if (file.size > 3.2 * 1024 * 1024) { erro($('docs-erro'), 'Arquivo grande demais para enviar pelo navegador (acima de ~3,2 MB). Comprima o arquivo e tente de novo.'); return; }
+  const btn = $('btn-anexar-doc'); btn.disabled = true;
+  try {
+    const b64 = await lerArquivoBase64(file);
+    await api('anexarDocumentoContratacao', {
+      codigo: window._codigoAtual, categoria: $('doc-categoria').value,
+      nomeArquivo: file.name, arquivoBase64: b64,
+    });
+    input.value = '';
+    await carregarDocumentos(window._codigoAtual);
+  } catch (e) { erro($('docs-erro'), e.message); }
+  btn.disabled = false;
+}
+async function excluirDocumento(docId, codigoDoc) {
+  if (!confirm('Excluir DEFINITIVAMENTE este documento da contratação? Não tem volta.')) return;
+  const codigo = codigoDoc || window._codigoAtual;
+  try {
+    await api('excluirDocumentoContratacao', { codigo, docId });
+    if (String(codigo) === String(window._codigoAtual)) await carregarDocumentos(window._codigoAtual);
+    if (!$('aba-contratos').classList.contains('escondido')) await carregarModelos();
+  } catch (e) { alert(e.message); }
+}
+async function carregarModelos() {
+  const alvo = $('modelos-lista');
+  if (!alvo) return;
+  try {
+    const r = await api('listarModelosContrato');
+    alvo.innerHTML = r.modelos && r.modelos.length
+      ? r.modelos.map(documentoItemHtml).join('')
+      : '<p class="muted">Nenhum modelo guardado ainda. Para guardar o primeiro: consulte o código de um contratado, anexe o arquivo na seção “📄 Contratos para Assinar” do cartão dele e escolha a categoria <strong>Modelo de contrato</strong>.</p>';
+  } catch (e) { alvo.innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
+}
+
 // ---------- Currículos Importados (outras bases) ----------
 // A pasta é visível para todos; IMPORTAR é nível diretoria desbloqueado
 // (o servidor recusa com 403 quem não desbloqueou — esconder o botão é
@@ -1130,6 +1268,7 @@ function impItemHtml(m) {
     <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="${linksImp.ver}">👁️ Ver currículo completo</a> <a class="baixar" target="_blank" rel="noopener" href="${linksImp.baixar}">⬇️ Baixar</a>${window._dirUnlock ? ` <button class="perigo" onclick="excluirCvImp('${esc(String(m.id))}')">Excluir</button>` : ''}</p>
     <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-imp-${esc(String(m.id))}" onclick="alternarTextoCv(this,'textoCurriculoImportado',{id:'${esc(String(m.id))}'})">📖 Ver texto do currículo</button></p>
     <pre id="texto-imp-${esc(String(m.id))}" class="cv-texto escondido"></pre>
+    ${pastasImpHtml(m)}
   </div>`;
 }
 // Cartão COMPLETO do currículo importado (defeito relatado pelo Augusto
@@ -1137,9 +1276,9 @@ function impItemHtml(m) {
 // pela consulta; o importado só tinha o resuminho da pasta/consulta,
 // sem botão nem destino de cartão. Este cartão junta tudo do importado:
 // dados extraídos, selo e detalhe da triagem (o que falta e o que não
-// devia estar no arquivo), o arquivo (ver/baixar/texto), WhatsApp e a
-// nota honesta das pastas (importado entra nas pastas pelo cartão de
-// participante quando fizer o Desafio — mesmo desenho da busca por CEP).
+// devia estar no arquivo), o arquivo (ver/baixar/texto), WhatsApp, as
+// PASTAS do recrutador (leva de 22 dez 2026: o importado ganhou pastas
+// próprias, pela chave IMP) e o "👁️ Quem viu" das aberturas dele.
 function cartaoImportadoCompleto(m) {
   const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
   const d = m.dados || {};
@@ -1159,7 +1298,8 @@ function cartaoImportadoCompleto(m) {
     ${wppNumero ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
     <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-impcard-${esc(String(m.id))}" onclick="alternarTextoCv(this,'textoCurriculoImportado',{id:'${esc(String(m.id))}'})">📖 Ver texto do currículo</button></p>
     <pre id="texto-impcard-${esc(String(m.id))}" class="cv-texto escondido"></pre>
-    <p class="muted" style="margin:8px 0 0">🗂️ Currículo <strong>importado</strong>: as pastas guardam participantes pelo código de participação — quando ele fizer o Desafio, entra nas pastas pelo cartão dele.</p>
+    ${pastasImpHtml(m)}
+    ${quemViuHtml(m.visualizacoes)}
   </div>`;
 }
 async function verCartaoImportado(id, codigo) {
@@ -1173,6 +1313,15 @@ async function verCartaoImportado(id, codigo) {
     } catch (e) { /* cai no aviso abaixo */ }
   }
   if (!m) { erro($('consulta-erro'), 'Não achei esse currículo importado. Atualize a página e tente de novo.'); return; }
+  // CONSULTA AUTOMÁTICA (leva de 22 dez 2026): abrir o cartão completo
+  // REGISTRA a vista no servidor (quem abriu + quando) e devolve o
+  // cartão com o "👁️ Quem viu" e as minhas pastas atualizados. Se a
+  // chamada falhar, o cartão abre com o que já se tem — a vista é
+  // registrada na próxima abertura.
+  try {
+    const r = await api('registrarConsultaImportado', { id: String(id) });
+    if (r && r.curriculoImportado) { m = r.curriculoImportado; impRegistro[String(m.id)] = m; }
+  } catch (e) { /* cartão abre mesmo assim */ }
   erro($('consulta-erro'), '');
   $('resultado').innerHTML = '<h3>📥 Cartão completo do currículo importado</h3>' + cartaoImportadoCompleto(m);
   window._codigoAtual = '';
@@ -1273,7 +1422,7 @@ async function carregarPastas() {
   const r = await api('listMyFolders');
   $('pastas').innerHTML = Object.keys(r.labels).map((f) => `
     <div class="pasta"><h3>${esc(r.labels[f])} (${r.folders[f].length})</h3>
-    ${r.folders[f].length ? r.folders[f].map((p) => cartaoParticipante(p)).join('') : '<p class="muted">Vazia.</p>'}</div>`).join('');
+    ${r.folders[f].length ? r.folders[f].map((p) => p.origem === 'importado' ? impItemHtml(p) : cartaoParticipante(p)).join('') : '<p class="muted">Vazia.</p>'}</div>`).join('');
 }
 async function carregarDialogo() {
   const r = await api('listMyActivity');
@@ -1301,11 +1450,12 @@ document.querySelectorAll('button[data-aba]').forEach((b) => {
   b.addEventListener('click', async () => {
     document.querySelectorAll('button[data-aba]').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
-    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'dialogo', 'admin']) $('aba-' + a).classList.add('escondido');
+    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'contratos', 'dialogo', 'admin']) $('aba-' + a).classList.add('escondido');
     $('aba-' + b.dataset.aba).classList.remove('escondido');
     if (b.dataset.aba === 'curriculos') await carregarCurriculos();
     if (b.dataset.aba === 'importados') await carregarImportados();
     if (b.dataset.aba === 'pastas') await carregarPastas();
+    if (b.dataset.aba === 'contratos') await carregarModelos();
     if (b.dataset.aba === 'dialogo') await carregarDialogo();
     if (b.dataset.aba === 'admin') await carregarAdmin();
   });
