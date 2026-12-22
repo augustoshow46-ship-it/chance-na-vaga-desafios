@@ -614,6 +614,55 @@ muda o zoom — só destaca o cartão na lista (o `fitBounds` restante
 chamadas): **28 PASS · 0 FAIL**. Suíte completa: **525 PASS · 0
 FAIL** (19 arquivos).
 
+## Etapa 14 — Registro de contratação completo: regimes + não contratação com motivos e alerta (21 dez 2026, 23:37 — PUBLICADO)
+
+Pedido do Augusto, com a constrição expressa dele na mesma noite:
+melhoria **estritamente aditiva** — "Não pode atrapalhar nada.
+Sistema, acessos, nada." Nada de login, senhas (principal e
+diretoria), seed, sessões ou regras de acesso foi tocado (item 17
+do cabeçalho do `api/panel.js`).
+
+- **Regimes de contratação**: o seletor do registro tinha só CLT e
+  PJ. A lista fechada `REGIMES_CONTRATACAO` (em `api/panel.js`,
+  validada no `registerHiring` e nas opções do `<select>` da tela,
+  que abre o formulário com o rótulo "Regime de contratação" em
+  destaque) soma os modelos reais do mercado, cada um com base
+  legal conferida em fonte oficial (planalto.gov.br): **Temporário**
+  (Lei nº 6.019/1974), **Intermitente** (CLT, art. 443, § 3º, e
+  art. 452-A — Lei nº 13.467/2017), **Estágio** (Lei nº
+  11.788/2008), **Aprendiz** (Lei nº 10.097/2000; CLT, art. 428),
+  **Autônomo** (CLT, art. 442-B — Lei nº 13.467/2017) e **Diarista**
+  (trabalho eventual por diária; LC nº 150/2015, art. 1º). O regime
+  gravado segue indo para `cross.hiring` e para o snapshot do grupo
+  (CNPJ + centro de custo), como sempre.
+- **Não contratou → motivos + alerta na hora**: ações novas
+  `registerNaoContratacao`/`removeNaoContratacao` gravam o desfecho
+  em `cross.naoContratacao` (motivos obrigatórios, máx. 1.000), com
+  a MESMA trava de dono do registro de contratação (409 ao
+  sobrescrever o de outro, 403 ao desfazer o de outro; admin pode).
+  A consulta expõe o registro em `cross.naoContratacao` e o cartão
+  mostra o selo "❌ NÃO CONTRATADO". No mesmo bloco da tela, o
+  recrutador pode marcar "registrar também o ALERTA DO GRUPO" — o
+  alerta nasce pela ação `setGroupAlert` de sempre (lista fechada
+  de motivos do alerta + texto curto = os motivos), visível só
+  dentro do grupo e nunca na Área do Participante.
+- **Permissão (decisão dele, conferida)**: registrar alerta e
+  motivos NÃO exige diretoria — `setGroupAlert` nunca teve essa
+  trava e as ações novas também não têm; qualquer recrutador logado
+  e identificado registra. Diretoria segue exigida só para importar
+  (`importCurriculos`, `importGroupList`) e excluir
+  (`excluirParticipante`, `excluirCurriculo`,
+  `excluirCurriculoImportado`). Editar/remover o alerta: quem
+  registrou ou o admin, como sempre.
+- **Testes**: `test/teste-contratacao-regimes.mjs` novo — **36 PASS
+  · 0 FAIL** (os 6 regimes novos gravando + regime inválido 400 +
+  CLT/PJ intactos; motivos obrigatórios; trava 409/403 da não
+  contratação; alerta do fluxo visível para a filial e invisível
+  para fora do grupo e para a Área; recrutador sem diretoria
+  registrando alerta/motivos e levando 403 em importar/excluir —
+  inclusive o admin sem desbloqueio). Suíte completa do pacote:
+  **561 PASS · 0 FAIL** (20 arquivos).
+
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
 Pedido das empresas parceiras (via Augusto, 21 dez 2026): unidades do
