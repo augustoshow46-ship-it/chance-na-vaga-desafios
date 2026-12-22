@@ -110,6 +110,18 @@
     <label>Nome fantasia da empresa</label><input id="id-fantasia" />
     <label>CNPJ da empresa</label><input id="id-cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" />
     <label>Centro de custo / unidade</label><input id="id-centro" />
+    <!-- CONTATOS DE RECUPERAÇÃO DA SENHA (item 19): obrigatórios para
+         quem ainda não cadastrou (o servidor cobra de novo — sem os
+         dois válidos, a identificação não conclui). Quem já cadastrou
+         vê os contatos MASCARADOS e pode atualizar preenchendo os dois
+         de novo; em branco = não mexe. -->
+    <div id="ident-rec-box" style="margin-top:16px;border-top:1px solid #ddd;padding-top:12px">
+      <h3 style="margin:0 0 6px">🔑 Contatos de recuperação da senha</h3>
+      <p class="muted" id="ident-rec-aviso"></p>
+      <p class="muted escondido" id="ident-rec-atuais"></p>
+      <label>Seu e-mail (recuperação da senha)</label><input id="id-rec-email" type="email" autocomplete="email" placeholder="voce@empresa.com.br" />
+      <label>Seu celular com DDD (recuperação da senha)</label><input id="id-rec-celular" inputmode="numeric" autocomplete="tel" placeholder="(11) 98765-4321" />
+    </div>
     <div id="ident-erro"></div>
     <p style="margin-top:14px"><button id="btn-ident" class="dourado" style="width:100%">Salvar identificação e continuar</button></p>
   </section>
@@ -361,7 +373,7 @@ async function entrar() {
     const r = await api('login', { username: $('usuario').value.trim(), password: $('senha').value });
     token = r.token; sessionStorage.setItem('painel_token', token);
     eu = r;
-    if (r.needsIdentification) { mostrarTela('tela-ident'); }
+    if (r.needsIdentification) { atualizarCamposRecuperacao(); mostrarTela('tela-ident'); }
     else { await abrirPainel(); }
   } catch (e) { erro($('login-erro'), e.message); }
   btn.disabled = false;
@@ -370,7 +382,7 @@ async function entrar() {
 async function abrirPainel() {
   const me = await api('me');
   eu = { ...eu, ...me };
-  if (me.needsIdentification) { mostrarTela('tela-ident'); return; }
+  if (me.needsIdentification) { atualizarCamposRecuperacao(); mostrarTela('tela-ident'); return; }
   mostrarTela('tela-painel');
   $('quem').textContent = `${me.ident.nome} (${me.label})`;
   $('quem-empresa').textContent = me.ident.nomeFantasia;
@@ -415,6 +427,22 @@ function atualizarCampoSenha2() {
   $('ident-senha2-box').classList.toggle('escondido', !cargoEhDiretoriaFront($('id-cargo').value));
 }
 
+// Contatos de recuperação (item 19): a cobrança e os contatos atuais
+// (sempre MASCARADOS — o servidor nunca devolve os valores completos)
+// vêm do login/"me" guardados em `eu`. Sem cadastro: aviso de
+// obrigatoriedade. Com cadastro: mostra os mascarados e explica que
+// atualizar é preencher os dois de novo (em branco = não mexe).
+function atualizarCamposRecuperacao() {
+  const semCadastro = !eu || eu.needsRecuperacao || !eu.recuperacao;
+  $('ident-rec-aviso').textContent = semCadastro
+    ? 'Para concluir seu acesso, cadastre um e-mail e um celular seus — são eles que recuperam sua senha se você esquecer.'
+    : 'Seus contatos de recuperação estão cadastrados (abaixo, protegidos). Para atualizar, preencha os dois de novo; se não quer mudar, deixe os dois em branco.';
+  $('ident-rec-atuais').classList.toggle('escondido', semCadastro);
+  if (!semCadastro) {
+    $('ident-rec-atuais').textContent = `📧 ${eu.recuperacao.emailMascarado} · 📱 ${eu.recuperacao.celularMascarado}`;
+  }
+}
+
 async function salvarIdent() {
   erro($('ident-erro'), '');
   try {
@@ -423,8 +451,12 @@ async function salvarIdent() {
       nomeFantasia: $('id-fantasia').value, cnpj: $('id-cnpj').value,
       centroCusto: $('id-centro').value,
       senha2: $('ident-senha2-box').classList.contains('escondido') ? '' : $('id-senha2').value,
+      emailRecuperacao: $('id-rec-email').value,
+      celularRecuperacao: $('id-rec-celular').value,
     });
     $('id-senha2').value = '';
+    $('id-rec-email').value = '';
+    $('id-rec-celular').value = '';
     await abrirPainel();
   } catch (e) { erro($('ident-erro'), e.message); }
 }
@@ -1478,6 +1510,7 @@ $('btn-editar-ident').addEventListener('click', () => {
     $('id-centro').value = eu.ident.centroCusto || '';
   }
   atualizarCampoSenha2();
+  atualizarCamposRecuperacao();
   mostrarTela('tela-ident');
 });
 if (token) { abrirPainel().catch(() => mostrarTela('tela-login')); }
