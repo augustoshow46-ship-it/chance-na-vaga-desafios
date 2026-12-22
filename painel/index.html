@@ -260,10 +260,17 @@
         <div id="imp-area-master" class="escondido">
           <div class="pasta" style="border-top:0;margin-top:0;padding-top:0">
             <strong>Importar currículos (nível diretoria — desbloqueado nesta sessão)</strong>
-            <p class="muted">Escolha <strong>vários arquivos de uma vez</strong> (PDF, Word ou foto — até 50 por importação; por arquivo valem os mesmos limites do candidato: 4 páginas ou 5 MB). Arquivo fora do limite é recusado <strong>sozinho</strong>, com o motivo — os demais entram normalmente.</p>
+            <p class="muted">Escolha <strong>muitos arquivos de uma vez</strong> (PDF, Word ou foto — <strong>até 5.000 por operação</strong>; por arquivo valem os mesmos limites do candidato: 4 páginas ou 5 MB). A importação anda <strong>em fila, um arquivo por vez</strong>, com progresso na tela: dá pra <strong>pausar e retomar</strong> quando quiser. Se fechar a página no meio, <strong>o que já entrou fica guardado</strong> — pra continuar, escolha os arquivos de novo: quem já entrou volta como <strong>repetido</strong> e <strong>não entra duas vezes</strong> (nem gasta número da série IMP). Arquivo fora do limite ou com problema é recusado <strong>sozinho</strong>, com o motivo no relatório — a fila continua.</p>
             <input id="imp-arquivos" type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
-            <p style="margin-top:10px"><button id="btn-importar" class="dourado">📥 Importar arquivos escolhidos</button></p>
+            <p style="margin-top:10px">
+              <button id="btn-importar" class="dourado">📥 Importar arquivos escolhidos</button>
+              <button id="btn-imp-pausar" class="escondido">⏸ Pausar</button>
+              <button id="btn-imp-retomar" class="escondido">▶ Retomar</button>
+              <button id="btn-imp-relatorio" class="escondido">⬇ Baixar relatório do lote</button>
+            </p>
             <div id="imp-progresso"></div>
+            <div id="imp-contadores-lote"></div>
+            <div id="imp-rel-aviso" class="muted escondido"></div>
             <div id="imp-resultado"></div>
           </div>
         </div>
@@ -1372,7 +1379,7 @@ async function carregarModelos() {
 // A pasta é visível para todos; IMPORTAR é nível diretoria desbloqueado
 // (o servidor recusa com 403 quem não desbloqueou — esconder o botão é
 // só a vitrine).
-const IMP_LOTE_MAX = 50;      // arquivos por importação (espelha a API)
+const IMP_LOTE_MAX = 5000;    // arquivos por operação (a fila manda 1 por requisição)
 const IMP_ENVIO_MB = 3.2;     // acima disso o navegador pode não conseguir enviar (limite da plataforma)
 let impFiltroAtual = 'todos';
 let impItensCache = [];
@@ -1508,50 +1515,183 @@ function lerArquivoBase64(file) {
     fr.readAsDataURL(file);
   });
 }
+// FILA DE IMPORTAÇÃO EM ESCALA (item 21): a operação aceita até
+// IMP_LOTE_MAX arquivos de uma vez e processa UM por requisição, em
+// sequência — o teto da plataforma é por requisição, então cada
+// currículo continua indo sozinho, como sempre foi. O estado da fila
+// vive em impFila: pausar/retomar não perde a posição; fechar a página
+// não perde o que já entrou (fica no servidor — retomar é escolher os
+// arquivos de novo, e a trava de repetidos do servidor recusa o que já
+// entrou, sem guardar duas vezes e sem consumir número da série IMP).
+const impFila = {
+  arquivos: [], indice: 0, rodando: false, pausado: false, motivoPausa: '',
+  guardados: 0, repetidos: 0, recusados: 0, relatorio: [],
+};
+const IMP_REL_TELA_MAX = 300; // linhas do relatório visíveis na tela (o completo é o download)
+
+function impLinhaRelatorio(texto, classe) {
+  impFila.relatorio.push(texto);
+  const box = $('imp-resultado');
+  const div = document.createElement('div');
+  if (classe) div.className = classe;
+  div.textContent = texto;
+  box.appendChild(div);
+  // Tela leve mesmo com milhares de linhas: ficam visíveis só as
+  // últimas; o relatório inteiro vai no botão de baixar.
+  while (box.children.length > IMP_REL_TELA_MAX) box.removeChild(box.firstElementChild);
+  const aviso = $('imp-rel-aviso');
+  if (impFila.relatorio.length > IMP_REL_TELA_MAX) {
+    aviso.textContent = `Mostrando as últimas ${IMP_REL_TELA_MAX} linhas na tela — o relatório completo, linha por linha, está no botão ⬇ Baixar relatório do lote.`;
+    aviso.classList.remove('escondido');
+  } else {
+    aviso.classList.add('escondido');
+  }
+}
+function impRenderProgresso(status) {
+  const total = impFila.arquivos.length;
+  const feitos = impFila.indice;
+  const pct = total ? Math.floor((feitos / total) * 100) : 0;
+  $('imp-progresso').innerHTML =
+    `<progress value="${feitos}" max="${total || 1}" style="width:100%;height:18px"></progress>` +
+    `<p class="muted">${esc(status || '')}</p>` +
+    `<p>Processados <strong>${feitos}</strong> de <strong>${total}</strong> (${pct}%).</p>`;
+  $('imp-contadores-lote').innerHTML =
+    `<span class="contador">✅ Guardados: ${impFila.guardados}</span>` +
+    `<span class="contador">🔁 Repetidos: ${impFila.repetidos}</span>` +
+    `<span class="contador">❌ Recusados: ${impFila.recusados}</span>`;
+}
+function impAtualizarBotoes() {
+  const emFila = impFila.arquivos.length > 0 && impFila.indice < impFila.arquivos.length;
+  $('btn-importar').disabled = impFila.rodando || emFila;
+  $('imp-arquivos').disabled = impFila.rodando;
+  $('btn-imp-pausar').classList.toggle('escondido', !impFila.rodando);
+  $('btn-imp-retomar').classList.toggle('escondido', impFila.rodando || !emFila);
+}
+// Erro que NÃO é do arquivo: sessão vencida, desbloqueio de diretoria
+// expirado ou conexão caída. Nesses casos a fila PAUSA SOZINHA neste
+// arquivo (ele não é contado como recusado) — queimar milhares de
+// arquivos como "recusados" por uma sessão caída destruiria o lote.
+function impErroDeSessao(e) {
+  const m = String((e && e.message) || '');
+  return /sess|diretoria|segunda senha|failed to fetch|network|erro 401|erro 403/i.test(m);
+}
+async function impImportarUm(file) {
+  if (file.size > 5 * 1024 * 1024) {
+    impFila.recusados++;
+    impLinhaRelatorio(`❌ ${file.name} — maior que 5 MB (limite por arquivo).`, 'erro');
+    return 'recusado';
+  }
+  if (file.size > IMP_ENVIO_MB * 1024 * 1024) {
+    impFila.recusados++;
+    impLinhaRelatorio(`❌ ${file.name} — grande demais para enviar pelo navegador (acima de ~${IMP_ENVIO_MB} MB). Comprima o arquivo e tente de novo.`, 'erro');
+    return 'recusado';
+  }
+  try {
+    const b64 = await lerArquivoBase64(file);
+    const r = await api('importCurriculos', { arquivos: [{ nomeArquivo: file.name, arquivoBase64: b64 }] });
+    const res = (r.resultados || [])[0] || {};
+    if (res.ok) {
+      impFila.guardados++;
+      impLinhaRelatorio(`✅ ${file.name} — guardado como ${res.codigo || ''} · ${res.rotulo || ''}`, 'ok');
+      return 'guardado';
+    }
+    if (res.erro === 'repetido') {
+      impFila.repetidos++;
+      impLinhaRelatorio(`🔁 ${file.name} — ${res.mensagem || 'Repetido — já foi importado. Não foi guardado de novo.'}`, 'muted');
+      return 'repetido';
+    }
+    impFila.recusados++;
+    impLinhaRelatorio(`❌ ${file.name} — ${res.mensagem || 'não aceito'}`, 'erro');
+    return 'recusado';
+  } catch (e) {
+    if (impErroDeSessao(e)) {
+      impFila.motivoPausa = `⚠️ A importação pausou sozinha: ${e.message} Entre de novo / desbloqueie o nível diretoria e toque em ▶ Retomar — a fila continua deste arquivo, e o que já entrou NÃO entra de novo.`;
+      return 'pausar';
+    }
+    impFila.recusados++;
+    impLinhaRelatorio(`❌ ${file.name} — ${e.message}`, 'erro');
+    return 'recusado';
+  }
+}
+async function impProcessarFila() {
+  if (impFila.rodando) return;
+  impFila.rodando = true;
+  impFila.pausado = false;
+  impAtualizarBotoes();
+  while (impFila.indice < impFila.arquivos.length) {
+    if (impFila.pausado) break;
+    const file = impFila.arquivos[impFila.indice];
+    impRenderProgresso(`Importando: ${file.name}…`);
+    const destino = await impImportarUm(file);
+    if (destino === 'pausar') { impFila.pausado = true; break; }
+    impFila.indice++;
+    impRenderProgresso(`Importando: ${file.name}…`);
+    // Respira a cada arquivo: devolve a vez pra tela (a barra e os
+    // contadores andam e o botão Pausar responde) mesmo em lotes de
+    // milhares de arquivos.
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  impFila.rodando = false;
+  impAtualizarBotoes();
+  if (impFila.indice >= impFila.arquivos.length) {
+    impRenderProgresso('✅ Importação concluída.');
+    impLinhaRelatorio(`🏁 Fim do lote: ${impFila.guardados} guardado(s), ${impFila.repetidos} repetido(s), ${impFila.recusados} recusado(s) — de ${impFila.arquivos.length} arquivo(s).`, 'ok');
+    impFila.arquivos = [];
+    impFila.indice = 0;
+    $('imp-arquivos').value = '';
+    impAtualizarBotoes();
+    await carregarImportados();
+  } else {
+    impRenderProgresso(impFila.motivoPausa || '⏸ Importação pausada — toque em ▶ Retomar pra continuar deste ponto. O que já entrou está guardado.');
+  }
+}
 async function importarArquivos() {
   const input = $('imp-arquivos');
   const files = [...(input.files || [])];
-  erro($('imp-resultado'), '');
-  $('imp-progresso').innerHTML = '';
   if (!files.length) { erro($('imp-resultado'), 'Escolha pelo menos um arquivo.'); return; }
-  if (files.length > IMP_LOTE_MAX) { erro($('imp-resultado'), `Muitos arquivos: no máximo ${IMP_LOTE_MAX} por importação. Escolha menos e importe o restante em seguida.`); return; }
-  const btn = $('btn-importar'); btn.disabled = true;
-  const linhas = [];
-  let feitos = 0, guardados = 0, recusados = 0;
-  // Um arquivo por envio, em sequência: a requisição da plataforma tem
-  // teto de tamanho — assim cada currículo grande vai sozinho e o lote
-  // inteiro (até 50) completa sem derrubar os demais.
-  for (const file of files) {
-    feitos++;
-    $('imp-progresso').innerHTML = `<p class="muted">Importando ${feitos} de ${files.length}: ${esc(file.name)}…</p>`;
-    if (file.size > 5 * 1024 * 1024) {
-      recusados++;
-      linhas.push(`<div class="erro">❌ ${esc(file.name)} — maior que 5 MB (limite por arquivo).</div>`);
-      continue;
-    }
-    if (file.size > IMP_ENVIO_MB * 1024 * 1024) {
-      recusados++;
-      linhas.push(`<div class="erro">❌ ${esc(file.name)} — grande demais para enviar pelo navegador (acima de ~${IMP_ENVIO_MB} MB). Comprima o arquivo e tente de novo.</div>`);
-      continue;
-    }
-    try {
-      const b64 = await lerArquivoBase64(file);
-      const r = await api('importCurriculos', { arquivos: [{ nomeArquivo: file.name, arquivoBase64: b64 }] });
-      const res = (r.resultados || [])[0] || {};
-      if (res.ok) { guardados++; linhas.push(`<div class="ok">✅ ${esc(file.name)} — guardado como ${esc(res.codigo || '')} · ${esc(res.rotulo || '')}</div>`); }
-      else { recusados++; linhas.push(`<div class="erro">❌ ${esc(file.name)} — ${esc(res.mensagem || 'não aceito')}</div>`); }
-    } catch (e) {
-      recusados++;
-      linhas.push(`<div class="erro">❌ ${esc(file.name)} — ${esc(e.message)}</div>`);
-    }
-    $('imp-resultado').innerHTML = linhas.join('');
-  }
-  $('imp-progresso').innerHTML = `<p><strong>Importação concluída: ${guardados} guardado(s), ${recusados} recusado(s).</strong></p>`;
-  input.value = '';
-  btn.disabled = false;
-  await carregarImportados();
+  if (files.length > IMP_LOTE_MAX) { erro($('imp-resultado'), `Muitos arquivos: no máximo ${IMP_LOTE_MAX.toLocaleString('pt-BR')} por operação. Escolha menos e importe o restante em seguida.`); return; }
+  // Operação nova: zera contadores, relatório e posição da fila.
+  impFila.arquivos = files;
+  impFila.indice = 0;
+  impFila.pausado = false;
+  impFila.motivoPausa = '';
+  impFila.guardados = 0;
+  impFila.repetidos = 0;
+  impFila.recusados = 0;
+  impFila.relatorio = [];
+  $('imp-resultado').innerHTML = '';
+  $('imp-rel-aviso').classList.add('escondido');
+  $('btn-imp-relatorio').classList.remove('escondido');
+  impLinhaRelatorio(`📥 Lote iniciado: ${files.length} arquivo(s) na fila.`, '');
+  impProcessarFila();
 }
 $('btn-importar').addEventListener('click', importarArquivos);
+$('btn-imp-pausar').addEventListener('click', () => { impFila.pausado = true; });
+$('btn-imp-retomar').addEventListener('click', () => { impFila.motivoPausa = ''; impProcessarFila(); });
+$('imp-arquivos').addEventListener('change', () => {
+  // Escolher arquivos de novo com uma fila pausada abandona a fila
+  // antiga (o que já entrou está guardado no servidor) e libera o
+  // botão Importar pra operação nova — é também o caminho de retomar
+  // depois de fechar a página.
+  if (!impFila.rodando && impFila.arquivos.length) {
+    impFila.arquivos = [];
+    impFila.indice = 0;
+    impFila.pausado = false;
+    impFila.motivoPausa = '';
+    impAtualizarBotoes();
+  }
+});
+$('btn-imp-relatorio').addEventListener('click', () => {
+  const cab = `Relatório da importação de currículos — ${new Date().toLocaleString('pt-BR')}\nGuardados: ${impFila.guardados} · Repetidos: ${impFila.repetidos} · Recusados: ${impFila.recusados}\n\n`;
+  const blob = new Blob([cab + impFila.relatorio.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'relatorio-importacao.txt';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
 
 async function carregarPastas() {
   const r = await api('listMyFolders');
@@ -1625,3 +1765,4 @@ if (token) { abrirPainel().catch(() => mostrarTela('tela-login')); }
 </script>
 </body>
 </html>
+
