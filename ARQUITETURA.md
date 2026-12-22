@@ -277,6 +277,36 @@ consultáveis — sem se misturar com quem entrou pela ferramenta.
   separação nos dois sentidos, download com/sem sessão); bateria
   completa do pacote **329 PASS · 0 FAIL**.
 
+## Etapa 8 — Caminhos alternativos de envio do currículo (21 dez 2026, noite)
+
+Decisão do Augusto em 21 dez 2026 (21:13, desenho delegado à Muse):
+**caminhos alternativos — envio pela ferramenta dispensa o aviso no
+WhatsApp**. Quem envia o currículo pela Área do Participante (após
+confirmar o celular) fica **completo** automaticamente; quem prefere o
+WhatsApp usa só ele. Um caminho só basta — ninguém precisa fazer os
+dois, nem clicar duas vezes.
+
+- **Tela final do desafio** (`desafios/profissoes.html`, caminhos vaga
+  e Banco de Oportunidades): chamada **"Escolha UM caminho — um só
+  basta:"** (`#chamadaUmCaminho`) acima da fileira de botões; a
+  explicação do botão "📎 Enviar meu currículo por aqui" passou a dizer
+  que enviando por ali a participação já fica **completa** — **não
+  precisa avisar no WhatsApp** (a explicação da confirmação por código
+  foi mantida). No caminho "só participou", a chamada some junto com os
+  botões de envio (regra da Etapa 6 intacta).
+- **Área do Participante** (`participante/index.html`): toda mensagem
+  de sucesso do envio do currículo (foto, verde, faltantes e genérica)
+  fecha com a frase: "Pronto! Seu currículo já está com a gente. Você
+  NÃO precisa avisar no WhatsApp — sua participação já está completa e
+  os recrutadores já veem seu currículo." (constante `CV_COMPLETO` em
+  `enviarArquivoCv`).
+- **Nada muda** no fluxo de confirmação por SMS, nas travas
+  anti-bypass, nem no botão do WhatsApp (segue como alternativa).
+- Testes: fiação headless da tela final **18 PASS** (+1 FAIL
+  pré-existente de rede sob `file://`, idêntico no arquivo original —
+  a página busca os contadores na API ao carregar); bateria completa
+  do pacote **329 PASS · 0 FAIL**.
+
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
 Pedido das empresas parceiras (via Augusto, 21 dez 2026): unidades do
