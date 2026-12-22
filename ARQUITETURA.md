@@ -506,11 +506,35 @@ cabeçalho de `api/panel.js`):
   valor); a tela abre com o total "Tem N candidatos até X km desta
   vaga". Cobre as **duas coleções** (recepcionados `panel:cv*` +
   importados `panel:cvimp*`), cada resultado com o selo da coleção.
-- **Coordenadas**: AwesomeAPI (gratuita, lat/lng em nível de rua)
-  como fonte principal; BrasilAPI CEP v2 como reserva (as
-  coordenadas dela são o **centro da cidade** — aproximação). Cache
-  no KV em `panel:cepgeo:<cep8>` (positivo OU negativo definitivo;
-  falha de rede **não** é cacheada). Distância: **haversine**.
+- **Coordenadas**: cadeia de fontes gratuitas — **AwesomeAPI**
+  (lat/lng em nível de rua), **ArcGIS World** (endpoint aberto da
+  Esri, nível de rua) e **BrasilAPI CEP v2** como última reserva
+  (as coordenadas dela são o **centro da cidade** — aproximação).
+  Cache no KV em `panel:cepgeo3:<cep8>` (positivo OU negativo
+  definitivo; falha de rede **não** é cacheada; resultado da
+  reserva-centro vale 7 dias, negativo 30 dias — o de rua é
+  definitivo). Distância: **haversine**. **Lições da verificação no
+  ar (na mesma noite, em duas rodadas)**: (1) a rajada paralela de
+  ~49 CEPs fez a fonte gratuita recusar parte das consultas
+  (limite de ritmo) e vaga + candidatos caíram todos no centro da
+  cidade da reserva — distâncias de **0 km** para candidatos a
+  ~14 km; (2) mesmo sem rajada, a AwesomeAPI **não respondeu
+  utilizável a partir da rede da Vercel** (do terminal ela
+  responde; da função, não) — quem salvou foi o **ArcGIS**, que
+  responde da Vercel com ponto de rua. Correções aplicadas:
+  resoluções novas em **levas de 4**, **segunda tentativa** na
+  primeira fonte após pausa curta, **ArcGIS como segunda fonte**,
+  TTL curto para o resultado de centro de cidade e **prefixo de
+  cache novo a cada contaminação** (v1 e v2 ficaram órfãos).
+  **Reverificação real** (vaga na Av. Paulista, base real de 75
+  currículos): centro da vaga = ponto ArcGIS da Paulista;
+  IMP-0043 (CEP 05763-000) mediu **14,1 km** (fora do raio de 10,
+  como devia); IMP-0038 (05677-000) mediu **10,3 km** pelo ponto
+  do ArcGIS (a AwesomeAPI poria ~4,7 km — o ponto de um CEP varia
+  um pouco entre fontes; é a natureza da busca por CEP, e a
+  distância exibida é sempre a medida de verdade, nunca zero
+  disfarçado). Raio 10 → 0 dentro (o mais perto está a 10,3 km);
+  raio 30 → 5 dentro, ordenados; busca quente em ~0,8 s.
 - **CEP do recepcionado**: envios novos guardam os dados extraídos
   na meta (`participante.js` passou a usar `triarCurriculoCompleto`,
   que agora repassa `nomeEsperado`); metas antigas sem dados são
