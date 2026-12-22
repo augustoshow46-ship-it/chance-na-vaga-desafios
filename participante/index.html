@@ -48,6 +48,11 @@
   .cv-botao.secundaria{background:var(--azul2);color:#fff}
   .cv-opcao{display:flex;gap:10px;align-items:flex-start;background:#fffdf4;border:1px solid var(--borda);border-radius:12px;padding:12px;margin-top:10px}
   .cv-opcao input{width:24px;height:24px;flex:0 0 auto;margin-top:2px}
+  .veio-enviar{background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:14px;margin-bottom:14px}
+  .veio-enviar h2{margin:0 0 4px}
+  @keyframes pulsoCv{ 0%,100%{ box-shadow:0 0 0 0 rgba(242,183,5,0);} 50%{ box-shadow:0 0 0 6px rgba(242,183,5,.5);} }
+  .destaque-cv{ animation:pulsoCv 1.1s ease-in-out 2; }
+  @media (prefers-reduced-motion: reduce){ .destaque-cv{ animation:none; outline:3px solid var(--dourado); outline-offset:3px; } }
   @media (max-width:560px){ header h1{font-size:22px} }
 </style>
 </head>
@@ -60,6 +65,10 @@
 <main>
   <!-- ACESSO COM CONFIRMAÇÃO DO CELULAR -->
   <section id="tela-consulta" class="cartao">
+    <div id="bloco-veio-enviar" class="veio-enviar escondido">
+      <h2>📎 Você veio para ENVIAR SEU CURRÍCULO</h2>
+      <p class="muted" style="margin:0">O caminho é curtinho: <strong>1)</strong> confirme seu celular com o código que chega nele → <strong>2)</strong> digite seu código de participação → <strong>3)</strong> anexe o currículo (foto ou arquivo). Quando o seu código der certo, a gente rola a página direto até o anexo.</p>
+    </div>
     <h2>Já participou? 👉 Acompanhe seu andamento</h2>
     <p class="muted">Para proteger os seus dados, primeiro a gente confirma que o celular é seu: você recebe um <strong>código de confirmação</strong> no seu celular e digita ele aqui. Só depois disso o seu andamento aparece — e só para você.</p>
 
@@ -178,6 +187,13 @@
   const $ = (id) => document.getElementById(id);
   let sessao = { token: '', codigo: '' };
 
+  // Atalho "Enviar o currículo" da página do Desafio chega com ?ir=enviar:
+  // a Área se enquadra para o ENVIO (bloco de destaque no topo + rolagem até
+  // o anexo quando o código de participação dá certo). Sem o parâmetro — ou
+  // com ?ir=acompanhar — a página fica exatamente como sempre foi.
+  const veioEnviar = new URLSearchParams(window.location.search).get('ir') === 'enviar';
+  if (veioEnviar) { $('bloco-veio-enviar').classList.remove('escondido'); }
+
   async function api(action, extra) {
     const resp = await fetch('/api/participante', {
       method: 'POST',
@@ -295,6 +311,16 @@
     $('tela-consulta').classList.add('escondido');
     $('tela-resultado').classList.remove('escondido');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (veioEnviar) {
+      // Veio para ENVIAR: com o código validado, leva a pessoa direto até a
+      // seção do anexo e destaca o cartão por alguns segundos.
+      setTimeout(() => {
+        const alvo = $('cartao-curriculo');
+        alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        alvo.classList.add('destaque-cv');
+        setTimeout(() => alvo.classList.remove('destaque-cv'), 2800);
+      }, 400);
+    }
   }
 
   // ---- Envio do currículo pela ferramenta ----
