@@ -302,6 +302,16 @@ let token = sessionStorage.getItem('painel_token') || '';
 let eu = null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// FLUXO NOVO (22 dez 2026): o envio pode ter os DOIS destinos — o selo
+// mostra os dois (vaga com a origem declarada + Banco com a área).
+function destinoCvHtml(cv){
+  const cs = (cv && Array.isArray(cv.caminhos) && cv.caminhos.length) ? cv.caminhos : (cv && cv.caminho ? [cv.caminho] : []);
+  const partes = [];
+  if (cs.includes('vaga')) partes.push(`Vaga: ${esc(cv.vagaTexto || '')}${cv.origemVaga ? ` (viu em: ${esc(cv.origemVaga)})` : ''}`);
+  if (cs.includes('banco')) partes.push(`<strong>Banco de Oportunidades</strong>${cv.areaInteresse ? ` — área: ${esc(cv.areaInteresse)}` : ''}`);
+  if (!partes.length && cv && cv.vagaTexto) partes.push(`Vaga: ${esc(cv.vagaTexto)}`);
+  return partes.length ? ' · ' + partes.join(' · ') : '';
+}
 
 async function api(action, extra = {}) {
   const resp = await fetch(API, {
@@ -640,7 +650,7 @@ async function consultar() {
     const cvHtml = cv ? `
       <div class="cv-bloco ${esc(cv.status)}">
         <div class="titulo">📄 Currículo na ferramenta — ${esc(cv.rotulo)}</div>
-        <div class="muted" style="color:inherit">${esc(cv.nomeArquivo)} · ${esc(cv.tipo.toUpperCase())}${cv.paginas ? ` · ${cv.paginas} página(s)` : ''} · enviado em ${esc(new Date(cv.enviadoEm).toLocaleString('pt-BR'))}${cv.caminho === 'banco' ? ` · <strong>Banco de Oportunidades</strong>${cv.areaInteresse ? ` — área: ${esc(cv.areaInteresse)}` : ''}` : cv.vagaTexto ? ` · Vaga: ${esc(cv.vagaTexto)}` : ''}</div>
+        <div class="muted" style="color:inherit">${esc(cv.nomeArquivo)} · ${esc(cv.tipo.toUpperCase())}${cv.paginas ? ` · ${cv.paginas} página(s)` : ''} · enviado em ${esc(new Date(cv.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(cv)}</div>
         ${cv.faltantes && cv.faltantes.length ? `<div>Para ficar completo, falta: <strong>${cv.faltantes.map(esc).join(', ')}</strong>.</div>` : ''}
         ${cv.sensiveis && cv.sensiveis.length ? `<div>⚠️ Contém dado que não devia estar no currículo: <strong>${cv.sensiveis.map(esc).join(', ')}</strong> — orientar o candidato a tirar.</div>` : ''}
         <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculo&token=${encodeURIComponent(token)}&codigo=${encodeURIComponent(String(p.codigo))}">⬇️ Baixar o currículo</a></p>
@@ -840,7 +850,7 @@ function cvItemHtml(m) {
   return `<div class="participante">
     <h3>${esc(m.nome || 'Participante')} <span class="muted">· código ${esc(m.codigo)}</span></h3>
     <div>📱 ${esc(mascaraCel(m.celular))} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></div>
-    <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''} · enviado em ${esc(new Date(m.enviadoEm).toLocaleString('pt-BR'))}${m.caminho === 'banco' ? ` · <strong>Banco de Oportunidades</strong>${m.areaInteresse ? ` — ${esc(m.areaInteresse)}` : ''}` : m.vagaTexto ? ` · Vaga: ${esc(m.vagaTexto)}` : ''}</div>
+    <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''} · enviado em ${esc(new Date(m.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(m)}</div>
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
     <p style="margin:8px 0 0">
