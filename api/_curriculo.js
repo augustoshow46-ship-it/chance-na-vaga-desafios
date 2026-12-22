@@ -298,12 +298,31 @@ const DDDS = new Set(('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 
 // número da pessoa contra TODOS eles; batendo com QUALQUER um, está
 // certo (ela escolhe um como número de acesso).
 function celularesValidosDeTexto(texto) {
-  const candidatos = String(texto || '').match(/\(?\d{2}\)?[\s.\-]?\d{4,5}[\s.\-]?\d{4}/g) || [];
+  const t = String(texto || '');
   const achados = [];
+  const incluir = (n) => {
+    if (n.length === 11 && DDDS.has(n.slice(0, 2)) && n[2] === '9' && !/^(\d)\1+$/.test(n.slice(2)) && !achados.includes(n)) achados.push(n);
+  };
+  // FORMATO INTERNACIONAL primeiro (22 dez 2026, teste real do
+  // Augusto): número escrito com o código do Brasil colado —
+  // "+5511952471612", "55 11 95247-1612" — a varredura comum lia o
+  // "55" como DDD, "comia" os dígitos na ordem errada e o número
+  // SUMIA da extração (o currículo dele tinha o WhatsApp escrito
+  // assim e a triagem marcou "WhatsApp/celular" como faltante).
+  // Esta passada captura o formato internacional, tira o 55 e
+  // valida o número nacional que sobra.
+  const intl = t.match(/\+?55[\s.\-]?\(?\d{2}\)?[\s.\-]?\d{4,5}[\s.\-]?\d{4}/g) || [];
+  for (const c of intl) {
+    let n = c.replace(/\D/g, '');
+    if (n.startsWith('55') && (n.length === 12 || n.length === 13)) n = n.slice(2);
+    if (n.length === 10 && '6789'.includes(n[2])) n = `${n.slice(0, 2)}9${n.slice(2)}`;
+    incluir(n);
+  }
+  const candidatos = t.match(/\(?\d{2}\)?[\s.\-]?\d{4,5}[\s.\-]?\d{4}/g) || [];
   for (const c of candidatos) {
     let n = c.replace(/\D/g, '');
     if (n.length === 10 && '6789'.includes(n[2])) n = `${n.slice(0, 2)}9${n.slice(2)}`;
-    if (n.length === 11 && DDDS.has(n.slice(0, 2)) && n[2] === '9' && !/^(\d)\1+$/.test(n.slice(2)) && !achados.includes(n)) achados.push(n);
+    incluir(n);
   }
   return achados;
 }
