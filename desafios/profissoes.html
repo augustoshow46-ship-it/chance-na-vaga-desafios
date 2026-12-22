@@ -425,11 +425,6 @@
       /* ---------- FINAL 17dez: título novo, linha pra-quem e caixinha de informações ---------- */
       #cardInicio h2{ font-size:1.28rem; line-height:1.22; }
       .setup-sub{ margin:2px 0 10px; font-size:1rem; font-weight:700; line-height:1.4; color:var(--ink); }
-      .pra-quem{
-        margin:0 0 10px; padding:9px 12px; text-align:center;
-        background:#fdf3d8; border:2px solid var(--gold); border-radius:14px;
-        font-family:"Sora",sans-serif; font-weight:800; font-size:1.02rem; line-height:1.35; color:var(--ink);
-      }
       .info-fold{ border:2px solid var(--line); border-radius:16px; padding:10px 12px; margin:0 0 12px; background:#f7faff; }
       .info-fold .fold-head{ font-size:1.02rem; }
       .info-fold .fold-body{ font-size:.98rem; line-height:1.5; }
@@ -548,19 +543,6 @@
       .jornada a.passo:active{ transform:scale(.98); }
       .jornada a.passo:focus-visible{ outline:3px solid #0b3d91; outline-offset:2px; }
       @media (max-width:520px){ .jornada .seta{ display:none; } .jornada .passo{ flex:1 1 44%; } }
-      .btn-topo-andamento{
-        display:block; width:100%; margin:12px auto 0; text-align:center;
-        background:linear-gradient(180deg,#1d5fd6,#0b3d91); color:#fff; text-decoration:none;
-        border:3px solid #f2b705; border-radius:18px; padding:18px 16px;
-        font-family:"Sora","Nunito",sans-serif; font-weight:900; font-size:1.32rem; line-height:1.25;
-        box-shadow:0 12px 26px rgba(11,61,145,.40);
-      }
-      .btn-topo-andamento small{
-        display:block; margin-top:5px; font-family:"Nunito",sans-serif; font-weight:700;
-        font-size:.93rem; line-height:1.4; color:#dbe8ff;
-      }
-      .btn-topo-andamento:active{ transform:scale(.99); }
-      .btn-topo-andamento:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
       .caminhos{ margin:4px 0 14px; }
       .caminhos-titulo{ font-size:1.2rem; margin:6px 0 2px; }
       .caminhos-sub{ color:var(--ink-soft); font-weight:700; font-size:.94rem; margin:0 0 10px; }
@@ -633,7 +615,7 @@
           <h1>O quanto você sabe sobre <span class="hl">currículo</span>, <span class="hl2">entrevista</span> e as profissões do futuro?</h1>
           <div class="free-note decl-line">✅ Participação gratuita: é um <strong>treino</strong> para ajudar você a se preparar — quando surgir uma entrevista, você chega mais preparado.</div>
           <div style="margin:12px auto 0;max-width:640px;background:linear-gradient(180deg,#0aa47a,#07795a);color:#fff;font-weight:900;font-size:1.22rem;line-height:1.35;border-radius:14px;padding:13px 16px;border:2px solid #065f46;box-shadow:0 8px 20px rgba(7,121,90,.3)">🎉 Participar, enviar o currículo e acompanhar: você NÃO TEM CUSTO em nenhuma etapa.</div>
-          <p class="aviso-registro">🎯 Participar aqui é <strong>livre</strong>: sem nome, sem celular, sem cadastro — e <strong>nada fica registrado</strong>. Só quando VOCÊ decide enviar o seu currículo é que o resultado pode ir junto dele, para as empresas parceiras verem somente no processo da vaga (análise e indicação).</p>
+          <p class="aviso-registro">🎯 Participar é <strong>livre</strong>: sem nome, sem celular, sem cadastro — <strong>nada fica registrado</strong>. O resultado só vai junto se VOCÊ enviar o currículo, pras empresas parceiras verem no processo da vaga.</p>
         </div>
 
         <p class="jornada-dica">👆 Clique numa das opções:</p>
@@ -643,8 +625,6 @@
           <a class="passo p3" href="#cardInicio"><b>3</b><span class="passo-txt">Fazer o desafio — simular entrevista</span></a><span class="seta" aria-hidden="true">›</span>
           <a class="passo p4" id="passoAlerta" href="#alertaBox"><b>4</b><span class="passo-txt">⚠️ Alerta: dicas importantes</span></a>
         </nav>
-        <a class="btn-topo-andamento" href="/participante/">👉 Acompanhe seu andamento<small>Já participou? Toque aqui: veja quem já olhou seu currículo e envie o seu pela própria página.</small></a>
-
         <!-- PROFISSÕES DO FUTURO (22 dez, fluxo novo): colchete arrumadinho
              perto do topo — o detalhamento completo segue na vitrine,
              mais abaixo nesta mesma página. -->
@@ -691,9 +671,7 @@
         <div class="card" id="cardInicio">        <div class="card" id="cardInicio">
           <h2>📋 Fazer o desafio — simular entrevista</h2>
           <p class="setup-sub">Leva menos de 1 minuto. Boa sorte e sucesso! 🍀</p>
-          <p class="hint">É uma <strong>simulação de entrevista</strong>: um treinamento para você chegar preparado na entrevista de verdade.</p>
           <p class="hint">🎁 Enviando seu currículo, você <strong>ganha até 2 testes</strong> vinculados ao seu cadastro: dá pra fazer <strong>uma rodada de 7 perguntas</strong> e outra de <strong>10 ou 15</strong> — <strong>vale o melhor resultado</strong>, não tem terceira vez e <strong>você não paga nada</strong>. Capriche!</p>
-          <p class="pra-quem">Pra quem está se candidatando a vagas, enviando e <br />atualizando o currículo e se preparando para entrevistas</p>
           <div class="frases-rot" id="frasesRot" role="note" aria-label="Avisos rápidos">
             <span class="frase-rot ativa">Manda currículo e nunca é chamado pra entrevista?</span>
             <span class="frase-rot">Seu currículo está atualizado?</span>
@@ -717,13 +695,12 @@
 
           <div class="btn-row">
             <button type="button" class="btn" id="btnStart">Começar o desafio 🚀</button>
-            <a class="btn andamento" href="/participante/" style="text-align:center">👉 Já participei — acompanhar meu andamento</a>
           </div>
         </div>
 
         <a class="faixa-curriculo" href="/participante/?ir=enviar">
           <span class="faixa-ico" aria-hidden="true">📎</span>
-          <span class="faixa-txt"><strong>Envie seu currículo por aqui</strong><small>Você anexa primeiro (foto ou arquivo: PDF, Word ou imagem), confirma seu celular com um código e escolhe o destino — com o resultado do Desafio junto, se quiser. É por lá que as empresas parceiras encontram você.</small></span>
+          <span class="faixa-txt"><strong>Envie seu currículo por aqui</strong><small>Você anexa (foto ou arquivo), escolhe o destino e envia — com o resultado do Desafio junto, se quiser. Seu Código Único nasce na hora.</small></span>
           <span class="faixa-seta">Abrir ›</span>
         </a>
 
@@ -784,7 +761,7 @@
                   <h2 style="margin-top:0">🌐 Outros caminhos e serviços</h2>
                   <p><strong>🔎 Procurar vagas no site:</strong> em <strong>www.chancenavaga.com.br</strong> você pesquisa vagas e também pode enviar o seu currículo por lá — é outro caminho, sem custo, para quem prefere o site.</p>
                   <p><strong>✍️ Não tem currículo ainda?</strong> A gente monta o seu <strong>currículo do zero</strong>, prontinho para enviar. <span style="display:inline-block;background:#c4281c;color:#fff;font-weight:900;border-radius:999px;padding:3px 12px;font-size:.85rem">SERVIÇO PAGO</span></p>
-                  <p class="hint">Atenção: o currículo do zero é um serviço <strong>pago e separado</strong>. Nada a ver com os Desafios: aqui, participar, enviar o currículo e acompanhar <strong>não tem custo nenhum</strong>.</p>
+                  <p class="hint">Atenção: o currículo do zero é um serviço <strong>pago e separado</strong>. Nada a ver com os Desafios.</p>
                 </div>
       </section>
 
@@ -829,6 +806,8 @@
         <div class="card">
           <h2 id="codigoSaudacao">Parabéns!</h2>
           <p class="obrigado-txt">Obrigado por participar do Desafio das Profissões! Você deu um passo importante: quem se prepara antes, sai na frente. Vale também para quem está procurando emprego e enviando currículo, em qualquer parte do país.</p>
+          <button type="button" class="fold-head" id="btnFoldBeneficios" aria-expanded="false"><span>👉 O que você ganha participando</span><span class="fold-arrow">▾ toque para ver</span></button>
+          <div class="fold-body hidden" id="foldBeneficios">
           <ul class="beneficios">
             <li>Descubra se o seu currículo está pronto para enviar</li>
             <li>Treine para a entrevista e chegue mais seguro</li>
@@ -836,6 +815,7 @@
             <li>Se decidir enviar, seu código único nasce na hora do envio — só seu</li>
             <li>Vale para quem busca emprego em todo o país</li>
           </ul>
+          </div>
         </div>
 
         <div id="playerResults"></div>
@@ -850,7 +830,7 @@
           <div class="btn-row">
             <button type="button" class="btn secondary" id="btnSoBrincar">🎯 Só brincar — não registrar nada</button>
           </div>
-          <p class="hint">Para enviar: você anexa o currículo, confirma seu celular com o código que chega nele e escolhe o destino (uma vaga, o Banco de Oportunidades — ou os dois). É só nesse momento que o seu <strong>Código Único do Participante</strong> nasce. Quem só brinca não aparece para ninguém.</p>
+          <p class="hint">Para enviar: anexe o currículo e escolha o destino (uma vaga, o Banco de Oportunidades — ou os dois). Seu <strong>Código Único do Participante</strong> nasce na hora do envio. Quem só brinca não aparece para ninguém.</p>
         </div>
 
                 <div class="card">
@@ -944,7 +924,7 @@
           <div class="btn-row">
             <button type="button" class="btn secondary" id="btnSoBrincarSim">🎯 Só brincar — não registrar nada</button>
           </div>
-          <p class="hint">Para enviar: você anexa o currículo, confirma seu celular com o código que chega nele e escolhe o destino. É só nesse momento que o seu <strong>Código Único do Participante</strong> nasce.</p>
+          <p class="hint">Para enviar: anexe o currículo e escolha o destino. Seu <strong>Código Único do Participante</strong> nasce na hora do envio.</p>
         </div>
 
         
@@ -3163,6 +3143,8 @@
       if(bFut) wireFold("btnFoldFuturo", "foldFuturo", bFut.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
       var bSim = byId("btnFoldSim");
       if(bSim) wireFold("btnFoldSim", "foldSim", bSim.querySelector(".fold-arrow"), "▾ toque para ver", "▴ fechar");
+      var bBen = byId("btnFoldBeneficios");
+      if(bBen) wireFold("btnFoldBeneficios", "foldBeneficios", bBen.querySelector(".fold-arrow"), "▾ toque para ver", "▴ fechar");
       var bV = byId("btnFoldVagas");
       if(bV) wireFold("btnFoldVagas", "foldVagas", bV.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
       /* EXIGÊNCIA 17dez (5): tocar numa vaga comum PREENCHE o campo da vaga;
