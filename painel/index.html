@@ -4,6 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Painel do Recrutador — Chance na Vaga</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   :root{
     --azul:#0b3d91; --azul2:#1266d6; --dourado:#f2b705; --fundo:#fdf8ec;
@@ -66,6 +68,9 @@
   .pasta{border-top:1px solid var(--borda);padding-top:10px;margin-top:10px}
   .topo-user{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   a.wpp{display:inline-block;background:var(--verde);color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px}
+  #cep-mapa{height:340px;border-radius:12px;border:1px solid var(--borda);margin:10px 0;z-index:0;background:#eef2f8}
+  .participante.destacado{outline:3px solid var(--dourado);background:#fff6d8}
+  .cv-texto{white-space:pre-wrap;word-break:break-word;background:#f7f8fa;border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:13px;line-height:1.45;max-height:320px;overflow:auto;text-align:left}
   @media (max-width:560px){ header h1{font-size:22px} }
 </style>
 </head>
@@ -165,6 +170,39 @@
 
     <!-- CURRÍCULOS RECEPCIONADOS -->
     <div id="aba-curriculos" class="escondido">
+      <div class="cartao">
+        <h2>📍 Buscar candidatos perto da vaga</h2>
+        <p class="muted">Procura nos currículos <strong>recepcionados</strong> e <strong>importados</strong> ao mesmo tempo, pela distância entre a vaga e a casa do candidato. Quem não tem CEP no currículo <strong>não some</strong>: aparece achado pela <strong>cidade</strong> ou pelo <strong>estado</strong> da vaga, com o selo avisando que a distância não foi medida.</p>
+        <p class="muted">🔒 <strong>Pesquisa interna da empresa — o candidato não vê esta busca.</strong> No mapa, a vaga aparece pela <strong>rua e pelo bairro</strong> do CEP (nunca o endereço exato da empresa), e cada candidato é o ponto do <strong>CEP dele</strong> — a rua/região, nunca a casa de ninguém.</p>
+        <p style="margin-bottom:6px"><strong>Passo 1 — CEP da vaga</strong></p>
+        <p class="muted" style="margin-top:0">Digite o CEP do endereço onde o candidato vai <strong>TRABALHAR</strong>.</p>
+        <div class="linha">
+          <input id="cep-vaga" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01311-200" style="flex:0 0 220px" />
+        </div>
+        <p style="margin:16px 0 6px"><strong>Passo 2 — Escolha o raio de moradia do candidato</strong></p>
+        <p class="muted" style="margin-top:0">É a distância máxima entre a vaga e a casa do candidato — onde o candidato <strong>MORA</strong>. Toque num raio pronto ou digite quantos quilômetros quiser (de 1 a 2.000 km).</p>
+        <div class="abas" id="cep-raios" style="margin-bottom:8px">
+          <button data-raio="5">5 km</button>
+          <button data-raio="10" class="ativa">10 km</button>
+          <button data-raio="15">15 km</button>
+          <button data-raio="20">20 km</button>
+          <button data-raio="25">25 km</button>
+          <button data-raio="30">30 km</button>
+          <button data-raio="40">40 km</button>
+          <button data-raio="50">50 km</button>
+          <button data-raio="60">60 km</button>
+        </div>
+        <div class="linha">
+          <input id="cep-raio" type="number" min="1" max="2000" step="1" value="10" style="flex:0 0 130px" />
+          <span class="fixo">km</span>
+          <button id="btn-buscar-cep" class="dourado fixo">🔍 Buscar candidatos</button>
+        </div>
+        <div id="cep-erro"></div>
+        <div id="cep-mapa-wrap" class="escondido"><div id="cep-mapa"></div>
+          <p class="muted" style="margin:4px 0 0">🗺️ Mapa com a <strong>vaga no centro</strong> e um pino por candidato com CEP dentro do raio. <strong>Clique num pino</strong> para destacar o candidato na lista. Quem foi achado pela cidade/estado não tem ponto no mapa — está na lista, logo abaixo.</p>
+        </div>
+        <div id="cep-resultado"></div>
+      </div>
       <div class="cartao">
         <h2>📄 Currículos Recepcionados</h2>
         <p class="muted">Currículos enviados pelos candidatos <strong>dentro da ferramenta</strong>, com a triagem automática na chegada (presença dos dados básicos). O selo acompanha o candidato em qualquer consulta pelo código. Vermelho não é da triagem: vermelho é só o alerta do grupo.</p>
@@ -675,10 +713,48 @@ async function excluirCvImp(id) {
   catch (e) { alert(e.message); }
 }
 
+// ---------- Ver currículo completo (item 16) ----------
+// "Ver currículo completo" abre o ARQUIVO em tela (PDF e imagem
+// renderizam no próprio navegador, com a mesma sessão do download).
+// "Ver texto do currículo" mostra o texto COMPLETO extraído do
+// arquivo, sem sair da página — é a leitura dos arquivos de Word.
+function linksArquivoCv(verAcao, baixarAcao, paramNome, paramValor) {
+  const t = encodeURIComponent(token);
+  const v = encodeURIComponent(String(paramValor));
+  return {
+    ver: `/api/panel?action=${verAcao}&token=${t}&${paramNome}=${v}`,
+    baixar: `/api/panel?action=${baixarAcao}&token=${t}&${paramNome}=${v}`,
+  };
+}
+async function alternarTextoCv(btn, acao, corpo) {
+  const alvo = document.getElementById(btn.dataset.alvo);
+  if (!alvo) return;
+  if (!alvo.classList.contains('escondido')) {
+    alvo.classList.add('escondido');
+    btn.textContent = '📖 Ver texto do currículo';
+    return;
+  }
+  if (!alvo.dataset.carregado) {
+    btn.disabled = true;
+    btn.textContent = 'Carregando o texto…';
+    try {
+      const r = await api(acao, corpo);
+      alvo.textContent = r.texto && r.texto.trim()
+        ? r.texto
+        : 'Este currículo não tem texto para ler aqui (é uma foto ou imagem). Toque em "👁️ Ver currículo completo" para abrir o arquivo.';
+      alvo.dataset.carregado = '1';
+    } catch (e) { alvo.textContent = e.message; }
+    btn.disabled = false;
+  }
+  btn.textContent = '📖 Esconder o texto';
+  alvo.classList.remove('escondido');
+}
+
 let cvFiltroAtual = 'todos';
 let cvItensCache = [];
 function cvItemHtml(m) {
   const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
+  const linksCv = linksArquivoCv('verCurriculo', 'downloadCurriculo', 'codigo', m.codigo);
   return `<div class="participante">
     <h3>${esc(m.nome || 'Participante')} <span class="muted">· código ${esc(m.codigo)}</span></h3>
     <div>📱 ${esc(mascaraCel(m.celular))} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></div>
@@ -687,9 +763,12 @@ function cvItemHtml(m) {
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
     <p style="margin:8px 0 0">
       ${codigoSoNumeros(m.codigo) ? `<button class="cinza" onclick="consultarCodigo('${String(m.codigo).trim()}')">Ver cartão completo</button>` : ''}
-      <a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculo&token=${encodeURIComponent(token)}&codigo=${encodeURIComponent(String(m.codigo))}">⬇️ Baixar</a>
+      <a class="baixar" target="_blank" rel="noopener" href="${linksCv.ver}">👁️ Ver currículo completo</a>
+      <a class="baixar" target="_blank" rel="noopener" href="${linksCv.baixar}">⬇️ Baixar</a>
       ${window._dirUnlock && codigoSoNumeros(m.codigo) ? `<button class="perigo" onclick="excluirCv('${String(m.codigo).trim()}')">Excluir currículo</button>` : ''}
     </p>
+    <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-cv-${esc(String(m.codigo))}" onclick="alternarTextoCv(this,'textoCurriculo',{codigo:'${esc(String(m.codigo))}'})">📖 Ver texto do currículo</button></p>
+    <pre id="texto-cv-${esc(String(m.codigo))}" class="cv-texto escondido"></pre>
   </div>`;
 }
 function renderCvLista() {
@@ -727,6 +806,156 @@ document.querySelectorAll('#cv-filtros button').forEach((b) => {
   });
 });
 
+// ---------- Busca por CEP com raio (item 16) ----------
+// Passo 1: CEP da vaga (onde o candidato vai TRABALHAR). Passo 2:
+// raio de moradia (onde o candidato MORA) — chips de 5 a 60 km ou
+// qualquer valor de 1 a 2.000 km digitado. O raio é sempre ATÉ o
+// valor (de zero até ele). Grupos: com CEP dentro do raio (distância
+// medida + mapa) → achados pela CIDADE → achados pelo ESTADO → sem
+// localização. Ninguém some da busca.
+const PASTAS_CEP = [['consultados', 'Consultados'], ['aprovados', 'Aprovados'], ['reprovados', 'Reprovados'], ['entrevista', 'Chamar para entrevista'], ['entrevistados', 'Entrevistados'], ['banco', 'Banco de Oportunidades']];
+function pastasCepHtml(m) {
+  if (m.origem === 'importado') {
+    return '<p class="muted" style="margin:8px 0 0">🗂️ Currículo <strong>importado</strong>: as pastas guardam participantes pelo código de participação — quando ele fizer o Desafio, entra nas pastas pelo cartão dele.</p>';
+  }
+  const minhas = m.myFolders || [];
+  const btns = PASTAS_CEP.map(([f, rot]) => {
+    const dentro = minhas.includes(f);
+    return `<button class="${dentro ? 'dourado' : 'cinza'}" onclick="alternarPastaCep(this,'${esc(String(m.codigo))}','${f}')">${dentro ? '✓ ' : ''}${rot}</button>`;
+  }).join(' ');
+  return `<div class="pasta" style="margin-top:8px"><strong>🗂️ Mandar pra uma pasta:</strong><p style="margin:6px 0 0">${btns}</p></div>`;
+}
+async function alternarPastaCep(btn, codigo, folder) {
+  try {
+    const r = await api('toggleFolder', { codigo, folder });
+    const rot = btn.textContent.replace(/^✓\s*/, '');
+    btn.className = r.saved ? 'dourado' : 'cinza';
+    btn.textContent = (r.saved ? '✓ ' : '') + rot;
+  } catch (e) { alert(e.message); }
+}
+function cepItemHtml(m) {
+  const ehImp = m.origem === 'importado';
+  const chave = ehImp ? `imp-${m.id}` : `cv-${m.codigo}`;
+  const links = ehImp
+    ? linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id)
+    : linksArquivoCv('verCurriculo', 'downloadCurriculo', 'codigo', m.codigo);
+  const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
+  const seloOrigem = ehImp ? `<span class="tag importado">📥 Importado ${esc(m.codigo || '')}</span>` : `<span class="tag">📄 Recepcionado · código ${esc(m.codigo)}</span>`;
+  const dist = m.distanciaKm != null ? `<span class="tag verde">📍 a ${String(m.distanciaKm).replace('.', ',')} km da vaga</span>` : '';
+  const seloFallback = m.viaFallback === 'cidade'
+    ? '<span class="tag alerta">🏙️ Achado pela cidade — sem CEP: distância não medida</span>'
+    : m.viaFallback === 'estado'
+      ? '<span class="tag alerta">🗺️ Achado pelo estado — sem CEP: distância não medida</span>' : '';
+  const localTxt = `${m.cidade || m.uf ? `📍 ${esc(m.cidade || '')}${m.uf ? ` - ${esc(m.uf)}` : ''} · ` : ''}${m.cep ? `CEP ${esc(m.cep)}${m.cepNaoLocalizado ? ' (não localizado)' : ''}` : 'sem CEP no currículo'}`;
+  const whats = m.celular ? `<a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${String(m.celular).replace(/\D/g, '')}">💬 WhatsApp</a>` : '';
+  return `<div class="participante" id="cep-item-${chave}">
+    <h3>${esc(m.nome || m.nomeArquivo || 'Candidato')} ${seloOrigem} ${dist} ${seloFallback} <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></h3>
+    <div>${m.celular ? `📱 ${esc(mascaraCel(m.celular))} · ` : ''}${localTxt}</div>
+    ${m.motivo ? `<div class="muted">⚠️ ${esc(m.motivo)}</div>` : ''}
+    ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
+    ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
+    <p style="margin:8px 0 0">
+      <a class="baixar" target="_blank" rel="noopener" href="${links.ver}">👁️ Ver currículo completo</a>
+      <a class="baixar" target="_blank" rel="noopener" href="${links.baixar}">⬇️ Baixar</a>
+      ${whats}
+      ${!ehImp ? `<button class="cinza" onclick="consultarCodigo('${String(m.codigo).trim()}')">Ver cartão completo</button>` : ''}
+      <button class="cinza" data-alvo="texto-cep-${chave}" onclick="alternarTextoCv(this,'${ehImp ? 'textoCurriculoImportado' : 'textoCurriculo'}',${ehImp ? `{id:'${esc(String(m.id))}'}` : `{codigo:'${esc(String(m.codigo))}'}`})">📖 Ver texto do currículo</button>
+    </p>
+    <pre id="texto-cep-${chave}" class="cv-texto escondido"></pre>
+    ${pastasCepHtml(m)}
+  </div>`;
+}
+let cepMapa = null;
+function desenharMapaCep(r) {
+  const wrap = $('cep-mapa-wrap');
+  try {
+    if (!window.L || !r.centro) { wrap.classList.add('escondido'); return; }
+    wrap.classList.remove('escondido');
+    if (!cepMapa) {
+      cepMapa = L.map('cep-mapa');
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(cepMapa);
+    }
+    cepMapa.eachLayer((l) => { if (!(l instanceof L.TileLayer)) cepMapa.removeLayer(l); });
+    const centro = [r.centro.lat, r.centro.lng];
+    L.circle(centro, { radius: r.raioKm * 1000, color: '#0b3d91', weight: 1, fillOpacity: 0.05 }).addTo(cepMapa);
+    // Privacidade: o marcador da vaga é a RUA + BAIRRO do CEP — nunca
+    // o número/prédio exato da empresa. Os pinos dos candidatos são o
+    // ponto do CEP deles (rua/região), nunca a casa de ninguém.
+    const rotuloVaga = [r.vagaRua, r.vagaBairro].filter(Boolean).join(', ');
+    L.marker(centro).addTo(cepMapa).bindPopup(`<strong>🏢 Vaga</strong><br>${esc(rotuloVaga || 'Região do CEP da vaga')}<br>CEP ${esc(r.cepVaga)} — ponto da rua/região, sem o endereço exato`);
+    const pontos = [centro];
+    for (const m of r.dentro) {
+      const chave = m.origem === 'importado' ? `imp-${m.id}` : `cv-${m.codigo}`;
+      const mk = L.marker([m.lat, m.lng]).addTo(cepMapa)
+        .bindPopup(`<strong>${esc(m.nome || 'Candidato')}</strong><br>📍 a ${String(m.distanciaKm).replace('.', ',')} km da vaga<br>CEP ${esc(m.cep || '')} — rua/região do CEP dele`);
+      mk.on('click', () => destacarCepItem(chave));
+      pontos.push([m.lat, m.lng]);
+    }
+    cepMapa.fitBounds(L.latLngBounds(pontos).pad(0.2), { maxZoom: 14 });
+    setTimeout(() => { try { cepMapa.invalidateSize(); } catch (e) { /* mapa é camada visual: a lista segue */ } }, 80);
+  } catch (e) { wrap.classList.add('escondido'); }
+}
+function destacarCepItem(chave) {
+  document.querySelectorAll('.participante.destacado').forEach((el) => el.classList.remove('destacado'));
+  const el = document.getElementById(`cep-item-${chave}`);
+  if (el) { el.classList.add('destacado'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+function renderBuscaCep(r) {
+  const fmtKm = (v) => String(v).replace('.', ',');
+  const regiao = [r.vagaRua, r.vagaBairro].filter(Boolean).join(', ');
+  const partes = [];
+  partes.push(`<div class="ok" style="font-size:18px">🎯 Tem <strong>${r.dentro.length} candidato(s)</strong> até <strong>${fmtKm(r.raioKm)} km</strong> desta vaga${r.vagaCidade ? ` — ${esc(r.vagaCidade)}${r.vagaUf ? `/${esc(r.vagaUf)}` : ''}` : ''} (CEP ${esc(r.cepVaga)}${regiao ? ` · ${esc(regiao)}` : ''}).</div>`);
+  partes.push(`<p class="muted">${r.totalCandidatos} currículo(s) avaliados nas duas bases${r.foraDoRaio ? ` · ${r.foraDoRaio} com CEP medido e fora do raio` : ''}. O raio é sempre <strong>até</strong> o valor escolhido (de zero até ele), nunca "exatamente a" aquele valor.</p>`);
+  if (r.dentro.length) {
+    partes.push(`<h3>📍 Com CEP — até ${fmtKm(r.raioKm)} km da vaga (${r.dentro.length})</h3>`);
+    partes.push(r.dentro.map(cepItemHtml).join(''));
+  }
+  if (r.mesmaCidade.length) {
+    partes.push(`<h3>🏙️ Achados pela cidade — sem CEP: distância não medida (${r.mesmaCidade.length})</h3>`);
+    partes.push('<p class="muted">São da <strong>mesma cidade da vaga</strong>, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar o bairro/região.</p>');
+    partes.push(r.mesmaCidade.map(cepItemHtml).join(''));
+  }
+  if (r.mesmoEstado.length) {
+    partes.push(`<h3>🗺️ Achados pelo estado — sem CEP: distância não medida (${r.mesmoEstado.length})</h3>`);
+    partes.push('<p class="muted">São do <strong>mesmo estado da vaga</strong>, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar a cidade/bairro.</p>');
+    partes.push(r.mesmoEstado.map(cepItemHtml).join(''));
+  }
+  if (r.semLocalizacao.length) {
+    partes.push(`<h3>Sem localização pelo CEP (${r.semLocalizacao.length})</h3>`);
+    partes.push('<p class="muted">Estes currículos não têm CEP nem cidade/estado que cruzem com esta vaga — ficam visíveis aqui para ninguém sumir da busca.</p>');
+    partes.push(r.semLocalizacao.map(cepItemHtml).join(''));
+  }
+  if (!r.dentro.length && !r.mesmaCidade.length && !r.mesmoEstado.length && !r.semLocalizacao.length) {
+    partes.push('<p class="muted">Nenhum currículo nas bases ainda.</p>');
+  }
+  $('cep-resultado').innerHTML = partes.join('');
+  desenharMapaCep(r);
+}
+async function buscarPorCep() {
+  erro($('cep-erro'), '');
+  $('cep-resultado').innerHTML = '<p class="muted">Buscando candidatos…</p>';
+  try {
+    const r = await api('buscarPorCep', { cep: $('cep-vaga').value, raioKm: Number($('cep-raio').value) });
+    renderBuscaCep(r);
+  } catch (e) {
+    $('cep-resultado').innerHTML = '';
+    $('cep-mapa-wrap').classList.add('escondido');
+    erro($('cep-erro'), e.message);
+  }
+}
+$('btn-buscar-cep').addEventListener('click', buscarPorCep);
+$('cep-vaga').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscarPorCep(); });
+document.querySelectorAll('#cep-raios button').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#cep-raios button').forEach((x) => x.classList.remove('ativa'));
+    b.classList.add('ativa');
+    $('cep-raio').value = b.dataset.raio;
+  });
+});
+$('cep-raio').addEventListener('input', () => {
+  document.querySelectorAll('#cep-raios button').forEach((x) => x.classList.toggle('ativa', x.dataset.raio === $('cep-raio').value));
+});
+
 // ---------- Currículos Importados (outras bases) ----------
 // A pasta é visível para todos; IMPORTAR é nível diretoria desbloqueado
 // (o servidor recusa com 403 quem não desbloqueou — esconder o botão é
@@ -744,6 +973,7 @@ function impItemHtml(m) {
   const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
   const d = m.dados || {};
   const quem = m.importadoPor ? `${esc(m.importadoPor.nome || '')}${m.importadoPor.nomeFantasia ? ` · ${esc(m.importadoPor.nomeFantasia)}` : ''}` : '—';
+  const linksImp = linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id);
   return `<div class="participante">
     <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></h3>
     <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}</div>
@@ -751,7 +981,9 @@ function impItemHtml(m) {
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
     <div class="muted">Importado por ${quem} em ${esc(new Date(m.importadoEm).toLocaleString('pt-BR'))}</div>
-    <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculoImportado&token=${encodeURIComponent(token)}&id=${encodeURIComponent(String(m.id))}">⬇️ Baixar</a>${window._dirUnlock ? ` <button class="perigo" onclick="excluirCvImp('${esc(String(m.id))}')">Excluir</button>` : ''}</p>
+    <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="${linksImp.ver}">👁️ Ver currículo completo</a> <a class="baixar" target="_blank" rel="noopener" href="${linksImp.baixar}">⬇️ Baixar</a>${window._dirUnlock ? ` <button class="perigo" onclick="excluirCvImp('${esc(String(m.id))}')">Excluir</button>` : ''}</p>
+    <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-imp-${esc(String(m.id))}" onclick="alternarTextoCv(this,'textoCurriculoImportado',{id:'${esc(String(m.id))}'})">📖 Ver texto do currículo</button></p>
+    <pre id="texto-imp-${esc(String(m.id))}" class="cv-texto escondido"></pre>
   </div>`;
 }
 function renderImpLista() {
