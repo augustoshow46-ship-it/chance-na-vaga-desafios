@@ -158,13 +158,13 @@ const DIGITOS_FALA = 'um um nove nove nove nove nove zero zero zero zero';
   ok(cp[0] === 'motorista' && cp[1] === 'vendas' && cp[2] === null, 'A8 gatilhos de pesquisa extraem o termo', JSON.stringify(cp));
   const pres = await page.evaluate(() => ({
     mics: document.querySelectorAll('.btn-mic').length,
-    porCampo: ['env-nome', 'env-vaga', 'cv-vaga', 'env-celular', 'celular', 'env-codigo-conf', 'codigo-confirmacao', 'codigo']
+    porCampo: ['env-nome', 'env-vaga', 'cv-vaga', 'env-celular', 'celular', 'codigo-confirmacao', 'codigo']
       .map((id) => { const el = document.getElementById(id); return Boolean(el && el.closest('.voz-linha') && el.closest('.voz-linha').querySelector('.btn-mic')); }),
     cartoes: document.querySelectorAll('.maga-card').length,
     chave: (document.querySelector('.maga-chave') || {}).textContent || '',
     aviso: Array.from(document.querySelectorAll('.maga-sub')).some((e) => e.textContent.includes('Sem poder digitar? Toque no 🎤 e fale.')),
   }));
-  ok(pres.mics === 8 && pres.porCampo.every(Boolean), 'A9 microfone ao lado dos 8 campos-chave', JSON.stringify(pres.porCampo));
+  ok(pres.mics === 7 && pres.porCampo.every(Boolean), 'A9 microfone ao lado dos 7 campos-chave (o envio não pede mais código — inversão da rota)', JSON.stringify(pres.porCampo));
   ok(pres.cartoes === 2 && pres.chave.includes('Conversar com a Maga'), 'A10 cartão "Conversar com a Maga 🎤" nas duas telas', pres.chave);
   ok(pres.aviso, 'A11 aviso "Sem poder digitar? Toque no 🎤 e fale." presente');
   ok(errors.length === 0, 'A12 sem erros de página', errors.join(' | '));
@@ -232,7 +232,9 @@ const DIGITOS_FALA = 'um um nove nove nove nove nove zero zero zero zero';
 
 /* ================= D) conversa — envio completo ========================= */
 {
-  const fila = ['juliana amostra teste', 'sim', 'banco', 'vendas', 'sim', DIGITOS_FALA, 'sim', 'sim', 'um dois três quatro cinco seis', 'enviar'];
+  // Inversão da rota: a conversa do envio NÃO fala código nenhum —
+  // depois do celular + conferência, é direto o "enviar".
+  const fila = ['juliana amostra teste', 'sim', 'banco', 'vendas', 'sim', DIGITOS_FALA, 'sim', 'sim', 'enviar'];
   const { page, errors } = await novaPagina({ suporte: true, stubApi: true, estagiar: true, fila }, urlPart + '?ir=enviar');
   await esperar(400); // a página retoma o currículo estagiado (resumo via API simulada)
   await page.evaluate(() => { document.querySelector('#tela-envio .maga-chave').click(); });
@@ -257,7 +259,7 @@ const DIGITOS_FALA = 'um um nove nove nove nove nove zero zero zero zero';
   ok(fim.nome === 'Juliana Amostra Teste', 'D2 nome preenchido e capitalizado', fim.nome);
   ok(fim.banco === true, 'D3 destino "banco" marcado pela voz');
   ok(fim.area === 'Vendas', 'D4 área "vendas" casada no seletor que já existe', fim.area);
-  ok(fim.celular === '11999990000', 'D5 celular validado preenchido', fim.celular);
+  ok(fim.celular === '11999990000', 'D5 celular preenchido pela conversa (envio sem código por SMS)', fim.celular);
   ok(fim.codigo.includes('87654321'), 'D6 código único do envio exibido', fim.codigo);
   ok(fim.falas.some((f) => f.includes('resultado vai junto do currículo')), 'D7 passo do convite (Desafio) é falado');
   ok((fim.falas[fim.falas.length - 1] || '').includes('Boa sorte e sucesso'), 'D8 fecha com "Boa sorte e sucesso!"');
