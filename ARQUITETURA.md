@@ -595,6 +595,25 @@ regra "medido fora do raio não cai no fallback"; raio livre de
 inline × attachment). Suíte completa do pacote: **471 PASS · 0
 FAIL** (17 arquivos).
 
+**Mapa — satélite + zoom suave (21 dez 2026, 23:22 — PUBLICADO):**
+ele testou o mapa, aprovou e pediu dois ajustes, só em
+`painel/index.html`. (1) **Visão de satélite**: segunda camada base
+com os tiles abertos **Esri World Imagery** (gratuitos, sem chave —
+Google Maps fora, exige chave paga) e um controle próprio, simples
+e grande, no canto do mapa: **"🗺️ Mapa" × "🛰️ Satélite"**; a troca
+só substitui a camada base (pinos e círculo do raio ficam) e a
+escolha sobrevive ao redesenho de uma nova busca. A privacidade
+vale nas duas visões: pino = rua/região do CEP, nunca a casa de
+ninguém. (2) **Zoom suave**: o mapa nasce com `zoomSnap: 0,25`,
+`zoomDelta: 0,5` (botões e duplo clique andam meio nível) e
+`wheelPxPerZoomLevel: 140` (roda do mouse bem mais lenta); pinça
+normal no celular; e clicar num pino **não** chama `fitBounds` nem
+muda o zoom — só destaca o cartão na lista (o `fitBounds` restante
+é só o enquadramento inicial de cada busca nova). Teste novo
+`test/teste-mapa-cep.mjs` (jsdom + Leaflet falso registrando as
+chamadas): **28 PASS · 0 FAIL**. Suíte completa: **525 PASS · 0
+FAIL** (19 arquivos).
+
 ## Etapa 4 — Alerta do Grupo Empresarial + Observações do Grupo (21 dez 2026, PREPARADO, não publicado)
 
 Pedido das empresas parceiras (via Augusto, 21 dez 2026): unidades do
