@@ -175,9 +175,9 @@ async function login(id) {
 const tokAline = await login('aline');
 const tokDanilo = await login('danilo');
 {
-  const rA = await painel('saveIdentification', { token: tokAline, nome: 'Aline Teste', cargo: 'Diretora de RH', nomeFantasia: 'Empresa Aline', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz', senha2: '13572468' });
+  const rA = await painel('saveIdentification', { token: tokAline, nome: 'Aline Teste', cargo: 'Diretora de RH', nomeFantasia: 'Empresa Aline', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz', senha2: '13572468', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
   if (rA.status !== 200) throw new Error(`ident aline: ${rA.status} ${JSON.stringify(rA.data)}`);
-  const rD = await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Danilo', cnpj: cnpjTeste('445556660001'), centroCusto: 'Matriz' });
+  const rD = await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Danilo', cnpj: cnpjTeste('445556660001'), centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
   if (rD.status !== 200) throw new Error(`ident danilo: ${rD.status} ${JSON.stringify(rD.data)}`);
 }
 
