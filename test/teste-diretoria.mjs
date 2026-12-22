@@ -89,7 +89,7 @@ const records = [
   { codigo: '7002', nome: 'João Pedro Santos', celular: '21987650002', desafio: 'Desafio das Profissões', area: 'Cobrança', origem: 'instagram', data_hora: '21/12/2026 18:05:00', questoes_respondidas: '7', total_questoes: '7', acertos: '5', pontuacao: '700', vaga: 'Agente de Cobrança', nivel: '', detalhe: 'detalhe' },
 ];
 function cnpjTeste(base12) {
-  const dig = (b) => { let s = 0, p = b.length + 1; for (const c of b) s += Number(c) * p--; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  const dig = (b) => { let s = 0, p = 2; for (let i = b.length - 1; i >= 0; i--) { s += Number(b[i]) * p; p = p === 9 ? 2 : p + 1; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
   return base12 + String(dig(base12)) + String(dig(base12 + dig(base12)));
 }
 const CNPJ_ALINE = cnpjTeste('112223330001');
@@ -167,7 +167,7 @@ async function login(id) {
   if (r.status !== 200) throw new Error(`login ${id}: ${r.status}`);
   return r.data;
 }
-const identDe = (nome, cargo, cnpj, centro = 'Matriz') => ({ nome, cargo, nomeFantasia: 'Empresa Teste', cnpj, centroCusto: centro });
+const identDe = (nome, cargo, cnpj, centro = 'Matriz') => ({ nome, cargo, nomeFantasia: 'Empresa Teste', cnpj, centroCusto: centro, emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 
 // ---------- RH comum: entra sem segunda senha e continua sem poderes ----------
 const lgDanilo = await login('danilo');
