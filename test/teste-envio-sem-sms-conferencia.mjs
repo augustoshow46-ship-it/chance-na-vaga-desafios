@@ -149,7 +149,14 @@ async function estagiar(nomeArquivo, buf) {
 }
 
 // ---------- 1) PRIMEIRO ENVIO SEM SMS nenhum ----------
-const stagedA = await estagiar('cv.pdf', pdfFake(TEXTO_CV_NUMERO_ANTIGO));
+// A conferência JÁ NO ENVIO (correção das 08:36): se o número de
+// dentro do currículo é OUTRO (leitura certa), o concluir barra com
+// 409 e nada nasce — a pessoa corrige ali mesmo, no envio.
+const staged409 = await estagiar('cv.pdf', pdfFake(TEXTO_CV_NUMERO_ANTIGO));
+r = await area('concluirEnvio', { stagedToken: staged409, celular: CEL_A, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn' } } });
+check('conferência no ENVIO: número diferente do CV → 409 e não conclui',
+  r.status === 409 && r.data.divergenciaCelular === true, JSON.stringify(r.data));
+const stagedA = await estagiar('cv.pdf', pdfFake(TEXTO_CV_CORRIGIDO));
 r = await area('concluirEnvio', { stagedToken: stagedA, celular: CEL_A, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn' } } });
 check('envio SEM sessão conclui (200) só com o celular digitado',
   r.status === 200 && /^\d+$/.test(String(r.data.codigo || '')), JSON.stringify(r.data));
@@ -183,12 +190,24 @@ const tokA = await confirmar(CEL_A);
 check('no acompanhar, o SMS foi usado (a validação mora aqui)', enviados.has(CEL_A));
 r = await area('consultar', { token: tokA, codigo: codigoA });
 check('consultar entra NORMAL (ninguém trancado pra fora)', r.status === 200, JSON.stringify(r.data));
+check('com o currículo certo, a conferência da volta NÃO alerta (bate com o validado)',
+  r.status === 200 && r.data.alertaCelular === null, JSON.stringify(r.data.alertaCelular));
+r = await painel('lookupParticipant', { token: tokDanilo, codigo: codigoA });
+check('painel: selo caiu (celularValidado=true) após o acompanhar',
+  r.status === 200 && r.data.participant.celularValidado === true, JSON.stringify(r.data.participant || {}));
+// A divergência descoberta NA VOLTA: a pessoa manda pela Área um
+// currículo antigo (com o número velho dentro) — a conferência roda
+// no consultar e vira o alerta calmo. (No envio novo, a conferência
+// barra antes, com o 409 acima; este caminho cobre reenvios pela
+// Área e o que entrou por fora.)
+r = await area('enviarCurriculo', { token: tokA, codigo: codigoA, caminho: 'vaga', vagaTexto: 'Vendedora', nomeArquivo: 'cv-antigo.pdf', arquivoBase64: b64(pdfFake(TEXTO_CV_NUMERO_ANTIGO)) });
+check('reenvio do currículo ANTIGO pela Área → 200 com o alerta recalculado (divergente)',
+  r.status === 200 && Boolean(r.data.alertaCelular) && r.data.alertaCelular.divergente === true, JSON.stringify(r.data));
+r = await area('consultar', { token: tokA, codigo: codigoA });
 check('divergência CERTA vira alerta calmo: divergente + final 1111 + não é "simples"',
   Boolean(r.data.alertaCelular) && r.data.alertaCelular.divergente === true && r.data.alertaCelular.finalNumero === '1111' && r.data.alertaCelular.simples === false && Boolean(r.data.alertaCelular.enviadoEm),
   JSON.stringify(r.data.alertaCelular));
 r = await painel('lookupParticipant', { token: tokDanilo, codigo: codigoA });
-check('painel: selo caiu (celularValidado=true) após o acompanhar',
-  r.status === 200 && r.data.participant.celularValidado === true, JSON.stringify(r.data.participant || {}));
 check('painel: nota interna da conferência = divergente (com os dois números)',
   Boolean(r.data.conferenciaCelular) && r.data.conferenciaCelular.estado === 'divergente' && r.data.conferenciaCelular.noCurriculo === '11900001111' && r.data.conferenciaCelular.validado === CEL_A,
   JSON.stringify(r.data.conferenciaCelular));
