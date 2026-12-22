@@ -53,9 +53,9 @@ const SESSAO_TTL_S = 30 * 60;
 // o currículo é anexado PRIMEIRO, como arquivo ESTAGIADO temporário
 // (TTL de 24h, amarrado a um token aleatório de 256 bits que só o
 // navegador da pessoa guarda); o resultado do Desafio viaja como um
-// token de USO ÚNICO (TTL de 2h) emitido pela página do jogo; e a
+// token de USO ÚNICO (TTL de 2h) emitido pela página do Desafio; e a
 // participação (com o código único) só NASCE na conclusão do envio,
-// depois da confirmação de posse do celular. Jogar sem enviar não
+// depois da confirmação de posse do celular. Participar sem enviar não
 // registra nada — nem nome, nem celular, nem resultado.
 const STAGE_TTL_S = 24 * 60 * 60;
 const RESULT_TTL_S = 2 * 60 * 60;
@@ -276,19 +276,19 @@ async function apagarEstagiadosDoCelular(celular) {
   await kvCmd(['DEL', `panel:cvstage:bycel:${cel}`]);
   return n;
 }
-// Resumo do estágio para a tela (sem o arquivo): selo da triagem que já
-// rodou no anexo + o nome extraído do texto (o Passo 3 usa quando lê).
+// Resumo do estágio para a tela (sem o arquivo): SÓ a confirmação
+// neutra do anexo — nome do arquivo, tipo e tamanho. A pré-varredura
+// (triagem completa + dados extraídos) fica INTERNA, gravada na meta
+// do estágio no KV: é o painel quem a consome, depois da conclusão
+// (salvarCurriculo guarda triagem e dados no registro oficial). O
+// candidato NÃO vê selo, cor, faltantes nem dado extraído do próprio
+// currículo no Passo 1 (regra do Augusto, 22 dez 2026, 01:01 —
+// retorno do primeiro teste real dele: a triagem é nossa).
 function resumoEstagiado(meta) {
   if (!meta) return null;
   return {
     nomeArquivo: meta.nomeArquivo || '', tipo: meta.tipo || '',
-    tamanhoBytes: meta.tamanhoBytes || 0, paginas: meta.paginas || null,
-    status: meta.triagem ? meta.triagem.status : '',
-    rotulo: meta.triagem ? meta.triagem.rotulo : '',
-    faltantes: meta.triagem ? (meta.triagem.faltantes || []) : [],
-    sensiveis: meta.triagem ? (meta.triagem.sensiveis || []) : [],
-    nomeExtraido: (meta.dados && meta.dados.nome) || '',
-    celularExtraido: (meta.dados && meta.dados.celular) || '',
+    tamanhoBytes: meta.tamanhoBytes || 0,
   };
 }
 
@@ -353,6 +353,12 @@ async function excluirDefinitivo(p, stagedTokenExtra) {
   // definitiva apaga também o ARQUIVO e o resultado da triagem — não fica
   // cópia órfã de dado pessoal fora da ficha apagada.
   if (await curriculo.apagarCurriculo(codigo)) resumo.curriculoApagado = true;
+
+  // 2b2) DOCUMENTOS DA CONTRATAÇÃO (leva de 22 dez 2026): a exclusão
+  // definitiva apaga também os documentos guardados na aba "📄
+  // Contratos para Assinar" para este participante — mesmo desenho do
+  // caminho do painel (excluirParticipanteDefinitivo).
+  resumo.documentosApagados = await curriculo.apagarDocumentosDoParticipante(codigo);
 
   // 2c) FLUXO NOVO (22 dez 2026): os currículos ESTAGIADOS daquele
   // celular (anexo temporário ainda não concluído) também morrem na
@@ -533,8 +539,8 @@ module.exports = async (req, res) => {
     // o navegador da pessoa guarda (+ TTL). NADA aqui cria participante,
     // código ou qualquer coisa visível para recrutador.
     if (action === 'registrarResultado') {
-      // A página do Desafio deposita o resultado recém-jogado e recebe
-      // um token de uso único (TTL 2h). Sem nome, sem celular: jogar
+      // A página do Desafio deposita o resultado recém-feito e recebe
+      // um token de uso único (TTL 2h). Sem nome, sem celular: participar
       // continua livre e invisível até a pessoa decidir enviar.
       if (await limitePorIp(req, 'resultado', 30, 3600)) {
         return send(429, { error: 'Muitos resultados em pouco tempo. Aguarde um pouco e tente de novo.' });
@@ -545,7 +551,7 @@ module.exports = async (req, res) => {
       const acertos = num(r.acertos);
       const pontuacao = num(r.pontuacao);
       if (total == null || total < 1 || total > 100 || acertos == null || acertos < 0 || acertos > total || pontuacao == null || pontuacao < 0) {
-        return send(400, { error: 'Resultado inválido. Jogue de novo e tente enviar outra vez.' });
+        return send(400, { error: 'Resultado inválido. Participe de novo e tente enviar outra vez.' });
       }
       const respondidas = num(r.questoes_respondidas != null ? r.questoes_respondidas : acertos);
       const resultado = {
@@ -648,7 +654,7 @@ module.exports = async (req, res) => {
 
     // --- FLUXO NOVO: concluir o envio. Exige a sessão da confirmação
     // (posse do celular) — é AQUI que a participação NASCE: antes
-    // disso, jogar não registrou nada e o currículo era só um anexo
+    // disso, participar não registrou nada e o currículo era só um anexo
     // temporário. Mesmo celular = mesmo código único, como sempre.
     if (action === 'concluirEnvio') {
       if (await isTombstoned('', celSessao)) {
