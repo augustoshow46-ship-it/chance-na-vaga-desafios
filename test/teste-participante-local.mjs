@@ -45,7 +45,7 @@ const CEL_SEM_PARTICIPACAO = '11977776666';
 
 // ---------- CNPJ válido gerado pelo algoritmo oficial ----------
 function cnpjTeste(base12) {
-  const dig = (b) => { let s = 0, p = b.length + 1; for (const c of b) s += Number(c) * p--; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  const dig = (b) => { let s = 0, p = 2; for (let i = b.length - 1; i >= 0; i--) { s += Number(b[i]) * p; p = p === 9 ? 2 : p + 1; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
   const d1 = dig(base12); const d2 = dig(base12 + d1);
   return base12 + String(d1) + String(d2);
 }
@@ -111,10 +111,10 @@ await painel('syncParticipants', { records }, process.env.PANEL_API_KEY);
 // preparação: Danilo e Sueli entram, se identificam e consultam os códigos
 r = await login(USERS[0]);
 const tokDanilo = r.data.token;
-await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: CNPJ_DANILO, centroCusto: 'Matriz' });
+await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: CNPJ_DANILO, centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 r = await login(USERS[2]);
 const tokSueli = r.data.token;
-await painel('saveIdentification', { token: tokSueli, nome: 'Sueli Teste', cargo: 'Recrutadora', nomeFantasia: 'Outra Empresa', cnpj: CNPJ_SUELI, centroCusto: 'Filial' });
+await painel('saveIdentification', { token: tokSueli, nome: 'Sueli Teste', cargo: 'Recrutadora', nomeFantasia: 'Outra Empresa', cnpj: CNPJ_SUELI, centroCusto: 'Filial', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 await painel('lookupParticipant', { token: tokDanilo, codigo: '7002' });
 await painel('lookupParticipant', { token: tokDanilo, codigo: '7001' });
 await painel('lookupParticipant', { token: tokSueli, codigo: '7002' });
