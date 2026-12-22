@@ -395,6 +395,38 @@
 //       (nos dois caminhos: painel e Área). ASSINATURA digital por
 //       dentro do painel é FASE FUTURA (fim de jan/fev 2027 — ver
 //       ARQUITETURA.md, Etapa 16): não construída nesta leva.
+// 19) CONTATOS DE RECUPERAÇÃO DE SENHA (ordem do Augusto em 22 dez
+//     2026, 01:51: "pode atualizar isso agora"; melhoria ESTRITAMENTE
+//     ADITIVA — a mesma constrição dos itens 17/18: login, senhas
+//     atuais — principal e diretoria —, seed existente, sessões e
+//     regras de acesso INTOCADOS):
+//     - TODO usuário do painel (não só diretoria) cadastra UM E-MAIL
+//       e UM CELULAR de recuperação, guardados no registro dele
+//       (user.recuperacao = {email, celular, atualizadoEm}, no KV).
+//       Servem para recuperar a senha (a principal e, quem tem, a de
+//       diretoria) — a RECUPERAÇÃO em si (envio do código para o
+//       e-mail/celular cadastrado) é ETAPA FUTURA (ver ARQUITETURA.md,
+//       Etapa 17): NENHUM envio de recuperação existe nesta leva, só
+//       o cadastro e a exigência abaixo.
+//     - EXIGÊNCIA NO PRÓXIMO ACESSO: quem ainda NÃO tem os dois
+//       contatos é cobrado na etapa de identificação — os campos
+//       emailRecuperacao/celularRecuperacao viram OBRIGATÓRIOS no
+//       saveIdentification, com o aviso dele: "Para concluir seu
+//       acesso, cadastre um e-mail e um celular seus — são eles que
+//       recuperam sua senha se você esquecer." Sem os dois válidos
+//       (e-mail válido; celular com DDD, 10–11 dígitos), a
+//       identificação NÃO conclui: 400 e NADA é salvo. Quem já
+//       cadastrou NÃO é cobrado de novo — e pode ATUALIZAR os dois
+//       na mesma tela (atualizar exige preencher os DOIS de novo:
+//       a tela nunca recebe os valores completos, então não existe
+//       "trocar um e manter o outro" a partir do formulário).
+//     - PRIVACIDADE: os valores completos NUNCA voltam em resposta
+//       nenhuma. Login, "me" e o saveIdentification devolvem só a
+//       visão MASCARADA (publicRecuperacao: e-mail com o miolo
+//       oculto e celular só com os 4 últimos dígitos) + a marca
+//       needsRecuperacao. O seed NÃO cria nem apaga contatos: usuário
+//       novo nasce sem (recuperacao: null) e o re-seed preserva o
+//       registro inteiro, como já preserva a identificação.
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -884,6 +916,46 @@ function publicIdent(user) {
   if (!user || !user.ident) return null;
   return { nome: user.ident.nome, nomeFantasia: user.ident.nomeFantasia };
 }
+// ------------------------------------------------- contatos de recuperação (item 19)
+// E-mail de recuperação: forma simples e estrita (algo@algo.dominio),
+// aparado e em minúsculas. Devolve o e-mail normalizado, ou null.
+function emailRecuperacaoValido(email) {
+  const e = String(email || '').trim().toLowerCase();
+  if (!e || e.length > 120) return null;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : null;
+}
+// Celular de recuperação: DDD + número, 10 ou 11 dígitos (a normalização
+// de sempre tira máscara e o 55 inicial). Devolve só os dígitos, ou null.
+function celularRecuperacaoValido(celular) {
+  const d = soDigitos(celular);
+  return d.length === 10 || d.length === 11 ? d : null;
+}
+function temRecuperacao(user) {
+  return Boolean(user && user.recuperacao && user.recuperacao.email && user.recuperacao.celular);
+}
+// Visão mascarada dos contatos: o e-mail mostra o comecinho e o domínio
+// (o miolo fica oculto) e o celular mostra SÓ os 4 últimos dígitos. Os
+// valores completos NUNCA saem do servidor depois de salvos.
+function mascararEmail(email) {
+  const e = String(email || '');
+  const arroba = e.indexOf('@');
+  if (arroba < 1) return '•••';
+  const local = e.slice(0, arroba);
+  const visivel = local.length <= 2 ? local.charAt(0) : local.slice(0, 2);
+  return `${visivel}•••${e.slice(arroba)}`;
+}
+function mascararCelularRecuperacao(celular) {
+  const d = String(celular || '').replace(/\D/g, '');
+  if (d.length < 4) return '••••';
+  return `(••) •••••-${d.slice(-4)}`;
+}
+function publicRecuperacao(user) {
+  if (!temRecuperacao(user)) return null;
+  return {
+    emailMascarado: mascararEmail(user.recuperacao.email),
+    celularMascarado: mascararCelularRecuperacao(user.recuperacao.celular),
+  };
+}
 function completo(p) {
   return Boolean(p && p.nome && p.celular && (p.detalhe || p.pontuacao));
 }
@@ -924,7 +996,8 @@ function ipDo(req) {
 }
 
 // ------------------------------------------------- modelo de dados (por registro)
-// panel:user:<id>            usuário (hash PBKDF2, identificação, bloqueio)
+// panel:user:<id>            usuário (hash PBKDF2, identificação, bloqueio,
+//                             contatos de recuperação — item 19)
 // panel:users:index          SET de ids de usuário
 // panel:participant:<codigo> registro atual do participante
 // panel:participants:index   SET de códigos
@@ -1326,6 +1399,10 @@ module.exports = async (req, res) => {
               // Hash da SEGUNDA SENHA de diretoria (item 13): nasce com o
               // usuário quando o seed a informa; sem ela, null.
               dirHash: typeof u.dirHash === 'string' && u.dirHash ? u.dirHash : null,
+              // Contatos de recuperação (item 19): o seed NUNCA os cria —
+              // quem cadastra é o próprio usuário, na identificação.
+              // Usuário novo nasce sem; o re-seed preserva o registro.
+              recuperacao: null,
               blocked: false, ident: null,
             });
             created++;
@@ -1427,6 +1504,10 @@ module.exports = async (req, res) => {
         diretoriaCargo: user.ident ? cargoEhDiretoria(user.ident.cargo) : false,
         diretoriaDesbloqueada: false,
         needsIdentification: !user.ident, ident: publicIdent(user),
+        // Contatos de recuperação (item 19): só a visão MASCARADA e a
+        // cobrança pendente — os valores completos nunca voltam.
+        needsRecuperacao: !temRecuperacao(user),
+        recuperacao: publicRecuperacao(user),
       });
     }
 
@@ -1496,6 +1577,10 @@ module.exports = async (req, res) => {
           diretoriaDesbloqueada: diretoriaDesbloqueada(session, user),
           needsIdentification: !user.ident,
           ident: user.ident ? { ...user.ident } : null,
+          // Contatos de recuperação (item 19): só a visão MASCARADA —
+          // os valores completos nunca voltam em resposta nenhuma.
+          needsRecuperacao: !temRecuperacao(user),
+          recuperacao: publicRecuperacao(user),
         });
       }
       case 'unlockDiretoria': {
@@ -1530,6 +1615,39 @@ module.exports = async (req, res) => {
           return send(400, { error: 'Preencha nome, cargo, nome fantasia e centro de custo.' });
         }
         if (!cnpjValido(ident.cnpj)) return send(400, { error: 'CNPJ inválido. Confira os números e tente de novo.' });
+        // CONTATOS DE RECUPERAÇÃO (item 19): a conferência vem ANTES da
+        // segunda senha de diretoria, para uma identificação barrada
+        // pela falta dos contatos não gastar tentativa da senha2.
+        // - Quem ainda NÃO cadastrou: os dois campos são OBRIGATÓRIOS
+        //   — sem os dois válidos, a identificação NÃO conclui (400) e
+        //   NADA é salvo.
+        // - Quem já cadastrou: não é cobrado; se preencher, é para
+        //   ATUALIZAR — e atualizar exige os dois de novo (a tela nunca
+        //   recebe os valores completos para "manter um e trocar o
+        //   outro"); os dois em branco = não mexe nos contatos.
+        const jaTinhaRecuperacao = temRecuperacao(user);
+        const recEmailBruto = String(body.emailRecuperacao || '').trim();
+        const recCelBruto = String(body.celularRecuperacao || '').trim();
+        let novaRecuperacao = null;
+        if (!jaTinhaRecuperacao) {
+          if (!recEmailBruto || !recCelBruto) {
+            return send(400, { error: 'Para concluir seu acesso, cadastre um e-mail e um celular seus — são eles que recuperam sua senha se você esquecer.', needsRecuperacao: true });
+          }
+          const emailOk = emailRecuperacaoValido(recEmailBruto);
+          if (!emailOk) return send(400, { error: 'E-mail de recuperação inválido. Confira e tente de novo.', needsRecuperacao: true });
+          const celOk = celularRecuperacaoValido(recCelBruto);
+          if (!celOk) return send(400, { error: 'Celular de recuperação inválido. Digite o DDD e o número (10 ou 11 dígitos).', needsRecuperacao: true });
+          novaRecuperacao = { email: emailOk, celular: celOk, atualizadoEm: now() };
+        } else if (recEmailBruto || recCelBruto) {
+          if (!recEmailBruto || !recCelBruto) {
+            return send(400, { error: 'Para atualizar seus contatos de recuperação, preencha o e-mail e o celular. Se não quer mudar, deixe os dois em branco.' });
+          }
+          const emailOk = emailRecuperacaoValido(recEmailBruto);
+          if (!emailOk) return send(400, { error: 'E-mail de recuperação inválido. Confira e tente de novo.' });
+          const celOk = celularRecuperacaoValido(recCelBruto);
+          if (!celOk) return send(400, { error: 'Celular de recuperação inválido. Digite o DDD e o número (10 ou 11 dígitos).' });
+          novaRecuperacao = { email: emailOk, celular: celOk, atualizadoEm: now() };
+        }
         // NÍVEL DIRETORIA (item 13): cargo de diretoria + segunda senha
         // cadastrada = salvar a identificação EXIGE a segunda senha
         // (campo senha2 do formulário). Sem ela correta, NADA é salvo e
@@ -1546,6 +1664,7 @@ module.exports = async (req, res) => {
           desbloqueouNaIdent = true;
         }
         user.ident = ident;
+        if (novaRecuperacao) user.recuperacao = novaRecuperacao;
         await saveUser(user);
         // A unidade desta identificação entra no cadastro do grupo
         // empresarial (raiz do CNPJ) — é a amarração que faz as unidades
@@ -1554,11 +1673,19 @@ module.exports = async (req, res) => {
         if (desbloqueouNaIdent) await desbloquearDiretoria();
         const st = await loadState();
         await logActivity(st, 'Salvou a identificação da empresa.');
+        if (novaRecuperacao) {
+          await logActivity(st, jaTinhaRecuperacao
+            ? 'Atualizou os contatos de recuperação da senha.'
+            : 'Cadastrou os contatos de recuperação da senha.');
+        }
         await saveState(st);
         return send(200, {
           ok: true, ident: publicIdent(user),
           diretoriaCargo: cargoEhDiretoria(ident.cargo),
           diretoriaDesbloqueada: diretoriaDesbloqueada(session, user),
+          // Contatos de recuperação (item 19): só a visão MASCARADA.
+          needsRecuperacao: !temRecuperacao(user),
+          recuperacao: publicRecuperacao(user),
         });
       }
       default:
@@ -2851,6 +2978,10 @@ module.exports.ALERTA_MOTIVOS = ALERTA_MOTIVOS;
 module.exports.ALERTA_MOTIVO_LABELS = ALERTA_MOTIVO_LABELS;
 module.exports.REGIMES_CONTRATACAO = REGIMES_CONTRATACAO;
 module.exports.CATEGORIAS_DOCUMENTO = CATEGORIAS_DOCUMENTO;
+module.exports.emailRecuperacaoValido = emailRecuperacaoValido;
+module.exports.celularRecuperacaoValido = celularRecuperacaoValido;
+module.exports.temRecuperacao = temRecuperacao;
+module.exports.publicRecuperacao = publicRecuperacao;
 module.exports.isMaster = isMaster;
 module.exports.cargoEhDiretoria = cargoEhDiretoria;
 module.exports.CARGOS_DIRETORIA_BASE = CARGOS_DIRETORIA_BASE;
