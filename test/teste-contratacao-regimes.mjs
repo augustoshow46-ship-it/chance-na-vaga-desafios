@@ -101,7 +101,7 @@ async function entrarEIdentificar(u, ident) {
   if (r.status !== 200) throw new Error(`login ${u.id}: ${r.status}`);
   check(`login de ${u.id} segue normal e SEM segunda senha (temSenhaDiretoria=false)`, r.data.temSenhaDiretoria === false, JSON.stringify(r.data.temSenhaDiretoria));
   const token = r.data.token;
-  const ri = await painel('saveIdentification', { token, ...ident });
+  const ri = await painel('saveIdentification', { token, ...ident, emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
   if (ri.status !== 200) throw new Error(`ident ${u.id}: ${ri.status} ${JSON.stringify(ri.data)}`);
   return token;
 }
