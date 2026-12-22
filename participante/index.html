@@ -339,14 +339,18 @@
       });
       mostrarCvAtual(r.curriculo);
       const cv = r.curriculo || {};
+      // Caminhos ALTERNATIVOS (decisão do Augusto, 21 dez 2026, 21:13):
+      // quem enviou o currículo pela ferramenta fica COMPLETO — toda
+      // mensagem de sucesso fecha avisando que NÃO precisa do WhatsApp.
+      const CV_COMPLETO = ' Pronto! Seu currículo já está com a gente. Você NÃO precisa avisar no WhatsApp — sua participação já está completa e os recrutadores já veem seu currículo.';
       if (cv.status === 'foto') {
-        okMsg($('cv-msg'), '✅ Recebemos a foto do seu currículo! A equipe confere à mão. Obrigado!');
+        okMsg($('cv-msg'), '✅ Recebemos a foto do seu currículo! A equipe confere à mão. Obrigado!' + CV_COMPLETO);
       } else if (cv.status === 'verde') {
-        okMsg($('cv-msg'), '✅ Recebemos seu currículo — e ele está completinho! Obrigado!');
+        okMsg($('cv-msg'), '✅ Recebemos seu currículo — e ele está completinho! Obrigado!' + CV_COMPLETO);
       } else if (cv.faltantes && cv.faltantes.length) {
-        okMsg($('cv-msg'), `✅ Recebemos seu currículo! Quando puder, complete nele: <strong>${cv.faltantes.map(esc).join(', ')}</strong> — isso ajuda as empresas a falarem com você.`);
+        okMsg($('cv-msg'), `✅ Recebemos seu currículo! Quando puder, complete nele: <strong>${cv.faltantes.map(esc).join(', ')}</strong> — isso ajuda as empresas a falarem com você.` + CV_COMPLETO);
       } else {
-        okMsg($('cv-msg'), '✅ Recebemos seu currículo! Obrigado!');
+        okMsg($('cv-msg'), '✅ Recebemos seu currículo! Obrigado!' + CV_COMPLETO);
       }
     } catch (e) {
       if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('cv-msg'), e.message); }
