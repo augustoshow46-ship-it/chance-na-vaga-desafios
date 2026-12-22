@@ -94,6 +94,11 @@
     <p class="muted">Estes dados aparecem para os outros recrutadores quando você consulta, reserva ou convida um participante. O CNPJ é conferido no servidor.</p>
     <label>Seu nome completo</label><input id="id-nome" />
     <label>Seu cargo / setor</label><input id="id-cargo" />
+    <div id="ident-senha2-box" class="escondido">
+      <label>Segunda senha — nível diretoria (8 dígitos)</label>
+      <input id="id-senha2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Sua segunda senha de 8 dígitos" />
+      <p class="muted">Seu cargo é de <strong>diretoria</strong>: a segunda senha é obrigatória para salvar esta identificação e libera <strong>importar</strong> e <strong>excluir</strong> nesta sessão. Quem não tem segunda senha cadastrada não libera esses poderes.</p>
+    </div>
     <label>Nome fantasia da empresa</label><input id="id-fantasia" />
     <label>CNPJ da empresa</label><input id="id-cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" />
     <label>Centro de custo / unidade</label><input id="id-centro" />
@@ -108,6 +113,25 @@
       <div class="linha" style="flex:0 0 auto">
         <button id="btn-editar-ident" class="cinza fixo">Editar minha identificação</button>
         <button id="btn-sair" class="cinza fixo">Sair</button>
+      </div>
+    </div>
+
+    <!-- NÍVEL DIRETORIA: aparece só para quem tem segunda senha cadastrada.
+         Travado: pede a segunda senha. Desbloqueado: avisa que importar e
+         excluir estão liberados nesta sessão. -->
+    <div class="cartao escondido" id="diretoria-box">
+      <div id="dir-travado">
+        <strong>🔒 Nível diretoria</strong>
+        <p class="muted">Você tem uma <strong>segunda senha de diretoria</strong> cadastrada. Desbloqueie para <strong>importar</strong> e <strong>excluir</strong> nesta sessão.</p>
+        <div class="linha">
+          <input id="dir-senha2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Segunda senha (8 dígitos)" />
+          <button id="btn-diretoria" class="dourado fixo">Desbloquear</button>
+        </div>
+        <div id="dir-erro"></div>
+      </div>
+      <div id="dir-livre" class="escondido">
+        <strong>🔓 Nível diretoria desbloqueado nesta sessão</strong>
+        <p class="muted">Importar e excluir estão liberados para você. Ao sair e entrar de novo, o desbloqueio precisa ser refeito.</p>
       </div>
     </div>
 
@@ -164,7 +188,7 @@
 
         <div id="imp-area-master" class="escondido">
           <div class="pasta" style="border-top:0;margin-top:0;padding-top:0">
-            <strong>Importar currículos (nível master)</strong>
+            <strong>Importar currículos (nível diretoria — desbloqueado nesta sessão)</strong>
             <p class="muted">Escolha <strong>vários arquivos de uma vez</strong> (PDF, Word ou foto — até 50 por importação; por arquivo valem os mesmos limites do candidato: 4 páginas ou 5 MB). Arquivo fora do limite é recusado <strong>sozinho</strong>, com o motivo — os demais entram normalmente.</p>
             <input id="imp-arquivos" type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
             <p style="margin-top:10px"><button id="btn-importar" class="dourado">📥 Importar arquivos escolhidos</button></p>
@@ -173,7 +197,7 @@
           </div>
         </div>
         <div id="imp-area-comum" class="escondido">
-          <p class="muted">🔒 A importação é restrita ao <strong>Augusto (admin)</strong> e a usuários <strong>master</strong>. Você pode pesquisar, consultar e baixar os currículos importados normalmente.</p>
+          <p class="muted">🔒 Importar é do <strong>nível diretoria</strong>: quem tem a <strong>segunda senha de 8 dígitos</strong> desbloqueia no topo do painel. Você pode pesquisar, consultar e baixar os currículos importados normalmente.</p>
         </div>
 
         <div id="imp-contadores" style="margin-top:12px"></div>
@@ -288,11 +312,44 @@ async function abrirPainel() {
   $('quem').textContent = `${me.ident.nome} (${me.label})`;
   $('quem-empresa').textContent = me.ident.nomeFantasia;
   $('aba-admin').classList.toggle('escondido', me.role !== 'admin');
-  // Área de importação de currículos: só nível master (a trava de
-  // verdade é o 403 da API; aqui é só a vitrine).
+  // Nível diretoria: a caixa só aparece para quem tem segunda senha
+  // cadastrada; travada pede a senha, desbloqueada só avisa. Os botões
+  // de excluir das listas leem esta marca global.
+  window._dirUnlock = !!me.diretoriaDesbloqueada;
+  $('diretoria-box').classList.toggle('escondido', !me.temSenhaDiretoria);
+  $('dir-travado').classList.toggle('escondido', !!me.diretoriaDesbloqueada);
+  $('dir-livre').classList.toggle('escondido', !me.diretoriaDesbloqueada);
+  // Área de importação de currículos: só com o nível diretoria
+  // DESBLOQUEADO nesta sessão (a trava de verdade é o 403 da API;
+  // aqui é só a vitrine).
   $('imp-area-master').classList.toggle('escondido', !me.canImportCurriculos);
   $('imp-area-comum').classList.toggle('escondido', !!me.canImportCurriculos);
   await carregarLista();
+}
+
+async function desbloquearDiretoria() {
+  erro($('dir-erro'), '');
+  const btn = $('btn-diretoria'); btn.disabled = true;
+  try {
+    await api('unlockDiretoria', { senha2: $('dir-senha2').value });
+    $('dir-senha2').value = '';
+    await abrirPainel();
+  } catch (e) { erro($('dir-erro'), e.message); }
+  btn.disabled = false;
+}
+
+// Cargo de diretoria (espelha a regra do servidor: sem acento/caixa,
+// igualdade ou prefixo com fronteira de palavra). Só decide se o campo
+// da segunda senha APARECE na identificação — a trava de verdade é o
+// servidor, que exige a senha de quem tem segunda senha cadastrada.
+function cargoEhDiretoriaFront(cargo) {
+  const t = String(cargo || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  if (!t) return false;
+  return ['diretor', 'diretora', 'gerente geral', 'presidente', 'presidenta', 'ceo']
+    .some((b) => t === b || (t.startsWith(b) && !/[a-z]/.test(t.charAt(b.length))));
+}
+function atualizarCampoSenha2() {
+  $('ident-senha2-box').classList.toggle('escondido', !cargoEhDiretoriaFront($('id-cargo').value));
 }
 
 async function salvarIdent() {
@@ -302,7 +359,9 @@ async function salvarIdent() {
       nome: $('id-nome').value, cargo: $('id-cargo').value,
       nomeFantasia: $('id-fantasia').value, cnpj: $('id-cnpj').value,
       centroCusto: $('id-centro').value,
+      senha2: $('ident-senha2-box').classList.contains('escondido') ? '' : $('id-senha2').value,
     });
+    $('id-senha2').value = '';
     await abrirPainel();
   } catch (e) { erro($('ident-erro'), e.message); }
 }
@@ -394,6 +453,17 @@ async function consultar() {
       : (ct.userId === (eu && eu.userId) || (eu && eu.role === 'admin'))
         ? '<button class="perigo" onclick="desfazerContratacao()">Desfazer contratação</button>'
         : `<button class="cinza" disabled style="cursor:default">🔒 Contratação registrada por ${ctQuem}</button>`;
+
+    // Zona do nível diretoria: exclusão definitiva do participante. O
+    // botão só aparece com o desbloqueio ativo nesta sessão — e o
+    // servidor confere de novo, recusando com 403 quem não desbloqueou.
+    const dirZonaHtml = (eu && eu.diretoriaDesbloqueada) ? `
+      <div class="pasta">
+        <strong>🔒 Nível diretoria — exclusão definitiva</strong>
+        <p class="muted">Apaga o participante, o currículo dele e todos os registros (pastas, consultas, contratação, alertas do grupo). <strong>Não tem volta</strong> — e a sincronização não traz de volta.</p>
+        <p><button class="perigo" onclick="excluirParticipanteDef()">Excluir participante definitivamente</button></p>
+        <div id="dir-exc-erro"></div>
+      </div>` : '';
 
     const wppNumero = String(p.celular || '').replace(/\D/g, '');
     const wppTexto = encodeURIComponent(`Olá, ${p.nome || ''}! Aqui é da equipe de recrutamento. Vimos sua participação no Desafio das Profissões (código ${p.codigo}) e queremos falar com você sobre a vaga de ${p.vaga || 'seu interesse'}. Podemos conversar?`);
@@ -504,6 +574,7 @@ async function consultar() {
           ${ctBtn}</p>
           <div id="ct-erro"></div>
         </div>
+        ${dirZonaHtml}
       </div>`;
     window._codigoAtual = codigo;
   } catch (e) { erro($('consulta-erro'), e.message); }
@@ -568,6 +639,28 @@ async function desfazerContratacao() {
   catch (e) { erro($('ct-erro'), e.message); }
 }
 
+// ---------- Nível diretoria: exclusões definitivas ----------
+// Os botões só são renderizados com o desbloqueio ativo; a trava de
+// verdade é o 403 do servidor. Toda exclusão pede confirmação antes.
+async function excluirParticipanteDef() {
+  if (!confirm('Excluir DEFINITIVAMENTE este participante? Apaga ficha, currículo e todos os registros. Não tem volta.')) return;
+  try {
+    await api('excluirParticipante', { codigo: window._codigoAtual });
+    $('resultado').innerHTML = '<div class="ok">Participante excluído definitivamente.</div>';
+    await carregarLista();
+  } catch (e) { erro($('dir-exc-erro') || $('consulta-erro'), e.message); }
+}
+async function excluirCv(codigo) {
+  if (!confirm('Excluir DEFINITIVAMENTE o currículo deste participante? A ficha fica; o arquivo some. Não tem volta.')) return;
+  try { await api('excluirCurriculo', { codigo }); await carregarCurriculos(); }
+  catch (e) { alert(e.message); }
+}
+async function excluirCvImp(id) {
+  if (!confirm('Excluir DEFINITIVAMENTE este currículo importado? Não tem volta.')) return;
+  try { await api('excluirCurriculoImportado', { id }); await carregarImportados(); }
+  catch (e) { alert(e.message); }
+}
+
 let cvFiltroAtual = 'todos';
 let cvItensCache = [];
 function cvItemHtml(m) {
@@ -581,6 +674,7 @@ function cvItemHtml(m) {
     <p style="margin:8px 0 0">
       ${codigoSoNumeros(m.codigo) ? `<button class="cinza" onclick="consultarCodigo('${String(m.codigo).trim()}')">Ver cartão completo</button>` : ''}
       <a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculo&token=${encodeURIComponent(token)}&codigo=${encodeURIComponent(String(m.codigo))}">⬇️ Baixar</a>
+      ${window._dirUnlock && codigoSoNumeros(m.codigo) ? `<button class="perigo" onclick="excluirCv('${String(m.codigo).trim()}')">Excluir currículo</button>` : ''}
     </p>
   </div>`;
 }
@@ -620,8 +714,9 @@ document.querySelectorAll('#cv-filtros button').forEach((b) => {
 });
 
 // ---------- Currículos Importados (outras bases) ----------
-// A pasta é visível para todos; IMPORTAR é nível master (o servidor
-// recusa com 403 quem não é master — esconder o botão é só a vitrine).
+// A pasta é visível para todos; IMPORTAR é nível diretoria desbloqueado
+// (o servidor recusa com 403 quem não desbloqueou — esconder o botão é
+// só a vitrine).
 const IMP_LOTE_MAX = 50;      // arquivos por importação (espelha a API)
 const IMP_ENVIO_MB = 3.2;     // acima disso o navegador pode não conseguir enviar (limite da plataforma)
 let impFiltroAtual = 'todos';
@@ -642,7 +737,7 @@ function impItemHtml(m) {
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
     <div class="muted">Importado por ${quem} em ${esc(new Date(m.importadoEm).toLocaleString('pt-BR'))}</div>
-    <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculoImportado&token=${encodeURIComponent(token)}&id=${encodeURIComponent(String(m.id))}">⬇️ Baixar</a></p>
+    <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculoImportado&token=${encodeURIComponent(token)}&id=${encodeURIComponent(String(m.id))}">⬇️ Baixar</a>${window._dirUnlock ? ` <button class="perigo" onclick="excluirCvImp('${esc(String(m.id))}')">Excluir</button>` : ''}</p>
   </div>`;
 }
 function renderImpLista() {
@@ -751,7 +846,7 @@ async function carregarDialogo() {
 async function carregarAdmin() {
   const r = await api('adminListUsers');
   $('admin-lista').innerHTML = r.users.map((u) => `
-    <div class="participante"><h3>${esc(u.label)} <span class="muted">(${esc(u.role)}${u.master && u.role !== 'admin' ? ' · ⭐ master' : ''})</span></h3>
+    <div class="participante"><h3>${esc(u.label)} <span class="muted">(${esc(u.role)}${u.master && u.role !== 'admin' ? ' · ⭐ master' : ''}${u.temSenhaDiretoria ? ' · 🔒 diretoria' : ''})</span></h3>
     <div class="muted">${u.ident ? `Identificado: ${esc(u.ident.nome)} · ${esc(u.ident.nomeFantasia)}` : 'Ainda sem identificação'} · Estado: ${u.blocked ? '🚫 BLOQUEADO' : '✅ ativo'}</div>
     ${u.role !== 'admin' ? `<p><button class="${u.blocked ? 'verde' : 'perigo'}" onclick="adminBloquear('${esc(u.id)}', ${u.blocked ? 'false' : 'true'})">${u.blocked ? 'Desbloquear' : 'Bloquear'}</button></p>` : ''}
     </div>`).join('');
@@ -780,6 +875,9 @@ document.querySelectorAll('button[data-aba]').forEach((b) => {
 $('btn-entrar').addEventListener('click', entrar);
 $('senha').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
 $('btn-ident').addEventListener('click', salvarIdent);
+$('id-cargo').addEventListener('input', atualizarCampoSenha2);
+$('btn-diretoria').addEventListener('click', desbloquearDiretoria);
+$('dir-senha2').addEventListener('keydown', (e) => { if (e.key === 'Enter') desbloquearDiretoria(); });
 $('btn-consultar').addEventListener('click', consultar);
 $('btn-sair').addEventListener('click', async () => {
   try { await api('logout'); } catch {}
@@ -791,6 +889,7 @@ $('btn-editar-ident').addEventListener('click', () => {
     $('id-fantasia').value = eu.ident.nomeFantasia || ''; $('id-cnpj').value = eu.ident.cnpj || '';
     $('id-centro').value = eu.ident.centroCusto || '';
   }
+  atualizarCampoSenha2();
   mostrarTela('tela-ident');
 });
 if (token) { abrirPainel().catch(() => mostrarTela('tela-login')); }
