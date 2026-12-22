@@ -61,7 +61,7 @@ const STAGE_TTL_S = 24 * 60 * 60;
 const RESULT_TTL_S = 2 * 60 * 60;
 const STAGE_PEDACO = 300 * 1024; // bruto por pedaço (~400 KB em base64)
 // Lista fechada do seletor "Onde você viu essa vaga?" (Passo 3).
-const ORIGENS_VAGA = ['LinkedIn', 'Indeed', 'InfoJobs', 'Catho', 'Vagas.com', 'Gupy', 'Trampos.co', 'Empregos.com.br', 'BNE', 'SINE', 'Google', 'Anúncio na internet', 'Rede social', 'Indicação', 'Não lembro'];
+const ORIGENS_VAGA = ['chancenavaga.com.br', 'LinkedIn', 'Indeed', 'InfoJobs', 'Catho', 'Vagas.com', 'Gupy', 'Trampos.co', 'Empregos.com.br', 'BNE', 'SINE', 'Google', 'Anúncio na internet', 'Rede social', 'Indicação', 'Não lembro'];
 
 // ---------------------------------------------------------------- KV adapter
 // (mesmo padrão do panel.js; em teste local o mapa é compartilhado via globalThis)
