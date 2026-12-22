@@ -242,12 +242,15 @@
 //       localiza, NUNCA some: volta na seção separada semLocalizacao,
 //       com o motivo. CEP da vaga inválido ou não localizado: erro
 //       claro (400), sem travar a tela.
-//     - Coordenadas do CEP: AwesomeAPI (gratuita, devolve lat/lng em
-//       nível de rua) como fonte principal; BrasilAPI CEP v2 como
-//       reserva (as coordenadas dela são o CENTRO DA CIDADE — servem
-//       de aproximação quando a principal falha). Resultado (positivo
+//     - Coordenadas do CEP: fontes gratuitas em cadeia — AwesomeAPI
+//       (lat/lng em nível de rua), ArcGIS World (endpoint aberto da
+//       Esri, nível de rua; entrou porque a AwesomeAPI não respondeu
+//       utilizável a partir da rede da Vercel na verificação ao vivo)
+//       e BrasilAPI CEP v2 como última reserva (as coordenadas dela
+//       são o CENTRO DA CIDADE — aproximação, com TTL curto no
+//       cache). Resultado (positivo
 //       OU negativo definitivo) fica CACHEADO no KV em
-//       panel:cepgeo2:<cep8>: consulta externa é uma vez por CEP, não
+//       panel:cepgeo3:<cep8>: consulta externa é uma vez por CEP, não
 //       uma por busca. Falha de REDE não é cacheada (não envenena o
 //       cache). Distância: haversine.
 //     - O CEP do recepcionado: envios novos já guardam os dados
@@ -624,11 +627,22 @@ function coordsValidas(lat, lng) {
   return Number.isFinite(lat) && Number.isFinite(lng)
     && lat >= -34 && lat <= 6 && lng >= -74 && lng <= -33;
 }
+// Nome do estado → UF (a fonte ArcGIS devolve o estado por extenso;
+// a chave é o nome normalizado por textoChave, sem acento/caixa).
+const UF_POR_ESTADO = {
+  acre: 'AC', alagoas: 'AL', amapa: 'AP', amazonas: 'AM', bahia: 'BA', ceara: 'CE',
+  'distrito federal': 'DF', 'espirito santo': 'ES', goias: 'GO', maranhao: 'MA',
+  'mato grosso': 'MT', 'mato grosso do sul': 'MS', 'minas gerais': 'MG', para: 'PA',
+  paraiba: 'PB', parana: 'PR', pernambuco: 'PE', piaui: 'PI', 'rio de janeiro': 'RJ',
+  'rio grande do norte': 'RN', 'rio grande do sul': 'RS', rondonia: 'RO', roraima: 'RR',
+  'santa catarina': 'SC', 'sao paulo': 'SP', sergipe: 'SE', tocantins: 'TO',
+};
 // Coordenadas de um CEP (8 dígitos), com cache no KV
-// (panel:cepgeo2:<cep8>): a consulta externa acontece UMA vez por CEP.
+// (panel:cepgeo3:<cep8>): a consulta externa acontece UMA vez por CEP.
 // Fontes gratuitas, nesta ordem:
 //  1) AwesomeAPI — lat/lng em nível de rua (precisão de bairro);
-//  2) BrasilAPI CEP v2 — lat/lng do CENTRO DA CIDADE (aproximação).
+//  2) ArcGIS World (endpoint aberto da Esri) — nível de rua;
+//  3) BrasilAPI CEP v2 — lat/lng do CENTRO DA CIDADE (aproximação).
 // Devolve { lat, lng, fonte, cidade, uf, rua, bairro } ou null (CEP
 // não localizado). Cidade/UF vêm da MESMA resposta da fonte — são
 // eles que alimentam o cruzamento cidade×estado da busca (item 16).
@@ -640,10 +654,12 @@ function coordsValidas(lat, lng) {
 // coordenadas): falha de rede das duas não grava nada e a próxima
 // busca tenta de novo.
 async function coordenadasDoCep(cep8) {
-  // Prefixo v2: a v1 (panel:cepgeo:) nasceu na primeira noite e pode
-  // guardar coordenadas de CENTRO DE CIDADE gravadas na rajada fria
-  // (ver o aviso no cabeçalho do item 16) — fica órfã, sem uso.
-  const chave = `panel:cepgeo2:${cep8}`;
+  // Prefixo v3: as gerações v1/v2 do cache nasceram na primeira
+  // noite e guardaram coordenadas de CENTRO DE CIDADE (a fonte
+  // precisa não respondia da rede da Vercel e só a reserva falava)
+  // — ficam órfãs, sem uso; a v3 resolve com a cadeia de fontes
+  // completa (ver o cabeçalho do item 16).
+  const chave = `panel:cepgeo3:${cep8}`;
   const cache = await kvGetJson(chave, null);
   if (cache) return cache.ok ? { lat: cache.lat, lng: cache.lng, fonte: cache.fonte, cidade: cache.cidade || '', uf: cache.uf || '', rua: cache.rua || '', bairro: cache.bairro || '' } : null;
   let algumaRespondeu = false;
@@ -666,6 +682,28 @@ async function coordenadasDoCep(cep8) {
           lat, lng, fonte: 'awesomeapi',
           cidade: String(r1.data.city || ''), uf: String(r1.data.state || '').toUpperCase(),
           rua: String(r1.data.address || ''), bairro: String(r1.data.district || ''),
+        };
+      }
+    }
+  }
+  if (!achou) {
+    // ArcGIS World (endpoint aberto da Esri, sem chave): nível de
+    // rua e alcança CEPs que a primeira fonte não cobre — incluído
+    // porque, a partir da rede da Vercel, a AwesomeAPI não respondeu
+    // utilizável na verificação ao vivo (tudo caía no centro da
+    // cidade da reserva). A UF vem pelo nome do estado (mapa abaixo).
+    const rA = await fetchJsonComPrazo(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?postal=${cep8}&countryCode=BRA&f=json&outFields=City,Region,Neighborhood`, 3500);
+    if (rA.respondeu) {
+      algumaRespondeu = true;
+      const cand = rA.data && Array.isArray(rA.data.candidates) ? rA.data.candidates[0] : null;
+      const lat = cand && cand.location ? Number(cand.location.y) : NaN;
+      const lng = cand && cand.location ? Number(cand.location.x) : NaN;
+      if (coordsValidas(lat, lng)) {
+        const at = cand.attributes || {};
+        achou = {
+          lat, lng, fonte: 'arcgis',
+          cidade: String(at.City || ''), uf: UF_POR_ESTADO[textoChave(at.Region || '')] || '',
+          rua: '', bairro: String(at.Neighborhood || ''),
         };
       }
     }
