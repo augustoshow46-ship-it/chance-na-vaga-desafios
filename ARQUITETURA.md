@@ -1058,3 +1058,54 @@ diretoria), seed existente, sessões e regras de acesso INTOCADOS.
   400 por desenho — o ajuste é o mesmo tipo do re-gate da Etapa 9).
   **Suíte completa do pacote: 705 PASS · 0 FAIL (24 arquivos)** — os
   672 da base intactos + 33 novos.
+
+## Etapa 18 — Consulta do painel pelo celular e pelo nome completo (22 dez 2026, 02:51)
+
+Pedido do Augusto em 22 dez 2026 (02:51): a consulta do Painel do
+Recrutador era só pelo código (participante ou IMP); acrescentar a
+consulta pelo **número do celular com DDD** e pelo **nome completo**.
+Item 20 do cabeçalho de `api/panel.js`. Melhoria ESTRITAMENTE
+ADITIVA: login, senhas, seed, sessões e regras de acesso INTOCADOS.
+
+- **Duas ações novas** (depois do portão de identificação, como toda
+  ação de consulta): `buscarPorCelular` e `buscarPorNome`. As duas só
+  **resolvem** quem é a pessoa — NÃO registram consulta nenhuma. Quem
+  registra no "quem viu" é a **abertura do cartão**, pelos caminhos de
+  sempre (`lookupParticipant` para o participante,
+  `registrarConsultaImportado` para o importado), igual à busca por
+  CEP da Etapa 16: achou, abriu, contou. Provado por teste: resolver
+  duas vezes e abrir uma deixa UMA abertura no "quem viu".
+- **Pelo celular**: o número é normalizado com `soDigitos` (máscara e
+  o 55 inicial saem) e precisa ter 10 ou 11 dígitos (DDD + número),
+  senão **400**. Participante: as duas fontes de sempre — o índice
+  `panel:bycel` (gravado quando o envio pela ferramenta conclui)
+  entra como candidato extra e a varredura do índice geral
+  (`panel:participants:index`) cobre quem só veio pela sincronização
+  do Forms/planilha. Importado: o índice `panel:cvimp:bycel`, via
+  `listarIdsImportadosPorCelular`. O mesmo número pode estar nas duas
+  coleções — a resposta traz os dois. Lápide de exclusão sempre vence.
+- **Pelo nome**: busca sem acento e sem caixa (`textoChave` +
+  `nomeCombina`): casa quando o nome registrado CONTÉM o texto
+  buscado ou quando TODAS as palavras buscadas aparecem no nome (a
+  ordem digitada nem sempre é a do cadastro). Mínimo de 3 letras,
+  senão **400**. Cada lista volta com no máximo 30 nomes, em ordem
+  alfabética, com a marca `truncado` quando passa disso.
+- **Nada achado** (nenhuma das coleções) = **404** com frase simples.
+  Sem sessão = 401; logado sem identificação salva = 403 — os portões
+  de sempre, sem exceção.
+- **Tela** (`painel/index.html`): o cartão de consulta virou
+  "Consultar participante" e mostra os **três jeitos** com rótulo
+  próprio — 🔢 Pelo código (o de sempre, intocado), 📱 Pelo celular
+  (com DDD), 👤 Pelo nome completo — cada um com campo e botão, e
+  Enter no campo também busca. Um resultado só **abre o cartão
+  direto**; mais de um vira **lista de coincidências** ("Achei N
+  pessoas — toque para abrir o cartão"), com nome, código e celular
+  de cada um e o botão "Ver cartão completo" abrindo pelo caminho de
+  sempre (é essa abertura que registra a consulta).
+- **Testes**: novo `test/teste-consulta-celular-nome.mjs` — **29
+  PASS · 0 FAIL** (unidade do casamento de nomes; celular puro, com
+  máscara e com +55; número nas duas coleções devolve os dois;
+  homônimas listadas; ordem trocada e sem acento acham; 400/404;
+  resolver não registra e abrir registra; portões 401/403; vitrine da
+  tela). **Suíte completa do pacote: 762 PASS · 0 FAIL (27
+  arquivos)** — os 733 anteriores intactos.
