@@ -485,10 +485,32 @@
         margin:16px auto 0;
       }
       .jornada .passo{
-        flex:1 1 22%; min-width:118px; display:flex; align-items:center; gap:8px;
+        flex:1 1 22%; min-width:0; display:flex; align-items:center; gap:8px;
         background:var(--card); border:2px solid var(--line); border-radius:14px; padding:9px 10px;
         font-weight:800; font-size:.88rem; line-height:1.25; color:var(--ink);
       }
+      /* ALINHAMENTO 21 dez (noite): rótulo quebra em até 2 linhas DENTRO da
+         pílula (min-width:0 + overflow-wrap) — nada vaza em celular nem desktop */
+      .jornada .passo-txt{ min-width:0; overflow-wrap:break-word; }
+      /* Linha de instrução acima da faixa */
+      .jornada-dica{ margin:16px auto 0; text-align:center; font-weight:800; font-size:.95rem; color:var(--ink); }
+      .jornada-dica + .jornada{ margin-top:8px; }
+      /* Cor própria de cada passo (número + borda suave), harmonia com a página */
+      .jornada .passo.p1{ border-color:#b5e3c8; } .jornada .passo.p1 b{ background:#1d9e57; }
+      .jornada .passo.p2{ border-color:#c9d9f6; } .jornada .passo.p2 b{ background:#0b3d91; }
+      .jornada .passo.p3{ border-color:#f6ddab; } .jornada .passo.p3 b{ background:#d97c06; }
+      .jornada .passo.p4{ border-color:#ddd0f7; } .jornada .passo.p4 b{ background:#6d28d9; }
+      /* Realce suave ANDANDO em sequência 1→2→3→4→1 (um pulso por vez) */
+      @keyframes passoPulso{
+        0%{ box-shadow:0 0 0 0 rgba(242,183,5,.55); }
+        22%{ box-shadow:0 0 0 7px rgba(242,183,5,0); }
+        100%{ box-shadow:0 0 0 0 rgba(242,183,5,0); }
+      }
+      .jornada a.passo{ animation:passoPulso 4s ease-out infinite; }
+      .jornada a.passo.p2{ animation-delay:1s; }
+      .jornada a.passo.p3{ animation-delay:2s; }
+      .jornada a.passo.p4{ animation-delay:3s; }
+      @media (prefers-reduced-motion: reduce){ .jornada a.passo{ animation:none; } }
       .jornada .passo b{
         flex:0 0 auto; width:28px; height:28px; border-radius:50%;
         background:#0b3d91; color:#fff; display:flex; align-items:center; justify-content:center;
@@ -569,11 +591,12 @@
           <p class="aviso-registro">📋 Sua participação, suas respostas e sua pontuação ficam registradas e podem ser vistas pelas empresas parceiras somente para o processo da vaga (análise e indicação). A pontuação não aprova nem reprova ninguém.</p>
         </div>
 
+        <p class="jornada-dica">👆 Clique numa das opções:</p>
         <nav class="jornada" aria-label="Atalhos rápidos">
-          <a class="passo" href="/participante/"><b>1</b> Enviar o currículo</a><span class="seta" aria-hidden="true">›</span>
-          <a class="passo" href="/participante/"><b>2</b> Acompanhar</a><span class="seta" aria-hidden="true">›</span>
-          <a class="passo" href="#btnStart"><b>3</b> Fazer o desafio</a><span class="seta" aria-hidden="true">›</span>
-          <a class="passo" href="#cardInicio"><b>4</b> Participar</a>
+          <a class="passo p1" href="/participante/?ir=enviar"><b>1</b><span class="passo-txt">Enviar o currículo</span></a><span class="seta" aria-hidden="true">›</span>
+          <a class="passo p2" href="/participante/?ir=acompanhar"><b>2</b><span class="passo-txt">Acompanhar</span></a><span class="seta" aria-hidden="true">›</span>
+          <a class="passo p3" href="#cardInicio"><b>3</b><span class="passo-txt">Fazer o desafio</span></a><span class="seta" aria-hidden="true">›</span>
+          <a class="passo p4" href="#cardInicio"><b>4</b><span class="passo-txt">Participar</span></a>
         </nav>
         <a class="btn-topo-andamento" href="/participante/">👉 Acompanhe seu andamento<small>Já participou? Toque aqui: veja quem já olhou seu currículo e envie o seu pela própria página.</small></a>
 
