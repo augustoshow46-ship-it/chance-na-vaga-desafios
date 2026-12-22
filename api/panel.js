@@ -153,6 +153,43 @@
 //       em sequência, com progresso). Busca nesta etapa: texto livre
 //       (nome/cargo/profissão/cidade) + UF; a busca por RAIO DE CEP
 //       fica para a etapa seguinte (o CEP já fica guardado).
+// 13) NÍVEL DIRETORIA — SEGUNDA SENHA DE 8 DÍGITOS (desenho do Augusto em
+//     21 dez 2026; ele antecipou a implantação de 22 dez 10h para a noite
+//     de 21 dez). O login continua usuário + senha forte para todos. Quem
+//     se identifica com CARGO DE DIRETORIA (diretor, diretor geral,
+//     diretor de recursos humanos, gerente geral de recursos humanos,
+//     gerente geral, presidente, CEO — comparação sem caixa e sem
+//     acento, função cargoEhDiretoria) e TEM segunda senha cadastrada
+//     precisa digitá-la: na própria identificação (campo senha2) ou
+//     depois, na ação unlockDiretoria. Sem a segunda senha correta, os
+//     poderes de diretoria NÃO abrem:
+//     - IMPORTAR currículos (importCurriculos) — RE-GATE do item 12: a
+//       marca master SOZINHA não basta mais; master continua existindo
+//       no registro (histórico/exibição), mas quem autoriza é o
+//       DESBLOQUEIO de diretoria da sessão;
+//     - IMPORTAR bases/listas do grupo (importGroupList) e RETIRAR lote
+//       importado (removeGroupImportBatch) — antes "só o admin", agora
+//       nível diretoria desbloqueado;
+//     - EXCLUIR de forma definitiva (excluirParticipante,
+//       excluirCurriculo, excluirCurriculoImportado) — ações novas do
+//       painel; a exclusão de participante espelha a da Área
+//       (excluirDefinitivo de api/participante.js): lápides primeiro,
+//       apaga ficha, participações, currículo, cruzamento, alertas e
+//       observações de grupo, entradas importadas do celular e as
+//       menções nas pastas/notas/históricos dos recrutadores.
+//     A segunda senha vive SÓ como hash PBKDF2 no registro do usuário
+//     (campo dirHash, gravado pelo seed a partir do arquivo oficial de
+//     senhas — o valor em texto puro NUNCA entra em código, KV ou log).
+//     Hoje têm segunda senha: Augusto, Aline e Sueli. Erro na segunda
+//     senha conta na MESMA trava do login (5 erros -> 15 min, por
+//     usuário+IP): as chaves de falha/bloqueio são as mesmas do login,
+//     com o id do usuário no lugar do nome de login. O desbloqueio vale
+//     SÓ para a sessão (session.diretoria) — login novo nasce travado.
+//     O RH comum (sem desbloqueio) mantém tudo o que já tinha: consultar,
+//     pastas, reservar, registrar contratação, anotações e observações.
+//     E continua sem poder: excluir, importar, trocar o celular do
+//     candidato (nenhuma ação do painel altera celular — a ficha é
+//     somente leitura nesse campo) e alterar campos protegidos.
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -195,10 +232,40 @@ const IMPORT_MAX_LINHAS = 20000;
 const CV_IMPORT_LOTE_MAX = 50;
 const CV_IMPORT_POR_ENVIO_MAX = 10;
 // Nível MASTER: admin (Augusto) ou usuário com a marca master no
-// registro (hoje: a Aline). É o portão da importação de currículos.
+// registro (hoje: a Aline). Era o portão da importação de currículos
+// (item 12); desde o NÍVEL DIRETORIA (item 13) a marca sozinha NÃO
+// autoriza mais importar/excluir — ela fica no registro como histórico
+// e para exibição. Quem autoriza é o desbloqueio de diretoria da sessão.
 function isMaster(user) {
   return Boolean(user && (user.role === 'admin' || user.master === true));
 }
+// ------------------------------------------------- nível diretoria (item 13)
+// Cargos de diretoria (texto normalizado: sem acento, minúsculo). A
+// comparação é por IGUALDADE ou por PREFIXO com fronteira de palavra:
+// "diretor" cobre "diretor geral", "diretor de recursos humanos" e
+// "diretor comercial"; "gerente geral" cobre "gerente geral de recursos
+// humanos"; "diretora"/"presidenta" são as formas femininas dos mesmos
+// cargos. Cargo comum de RH ("analista de rh", "gerente de rh",
+// "recrutador") NÃO casa — o campo da segunda senha nem aparece para
+// ele, e nada muda na entrada normal.
+const CARGOS_DIRETORIA_BASE = ['diretor', 'diretora', 'gerente geral', 'presidente', 'presidenta', 'ceo'];
+function cargoEhDiretoria(cargo) {
+  const t = textoChave(cargo);
+  if (!t) return false;
+  return CARGOS_DIRETORIA_BASE.some((b) => t === b || (t.startsWith(b) && !/[a-z]/.test(t.charAt(b.length))));
+}
+// O usuário tem segunda senha de diretoria cadastrada? (só o hash fica
+// no registro — campo dirHash, gravado pelo seed).
+function temSenhaDiretoria(user) {
+  return Boolean(user && typeof user.dirHash === 'string' && user.dirHash);
+}
+// Poderes de diretoria abertos NESTA sessão: a sessão foi desbloqueada
+// com a segunda senha correta E o usuário tem segunda senha cadastrada.
+function diretoriaDesbloqueada(session, user) {
+  return Boolean(session && session.diretoria === true && temSenhaDiretoria(user));
+}
+const ERRO_DIRETORIA = 'Ação do nível diretoria: identifique-se com cargo de diretoria e desbloqueie com a sua segunda senha (8 dígitos) nesta sessão para liberar.';
+const ERRO_SENHA2_FORMATO = 'A segunda senha de diretoria tem 8 dígitos (só números).';
 // Normaliza um celular brasileiro de lista antiga (até 15 anos: formatos
 // com máscara, com 55, e SEM o nono dígito) para DDD+9 dígitos (11 no
 // total). Devolve { ok, celular } ou { ok:false, motivo } — o motivo vai
@@ -619,6 +686,78 @@ async function registrarCodigo(codigo, origem) {
   return kvCmd(['SET', `panel:code:${codigo}`, JSON.stringify({ issuedAt: now(), origem }), 'NX']);
 }
 
+// ------------------------------------------------- exclusão pelo painel (item 13)
+// Exclusão DEFINITIVA de participante disparada do PAINEL (nível
+// diretoria). Espelha excluirDefinitivo de api/participante.js — a
+// diferença é só quem pede (lá, o próprio participante pela Área; aqui,
+// um usuário com diretoria desbloqueada) e o motivo gravado na lápide.
+// Mesma ordem de sempre: LÁPIDES primeiro, depois apaga tudo — ficha,
+// participações, preferência, CURRÍCULO da ferramenta, cruzamento,
+// alerta/observações de TODOS os grupos, entradas importadas daquele
+// celular e as menções ao código nas pastas/notas/históricos de cada
+// recrutador. panel:code:<codigo> NÃO é apagado (impede reemissão).
+async function excluirParticipanteDefinitivo(p, motivo) {
+  const codigo = String(p.codigo);
+  const celular = soDigitos(p.celular);
+  const resumo = { participacoes: 0, consultas: 0, convites: 0, pastas: 0, gruposLimpos: 0, importsLimpos: 0, curriculoApagado: false };
+
+  await kvSetJson(`panel:tomb:${codigo}`, { celular, ts: now(), motivo });
+  if (celular) await kvSetJson(`panel:tombcel:${celular}`, { codigo, ts: now() });
+  await kvCmd(['SADD', 'panel:tombstones:index', codigo]);
+
+  const participations = await kvGetJson(`panel:participations:${codigo}`, []);
+  resumo.participacoes = participations.length;
+  await kvCmd(['DEL', `panel:participant:${codigo}`]);
+  await kvCmd(['DEL', `panel:participations:${codigo}`]);
+  await kvCmd(['DEL', `panel:pref:${codigo}`]);
+  await kvCmd(['SREM', 'panel:participants:index', codigo]);
+
+  if (await curriculo.apagarCurriculo(codigo)) resumo.curriculoApagado = true;
+
+  const cross = await kvGetJson(`panel:cross:${codigo}`, { consultations: [], invites: [] });
+  resumo.consultas = (cross.consultations || []).length;
+  resumo.convites = (cross.invites || []).length;
+  await kvCmd(['DEL', `panel:cross:${codigo}`]);
+
+  const gruposDoCodigo = await kvCmd(['SMEMBERS', `panel:galert:bycode:${codigo}`]);
+  for (const g of gruposDoCodigo) {
+    await kvCmd(['DEL', `panel:galert:${g}:${codigo}`]);
+    await kvCmd(['DEL', `panel:gobs:${g}:${codigo}`]);
+    if (celular) await kvCmd(['DEL', `panel:galertcel:${g}:${celular}`]);
+    resumo.gruposLimpos++;
+  }
+  await kvCmd(['DEL', `panel:galert:bycode:${codigo}`]);
+
+  if (celular) {
+    const gruposImport = await kvCmd(['SMEMBERS', `panel:gimport:bycel:${celular}`]);
+    for (const g of gruposImport) {
+      await apagarEntradaImportada(g, celular);
+      resumo.importsLimpos++;
+    }
+    await kvCmd(['DEL', `panel:gimport:bycel:${celular}`]);
+  }
+
+  const userIds = await listUserIds();
+  for (const id of userIds) {
+    const st = await kvGetJson(`panel:state:${id}`, null);
+    if (!st) continue;
+    let mudou = false;
+    for (const f of Object.keys(st.folders || {})) {
+      const antes = st.folders[f].length;
+      st.folders[f] = st.folders[f].filter((c) => c !== codigo);
+      if (st.folders[f].length !== antes) { resumo.pastas += antes - st.folders[f].length; mudou = true; }
+    }
+    if (st.notes && st.notes[codigo]) { delete st.notes[codigo]; mudou = true; }
+    if (Array.isArray(st.activity)) {
+      const antes = st.activity.length;
+      st.activity = st.activity.filter((a) => !String(a.text || '').includes(codigo));
+      if (st.activity.length !== antes) mudou = true;
+    }
+    if (mudou) await kvSetJson(`panel:state:${id}`, st);
+  }
+  return resumo;
+}
+
 // ---------------------------------------------------------------- handler
 module.exports = async (req, res) => {
   const send = (status, obj) => {
@@ -710,7 +849,11 @@ module.exports = async (req, res) => {
             await saveUser({
               id: u.id, label: u.label || u.id, role: u.role === 'admin' ? 'admin' : 'recruiter',
               master: Boolean(u.master),
-              pwHash: u.pwHash, blocked: false, ident: null,
+              pwHash: u.pwHash,
+              // Hash da SEGUNDA SENHA de diretoria (item 13): nasce com o
+              // usuário quando o seed a informa; sem ela, null.
+              dirHash: typeof u.dirHash === 'string' && u.dirHash ? u.dirHash : null,
+              blocked: false, ident: null,
             });
             created++;
           } else {
@@ -718,10 +861,14 @@ module.exports = async (req, res) => {
             // PRESERVA identificação e estado de bloqueio. A marca MASTER
             // só muda quando o seed a informa explicitamente (booleano):
             // seed antigo, sem o campo, não derruba o nível de ninguém.
+            // O mesmo vale para o dirHash: só troca quando o seed traz um
+            // hash novo — seed antigo, sem o campo, PRESERVA a segunda
+            // senha de diretoria já cadastrada.
             atual.label = u.label || atual.label;
             atual.role = u.role === 'admin' ? 'admin' : 'recruiter';
             if (typeof u.master === 'boolean') atual.master = u.master;
             atual.pwHash = u.pwHash;
+            if (typeof u.dirHash === 'string' && u.dirHash) atual.dirHash = u.dirHash;
             await saveUser(atual);
             updated++;
           }
@@ -795,10 +942,17 @@ module.exports = async (req, res) => {
       await kvCmd(['DEL', failKey]);
       if (user.blocked) return send(403, { error: 'Acesso bloqueado. Fale com o Augusto.' });
       const token = crypto.randomBytes(32).toString('hex');
-      await kvSetJson(`panel:session:${token}`, { userId: user.id, createdAt: now() }, SESSION_TTL_S);
+      // Sessão nova nasce SEM o nível diretoria (item 13): o desbloqueio
+      // com a segunda senha é por sessão e precisa ser refeito a cada
+      // login — por isso canImportCurriculos é false aqui, mesmo para
+      // admin/master: ele só vira true no "me" depois do desbloqueio.
+      await kvSetJson(`panel:session:${token}`, { userId: user.id, createdAt: now(), diretoria: false }, SESSION_TTL_S);
       return send(200, {
         ok: true, token, userId: user.id, label: user.label, role: user.role,
-        master: isMaster(user), canImportCurriculos: isMaster(user),
+        master: isMaster(user), canImportCurriculos: false,
+        temSenhaDiretoria: temSenhaDiretoria(user),
+        diretoriaCargo: user.ident ? cargoEhDiretoria(user.ident.cargo) : false,
+        diretoriaDesbloqueada: false,
         needsIdentification: !user.ident, ident: publicIdent(user),
       });
     }
@@ -811,6 +965,39 @@ module.exports = async (req, res) => {
     const user = await getUser(session.userId);
     if (!user) return send(401, { error: 'Usuário não encontrado.' });
     if (user.blocked) return send(403, { error: 'Acesso bloqueado. Fale com o Augusto.' });
+
+    // ------------------------------------------------- nível diretoria (item 13)
+    // Conferência da SEGUNDA SENHA com a MESMA trava do login: as chaves
+    // de falha/bloqueio são as do login, com o id do usuário no lugar do
+    // nome de login — erro na segunda senha conta para o mesmo bloqueio
+    // (5 erros -> trava de 15 min). O valor NUNCA é registrado em log.
+    // Devolve { ok:true } ou { status, error } para responder direto.
+    const conferirSenha2 = async (senha2) => {
+      const ip = ipDo(req);
+      const lockKey = `panel:loginlock:${user.id}:${ip}`;
+      const failKey = `panel:loginfail:${user.id}:${ip}`;
+      if (await kvCmd(['GET', lockKey])) {
+        return { status: 429, error: 'Muitas tentativas erradas. Acesso travado por alguns minutos — tente de novo mais tarde.' };
+      }
+      if (!/^\d{8}$/.test(String(senha2 || ''))) return { status: 400, error: ERRO_SENHA2_FORMATO };
+      if (!temSenhaDiretoria(user)) {
+        return { status: 403, error: 'Você não tem segunda senha de diretoria cadastrada. Fale com o Augusto.' };
+      }
+      if (!verifyPassword(String(senha2), user.dirHash)) {
+        const fails = await kvIncrComJanela(failKey, LOGIN_FAIL_WINDOW_S);
+        if (fails >= LOGIN_MAX_FAILS) {
+          await kvSetJson(lockKey, { lockedAt: now(), username: user.id }, LOGIN_LOCK_S);
+          await kvCmd(['DEL', failKey]);
+        }
+        return { status: 401, error: 'Segunda senha de diretoria não confere. Confira e tente de novo.' };
+      }
+      await kvCmd(['DEL', failKey]);
+      return { ok: true };
+    };
+    const desbloquearDiretoria = async () => {
+      session.diretoria = true;
+      await kvSetJson(`panel:session:${token}`, session, SESSION_TTL_S);
+    };
 
     const loadState = async () => kvGetJson(`panel:state:${user.id}`, { folders: {}, notes: {}, activity: [] });
     const saveState = async (st) => kvSetJson(`panel:state:${user.id}`, st);
@@ -827,9 +1014,32 @@ module.exports = async (req, res) => {
       case 'me': {
         return send(200, {
           ok: true, userId: user.id, label: user.label, role: user.role,
-          master: isMaster(user), canImportCurriculos: isMaster(user),
+          master: isMaster(user),
+          // Importar/excluir agora dependem do DESBLOQUEIO de diretoria
+          // desta sessão (item 13) — não mais da marca master.
+          canImportCurriculos: diretoriaDesbloqueada(session, user),
+          temSenhaDiretoria: temSenhaDiretoria(user),
+          diretoriaCargo: user.ident ? cargoEhDiretoria(user.ident.cargo) : false,
+          diretoriaDesbloqueada: diretoriaDesbloqueada(session, user),
           needsIdentification: !user.ident,
           ident: user.ident ? { ...user.ident } : null,
+        });
+      }
+      case 'unlockDiretoria': {
+        // Desbloqueio do NÍVEL DIRETORIA no meio da sessão (item 13):
+        // para quem tem segunda senha cadastrada e não a digitou na
+        // identificação (ou entrou por uma sessão nova). A conferência
+        // usa a mesma trava de erros do login (conferirSenha2).
+        if (!user.ident) return send(403, { error: 'Falta salvar sua identificação.', needsIdentification: true });
+        const conf = await conferirSenha2(body.senha2);
+        if (!conf.ok) return send(conf.status, { error: conf.error });
+        await desbloquearDiretoria();
+        const st = await loadState();
+        await logActivity(st, 'Desbloqueou o nível diretoria nesta sessão.');
+        await saveState(st);
+        return send(200, {
+          ok: true, diretoriaDesbloqueada: true,
+          canImportCurriculos: true,
         });
       }
       case 'saveIdentification': {
@@ -844,16 +1054,36 @@ module.exports = async (req, res) => {
           return send(400, { error: 'Preencha nome, cargo, nome fantasia e centro de custo.' });
         }
         if (!cnpjValido(ident.cnpj)) return send(400, { error: 'CNPJ inválido. Confira os números e tente de novo.' });
+        // NÍVEL DIRETORIA (item 13): cargo de diretoria + segunda senha
+        // cadastrada = salvar a identificação EXIGE a segunda senha
+        // (campo senha2 do formulário). Sem ela correta, NADA é salvo e
+        // nenhum poder abre — é a trava anti-fraude do desenho: digitar
+        // "diretor" no cargo, sozinho, não libera nada. Sessão já
+        // desbloqueada não digita de novo. Quem declara cargo de
+        // diretoria mas NÃO tem segunda senha cadastrada salva a
+        // identificação normalmente — e continua sem poder nenhum,
+        // porque sem dirHash não existe desbloqueio possível.
+        let desbloqueouNaIdent = false;
+        if (cargoEhDiretoria(ident.cargo) && temSenhaDiretoria(user) && !diretoriaDesbloqueada(session, user)) {
+          const conf = await conferirSenha2(body.senha2);
+          if (!conf.ok) return send(conf.status, { error: conf.error });
+          desbloqueouNaIdent = true;
+        }
         user.ident = ident;
         await saveUser(user);
         // A unidade desta identificação entra no cadastro do grupo
         // empresarial (raiz do CNPJ) — é a amarração que faz as unidades
         // do mesmo grupo "se conversarem" (alerta e observações do grupo).
         await upsertUnidadeDoGrupo(user);
+        if (desbloqueouNaIdent) await desbloquearDiretoria();
         const st = await loadState();
         await logActivity(st, 'Salvou a identificação da empresa.');
         await saveState(st);
-        return send(200, { ok: true, ident: publicIdent(user) });
+        return send(200, {
+          ok: true, ident: publicIdent(user),
+          diretoriaCargo: cargoEhDiretoria(ident.cargo),
+          diretoriaDesbloqueada: diretoriaDesbloqueada(session, user),
+        });
       }
       default:
         break;
@@ -865,7 +1095,7 @@ module.exports = async (req, res) => {
     // --- TODA ação que recebe código de participante exige código SÓ
     // NUMÉRICO: a recusa (400) acontece aqui, antes de qualquer leitura ou
     // escrita, para nenhuma ação precisar repetir a checagem.
-    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert'];
+    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert', 'excluirParticipante', 'excluirCurriculo'];
     let codigoAcao = null;
     if (ACOES_COM_CODIGO.includes(action)) {
       codigoAcao = codigoNumerico(body.codigo);
@@ -892,15 +1122,16 @@ module.exports = async (req, res) => {
       }
       case 'importCurriculos': {
         // IMPORTAÇÃO DE CURRÍCULOS DE OUTRAS BASES (item 12 do
-        // cabeçalho): função de nível MASTER — admin ou usuário com a
-        // marca master. Recrutador comum recebe 403 MESMO com sessão
-        // válida (a tela nem mostra o botão para ele, mas a trava de
-        // verdade é esta). Cada arquivo passa pela MESMA triagem dos
+        // cabeçalho), RE-GATE do item 13: importar agora é poder do
+        // NÍVEL DIRETORIA DESBLOQUEADO nesta sessão. A marca master
+        // sozinha NÃO basta mais (nem o papel de admin): sem o
+        // desbloqueio com a segunda senha, a resposta é 403 MESMO com
+        // sessão válida. Cada arquivo passa pela MESMA triagem dos
         // recepcionados; a trava da spec (formato/páginas/tamanho) é
         // POR ARQUIVO: o arquivo recusado volta no relatório do envio
         // com o motivo e NÃO derruba os demais do lote.
-        if (!isMaster(user)) {
-          return send(403, { error: 'Importar currículos é função de nível master (o Augusto, admin, ou usuário master).' });
+        if (!diretoriaDesbloqueada(session, user)) {
+          return send(403, { error: ERRO_DIRETORIA });
         }
         const arquivos = Array.isArray(body.arquivos) ? body.arquivos : [];
         if (!arquivos.length) return send(400, { error: 'Nenhum arquivo chegou. Escolha os currículos e tente de novo.' });
@@ -982,7 +1213,7 @@ module.exports = async (req, res) => {
           ok: true,
           contadores: curriculo.contadoresDeImportados(metas),
           itens, totalFiltrado: itens.length,
-          canImportCurriculos: isMaster(user),
+          canImportCurriculos: diretoriaDesbloqueada(session, user),
         });
       }
       case 'listParticipants': {
@@ -1276,14 +1507,17 @@ module.exports = async (req, res) => {
         return send(200, { ok: true, observacao: obs });
       }
       case 'importGroupList': {
-        // IMPORTAÇÃO EM MASSA DA LISTA DO GRUPO (item 10): só o ADMIN
-        // importa — o arquivo chega ao Augusto por canal seguro, ele
-        // extrai nome+celular (a extração do PDF/planilha é fora da API)
-        // e importa endereçando o grupo pela raiz do CNPJ da empresa.
-        // CPF nunca entra. A resposta é o RELATÓRIO da importação:
-        // contagens + as linhas inválidas (só elas voltam, para a empresa
-        // corrigir); a lista válida NÃO é ecoada.
-        if (user.role !== 'admin') return send(403, { error: 'Só o Augusto (admin) importa a lista de um grupo.' });
+        // IMPORTAÇÃO EM MASSA DA LISTA DO GRUPO (item 10), RE-GATE do
+        // item 13: importar base/lista agora é poder do NÍVEL DIRETORIA
+        // DESBLOQUEADO nesta sessão (antes era "só o admin"; a marca de
+        // admin sozinha não basta mais). O arquivo chega ao Augusto por
+        // canal seguro, ele extrai nome+celular (a extração do
+        // PDF/planilha é fora da API) e importa endereçando o grupo pela
+        // raiz do CNPJ da empresa. CPF nunca entra. A resposta é o
+        // RELATÓRIO da importação: contagens + as linhas inválidas (só
+        // elas voltam, para a empresa corrigir); a lista válida NÃO é
+        // ecoada.
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
         const groupId = String(body.groupId || '');
         if (!/^\d{8}$/.test(groupId)) return send(400, { error: 'Informe a raiz do CNPJ do grupo (8 dígitos).' });
         const modo = body.modo === 'substituir' ? 'substituir' : 'adicionar';
@@ -1363,7 +1597,9 @@ module.exports = async (req, res) => {
       case 'removeGroupImportBatch': {
         // Retirada de um lote a pedido da empresa (retenção sob controle
         // dela): apaga as entradas daquele lote e marca o lote removido.
-        if (user.role !== 'admin') return send(403, { error: 'Só o Augusto (admin) retira a lista de um grupo.' });
+        // É uma EXCLUSÃO — pelo item 13, exige o nível diretoria
+        // desbloqueado nesta sessão.
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
         const groupId = String(body.groupId || '');
         const batchId = String(body.batchId || '');
         if (!/^\d{8}$/.test(groupId) || !batchId) return send(400, { error: 'Informe o grupo (raiz do CNPJ) e o lote.' });
@@ -1556,6 +1792,52 @@ module.exports = async (req, res) => {
         await saveState(st);
         return send(200, { ok: true });
       }
+      case 'excluirParticipante': {
+        // EXCLUSÃO DEFINITIVA DE PARTICIPANTE PELO PAINEL (item 13):
+        // poder do nível diretoria desbloqueado. Apaga TUDO do código
+        // (ficha, participações, currículo, cruzamento, alertas e
+        // observações de grupo, entradas importadas do celular, menções
+        // nas pastas/notas/históricos) e grava as lápides — a
+        // sincronização nunca ressuscita. Sem volta.
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
+        const codigo = codigoAcao;
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        const resumo = await excluirParticipanteDefinitivo(p, 'exclusao-pelo-painel-nivel-diretoria');
+        const st = await loadState();
+        await logActivity(st, `Excluiu definitivamente o participante do código ${codigo} (nível diretoria).`);
+        await saveState(st);
+        return send(200, { ok: true, resumo });
+      }
+      case 'excluirCurriculo': {
+        // EXCLUSÃO DEFINITIVA DO CURRÍCULO RECEBIDO (item 13): apaga o
+        // arquivo e a triagem guardados na ferramenta para o código —
+        // a ficha do participante fica, sem o currículo. Nível diretoria.
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
+        const codigo = codigoAcao;
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const apagou = await curriculo.apagarCurriculo(codigo);
+        if (!apagou) return send(404, { error: 'Este participante não tem currículo guardado na ferramenta.' });
+        const st = await loadState();
+        await logActivity(st, `Excluiu definitivamente o currículo do código ${codigo} (nível diretoria).`);
+        await saveState(st);
+        return send(200, { ok: true });
+      }
+      case 'excluirCurriculoImportado': {
+        // EXCLUSÃO DEFINITIVA DE CURRÍCULO IMPORTADO (item 13): apaga o
+        // arquivo, os metadados e os índices (celular e código IMP) do
+        // importado. Nível diretoria desbloqueado.
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
+        const idImp = String(body.id || '');
+        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idImp)) return send(400, { error: 'Identificador de currículo importado inválido.' });
+        const apagou = await curriculo.apagarCurriculoImportado(idImp);
+        if (!apagou) return send(404, { error: 'Currículo importado não encontrado.' });
+        const st = await loadState();
+        await logActivity(st, 'Excluiu definitivamente um currículo importado (nível diretoria).');
+        await saveState(st);
+        return send(200, { ok: true });
+      }
       case 'listMyActivity': {
         const st = await loadState();
         return send(200, { ok: true, activity: st.activity });
@@ -1569,6 +1851,7 @@ module.exports = async (req, res) => {
           if (!u) continue;
           list.push({
             id: u.id, label: u.label, role: u.role, master: isMaster(u), blocked: Boolean(u.blocked),
+            temSenhaDiretoria: temSenhaDiretoria(u),
             ident: u.ident ? { nome: u.ident.nome, nomeFantasia: u.ident.nomeFantasia } : null,
           });
         }
@@ -1605,5 +1888,10 @@ module.exports.processarLinhasImportacao = processarLinhasImportacao;
 module.exports.ALERTA_MOTIVOS = ALERTA_MOTIVOS;
 module.exports.ALERTA_MOTIVO_LABELS = ALERTA_MOTIVO_LABELS;
 module.exports.isMaster = isMaster;
+module.exports.cargoEhDiretoria = cargoEhDiretoria;
+module.exports.CARGOS_DIRETORIA_BASE = CARGOS_DIRETORIA_BASE;
+module.exports.temSenhaDiretoria = temSenhaDiretoria;
+module.exports.diretoriaDesbloqueada = diretoriaDesbloqueada;
+module.exports.ERRO_DIRETORIA = ERRO_DIRETORIA;
 module.exports.CV_IMPORT_LOTE_MAX = CV_IMPORT_LOTE_MAX;
 module.exports.CV_IMPORT_POR_ENVIO_MAX = CV_IMPORT_POR_ENVIO_MAX;
