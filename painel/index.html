@@ -100,7 +100,7 @@
   <section id="tela-ident" class="cartao escondido">
     <h2 id="ident-titulo">Sua identificação (só na primeira vez)</h2>
     <p class="muted">Estes dados aparecem para os outros recrutadores quando você consulta, reserva ou convida um participante. O CNPJ é conferido no servidor.</p>
-    <!-- PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 20 do
+    <!-- PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 22 do
          servidor): quem já tem identificação mas ainda não cadastrou
          e-mail + celular é levado a completar o cadastro ANTES de ver
          o painel — este aviso só aparece nesse caso. -->
@@ -390,7 +390,7 @@ function mostrarTela(nome) {
   $(nome).classList.remove('escondido');
 }
 
-// Portão de entrada dos contatos de recuperação (item 20 do
+// Portão de entrada dos contatos de recuperação (item 22 do
 // servidor): quem entrou mas ainda não cadastrou e-mail + celular é
 // levado a COMPLETAR O CADASTRO antes de ver o painel — a tela é a
 // mesma da identificação (quem já tem identificação salva vê os dados
@@ -478,7 +478,7 @@ function atualizarCampoSenha2() {
 // atualizar é preencher os dois de novo (em branco = não mexe).
 function atualizarCamposRecuperacao() {
   const semCadastro = !eu || eu.needsRecuperacao || !eu.recuperacao;
-  // Aviso do portão de entrada (item 20): aparece quando a pessoa foi
+  // Aviso do portão de entrada (item 22): aparece quando a pessoa foi
   // levada a esta tela para COMPLETAR o cadastro (tem identificação,
   // faltam os contatos) — some no editar comum e na primeira vez.
   $('ident-aviso-portao').classList.toggle('escondido', !(eu && eu.needsRecuperacao && eu.ident));
@@ -1765,4 +1765,3 @@ if (token) { abrirPainel().catch(() => mostrarTela('tela-login')); }
 </script>
 </body>
 </html>
-
