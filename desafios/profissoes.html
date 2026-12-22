@@ -620,7 +620,7 @@
         <nav class="jornada" aria-label="Atalhos rápidos">
           <a class="passo p1" href="/participante/?ir=enviar"><b>1</b><span class="passo-txt">Enviar o currículo</span></a><span class="seta" aria-hidden="true">›</span>
           <a class="passo p2" href="/participante/?ir=acompanhar"><b>2</b><span class="passo-txt">Acompanhar</span></a><span class="seta" aria-hidden="true">›</span>
-          <a class="passo p3" href="#cardInicio"><b>3</b><span class="passo-txt">Fazer o desafio</span></a><span class="seta" aria-hidden="true">›</span>
+          <a class="passo p3" href="#cardInicio"><b>3</b><span class="passo-txt">Fazer o desafio — simular entrevista</span></a><span class="seta" aria-hidden="true">›</span>
           <a class="passo p4" id="passoAlerta" href="#alertaBox"><b>4</b><span class="passo-txt">⚠️ Alerta: dicas importantes</span></a>
         </nav>
         <a class="btn-topo-andamento" href="/participante/">👉 Acompanhe seu andamento<small>Já participou? Toque aqui: veja quem já olhou seu currículo e envie o seu pela própria página.</small></a>
@@ -650,9 +650,24 @@
           </div>
         </div>
 
+        <!-- ORDEM DA PRÉVIA APROVADA (22 dez 2026): os 3 caminhos ganharam
+             cartão próprio ANTES do formulário — a ordem enxuta é:
+             atalhos → acompanhar → alerta → 3 caminhos → formulário → apoio. -->
+        <div class="card" id="cardCaminhos">
+          <div class="caminhos" id="caminhosBox">
+            <h3 class="caminhos-titulo">O que você quer fazer?</h3>
+            <p class="caminhos-sub">Toque numa opção — a página te leva ao lugar certo:</p>
+            <button type="button" class="caminho c-vaga" id="caminhoVaga" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">💼</span><span class="caminho-txt"><strong>Estou me candidatando a uma vaga</strong><small>Escreva a vaga que você quer no campo logo abaixo.</small></span></button>
+            <button type="button" class="caminho c-banco" id="caminhoBanco" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">🏦</span><span class="caminho-txt"><strong>Quero entrar no Banco de Oportunidades</strong><small>Deixe seu currículo para futuras indicações — você escolhe a sua área.</small></span></button>
+            <button type="button" class="caminho c-so" id="caminhoSo" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">🎯</span><span class="caminho-txt"><strong>Só participei do desafio</strong><small>Sem compromisso: faça o desafio, receba seu código e guarde.</small></span></button>
+            <p class="caminho-nota" id="caminhoNota" role="note"></p>
+          </div>
+        </div>
+
         <div class="card" id="cardInicio">
-          <h2>Faça sua participação gratuita</h2>
+          <h2>📋 Participar do Desafio das Profissões — simular entrevista</h2>
           <p class="setup-sub">Leva menos de 1 minuto. Boa sorte e sucesso! 🍀</p>
+          <p class="hint">É uma <strong>simulação de entrevista</strong>: um treinamento para você chegar preparado na entrevista de verdade.</p>
           <p class="pra-quem">Pra quem está se candidatando a vagas, enviando e <br />atualizando o currículo e se preparando para entrevistas</p>
           <div class="frases-rot" id="frasesRot" role="note" aria-label="Avisos rápidos">
             <span class="frase-rot ativa">Manda currículo e nunca é chamado pra entrevista?</span>
@@ -679,15 +694,6 @@
               <p>Pesquise vagas e faça a <strong>pré-análise do seu currículo DE GRAÇA</strong> em <strong>www.chancenavaga.com.br</strong> — se estiver no seu perfil, mande seu currículo, é gratuito. Serviços opcionais pagos: análise completa e currículo do zero.</p>
               <p class="info-discreta">Você pode ter nos conhecido por indicação de amigos, internet, redes sociais, rádio e TV ou plataformas de emprego.</p>
             </div>
-          </div>
-
-          <div class="caminhos" id="caminhosBox">
-            <h3 class="caminhos-titulo">O que você quer fazer?</h3>
-            <p class="caminhos-sub">Toque numa opção — a página te leva ao lugar certo:</p>
-            <button type="button" class="caminho c-vaga" id="caminhoVaga" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">💼</span><span class="caminho-txt"><strong>Estou me candidatando a uma vaga</strong><small>Escreva a vaga que você quer no campo logo abaixo.</small></span></button>
-            <button type="button" class="caminho c-banco" id="caminhoBanco" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">🏦</span><span class="caminho-txt"><strong>Quero entrar no Banco de Oportunidades</strong><small>Deixe seu currículo para futuras indicações — você escolhe a sua área.</small></span></button>
-            <button type="button" class="caminho c-so" id="caminhoSo" aria-pressed="false"><span class="caminho-ico" aria-hidden="true">🎯</span><span class="caminho-txt"><strong>Só participei do desafio</strong><small>Sem compromisso: faça o desafio, receba seu código e guarde.</small></span></button>
-            <p class="caminho-nota" id="caminhoNota" role="note"></p>
           </div>
 
           <div id="nameFields">
@@ -790,10 +796,12 @@
         </div>
 
         <div class="card">
-          <h2>🎤 Simulador de Entrevista</h2>
-          <p class="hint"><strong>É um treino extra</strong>, só de entrevista — a simulação principal é o <strong>Desafio das Profissões</strong>, no topo da página.</p>
-          <p class="hint">Treine como se fosse para valer: escolha a área da entrevista e responda perguntas reais que os recrutadores fazem. A melhor resposta pontua — e cada resposta vem com a explicação do porquê e do que evitar.</p>
-          <button type="button" class="btn secondary" id="btnSimOpen">Abrir o Simulador de Entrevista</button>
+          <button type="button" class="fold-head" id="btnFoldSim" aria-expanded="false"><span>👉 🎤 Simulador de Entrevista — treino extra</span><span class="fold-arrow">▾ toque para ver</span></button>
+          <div class="fold-body hidden" id="foldSim">
+            <p class="hint"><strong>É um treino extra</strong>, só de entrevista — a simulação principal é o <strong>Desafio das Profissões</strong>, no topo da página.</p>
+            <p class="hint">Treine como se fosse para valer: escolha a área da entrevista e responda perguntas reais que os recrutadores fazem. A melhor resposta pontua — e cada resposta vem com a explicação do porquê e do que evitar.</p>
+            <button type="button" class="btn secondary" id="btnSimOpen">Abrir o Simulador de Entrevista</button>
+          </div>
         </div>
 
         <button type="button" class="btn secondary" id="btnVitrine" aria-expanded="false">👉 🔎 Ver as profissões em alta <span id="vitrineArrow" aria-hidden="true">▾</span></button>
@@ -3023,6 +3031,8 @@
       if(bI) wireFold("btnFoldInfo", "foldInfo", bI.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
       var bAl = byId("btnFoldAlerta");
       if(bAl) wireFold("btnFoldAlerta", "foldAlerta", bAl.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
+      var bSim = byId("btnFoldSim");
+      if(bSim) wireFold("btnFoldSim", "foldSim", bSim.querySelector(".fold-arrow"), "▾ toque para ver", "▴ fechar");
       var bV = byId("btnFoldVagas");
       if(bV) wireFold("btnFoldVagas", "foldVagas", bV.querySelector(".fold-arrow"), "▾ toque para abrir", "▴ fechar");
       /* EXIGÊNCIA 17dez (5): tocar numa vaga comum PREENCHE o campo da vaga;
