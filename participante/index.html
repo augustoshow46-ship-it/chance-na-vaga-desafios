@@ -71,6 +71,29 @@
   .colchete-corpo{border:2px solid var(--borda);border-top:none;border-radius:0 0 12px 12px;padding:12px 14px;font-size:15px;line-height:1.55}
   @media (prefers-reduced-motion: reduce){ .btn-comecar,.seta-pisca,.passo-next{ animation:none; } .passo-next{ outline:3px solid var(--azul2); outline-offset:3px; } }
   @media (max-width:560px){ header h1{font-size:22px} }
+  /* ===== VOZ: ditado + Conversar com a Maga (22 dez 2026) ===== */
+  .voz-linha{display:flex;gap:8px;align-items:stretch}
+  .voz-linha input{flex:1 1 auto;width:auto;min-width:0}
+  button.btn-mic{width:auto;flex:0 0 auto;padding:0 16px;font-size:20px;line-height:1;background:#eef4ff;color:var(--azul);border:2px solid #c9d9f6;border-radius:10px}
+  button.btn-mic.ouvindo{background:var(--vermelho);border-color:var(--vermelho);color:#fff;animation:micPulso 1s ease-in-out infinite}
+  @keyframes micPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(210,59,59,0);} 50%{ box-shadow:0 0 0 6px rgba(210,59,59,.35);} }
+  .voz-status{background:#fff7e0;border:1px solid #f0d48a;color:#6b5410;border-radius:10px;padding:8px 12px;margin-top:8px;font-size:14px}
+  .maga-card{background:#fff;border:2px solid var(--dourado);border-radius:14px;padding:14px;margin-bottom:16px;box-shadow:0 2px 8px rgba(11,61,145,.08)}
+  button.maga-chave{width:100%;display:flex;align-items:center;gap:12px;background:#eef4ff;color:var(--azul);border:2px solid #c9d9f6;border-radius:999px;padding:10px 16px;font-size:18px;font-weight:800;text-align:left}
+  button.maga-chave .maga-chave-bola{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:#b9c8dd;position:relative;transition:background .2s}
+  button.maga-chave.ligada{background:var(--verde);border-color:var(--verde);color:#fff}
+  button.maga-chave.ligada .maga-chave-bola{background:#fff}
+  .maga-sub{color:var(--suave);font-size:14px;margin:10px 2px 0;line-height:1.5}
+  .maga-painel{margin-top:12px;border-top:1px dashed var(--borda);padding-top:12px}
+  .maga-fala{font-size:19px;font-weight:700;color:var(--azul);line-height:1.45;background:#fff8e1;border:1px solid #f0d48a;border-radius:12px;padding:12px 14px}
+  .maga-fala.ouvindo-agora{border-color:var(--vermelho);box-shadow:0 0 0 3px rgba(210,59,59,.25)}
+  .maga-ouviu{color:var(--suave);font-size:14px;margin-top:8px;min-height:18px}
+  .maga-botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .maga-botoes button{width:auto;flex:1 1 auto;padding:12px 10px;font-size:15px;background:#eef1f5;color:var(--texto)}
+  .maga-botoes button[data-acao="sim"]{background:var(--verde);color:#fff}
+  .maga-botoes button[data-acao="nao"]{background:#fdecec;color:#8c1f1f}
+  .maga-botoes button[data-acao="continuar"]{background:var(--azul2);color:#fff}
+  @media (prefers-reduced-motion: reduce){ button.btn-mic.ouvindo{ animation:none; } }
 </style>
 </head>
 <body>
@@ -911,6 +934,755 @@
     }
   })();
 </script>
+<script>
+/* ============ VOZ: ditado por campo + MODO CONVERSA COM A MAGA ============
+   Pedido do Augusto (22 dez 2026, 03:03–03:08). TUDO opcional e aditivo:
+   - Botões de microfone ao lado dos campos-chave: a pessoa toca, fala e o
+     campo é preenchido (telefone/código: só os dígitos da fala; nome e
+     vaga: o texto como foi falado).
+   - A chavinha "Conversar com a Maga" liga o MODO CONVERSA: a Maga guia
+     por voz (a página pergunta com a voz do navegador em pt-BR e escuta
+     as respostas), confirma lendo de volta, aceita corrigir por voz
+     ("não" repete) ou digitando, e aceita pedidos de pesquisa
+     ("Maga, pesquisa...") sobre o seletor de áreas que já existe.
+   - Navegador sem suporte a escuta (ou sem fala, no modo conversa): os
+     botões e a chavinha simplesmente NÃO aparecem — a página fica
+     exatamente como sempre foi. Erro de reconhecimento: no máximo 2
+     tentativas por campo e o campo cai pro teclado, sem travar o fluxo.
+   A voz falada é a voz de sistema pt-BR do aparelho (a identificação é
+   da Maga; não é a voz gravada dela). */
+(function () {
+  'use strict';
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var temEscuta = typeof SR === 'function';
+  var temFala = ('speechSynthesis' in window) && (typeof window.SpeechSynthesisUtterance === 'function');
+
+  /* ---------- utilidades puras (também usadas pelo teste) ---------- */
+  function semAcento(s) {
+    return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  var NUM_UM = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, meia: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezesseis: 16, dezasseis: 16, dezessete: 17, dezassete: 17, dezoito: 18, dezenove: 19 };
+  var NUM_DEZ = { vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90 };
+  /* Extrai os dígitos de uma fala: aceita números digitados ("11 99999"),
+     ditados um a um ("um um nove nove...") e por extenso ("noventa e
+     nove", "onze", "meia" = 6). Qualquer outra palavra é ignorada. */
+  function falaParaDigitos(texto) {
+    if (!texto) return '';
+    var toks = semAcento(texto).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+    var out = '';
+    for (var i = 0; i < toks.length; i++) {
+      var tk = toks[i];
+      if (/^\d+$/.test(tk)) { out += tk; continue; }
+      if (Object.prototype.hasOwnProperty.call(NUM_DEZ, tk)) {
+        var prox = toks[i + 1], prox2 = toks[i + 2];
+        if (prox === 'e' && Object.prototype.hasOwnProperty.call(NUM_UM, prox2) && NUM_UM[prox2] < 10) {
+          out += String(NUM_DEZ[tk] + NUM_UM[prox2]); i += 2;
+        } else { out += String(NUM_DEZ[tk]); }
+        continue;
+      }
+      if (Object.prototype.hasOwnProperty.call(NUM_UM, tk)) { out += String(NUM_UM[tk]); continue; }
+      if (tk === 'cem' || tk === 'cento') { out += '100'; continue; }
+    }
+    return out;
+  }
+  function interpretarSimNao(texto) {
+    var t = semAcento(texto).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+    if (!t.length) return '';
+    var junto = t.join(' ');
+    if (/^(nao|errado|errou|negativo|outro|outra|corrigir|trocar)/.test(junto)) return 'nao';
+    if (/^(esta certo|ta certo|isso mesmo|pode ser|certinho)/.test(junto)) return 'sim';
+    var p = t[0];
+    if (['sim', 'isso', 'certo', 'correto', 'ok', 'pode', 'confirmo', 'aham', 'uhum', 'beleza', 'perfeito'].indexOf(p) >= 0) return 'sim';
+    return '';
+  }
+  /* Detecta o pedido de pesquisa ("Maga, pesquisa motorista", "quero
+     saber de vendas"...) e devolve o termo; sem gatilho, devolve null. */
+  function comandoPesquisa(texto) {
+    var t = semAcento(texto).trim();
+    var m = t.match(/^(?:oi[, ]+)?(?:maga[, ]+)?(?:pesquisa|pesquise|pesquisar|procura|procure|procurar|busca|busque|buscar|quero saber|me fala|me conte|me mostra|mostra|como e ser|sobre)\s+(?:de\s+|da\s+|do\s+|o\s+|a\s+)?(.+)$/);
+    if (m) return m[1].replace(/\s+/g, ' ').trim();
+    return null;
+  }
+  function capitalizarNome(s) {
+    return String(s || '').trim().replace(/\s+/g, ' ').split(' ').map(function (w) {
+      return w ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+    }).join(' ');
+  }
+  function formatarCelularLeitura(dig) {
+    var d = String(dig || '');
+    if (d.length < 10) return d.split('').join(' ');
+    var ddd = d.slice(0, 2), resto = d.slice(2);
+    var meio = resto.length > 4 ? resto.slice(0, resto.length - 4) : resto;
+    var fim = resto.length > 4 ? resto.slice(-4) : '';
+    return ddd.split('').join(' ') + '; ' + meio.split('').join(' ') + (fim ? '; ' + fim.split('').join(' ') : '');
+  }
+  window.__ANM_VOZ = {
+    falaParaDigitos: falaParaDigitos,
+    interpretarSimNao: interpretarSimNao,
+    comandoPesquisa: comandoPesquisa,
+    temEscuta: temEscuta, temFala: temFala
+  };
+  if (!temEscuta) return; // Sem suporte a escuta: NADA muda na página.
+
+  var $id = function (id) { return document.getElementById(id); };
+  function disparar(el, tipo) { el.dispatchEvent(new Event(tipo, { bubbles: true })); }
+  function preencher(el, valor) { el.value = valor; disparar(el, 'input'); disparar(el, 'change'); }
+  function visivel(el) {
+    var n = el;
+    while (n && n !== document.body) {
+      if (n.classList && n.classList.contains('escondido')) return false;
+      n = n.parentElement;
+    }
+    return Boolean(el);
+  }
+  function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function esperarCondicao(fn, tentativas) {
+    for (var i = 0; i < (tentativas || 10); i++) { if (fn()) return true; await esperar(450); }
+    return fn();
+  }
+  function textoErro(id) {
+    var el = $id(id);
+    return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+
+  /* ---------- escuta (uma por vez, no mundo inteiro) ---------- */
+  var recAtual = null;
+  function pararEscuta() {
+    if (recAtual) { try { recAtual.abort(); } catch (e) {} recAtual = null; }
+  }
+  function ouvir() {
+    return new Promise(function (resolve) {
+      pararEscuta();
+      var rec;
+      try { rec = new SR(); } catch (e) { resolve({ ok: false, erro: 'indisponivel' }); return; }
+      recAtual = rec;
+      rec.lang = 'pt-BR';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.continuous = false;
+      var fechado = false;
+      function fim(r) { if (fechado) return; fechado = true; if (recAtual === rec) recAtual = null; resolve(r); }
+      rec.onresult = function (ev) {
+        try {
+          var t = ev.results[ev.resultIndex][0].transcript || '';
+          fim({ ok: true, texto: t });
+        } catch (e) { fim({ ok: false, erro: 'vazio' }); }
+      };
+      rec.onerror = function (ev) { fim({ ok: false, erro: (ev && ev.error) || 'erro' }); };
+      rec.onend = function () { fim({ ok: false, erro: 'fim' }); };
+      try { rec.start(); } catch (e) { fim({ ok: false, erro: 'indisponivel' }); }
+    });
+  }
+
+  /* ---------- fala (voz de sistema pt-BR) ---------- */
+  function vozPt() {
+    try {
+      var vs = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < vs.length; i++) if (/^pt[-_]BR/i.test(vs[i].lang || '')) return vs[i];
+      for (var j = 0; j < vs.length; j++) if (/^pt/i.test(vs[j].lang || '')) return vs[j];
+    } catch (e) {}
+    return null;
+  }
+  if (temFala) { try { window.speechSynthesis.getVoices(); } catch (e) {} }
+  function falar(texto) {
+    return new Promise(function (resolve) {
+      if (!temFala) { setTimeout(resolve, 350); return; }
+      var resolvido = false;
+      function fim() { if (!resolvido) { resolvido = true; resolve(); } }
+      try {
+        window.speechSynthesis.cancel();
+        var u = new window.SpeechSynthesisUtterance(texto);
+        u.lang = 'pt-BR';
+        var v = vozPt(); if (v) u.voice = v;
+        u.rate = 1.02;
+        u.onend = fim; u.onerror = fim;
+        window.speechSynthesis.speak(u);
+        setTimeout(fim, Math.max(2600, texto.length * 115)); // rede de segurança
+      } catch (e) { fim(); }
+    });
+  }
+  function calar() { if (temFala) { try { window.speechSynthesis.cancel(); } catch (e) {} } }
+
+  /* ================= DITADO POR CAMPO ================= */
+  var guiaAtivo = null; // modo conversa ligado (em alguma tela)
+  var CAMPOS_VOZ = [
+    { id: 'env-nome', tipo: 'nome', rotulo: 'o seu nome' },
+    { id: 'env-vaga', tipo: 'texto', rotulo: 'a vaga' },
+    { id: 'cv-vaga', tipo: 'texto', rotulo: 'a vaga' },
+    { id: 'env-celular', tipo: 'digitos', rotulo: 'o seu celular' },
+    { id: 'celular', tipo: 'digitos', rotulo: 'o seu celular' },
+    { id: 'env-codigo-conf', tipo: 'digitos', rotulo: 'o código de validação' },
+    { id: 'codigo-confirmacao', tipo: 'digitos', rotulo: 'o código de validação' },
+    { id: 'codigo', tipo: 'digitos', rotulo: 'o seu código único' }
+  ];
+  CAMPOS_VOZ.forEach(function (cfg) {
+    var el = $id(cfg.id);
+    if (!el) return;
+    var linha = document.createElement('div');
+    linha.className = 'voz-linha';
+    el.parentNode.insertBefore(linha, el);
+    linha.appendChild(el);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-mic';
+    btn.textContent = '🎤';
+    btn.title = 'Falar ' + cfg.rotulo;
+    btn.setAttribute('aria-label', 'Falar ' + cfg.rotulo);
+    linha.appendChild(btn);
+    var status = document.createElement('div');
+    status.className = 'voz-status escondido';
+    status.setAttribute('aria-live', 'polite');
+    linha.parentNode.insertBefore(status, linha.nextSibling);
+    var ouvindo = false;
+    btn.addEventListener('click', async function () {
+      if (ouvindo || guiaAtivo) return;
+      ouvindo = true;
+      btn.classList.add('ouvindo'); btn.textContent = '🔴';
+      status.classList.add('escondido');
+      var r = await ouvir();
+      btn.classList.remove('ouvindo'); btn.textContent = '🎤';
+      ouvindo = false;
+      if (r.ok && r.texto && r.texto.trim()) {
+        if (cfg.tipo === 'digitos') {
+          var dig = falaParaDigitos(r.texto);
+          if (el.maxLength > 0) dig = dig.slice(0, el.maxLength);
+          if (dig) { preencher(el, dig); return; }
+        } else {
+          preencher(el, cfg.tipo === 'nome' ? capitalizarNome(r.texto) : r.texto.trim());
+          return;
+        }
+      }
+      status.textContent = 'Não entendi — toque no 🎤 e fale de novo, ou digite, sem problema.';
+      status.classList.remove('escondido');
+    });
+  });
+
+  /* ================= MODO CONVERSA COM A MAGA ================= */
+  function Cancelado() {}
+  function criarGuia(opcoes) {
+    var tela = $id(opcoes.telaId);
+    if (!tela) return null;
+    var cartao = document.createElement('div');
+    cartao.className = 'maga-card';
+    cartao.innerHTML =
+      '<button type="button" class="maga-chave" role="switch" aria-checked="false">' +
+      '<span class="maga-chave-bola" aria-hidden="true"></span>' +
+      '<span>Conversar com a Maga 🎤</span></button>' +
+      '<p class="maga-sub">A Maga te guia por voz: ela pergunta, você responde falando — sem precisar tocar no celular. ' +
+      'Sem poder digitar? Toque no 🎤 e fale.</p>' +
+      '<div class="maga-painel escondido">' +
+      '<div class="maga-fala" aria-live="polite"></div>' +
+      '<div class="maga-ouviu"></div>' +
+      '<div class="maga-botoes">' +
+      '<button type="button" data-acao="sim" class="escondido">👍 Sim</button>' +
+      '<button type="button" data-acao="nao" class="escondido">👎 Não</button>' +
+      '<button type="button" data-acao="repetir">🔁 Repetir</button>' +
+      '<button type="button" data-acao="pesquisar" class="escondido">🔎 Pesquisar área</button>' +
+      '<button type="button" data-acao="digitar">⌨️ Vou digitar</button>' +
+      '<button type="button" data-acao="continuar" class="escondido">Continuar ▶</button>' +
+      '<button type="button" data-acao="desligar">⏹️ Desligar</button>' +
+      '</div></div>';
+    opcoes.inserir(cartao);
+    var chave = cartao.querySelector('.maga-chave');
+    var painel = cartao.querySelector('.maga-painel');
+    var falaEl = cartao.querySelector('.maga-fala');
+    var ouviuEl = cartao.querySelector('.maga-ouviu');
+    var botoes = {};
+    cartao.querySelectorAll('.maga-botoes button').forEach(function (b) { botoes[b.getAttribute('data-acao')] = b; });
+
+    var guia = { fluxo: opcoes.fluxo, ativo: false, sessao: 0, _espera: null, _acaoPendente: '', passos: opcoes.passos };
+    function mostrarBotoes(lista) {
+      Object.keys(botoes).forEach(function (k) {
+        var quer = lista.indexOf(k) >= 0;
+        if (k === 'pesquisar') quer = quer && Boolean(opcoes.comPesquisa);
+        botoes[k].classList.toggle('escondido', !quer);
+      });
+    }
+    guia._mostrarBotoes = mostrarBotoes;
+    function acordar(acao) {
+      var e = guia._espera;
+      guia._espera = null;
+      if (e) e(acao); else guia._acaoPendente = acao;
+    }
+    guia._acordar = acordar;
+    Object.keys(botoes).forEach(function (k) {
+      botoes[k].addEventListener('click', function () {
+        if (k === 'desligar') { guia.desligar(); return; }
+        if (k === 'pesquisar') { acordar('pesquisar'); return; }
+        acordar(k);
+      });
+    });
+    guia.esperarAcao = function (sessao) {
+      return new Promise(function (resolve) {
+        if (guia._acaoPendente) { var a = guia._acaoPendente; guia._acaoPendente = ''; resolve(a); return; }
+        var meu = function (acao) { resolve(acao); };
+        guia._espera = meu;
+        (function vigia() {
+          if (!guia.ativo || guia.sessao !== sessao) { if (guia._espera === meu) guia._espera = null; resolve('cancelado'); return; }
+          if (guia._espera !== meu) return; // substituída por outra espera
+          setTimeout(vigia, 250);
+        })();
+      });
+    };
+    guia.dizer = async function (texto, sessao) {
+      if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+      falaEl.textContent = texto;
+      ouviuEl.textContent = '';
+      cartao.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      await falar(texto);
+      if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+    };
+    guia.ouvirResposta = async function (sessao, listaBotoes) {
+      mostrarBotoes(listaBotoes || ['repetir', 'pesquisar', 'digitar', 'desligar']);
+      falaEl.classList.add('ouvindo-agora');
+      var r = await Promise.race([
+        ouvir().then(function (x) { return { tipo: 'voz', r: x }; }),
+        guia.esperarAcao(sessao).then(function (a) { return { tipo: 'acao', acao: a }; })
+      ]);
+      falaEl.classList.remove('ouvindo-agora');
+      pararEscuta();
+      if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+      if (r.tipo === 'acao') {
+        if (r.acao === 'cancelado') throw new Cancelado();
+        return { tipo: r.acao };
+      }
+      if (r.r.ok && r.r.texto && r.r.texto.trim()) {
+        ouviuEl.textContent = 'Você disse: “' + r.r.texto.trim() + '”';
+        return { tipo: 'voz', texto: r.r.texto };
+      }
+      return { tipo: 'erro', erro: r.r.erro || 'vazio' };
+    };
+    /* Pergunta um valor e preenche o campo. Confirma lendo de volta
+       (quando cfg.confirmar). Retorna 'ok' | 'digitar'. */
+    guia.perguntarValor = async function (cfg, sessao) {
+      var erros = 0, ciclos = 0;
+      while (true) {
+        if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+        await guia.dizer(cfg.pergunta, sessao);
+        var resp = await guia.ouvirResposta(sessao);
+        if (resp.tipo === 'digitar') return 'digitar';
+        if (resp.tipo === 'repetir') continue;
+        if (resp.tipo === 'pesquisar' && opcoes.comPesquisa) { await pesquisarLivre(guia, sessao); continue; }
+        if (resp.tipo === 'erro') {
+          erros++;
+          if (resp.erro === 'not-allowed' || erros >= 2) return 'digitar';
+          await guia.dizer('Não consegui te ouvir. Vamos tentar mais uma vez.', sessao);
+          continue;
+        }
+        var termo = comandoPesquisa(resp.texto);
+        if (termo !== null && opcoes.comPesquisa) { await opcoes.pesquisar(guia, termo, sessao); continue; }
+        var valor = '', leitura = '';
+        if (cfg.tipo === 'digitos') {
+          valor = falaParaDigitos(resp.texto);
+          if (cfg.max) valor = valor.slice(0, cfg.max);
+          leitura = cfg.leitura ? cfg.leitura(valor) : valor.split('').join(' ');
+        } else {
+          valor = resp.texto.trim();
+          if (cfg.tipo === 'nome') valor = capitalizarNome(valor);
+          leitura = valor;
+        }
+        if (!valor) {
+          erros++;
+          if (erros >= 2) return 'digitar';
+          await guia.dizer('Não peguei nada. Pode falar de novo?', sessao);
+          continue;
+        }
+        preencher($id(cfg.campo), valor);
+        erros = 0;
+        if (!cfg.confirmar) return 'ok';
+        ciclos++;
+        var conf = await guia.confirmar('Você disse: ' + leitura + '. Está certo?', sessao);
+        if (conf === 'sim') return 'ok';
+        if (conf === 'digitar') return 'digitar';
+        if (ciclos >= 3) return 'digitar';
+        // 'nao' -> pergunta de novo
+      }
+    };
+    guia.confirmar = async function (pergunta, sessao) {
+      await guia.dizer(pergunta, sessao);
+      while (true) {
+        if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+        var resp = await guia.ouvirResposta(sessao, ['sim', 'nao', 'pesquisar', 'digitar', 'desligar']);
+        if (resp.tipo === 'sim') return 'sim';
+        if (resp.tipo === 'nao') return 'nao';
+        if (resp.tipo === 'digitar') return 'digitar';
+        if (resp.tipo === 'repetir') { await guia.dizer(pergunta, sessao); continue; }
+        if (resp.tipo === 'pesquisar' && opcoes.comPesquisa) { await pesquisarLivre(guia, sessao); await guia.dizer(pergunta, sessao); continue; }
+        if (resp.tipo === 'erro') {
+          await guia.dizer('Não entendi. Está certo? Pode falar sim ou não, ou tocar nos botões.', sessao);
+          continue;
+        }
+        var sn = interpretarSimNao(resp.texto);
+        if (sn) return sn;
+        var termo = comandoPesquisa(resp.texto);
+        if (termo !== null && opcoes.comPesquisa) { await opcoes.pesquisar(guia, termo, sessao); await guia.dizer(pergunta, sessao); continue; }
+        await guia.dizer('Não entendi. Está certo? Sim ou não?', sessao);
+      }
+    };
+    /* Espera manual: voz-chave, botão Continuar ou uma condição da tela. */
+    guia.aguardarManual = async function (cfg, sessao) {
+      await guia.dizer(cfg.pergunta, sessao);
+      mostrarBotoes(['continuar', 'pesquisar', 'digitar', 'desligar']);
+      var inicio = Date.now();
+      while (true) {
+        if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+        if (cfg.condicao && cfg.condicao()) return 'ok';
+        var resp = await Promise.race([
+          guia.ouvirResposta(sessao, ['continuar', 'pesquisar', 'digitar', 'desligar']).then(function (x) { return { origem: 'voz', x: x }; }),
+          new Promise(function (res) { setTimeout(function () { res({ origem: 'tempo' }); }, 1200); })
+        ]);
+        if (resp.origem === 'voz') {
+          var x = resp.x;
+          if (x.tipo === 'continuar') return 'ok';
+          if (x.tipo === 'digitar') return 'digitar';
+          if (x.tipo === 'pesquisar' && opcoes.comPesquisa) { await pesquisarLivre(guia, sessao); await guia.dizer(cfg.pergunta, sessao); continue; }
+          if (x.tipo === 'voz') {
+            var termoM = comandoPesquisa(x.texto);
+            if (termoM !== null && opcoes.comPesquisa) { await opcoes.pesquisar(guia, termoM, sessao); continue; }
+            if (/\b(pronto|ja|anexei|coloquei|foi|sim|ok)\b/.test(semAcento(x.texto))) return 'ok';
+          }
+        }
+        if (Date.now() - inicio > 90000) return 'digitar';
+      }
+    };
+    guia.caiuProTeclado = async function (texto, sessao) {
+      await guia.dizer(texto || 'Sem problema: digite esse campo na tela e depois toque em Continuar, aqui no meu painel.', sessao);
+      mostrarBotoes(['continuar', 'desligar']);
+      while (true) {
+        var a = await guia.esperarAcao(sessao);
+        if (a === 'continuar') return;
+        if (a === 'cancelado' || !guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+      }
+    };
+    guia.ligar = async function () {
+      if (guiaAtivo && guiaAtivo !== guia) guiaAtivo.desligar();
+      guia.ativo = true; guiaAtivo = guia;
+      guia.sessao++;
+      var sessao = guia.sessao;
+      chave.setAttribute('aria-checked', 'true');
+      chave.classList.add('ligada');
+      painel.classList.remove('escondido');
+      try {
+        for (var i = 0; i < guia.passos.length; i++) {
+          await guia.passos[i](guia, sessao);
+          if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+        }
+      } catch (e) { /* Cancelado ou erro inesperado: encerra em silêncio */ }
+      if (guia.ativo && guia.sessao === sessao) guia.desligar(true);
+    };
+    guia.desligar = function (concluiu) {
+      guia.ativo = false; guia.sessao++;
+      if (guiaAtivo === guia) guiaAtivo = null;
+      pararEscuta(); calar();
+      chave.setAttribute('aria-checked', 'false');
+      chave.classList.remove('ligada');
+      if (!concluiu) painel.classList.add('escondido');
+      acordar('cancelado');
+    };
+    chave.addEventListener('click', function () {
+      if (guia.ativo) guia.desligar(); else guia.ligar();
+    });
+    return guia;
+  }
+  async function pesquisarLivre(guia, sessao) {
+    await guia.dizer('Qual área você quer pesquisar? Pode falar o nome da área.', sessao);
+    var resp = await guia.ouvirResposta(sessao);
+    if (resp.tipo === 'voz') {
+      var termo = comandoPesquisa(resp.texto);
+      await pesquisarAreaVoz(guia, termo !== null ? termo : resp.texto, sessao);
+    }
+  }
+
+  /* ---------- pesquisa por voz no seletor de áreas (envio) ---------- */
+  function casarArea(termo) {
+    var sel = $id('env-area');
+    if (!sel) return { tipo: 'nenhuma' };
+    var q = semAcento(termo).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!q) return { tipo: 'nenhuma' };
+    var nomes = Array.from(sel.options).map(function (o) { return o.value; });
+    var exata = nomes.filter(function (n) { return semAcento(n) === q; });
+    if (exata.length) return { tipo: 'uma', area: exata[0] };
+    var contem = nomes.filter(function (n) { return semAcento(n).indexOf(q) >= 0 || q.indexOf(semAcento(n)) >= 0; });
+    if (contem.length === 1) return { tipo: 'uma', area: contem[0] };
+    if (contem.length > 1) return { tipo: 'varias', areas: contem.slice(0, 4) };
+    var toks = q.split(' ').filter(function (t) { return t.length >= 3; });
+    var pont = nomes.map(function (n) {
+      var nn = semAcento(n), s = 0;
+      toks.forEach(function (t) { if (nn.indexOf(t) >= 0) s++; });
+      return { n: n, s: s };
+    }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; });
+    if (pont.length === 1) return { tipo: 'uma', area: pont[0].n };
+    if (pont.length > 1 && pont[0].s > pont[1].s) return { tipo: 'uma', area: pont[0].n };
+    if (pont.length > 1) return { tipo: 'varias', areas: pont.slice(0, 4).map(function (x) { return x.n; }) };
+    return { tipo: 'nenhuma' };
+  }
+  function selecionarArea(nome) {
+    var busca = $id('env-area-busca'), sel = $id('env-area');
+    if (!busca || !sel) return;
+    preencher(busca, nome); // o filtro que já existe na página roda e filtra a lista
+    sel.value = nome;
+    disparar(sel, 'change');
+  }
+  async function pesquisarAreaVoz(guia, termo, sessao) {
+    var r = casarArea(termo);
+    if (r.tipo === 'uma') {
+      selecionarArea(r.area);
+      await guia.dizer('Achei a área ' + r.area + '. Já deixei escolhida para você.', sessao);
+      return r.area;
+    }
+    if (r.tipo === 'varias') {
+      await guia.dizer('Achei mais de uma: ' + r.areas.join(', ') + '. Qual delas? Pode falar o nome.', sessao);
+      var resp = await guia.ouvirResposta(sessao);
+      if (resp.tipo === 'voz') {
+        var r2 = casarArea(resp.texto);
+        if (r2.tipo === 'uma' && r.areas.indexOf(r2.area) >= 0) {
+          selecionarArea(r2.area);
+          await guia.dizer('Pronto: ' + r2.area + ' escolhida.', sessao);
+          return r2.area;
+        }
+      }
+      await guia.dizer('Tudo bem: escolha a área na lista da tela, tocando nela.', sessao);
+      return '';
+    }
+    await guia.dizer('Não achei essa área na lista. Pode tentar outro nome — ou tocar na busca da área e digitar.', sessao);
+    return '';
+  }
+
+  /* ================= PASSOS — FLUXO DE ENVIO ================= */
+  function passosEnvio() {
+    return [
+      async function (guia, sessao) {
+        await guia.dizer('Oi! Eu sou a sua guia por voz. Vou te ajudar a enviar o seu currículo, passo a passo, sem você precisar digitar.', sessao);
+        var temEstagiado = false;
+        try { temEstagiado = Boolean(sessionStorage.getItem('anm_staged_token')); } catch (e) {}
+        if (temEstagiado) return;
+        var r = await guia.aguardarManual({
+          pergunta: 'Primeiro, anexe o seu currículo: toque em Tirar foto ou Anexar arquivo, no Passo 1. Quando ele aparecer aqui, diga pronto — ou toque em Continuar.',
+          condicao: function () { try { return Boolean(sessionStorage.getItem('anm_staged_token')); } catch (e) { return false; } }
+        }, sessao);
+        if (r === 'digitar') await guia.caiuProTeclado('Sem problema: anexe o currículo pelos botões do Passo 1 e depois toque em Continuar.', sessao);
+      },
+      async function (guia, sessao) {
+        var r = await guia.perguntarValor({ campo: 'env-nome', tipo: 'nome', confirmar: true, pergunta: 'Qual é o seu nome completo, igualzinho ao do seu currículo?' }, sessao);
+        if (r === 'digitar') await guia.caiuProTeclado('Digite o seu nome completo no Passo 2 e toque em Continuar.', sessao);
+      },
+      async function (guia, sessao) {
+        var erros = 0;
+        while (true) {
+          await guia.dizer('Você quer enviar o currículo para uma vaga, para o Banco de Oportunidades, ou para os dois?', sessao);
+          var resp = await guia.ouvirResposta(sessao);
+          if (resp.tipo === 'digitar') { await guia.caiuProTeclado('Marque o destino no Passo 2, escreva a vaga ou escolha a área, e toque em Continuar.', sessao); return; }
+          if (resp.tipo === 'repetir') continue;
+          if (resp.tipo === 'pesquisar') { await pesquisarLivre(guia, sessao); continue; }
+          if (resp.tipo === 'erro') { erros++; if (erros >= 2) { await guia.caiuProTeclado('Marque o destino no Passo 2 e toque em Continuar.', sessao); return; } await guia.dizer('Não consegui te ouvir. Mais uma vez.', sessao); continue; }
+          var termo = comandoPesquisa(resp.texto);
+          if (termo !== null) { await pesquisarAreaVoz(guia, termo, sessao); continue; }
+          var t = semAcento(resp.texto);
+          var querBanco = /banco/.test(t);
+          var querVaga = /vaga/.test(t);
+          if (/\b(dois|duas|ambos|ambas|tudo)\b/.test(t)) { querBanco = true; querVaga = true; }
+          if (!querBanco && !querVaga) {
+            erros++;
+            if (erros >= 2) { await guia.caiuProTeclado('Marque o destino no Passo 2 e toque em Continuar.', sessao); return; }
+            await guia.dizer('Não entendi. Pode ser: uma vaga, o Banco de Oportunidades, ou os dois.', sessao);
+            continue;
+          }
+          var cv = $id('env-dest-vaga'), cb = $id('env-dest-banco');
+          if (cv && cv.checked !== querVaga) { cv.checked = querVaga; disparar(cv, 'change'); }
+          if (cb && cb.checked !== querBanco) { cb.checked = querBanco; disparar(cb, 'change'); }
+          break;
+        }
+        if ($id('env-dest-vaga') && $id('env-dest-vaga').checked) {
+          var rv = await guia.perguntarValor({ campo: 'env-vaga', tipo: 'texto', confirmar: true, pergunta: 'Qual é a vaga? Pode falar o nome da vaga.' }, sessao);
+          if (rv === 'digitar') await guia.caiuProTeclado('Escreva o nome da vaga no Passo 2 e toque em Continuar.', sessao);
+        }
+        if ($id('env-dest-banco') && $id('env-dest-banco').checked) {
+          var ra = await perguntarArea(guia, sessao);
+          if (ra === 'digitar') await guia.caiuProTeclado('Digite na busca da área, escolha a sua na lista e toque em Continuar.', sessao);
+        }
+      },
+      async function (guia, sessao) {
+        await guia.dizer('Se quiser, depois você pode fazer o Desafio das Profissões: o resultado vai junto do currículo e as empresas veem o seu preparo. É só tocar no botão do Passo 3. Agora, vamos validar o seu celular.', sessao);
+      },
+      async function (guia, sessao) {
+        if (!visivel($id('env-celular'))) return; // celular já validado nesta visita
+        var ciclos = 0;
+        while (true) {
+          ciclos++;
+          var r = await guia.perguntarValor({
+            campo: 'env-celular', tipo: 'digitos', confirmar: true,
+            pergunta: 'Agora o seu celular, com DDD. Fale número por número.',
+            leitura: function (v) { return formatarCelularLeitura(v); }
+          }, sessao);
+          if (r === 'digitar') { await guia.caiuProTeclado('Digite o seu celular no Passo 4, valide e toque em Continuar.', sessao); return; }
+          var conf = await guia.confirmar('Esse celular é o mesmo que está no seu currículo?', sessao);
+          if (conf === 'sim') {
+            var cx = $id('env-confere-celular');
+            if (cx && !cx.checked) { cx.checked = true; disparar(cx, 'change'); }
+            break;
+          }
+          if (conf === 'digitar') { await guia.caiuProTeclado('Marque a caixinha de conferência no Passo 4, valide o celular e toque em Continuar.', sessao); return; }
+          if (ciclos >= 2) { await guia.caiuProTeclado('Confira o celular do seu currículo, digite no Passo 4 e toque em Continuar.', sessao); return; }
+          await guia.dizer('Sem problema: me fale o celular que está no seu currículo.', sessao);
+        }
+        await guia.dizer('Vou te mandar o código por mensagem agora.', sessao);
+        $id('env-btn-codigo').click();
+        var abriu = await esperarCondicao(function () { return visivel($id('env-codigo-conf')); }, 10);
+        if (!abriu) {
+          var et = textoErro('env-erro-tel');
+          await guia.dizer(et ? ('A página avisou: ' + et) : 'Não consegui pedir o código. Confira o aviso na tela.', sessao);
+          await guia.caiuProTeclado('Resolva esse passo na tela e toque em Continuar.', sessao);
+          return;
+        }
+        var tentativas = 0;
+        while (true) {
+          tentativas++;
+          var rc = await guia.perguntarValor({
+            campo: 'env-codigo-conf', tipo: 'digitos', max: 6, confirmar: false,
+            pergunta: tentativas === 1 ? 'Quando o código chegar por mensagem, fale os seis números.' : 'Pode falar os seis números de novo.'
+          }, sessao);
+          if (rc === 'digitar') { await guia.caiuProTeclado('Digite o código no Passo 4, toque em Validar meu celular e depois em Continuar aqui.', sessao); return; }
+          await guia.dizer('Vou confirmar o código.', sessao);
+          $id('env-btn-confirmar').click();
+          await esperarCondicao(function () { return !visivel($id('env-codigo-conf')) || textoErro('env-erro-conf') !== ''; }, 10);
+          if (!visivel($id('env-codigo-conf'))) break;
+          if (tentativas >= 2) {
+            await guia.dizer('O código não conferiu. Sem problema: digite o código na tela, toque em Validar, e depois em Continuar aqui.', sessao);
+            await guia.caiuProTeclado(null, sessao);
+            return;
+          }
+          var ec = textoErro('env-erro-conf');
+          await guia.dizer(ec ? ('A página avisou: ' + ec + ' Vamos tentar de novo.') : 'O código não conferiu. Vamos tentar de novo.', sessao);
+        }
+      },
+      async function (guia, sessao) {
+        await guia.dizer('Tudo pronto! Para enviar, diga enviar — ou toque no botão verde Enviar agora.', sessao);
+        var resp = await guia.ouvirResposta(sessao);
+        if (resp.tipo === 'voz' && /enviar|pode ir|manda/.test(semAcento(resp.texto))) {
+          $id('env-btn-concluir').click();
+          var foi = await esperarCondicao(function () { return visivel($id('tela-enviado')); }, 12);
+          if (foi) {
+            await guia.dizer('Pronto! Seu currículo foi enviado. O seu Código Único do Participante está na tela — guarde bem ele. Boa sorte e sucesso!', sessao);
+          } else {
+            var ee = textoErro('env-erro-concluir') || textoErro('env-erro-dest');
+            await guia.dizer(ee ? ('A página avisou: ' + ee) : 'Confira a tela para concluir o envio.', sessao);
+          }
+        } else {
+          await guia.dizer('Tudo bem: quando quiser, é só tocar no botão verde Enviar agora. Boa sorte e sucesso!', sessao);
+        }
+      }
+    ];
+  }
+  async function perguntarArea(guia, sessao) {
+    var erros = 0;
+    while (true) {
+      await guia.dizer('Qual é a sua área? Por exemplo: vendas, logística, cozinha.', sessao);
+      var resp = await guia.ouvirResposta(sessao);
+      if (resp.tipo === 'digitar') return 'digitar';
+      if (resp.tipo === 'repetir') continue;
+      if (resp.tipo === 'pesquisar') { await pesquisarLivre(guia, sessao); continue; }
+      if (resp.tipo === 'erro') { erros++; if (erros >= 2) return 'digitar'; await guia.dizer('Não consegui te ouvir. Mais uma vez.', sessao); continue; }
+      var termo = comandoPesquisa(resp.texto);
+      var area = await pesquisarAreaVoz(guia, termo !== null ? termo : resp.texto, sessao);
+      if (area) {
+        var conf = await guia.confirmar('A sua área é ' + area + '. Está certo?', sessao);
+        if (conf === 'sim') return 'ok';
+        if (conf === 'digitar') return 'digitar';
+        continue;
+      }
+      erros++;
+      if (erros >= 2) return 'digitar';
+    }
+  }
+
+  /* ================= PASSOS — ACOMPANHAR ================= */
+  function passosConsulta() {
+    return [
+      async function (guia, sessao) {
+        await guia.dizer('Oi! Eu te guio por voz para acompanhar o seu andamento.', sessao);
+        if (visivel($id('passo-3'))) return; // sessão já validada
+        var r = await guia.perguntarValor({
+          campo: 'celular', tipo: 'digitos', confirmar: true,
+          pergunta: 'Qual é o seu celular cadastrado, com DDD? Fale número por número.',
+          leitura: function (v) { return formatarCelularLeitura(v); }
+        }, sessao);
+        if (r === 'digitar') { await guia.caiuProTeclado('Digite o seu celular no Passo 1, toque em Receber o código e depois em Continuar aqui.', sessao); return; }
+        await guia.dizer('Vou te mandar o código por mensagem agora.', sessao);
+        $id('btn-enviar-codigo').click();
+        var abriu = await esperarCondicao(function () { return visivel($id('codigo-confirmacao')); }, 10);
+        if (!abriu) {
+          var e1 = textoErro('erro-passo1');
+          await guia.dizer(e1 ? ('A página avisou: ' + e1) : 'Não consegui pedir o código. Confira o aviso na tela.', sessao);
+          await guia.caiuProTeclado('Resolva esse passo na tela e toque em Continuar.', sessao);
+        }
+      },
+      async function (guia, sessao) {
+        if (visivel($id('passo-3'))) return;
+        var tentativas = 0;
+        while (true) {
+          if (!visivel($id('codigo-confirmacao'))) {
+            var rm = await guia.aguardarManual({ pergunta: 'Quando o campo do código aparecer na tela, toque em Continuar.', condicao: function () { return visivel($id('codigo-confirmacao')); } }, sessao);
+            if (rm === 'digitar') { await guia.caiuProTeclado('Digite o código no Passo 2, toque em Confirmar e depois em Continuar aqui.', sessao); return; }
+          }
+          tentativas++;
+          var rc = await guia.perguntarValor({
+            campo: 'codigo-confirmacao', tipo: 'digitos', max: 6, confirmar: false,
+            pergunta: tentativas === 1 ? 'Quando o código chegar por mensagem, fale os seis números.' : 'Pode falar os seis números de novo.'
+          }, sessao);
+          if (rc === 'digitar') { await guia.caiuProTeclado('Digite o código no Passo 2, toque em Confirmar e depois em Continuar aqui.', sessao); return; }
+          await guia.dizer('Vou confirmar o código.', sessao);
+          $id('btn-confirmar').click();
+          await esperarCondicao(function () { return visivel($id('passo-3')) || textoErro('erro-passo2') !== ''; }, 10);
+          if (visivel($id('passo-3'))) break;
+          if (tentativas >= 2) {
+            await guia.dizer('O código não conferiu. Sem problema: digite o código na tela, toque em Confirmar, e depois em Continuar aqui.', sessao);
+            await guia.caiuProTeclado(null, sessao);
+            return;
+          }
+          var e2 = textoErro('erro-passo2');
+          await guia.dizer(e2 ? ('A página avisou: ' + e2 + ' Vamos tentar de novo.') : 'O código não conferiu. Vamos tentar de novo.', sessao);
+        }
+      },
+      async function (guia, sessao) {
+        var r = await guia.perguntarValor({
+          campo: 'codigo', tipo: 'digitos', confirmar: true,
+          pergunta: 'Agora fale o seu Código Único do Participante.',
+          leitura: function (v) { return v.split('').join(' '); }
+        }, sessao);
+        if (r === 'digitar') { await guia.caiuProTeclado('Digite o seu Código Único no Passo 3, toque em Ver meu andamento e depois em Continuar aqui.', sessao); return; }
+        await guia.dizer('Vou mostrar o seu andamento.', sessao);
+        $id('btn-consultar').click();
+        var foi = await esperarCondicao(function () { return visivel($id('tela-resultado')) || textoErro('erro-consulta') !== ''; }, 12);
+        if (foi && visivel($id('tela-resultado'))) {
+          await guia.dizer('Pronto! O seu andamento está na tela. Boa sorte e sucesso!', sessao);
+        } else {
+          var e3 = textoErro('erro-consulta');
+          await guia.dizer(e3 ? ('A página avisou: ' + e3) : 'Confira a tela para ver o seu andamento.', sessao);
+        }
+      }
+    ];
+  }
+
+  /* ---------- monta os guias nas duas telas ---------- */
+  if (temFala) {
+    var guiaEnvio = criarGuia({
+      telaId: 'tela-envio', fluxo: 'envio', comPesquisa: true,
+      inserir: function (cartao) { var t = $id('tela-envio'); t.insertBefore(cartao, t.firstChild); },
+      pesquisar: pesquisarAreaVoz,
+      passos: passosEnvio()
+    });
+    var guiaConsulta = criarGuia({
+      telaId: 'tela-consulta', fluxo: 'consulta', comPesquisa: false,
+      inserir: function (cartao) { var t = $id('tela-consulta'); t.insertBefore(cartao, $id('btn-comecar')); },
+      pesquisar: null,
+      passos: passosConsulta()
+    });
+    window.__ANM_GUIAS = { envio: guiaEnvio, consulta: guiaConsulta };
+  }
+})();
+</script>
+
 </body>
 </html>
+
 
