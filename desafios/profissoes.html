@@ -495,6 +495,10 @@
         font-size:1rem; font-weight:900;
       }
       .jornada .seta{ align-self:center; color:var(--ink-soft); font-weight:900; font-size:1.1rem; }
+      .jornada a.passo{ text-decoration:none; cursor:pointer; transition:border-color .15s, background .15s, transform .1s; }
+      .jornada a.passo:hover{ border-color:#0b3d91; background:#eef4ff; }
+      .jornada a.passo:active{ transform:scale(.98); }
+      .jornada a.passo:focus-visible{ outline:3px solid #0b3d91; outline-offset:2px; }
       @media (max-width:520px){ .jornada .seta{ display:none; } .jornada .passo{ flex:1 1 44%; } }
       .btn-topo-andamento{
         display:block; width:100%; margin:12px auto 0; text-align:center;
@@ -565,11 +569,11 @@
           <p class="aviso-registro">📋 Sua participação, suas respostas e sua pontuação ficam registradas e podem ser vistas pelas empresas parceiras somente para o processo da vaga (análise e indicação). A pontuação não aprova nem reprova ninguém.</p>
         </div>
 
-        <nav class="jornada" aria-label="Como funciona, passo a passo">
-          <span class="passo"><b>1</b> Participar</span><span class="seta" aria-hidden="true">›</span>
-          <span class="passo"><b>2</b> Fazer o desafio</span><span class="seta" aria-hidden="true">›</span>
-          <span class="passo"><b>3</b> Enviar o currículo</span><span class="seta" aria-hidden="true">›</span>
-          <span class="passo"><b>4</b> Acompanhar</span>
+        <nav class="jornada" aria-label="Atalhos rápidos">
+          <a class="passo" href="/participante/"><b>1</b> Enviar o currículo</a><span class="seta" aria-hidden="true">›</span>
+          <a class="passo" href="/participante/"><b>2</b> Acompanhar</a><span class="seta" aria-hidden="true">›</span>
+          <a class="passo" href="#btnStart"><b>3</b> Fazer o desafio</a><span class="seta" aria-hidden="true">›</span>
+          <a class="passo" href="#cardInicio"><b>4</b> Participar</a>
         </nav>
         <a class="btn-topo-andamento" href="/participante/">👉 Acompanhe seu andamento<small>Já participou? Toque aqui: veja quem já olhou seu currículo e envie o seu pela própria página.</small></a>
 
