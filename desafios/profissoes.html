@@ -875,7 +875,7 @@
         <div class="card codigo-card">
           <div class="codigo-label">SEU CÓDIGO DE PARTICIPAÇÃO</div>
           <div class="codigo-numero" id="codigoNumero">Confirme abaixo 👇</div>
-          <p id="codigoTextoAviso">Guarde esse código! Se você enviou seu currículo pra gente, avise no WhatsApp (11) 2450-7806 com seu nome e seu código.</p>
+          <p id="codigoTextoAviso">Guarde seu código único! Se você enviou seu currículo pra gente, avise no WhatsApp (11) 2450-7806 com seu nome e seu código.</p>
           <p id="chamadaUmCaminho" style="margin:14px 0 0;font-size:1.02rem">Escolha <strong>UM</strong> caminho — um só basta:</p>
           <div class="btn-row">
             <a class="btn whats" id="btnWhatsCodigo" href="https://wa.me/551124507806" target="_blank" rel="noopener">Avisar no WhatsApp</a>
@@ -1179,8 +1179,8 @@
     function anmSoParticipou(){
       return ((($("vaga1") && $("vaga1").value) || "").trim().indexOf("Ainda não sei a vaga") === 0);
     }
-    var ANM_TEXTO_SO_PARTICIPOU = "Guarde esse código! Você escolheu só participar desta vez: não precisa avisar nada pelo WhatsApp. Se um dia quiser enviar seu currículo, volte aqui e toque em “Acompanhe seu andamento”, logo abaixo.";
-    var ANM_TEXTO_AVISO_WHATS = "Guarde esse código! Se você enviou seu currículo pra gente, avise no WhatsApp (11) 2450-7806 com seu nome e seu código.";
+    var ANM_TEXTO_SO_PARTICIPOU = "Guarde seu código único! Você escolheu só participar desta vez: não precisa avisar nada pelo WhatsApp. Se um dia quiser enviar seu currículo, volte aqui e toque em “Acompanhe seu andamento”, logo abaixo.";
+    var ANM_TEXTO_AVISO_WHATS = "Guarde seu código único! Se você enviou seu currículo pra gente, avise no WhatsApp (11) 2450-7806 com seu nome e seu código.";
     function anmMostrarCodigo(codigo){
       var nome = ($("name1").value || "").trim();
       var saud = $("codigoSaudacao");
@@ -1311,7 +1311,7 @@
               "<p>Este é o seu código único: ele vale para o desafio e para todas as áreas que você concluir com este celular. " +
               "Sua pontuação desta área foi registrada junto com a participação. " +
               (anmSoParticipou()
-                ? "Guarde esse código! Você escolheu só participar desta vez: não precisa avisar nada pelo WhatsApp.</p>"
+                ? "Guarde seu código único! Você escolheu só participar desta vez: não precisa avisar nada pelo WhatsApp.</p>"
                 : "Guarde o código e avise no WhatsApp (11) 2450-7806 com seu nome e seu código.</p>") +
             "</div>" + anmBlocoTalentosFinal(pend.dados.area);
         }
