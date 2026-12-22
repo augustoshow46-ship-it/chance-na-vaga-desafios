@@ -13,7 +13,26 @@
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
-    </style>
+      /* ===== VOZ: Maga pesquisa de profissões + ditado (22 dez 2026) ===== */
+  .voz-linha{display:flex;gap:8px;align-items:stretch}
+  .voz-linha input{flex:1 1 auto;width:auto;min-width:0}
+  button.btn-mic{width:auto;flex:0 0 auto;padding:0 16px;font-size:20px;line-height:1;background:var(--card,#fff);color:var(--blue,#1d5fd6);border:2px solid var(--blue,#1d5fd6);border-radius:10px;cursor:pointer}
+  button.btn-mic.ouvindo{background:#d92d20;border-color:#d92d20;color:#fff}
+  .maga-card{background:var(--card,#fff);border:2px solid var(--gold,#f5a800);border-radius:14px;padding:14px;margin-top:10px}
+  button.maga-chave{width:100%;display:flex;align-items:center;gap:12px;background:transparent;color:inherit;border:2px solid var(--blue,#1d5fd6);border-radius:999px;padding:10px 16px;font-size:18px;font-weight:800;text-align:left;cursor:pointer;font-family:inherit}
+  button.maga-chave .maga-chave-bola{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:#b9c8dd}
+  button.maga-chave.ligada{background:#0a8f5b;border-color:#0a8f5b;color:#fff}
+  button.maga-chave.ligada .maga-chave-bola{background:#fff}
+  .maga-sub{opacity:.75;font-size:14px;margin:10px 2px 0;line-height:1.5}
+  .maga-painel{margin-top:12px;border-top:1px dashed rgba(127,127,127,.4);padding-top:12px}
+  .maga-fala{font-size:19px;font-weight:700;line-height:1.45;border:1px solid var(--gold,#f5a800);border-radius:12px;padding:12px 14px}
+  .maga-fala.ouvindo-agora{border-color:#d92d20;box-shadow:0 0 0 3px rgba(217,45,32,.25)}
+  .maga-ouviu{opacity:.75;font-size:14px;margin-top:8px;min-height:18px}
+  .maga-botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .maga-botoes button{width:auto;flex:1 1 auto;padding:12px 10px;font-size:15px;font-weight:700;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer;font-family:inherit}
+  .maga-botoes button[data-acao="sim"]{background:#0a8f5b;border-color:#0a8f5b;color:#fff}
+  .maga-botoes button[data-acao="continuar"]{background:var(--blue,#1d5fd6);border-color:var(--blue,#1d5fd6);color:#fff}
+</style>
     <style>
       :root{
         --bg:#eef4ff;
@@ -3255,8 +3274,406 @@
   });
 })();
 </script>
+<script>
+/* ============ MAGA — PESQUISA DE PROFISSÕES POR VOZ (22 dez 2026) ============
+   Pedido do Augusto (22 dez 2026, 03:08): no modo mãos livres, a pessoa
+   pede à Maga ("Maga, pesquisa...", "quero saber de...") e ela executa a
+   busca que JÁ EXISTE no explorador de profissões: mostra na tela e LÊ
+   em voz alta um resumo curto (o que faz, quanto ganha, o que precisa).
+   Também há ditado (🎤) na busca de área que já existe (#areaBusca).
+   Tudo opcional e aditivo: navegador sem suporte = nada aparece e a
+   página fica exatamente como sempre foi. A voz falada é a voz de
+   sistema pt-BR do aparelho (a guia é a Maga; não é a voz gravada dela). */
+(function () {
+  'use strict';
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var temEscuta = typeof SR === 'function';
+  var temFala = ('speechSynthesis' in window) && (typeof window.SpeechSynthesisUtterance === 'function');
+  function semAcento(s) {
+    return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  function comandoPesquisa(texto) {
+    var t = semAcento(texto).trim();
+    var m = t.match(/^(?:oi[, ]+)?(?:maga[, ]+)?(?:pesquisa|pesquise|pesquisar|procura|procure|procurar|busca|busque|buscar|quero saber|me fala|me conte|me mostra|mostra|como e ser|sobre)\s+(?:de\s+|da\s+|do\s+|o\s+|a\s+)?(.+)$/);
+    if (m) return m[1].replace(/\s+/g, ' ').trim();
+    return t; // sem gatilho: o texto inteiro é o termo (a guia já perguntou)
+  }
+  function interpretarSimNao(texto) {
+    var t = semAcento(texto).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+    if (!t.length) return '';
+    var junto = t.join(' ');
+    if (/^(nao|errado|negativo|outra|outro|chega|encerrar)/.test(junto)) return 'nao';
+    if (/^(esta certo|ta certo|isso mesmo|pode ser|certinho)/.test(junto)) return 'sim';
+    var p = t[0];
+    if (['sim', 'isso', 'certo', 'correto', 'ok', 'pode', 'confirmo', 'aham', 'uhum', 'quero'].indexOf(p) >= 0) return 'sim';
+    return '';
+  }
+  window.__ANM_VOZ_PROF = { temEscuta: temEscuta, temFala: temFala };
+  if (!temEscuta) return; // Sem suporte a escuta: NADA muda na página.
+
+  var $id = function (id) { return document.getElementById(id); };
+  function disparar(el, tipo) { el.dispatchEvent(new Event(tipo, { bubbles: true })); }
+  function visivel(el) {
+    var n = el;
+    while (n && n !== document.body) {
+      if (n.classList && (n.classList.contains('hidden') || n.classList.contains('escondido'))) return false;
+      n = n.parentElement;
+    }
+    return Boolean(el);
+  }
+  function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  /* ---------- escuta ---------- */
+  var recAtual = null;
+  function pararEscuta() { if (recAtual) { try { recAtual.abort(); } catch (e) {} recAtual = null; } }
+  function ouvir() {
+    return new Promise(function (resolve) {
+      pararEscuta();
+      var rec;
+      try { rec = new SR(); } catch (e) { resolve({ ok: false, erro: 'indisponivel' }); return; }
+      recAtual = rec;
+      rec.lang = 'pt-BR'; rec.interimResults = false; rec.maxAlternatives = 1; rec.continuous = false;
+      var fechado = false;
+      function fim(r) { if (fechado) return; fechado = true; if (recAtual === rec) recAtual = null; resolve(r); }
+      rec.onresult = function (ev) {
+        try { fim({ ok: true, texto: ev.results[ev.resultIndex][0].transcript || '' }); }
+        catch (e) { fim({ ok: false, erro: 'vazio' }); }
+      };
+      rec.onerror = function (ev) { fim({ ok: false, erro: (ev && ev.error) || 'erro' }); };
+      rec.onend = function () { fim({ ok: false, erro: 'fim' }); };
+      try { rec.start(); } catch (e) { fim({ ok: false, erro: 'indisponivel' }); }
+    });
+  }
+  /* ---------- fala ---------- */
+  function vozPt() {
+    try {
+      var vs = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < vs.length; i++) if (/^pt[-_]BR/i.test(vs[i].lang || '')) return vs[i];
+      for (var j = 0; j < vs.length; j++) if (/^pt/i.test(vs[j].lang || '')) return vs[j];
+    } catch (e) {}
+    return null;
+  }
+  function falar(texto) {
+    return new Promise(function (resolve) {
+      if (!temFala) { setTimeout(resolve, 350); return; }
+      var resolvido = false;
+      function fim() { if (!resolvido) { resolvido = true; resolve(); } }
+      try {
+        window.speechSynthesis.cancel();
+        var u = new window.SpeechSynthesisUtterance(texto);
+        u.lang = 'pt-BR';
+        var v = vozPt(); if (v) u.voice = v;
+        u.rate = 1.02;
+        u.onend = fim; u.onerror = fim;
+        window.speechSynthesis.speak(u);
+        setTimeout(fim, Math.max(2600, texto.length * 115));
+      } catch (e) { fim(); }
+    });
+  }
+  function calar() { if (temFala) { try { window.speechSynthesis.cancel(); } catch (e) {} } }
+
+  /* ---------- ditado na busca de área que já existe ---------- */
+  var guiaAtivo = false;
+  (function () {
+    var inp = $id('areaBusca');
+    if (!inp) return;
+    var linha = document.createElement('div');
+    linha.className = 'voz-linha';
+    inp.parentNode.insertBefore(linha, inp);
+    linha.appendChild(inp);
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn-mic'; btn.textContent = '🎤';
+    btn.title = 'Falar a área'; btn.setAttribute('aria-label', 'Falar a área');
+    linha.appendChild(btn);
+    var ouvindo = false;
+    btn.addEventListener('click', async function () {
+      if (ouvindo || guiaAtivo) return;
+      ouvindo = true; btn.classList.add('ouvindo'); btn.textContent = '🔴';
+      var r = await ouvir();
+      btn.classList.remove('ouvindo'); btn.textContent = '🎤'; ouvindo = false;
+      if (r.ok && r.texto && r.texto.trim()) {
+        var termo = comandoPesquisa(r.texto);
+        inp.value = termo;
+        disparar(inp, 'input'); disparar(inp, 'change');
+      }
+    });
+  })();
+
+  if (!temFala) return;
+
+  /* ---------- o explorador (DOM que a página já monta) ---------- */
+  function grupos() {
+    return Array.from(document.querySelectorAll('#expGroups .exp-group')).map(function (g) {
+      var nomeEl = g.querySelector('.exp-group-name');
+      var chips = Array.from(g.querySelectorAll('.chip')).map(function (chip) {
+        var nome = chip.childNodes && chip.childNodes[0] ? chip.childNodes[0].textContent.trim() : chip.textContent.trim();
+        return { chip: chip, nome: nome };
+      });
+      return { el: g, nome: nomeEl ? nomeEl.textContent.trim() : '', profs: chips };
+    });
+  }
+  function pontuar(nome, q) {
+    var n = semAcento(nome), t = semAcento(q).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) return 0;
+    if (n === t) return 100;
+    if (n.indexOf(t) >= 0) return 80;
+    if (t.indexOf(n) >= 0 && n.length >= 4) return 70;
+    var toks = t.split(' ').filter(function (x) { return x.length >= 3; });
+    var acertos = 0;
+    toks.forEach(function (tk) { if (n.indexOf(tk) >= 0) acertos++; });
+    return acertos ? 30 + acertos * 10 : 0;
+  }
+  function buscarProfissao(termo) {
+    var melhor = null;
+    grupos().forEach(function (g) {
+      g.profs.forEach(function (p) {
+        var s = pontuar(p.nome, termo);
+        if (s > 0 && (!melhor || s > melhor.score)) melhor = { grupo: g, prof: p, score: s };
+      });
+    });
+    return melhor;
+  }
+  function buscarArea(termo) {
+    var melhor = null;
+    grupos().forEach(function (g) {
+      var s = pontuar(g.nome, termo);
+      if (s > 0 && (!melhor || s > melhor.score)) melhor = { grupo: g, score: s };
+    });
+    return melhor;
+  }
+  function abrirVitrine() {
+    var box = $id('vitrineBox'), btn = $id('btnVitrine');
+    if (box && btn && !visivel(box)) btn.click();
+  }
+  function abrirGrupo(g) {
+    if (!g.el.classList.contains('open')) {
+      var head = g.el.querySelector('.exp-group-head');
+      if (head) head.click();
+    }
+  }
+  function resumoDoPainel() {
+    var panel = $id('expPanel');
+    if (!panel) return '';
+    var partes = [];
+    panel.querySelectorAll('h3, p').forEach(function (el) {
+      if (el.classList.contains('p-src')) return; // a fonte fica na tela, não na fala
+      var t = el.textContent.replace(/\s+/g, ' ').trim();
+      if (t) partes.push(t);
+    });
+    return partes.join(' ').replace(/R\$\s*/g, '').replace(/\/mês/g, ' por mês');
+  }
+  async function mostrarProfissao(achado) {
+    abrirVitrine();
+    abrirGrupo(achado.grupo);
+    achado.prof.chip.click();
+    await esperar(250);
+    var panel = $id('expPanel');
+    if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return resumoDoPainel();
+  }
+
+  /* ---------- a guia de pesquisa da Maga ---------- */
+  function Cancelado() {}
+  var cartao = document.createElement('div');
+  cartao.className = 'maga-card';
+  cartao.innerHTML =
+    '<button type="button" class="maga-chave" role="switch" aria-checked="false">' +
+    '<span class="maga-chave-bola" aria-hidden="true"></span>' +
+    '<span>Conversar com a Maga 🎤</span></button>' +
+    '<p class="maga-sub">A Maga te guia por voz para pesquisar profissões: pergunte falando — ela mostra na tela e lê para você o que a profissão faz, quanto ganha e o que precisa.</p>' +
+    '<div class="maga-painel hidden">' +
+    '<div class="maga-fala" aria-live="polite"></div>' +
+    '<div class="maga-ouviu"></div>' +
+    '<div class="maga-botoes">' +
+    '<button type="button" data-acao="sim" class="hidden">👍 Sim</button>' +
+    '<button type="button" data-acao="nao" class="hidden">👎 Não</button>' +
+    '<button type="button" data-acao="repetir">🔁 Repetir</button>' +
+    '<button type="button" data-acao="digitar">⌨️ Vou tocar na tela</button>' +
+    '<button type="button" data-acao="desligar">⏹️ Desligar</button>' +
+    '</div></div>';
+  var ancora = $id('btnVitrine');
+  if (ancora && ancora.parentNode) ancora.parentNode.insertBefore(cartao, ancora);
+  var chave = cartao.querySelector('.maga-chave');
+  var painel = cartao.querySelector('.maga-painel');
+  var falaEl = cartao.querySelector('.maga-fala');
+  var ouviuEl = cartao.querySelector('.maga-ouviu');
+  var botoes = {};
+  cartao.querySelectorAll('.maga-botoes button').forEach(function (b) { botoes[b.getAttribute('data-acao')] = b; });
+
+  var guia = { ativo: false, sessao: 0, _espera: null, _acaoPendente: '' };
+  function mostrarBotoes(lista) {
+    Object.keys(botoes).forEach(function (k) { botoes[k].classList.toggle('hidden', lista.indexOf(k) < 0); });
+  }
+  function acordar(acao) {
+    var e = guia._espera; guia._espera = null;
+    if (e) e(acao); else guia._acaoPendente = acao;
+  }
+  Object.keys(botoes).forEach(function (k) {
+    botoes[k].addEventListener('click', function () {
+      if (k === 'desligar') { desligar(); return; }
+      acordar(k);
+    });
+  });
+  function esperarAcao(sessao) {
+    return new Promise(function (resolve) {
+      if (guia._acaoPendente) { var a = guia._acaoPendente; guia._acaoPendente = ''; resolve(a); return; }
+      var meu = function (acao) { resolve(acao); };
+      guia._espera = meu;
+      (function vigia() {
+        if (!guia.ativo || guia.sessao !== sessao) { if (guia._espera === meu) guia._espera = null; resolve('cancelado'); return; }
+        if (guia._espera !== meu) return;
+        setTimeout(vigia, 250);
+      })();
+    });
+  }
+  async function dizer(texto, sessao) {
+    if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+    falaEl.textContent = texto;
+    ouviuEl.textContent = '';
+    cartao.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    await falar(texto);
+    if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+  }
+  async function ouvirResposta(sessao, listaBotoes) {
+    mostrarBotoes(listaBotoes || ['repetir', 'digitar', 'desligar']);
+    falaEl.classList.add('ouvindo-agora');
+    var r = await Promise.race([
+      ouvir().then(function (x) { return { tipo: 'voz', r: x }; }),
+      esperarAcao(sessao).then(function (a) { return { tipo: 'acao', acao: a }; })
+    ]);
+    falaEl.classList.remove('ouvindo-agora');
+    pararEscuta();
+    if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+    if (r.tipo === 'acao') {
+      if (r.acao === 'cancelado') throw new Cancelado();
+      return { tipo: r.acao };
+    }
+    if (r.r.ok && r.r.texto && r.r.texto.trim()) {
+      ouviuEl.textContent = 'Você disse: “' + r.r.texto.trim() + '”';
+      return { tipo: 'voz', texto: r.r.texto };
+    }
+    return { tipo: 'erro', erro: r.r.erro || 'vazio' };
+  }
+  async function pesquisar(termoBruto, sessao) {
+    var termo = comandoPesquisa(termoBruto);
+    var prof = buscarProfissao(termo);
+    if (prof && prof.score >= 70) {
+      var resumo = await mostrarProfissao(prof);
+      await dizer(resumo || ('Achei: ' + prof.prof.nome + '. Os detalhes estão na tela.'), sessao);
+      return true;
+    }
+    var area = buscarArea(termo);
+    if (area && (!prof || area.score >= prof.score)) {
+      abrirVitrine(); abrirGrupo(area.grupo);
+      var nomes = area.grupo.profs.map(function (p) { return p.nome; });
+      await dizer('Na área de ' + area.grupo.nome + ' tem estas profissões: ' + nomes.join(', ') + '. Qual você quer saber?', sessao);
+      var resp = await ouvirResposta(sessao);
+      if (resp.tipo === 'voz') {
+        var prof2 = buscarProfissao(resp.texto);
+        if (prof2) {
+          var resumo2 = await mostrarProfissao(prof2);
+          await dizer(resumo2 || ('Achei: ' + prof2.prof.nome + '.'), sessao);
+          return true;
+        }
+      }
+      if (resp.tipo === 'digitar') return false;
+      await dizer('Tudo bem: as profissões dessa área estão na tela, é só tocar numa delas.', sessao);
+      return true;
+    }
+    if (prof) {
+      var resumo3 = await mostrarProfissao(prof);
+      await dizer(resumo3 || ('Achei: ' + prof.prof.nome + '.'), sessao);
+      return true;
+    }
+    return false;
+  }
+  async function rodar(sessao) {
+    await dizer('Oi! Eu sou a sua guia por voz. Qual profissão ou área você quer pesquisar? Pode falar, por exemplo: motorista, enfermagem, vendas.', sessao);
+    var falhas = 0;
+    while (true) {
+      if (!guia.ativo || guia.sessao !== sessao) throw new Cancelado();
+      var resp = await ouvirResposta(sessao);
+      if (resp.tipo === 'digitar') {
+        await dizer('Tudo bem: toque no botão Ver as profissões em alta, aqui embaixo, e toque na profissão que você quer. Boa sorte e sucesso!', sessao);
+        return;
+      }
+      if (resp.tipo === 'repetir') continue;
+      if (resp.tipo === 'erro') {
+        falhas++;
+        if (resp.erro === 'not-allowed' || falhas >= 2) {
+          await dizer('Não consegui te ouvir. Sem problema: toque nas áreas aqui embaixo para ver as profissões. Boa sorte e sucesso!', sessao);
+          return;
+        }
+        await dizer('Não consegui te ouvir. Vamos tentar mais uma vez: qual profissão você quer pesquisar?', sessao);
+        continue;
+      }
+      var achou = await pesquisar(resp.texto, sessao);
+      if (!achou) {
+        falhas++;
+        if (falhas >= 2) {
+          await dizer('Não achei essa profissão por aqui. As áreas estão logo aqui embaixo — é só tocar para ver. Boa sorte e sucesso!', sessao);
+          return;
+        }
+        await dizer('Não achei essa. Pode tentar outro nome — uma profissão, como motorista ou recepcionista, ou uma área, como vendas ou saúde.', sessao);
+        continue;
+      }
+      falhas = 0;
+      // Quer pesquisar outra?
+      await dizer('Quer pesquisar outra profissão?', sessao);
+      var deNovo = false, encerra = false;
+      while (true) {
+        var r2 = await ouvirResposta(sessao, ['sim', 'nao', 'desligar']);
+        if (r2.tipo === 'sim') { deNovo = true; break; }
+        if (r2.tipo === 'nao' || r2.tipo === 'digitar') { encerra = true; break; }
+        if (r2.tipo === 'erro') { encerra = true; break; }
+        if (r2.tipo === 'voz') {
+          var sn = interpretarSimNao(r2.texto);
+          if (sn === 'sim') { deNovo = true; break; }
+          if (sn === 'nao') { encerra = true; break; }
+          // falou outra profissão direto: trata como nova pesquisa
+          deNovo = true;
+          var achou2 = await pesquisar(r2.texto, sessao);
+          if (achou2) { await dizer('Quer pesquisar outra profissão?', sessao); }
+          continue;
+        }
+        break;
+      }
+      if (encerra) {
+        await dizer('Combinado! Boa sorte e sucesso!', sessao);
+        return;
+      }
+      if (deNovo) await dizer('Qual profissão ou área você quer pesquisar agora?', sessao);
+    }
+  }
+  function ligar() {
+    guia.ativo = true; guiaAtivo = true;
+    guia.sessao++;
+    var sessao = guia.sessao;
+    chave.setAttribute('aria-checked', 'true');
+    chave.classList.add('ligada');
+    painel.classList.remove('hidden');
+    rodar(sessao).catch(function () {}).then(function () {
+      if (guia.ativo && guia.sessao === sessao) desligar(true);
+    });
+  }
+  function desligar(concluiu) {
+    guia.ativo = false; guiaAtivo = false; guia.sessao++;
+    pararEscuta(); calar();
+    chave.setAttribute('aria-checked', 'false');
+    chave.classList.remove('ligada');
+    if (!concluiu) painel.classList.add('hidden');
+    acordar('cancelado');
+  }
+  chave.addEventListener('click', function () {
+    if (guia.ativo) desligar(); else ligar();
+  });
+  window.__ANM_GUIA_PROF = guia;
+})();
+</script>
+
 </body>
 </html>
+
 
 
 
