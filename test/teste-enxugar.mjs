@@ -115,7 +115,7 @@ async function novaPagina(url) {
         const tudo = txt(sem);
         return tudo.includes('Nossa dica: faça seu teste') && !(f && txt(f).includes('Nossa dica'));
       })(),
-      presenteForaDoColchete: txt(sem).includes('você ganha até 2 testes') && txt(sem).includes('uma rodada de 7 perguntas'),
+      presenteForaDoColchete: txt(sem).includes('6 participações neste envio') && txt(sem).includes('2 no Fácil, 2 no Médio e 2 no Desafiador'),
       semBlocoRepetidoPasso3: !txt(document.getElementById('passo-3')).includes('Quer enviar o seu currículo por aqui'),
       cartaoCurriculoExiste: !!document.getElementById('cartao-curriculo'),
     };
@@ -125,7 +125,7 @@ async function novaPagina(url) {
   ok(info.beneficiosFechado && info.beneficiosItens === 4,
     'A3 benefícios do convite nascem FECHADOS no colchete (4 itens dentro)', JSON.stringify(info));
   ok(info.dicaForaDoColchete, 'A4 caixa-dica dele segue VISÍVEL, fora do colchete');
-  ok(info.presenteForaDoColchete, 'A5 caixa dos 2 testes segue VISÍVEL, fora do colchete');
+  ok(info.presenteForaDoColchete, 'A5 caixa das 6 participações (2 por nível) segue VISÍVEL, fora do colchete');
   ok(info.semBlocoRepetidoPasso3 && info.cartaoCurriculoExiste,
     'A6 bloco repetido de enviar saiu do Passo 3; o cartão de currículo da área segue lá');
 
