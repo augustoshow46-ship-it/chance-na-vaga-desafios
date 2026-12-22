@@ -56,6 +56,9 @@ async function novaPagina(url) {
       beneficiosFechado: (() => { const f = document.getElementById('foldBeneficios'); return !!f && f.classList.contains('hidden'); })(),
       beneficiosItens: document.querySelectorAll('#foldBeneficios .beneficios li').length,
       avisoCurto: txt(document.querySelector('.aviso-registro')).length,
+      destaqueTopo: txt(document.querySelector('.hero')),
+      simDestaque: txt(document.querySelector('#cardInicio .sim-destaque')),
+      passo2rotulo: txt(document.querySelector('nav.jornada a.passo.p2 .passo-txt')),
     };
   });
   ok(info.semBotaoTopo, 'P1 botão gigante "Acompanhe seu andamento" saiu (ação vive no atalho 2)');
@@ -85,6 +88,14 @@ async function novaPagina(url) {
   });
   ok(clique.ok, 'P9 colchete dos benefícios ABRE e FECHA no clique', JSON.stringify(clique));
   ok(errors.length === 0, 'P10 zero erros de JS na página do Desafio', errors.join(' | '));
+  ok(info.destaqueTopo.includes('acompanhe o andamento') && info.destaqueTopo.includes('sem custo') && info.destaqueTopo.includes('Banco de Oportunidades'),
+    'P11 AJUSTE FINAL 22 dez: destaque do topo = enviar o currículo + acompanhar o andamento no celular, sem custo, Banco e mercado', info.destaqueTopo.slice(0, 160));
+  ok(info.destaqueTopo.includes('Empresas parceiras de todo o país poderão ver o seu perfil e entrar em contato') && info.destaqueTopo.includes('gestora de indicação e recomendação profissional'),
+    'P12 AJUSTE FINAL 22 dez: motivação (empresas parceiras) + linha institucional curta no topo');
+  ok(info.passo2rotulo === 'Acompanhar minha candidatura',
+    'P13 AJUSTE FINAL 22 dez: atalho 2 renomeado para "Acompanhar minha candidatura"', info.passo2rotulo);
+  ok(info.simDestaque.includes('Simulação de entrevista') && info.simDestaque.includes('gera pontuação'),
+    'P14 AJUSTE FINAL 22 dez: cartão do desafio abre com o destaque "Simulação de entrevista — treino de conhecimento que gera pontuação"', info.simDestaque);
   await page.close();
 }
 
@@ -133,6 +144,43 @@ async function novaPagina(url) {
   await page.close();
 }
 
+/* ============ PARTICIPANTE — CONSULTA (AJUSTE FINAL 22 dez, vídeo 10:18) ============ */
+{
+  const { page, errors } = await novaPagina('file://' + arqParticipante);
+  const info = await page.evaluate(() => {
+    const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+    const alerta = document.getElementById('bloco-alerta-celular');
+    const mensagem = document.getElementById('bloco-mensagem');
+    return {
+      tituloPagina: txt(document.getElementById('titulo-pagina')),
+      tituloConsulta: txt(document.getElementById('titulo-consulta')),
+      caixaCodigosTam: txt(document.getElementById('dois-codigos')).length,
+      caixaCodigos: txt(document.getElementById('dois-codigos')),
+      whatsFechado: (() => { const f = document.getElementById('bloco-porque-whats'); return !!f && f.classList.contains('escondido'); })(),
+      alertaAntesDaMensagem: !!(alerta && mensagem && (alerta.compareDocumentPosition(mensagem) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    };
+  });
+  ok(info.tituloPagina === 'Acompanhe sua candidatura' && info.tituloConsulta.includes('Acompanhe sua candidatura'),
+    'A9 AJUSTE FINAL: títulos da Área com o nome novo "Acompanhar minha candidatura"', info.tituloPagina + ' | ' + info.tituloConsulta);
+  ok(info.caixaCodigosTam < 500 && info.caixaCodigos.includes('Código de Validação de Acesso') && info.caixaCodigos.includes('Código Único do Participante'),
+    'A10 AJUSTE FINAL: caixa dos dois códigos enxuta, com os dois nomes oficiais', String(info.caixaCodigosTam));
+  ok(info.whatsFechado, 'A11 AJUSTE FINAL: o porquê do WhatsApp nasce FECHADO no colchete (entrada do acompanhar sem textão)');
+  const clique = await page.evaluate(() => {
+    const b = document.getElementById('abre-porque-whats');
+    const f = document.getElementById('bloco-porque-whats');
+    if (!b || !f) return { ok: false };
+    b.click();
+    const abriu = !f.classList.contains('escondido') && b.getAttribute('aria-expanded') === 'true';
+    b.click();
+    const fechou = f.classList.contains('escondido') && b.getAttribute('aria-expanded') === 'false';
+    return { ok: abriu && fechou, abriu, fechou };
+  });
+  ok(clique.ok, 'A12 AJUSTE FINAL: colchete do porquê/WhatsApp ABRE e FECHA no clique', JSON.stringify(clique));
+  ok(info.alertaAntesDaMensagem, 'A13 AJUSTE FINAL: o alerta vermelho do andamento fica logo abaixo do status, no topo do andamento');
+  ok(errors.length === 0, 'A14 zero erros de JS na entrada da consulta', errors.join(' | '));
+  await page.close();
+}
+
 /* ================= FONTES (guardas rápidas) ================= */
 {
   const prof = fs.readFileSync(arqProfissoes, 'utf8');
@@ -141,6 +189,7 @@ async function novaPagina(url) {
   ok(!part.includes('abre-avisos') && !part.includes("getElementById('avisos')") && !part.includes("$('avisos').addEventListener"),
     'F2 fonte do participante sem fiação pendurada do colchete de avisos');
   ok(part.includes('pintarNotificacoes') && part.includes('btn-notif-area'), 'F3 botão 🔔 e sua pintura intactos na fonte');
+  ok(part.includes("ligaColchete('abre-porque-whats', 'bloco-porque-whats')"), 'F4 AJUSTE FINAL: fiação do colchete do porquê/WhatsApp ligada na fonte');
 }
 
 await browser.close();
