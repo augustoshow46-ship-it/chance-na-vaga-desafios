@@ -73,6 +73,9 @@
   @keyframes proximoPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(18,102,214,0);} 50%{ box-shadow:0 0 0 7px rgba(18,102,214,.30);} }
   .colchete{margin:12px 0 4px}
   button.colchete-btn{width:100%;text-align:left;background:#fff;color:var(--azul);border:2px dashed #c9cede;border-radius:12px;font-weight:800;font-size:16px;padding:12px 14px}
+  button.colchete-btn::after{content:"▾";display:inline-block;margin-left:8px;font-weight:900;animation:setaDesce 1.2s ease-in-out infinite}
+  button.colchete-btn[aria-expanded="true"]::after{content:"▴";animation:none}
+  @media (prefers-reduced-motion: reduce){button.colchete-btn::after{animation:none}}
   .colchete-corpo{border:2px solid var(--borda);border-top:none;border-radius:0 0 12px 12px;padding:12px 14px;font-size:15px;line-height:1.55}
   @media (prefers-reduced-motion: reduce){ .btn-comecar,.seta-pisca,.passo-next{ animation:none; } .passo-next{ outline:3px solid var(--azul2); outline-offset:3px; } }
   @media (max-width:560px){ header h1{font-size:22px} }
@@ -174,7 +177,12 @@
       <input type="file" id="env-arquivo" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png" class="escondido" />
       <div id="env-cv-resumo"></div>
       <div id="env-cv-msg"></div>
-      <p class="muted pequeno" style="margin-top:10px">[ Dicas do currículo certo estão no ALERTA da página do Desafio: só nome, e-mail, WhatsApp, cidade, estado, CEP e ano de nascimento — sem CPF, RG ou dados de banco. ]</p>
+      <div class="colchete" style="margin-top:10px">
+        <button type="button" class="colchete-btn" id="abre-dicas-curriculo" aria-expanded="false">[ Dicas do currículo certo ]</button>
+        <div class="colchete-corpo escondido" id="bloco-dicas-curriculo">
+          <p class="muted pequeno" style="margin:0">Dicas do currículo certo estão no ALERTA da página do Desafio: só nome, e-mail, WhatsApp, cidade, estado, CEP e ano de nascimento — sem CPF, RG ou dados de banco.</p>
+        </div>
+      </div>
     </div>
 
     <div class="cartao" id="env-passo2">
@@ -236,7 +244,12 @@
           <label for="env-anexar" style="margin:0;font-weight:600">Sim — enviar meu resultado junto do currículo
             <span class="muted pequeno" style="display:block;font-weight:400"><strong>Recomendado:</strong> mandar junto — as empresas veem o seu preparo junto do currículo. Desmarque se preferir enviar só o currículo desta vez.</span></label>
         </div>
-        <p class="muted pequeno" style="margin-top:10px;line-height:1.55">🎁 <strong>Você tem direito a 6 participações neste envio: 2 no Fácil, 2 no Médio e 2 no Desafiador — vale a sua melhor pontuação.</strong> Você já tem 1 resultado guardado aqui; querendo, faça outra participação antes de concluir. Concluiu o envio, o direito deste envio acaba — um novo envio de currículo abre um direito novo. <a href="/desafios/profissoes.html">🎯 Tentar de novo</a></p>
+        <div class="colchete" style="margin-top:10px">
+          <button type="button" class="colchete-btn" id="abre-partic-convite" aria-expanded="false">[ 🎁 Suas participações neste envio ]</button>
+          <div class="colchete-corpo escondido" id="bloco-partic-convite">
+            <p class="muted pequeno" style="margin:0;line-height:1.55">🎁 <strong>Você tem direito a 6 participações neste envio: 2 no Fácil, 2 no Médio e 2 no Desafiador — vale a sua melhor pontuação.</strong> Você já tem 1 resultado guardado aqui; querendo, faça outra participação antes de concluir. Concluiu o envio, o direito deste envio acaba — um novo envio de currículo abre um direito novo. <a href="/desafios/profissoes.html">🎯 Tentar de novo</a></p>
+          </div>
+        </div>
       </div>
       <div id="env-convite-sem" class="escondido">
         <p>Você ainda não fez o <strong>Desafio das Profissões</strong> neste envio — e o resultado pode ir <strong>junto do seu currículo</strong>.</p>
@@ -654,6 +667,8 @@
   ligaColchete('abre-convite-beneficios', 'bloco-convite-beneficios');
   ligaColchete('abre-como-funciona', 'bloco-como-funciona');
   ligaColchete('abre-porque-whats', 'bloco-porque-whats');
+  ligaColchete('abre-dicas-curriculo', 'bloco-dicas-curriculo');
+  ligaColchete('abre-partic-convite', 'bloco-partic-convite');
 
   // NAVEGADOR DE DENTRO DE APLICATIVO (adendo do Augusto, 22 dez
   // 2026, 09:16): Instagram/Facebook/WhatsApp/LinkedIn abrem a página
