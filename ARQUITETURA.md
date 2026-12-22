@@ -1110,7 +1110,7 @@ ADITIVA: login, senhas, seed, sessões e regras de acesso INTOCADOS.
   tela). **Suíte completa do pacote: 762 PASS · 0 FAIL (27
   arquivos)** — os 733 anteriores intactos.
 
-## Etapa 19 — Portão de entrada dos contatos de recuperação (22 dez 2026, 02:51 — código PUBLICADO no fork; implantação no ar PENDENTE na Vercel)
+## Etapa 19 — Portão de entrada dos contatos de recuperação (22 dez 2026, 02:51 — PUBLICADO E VERIFICADO NO AR)
 
 - **A falha que o Augusto achou testando**: a Etapa 17 cobrava os
   contatos (e-mail + celular de recuperação) só no SALVAR a
@@ -1159,15 +1159,18 @@ ADITIVA: login, senhas, seed, sessões e regras de acesso INTOCADOS.
   ficou com a consulta e o 21 com a importação em escala) nos
   commits `8b35a27`/`149106f`/`7c84068`. Fork conferido byte a byte
   igual ao pacote ao fim de cada passo.
-- **⚠️ IMPLANTAÇÃO NO AR PENDENTE**: desde ~02:56 (05:56Z) a Vercel
-  não promoveu nenhum push novo a produção — a API no ar ainda
-  responde "Ação desconhecida" para as ações da leva das 05:56Z e o
-  `/painel/` segue servindo os bytes anteriores, embora o fork
-  esteja correto e completo (a leva da importação em escala e a da
-  consulta estão na mesma situação). Provável fila/limite diário de
-  implantações do plano — a conferir quando a Vercel retomar; pode
-  ser preciso um push novo para disparar a construção do HEAD.
-  As provas de login no ar foram rodadas e mostraram o
-  comportamento ANTIGO (Augusto: login 200, `needsRecuperacao=true`,
-  consulta 200 — ainda sem o portão), justamente por a implantação
-  não ter virado. **Nada foi cadastrado por ele.**
+- **Verificação NO AR** (a Vercel demorou ~50 min para promover
+  a leva da madrugada — fila de implantações dos muitos pushes
+  em paralelo; o `/painel/` virou para os bytes novos às
+  ~03:47, sha256 idêntico ao arquivo testado): `/api/panel`
+  health 200. **Logins de prova (só status; credenciais lidas
+  dentro do script, do arquivo oficial; NADA foi cadastrado
+  por ninguém)**: Augusto → login 200 (`needsIdentification=
+  false`, **`needsRecuperacao=true`, `recuperacao=null`** —
+  ele segue sem contatos, para se cobrar no próximo acesso);
+  `me` → 200 com a cobrança; **`listParticipants` → 403 com
+  `needsRecuperacao=true`** — o portão segurando o próprio
+  Augusto, como ele mandou; logout 200. Danilo → login 200
+  (`needsIdentification=true`); `listParticipants` → 403
+  `needsIdentification` (a precedência de sempre: sem
+  identificação, o portão antigo responde primeiro).
