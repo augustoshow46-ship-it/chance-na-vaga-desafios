@@ -1367,3 +1367,11 @@ ordem: login, senhas, seed, sessões e regras de acesso INTOCADOS.
   Ponto de retorno (bytes de antes): `hidden_files/
   subida-envio-sem-sms-22dez/`. Verificação no ar: sha256 dos 5
   arquivos idênticos aos testados + `/api/ping` saudável.
+
+## Etapa 22 — LEVA ENXUGAR, parte 1: página do Desafio compacta (22 dez 2026, 08:18–08:45 — PUBLICADO; participante PAUSADA)
+
+Ordem do Augusto (08:18): passar por todos os quadros das páginas do candidato e, onde houver "dois quilômetros de informação" aberta, deixar UM destaque curto + o resto em COLCHETE fechado que abre no toque. Nada repetido, nada pedido duas vezes, ação sempre visível fora de colchete, explicação longa dentro. Estritamente apresentação — nenhuma função some.
+
+**Parte 1 (NO AR): `desafios/profissoes.html`** — commit `14a5543` (blob `4636cc52`), live sha256 `a80794f2…` byte-idêntico. Enxugados: aviso do topo (2 linhas); REMOVIDO o botão gigante duplicado "Acompanhe seu andamento" (a ação vive no atalho 2); cartão do desafio sem repetições do topo e sem o 2º botão de acompanhar; faixa do currículo curta e corrigida pro fluxo sem SMS ("Seu Código Único nasce na hora"); dicas dos dois envios curtas e sem o texto velho de confirmação por SMS; benefícios da tela de resultado dentro do colchete fechado "👉 O que você ganha participando" (abre/fecha no clique). Preservados: atalhos 1–4, ALERTA (ordem/conteúdo), frase oficial 1×, microfone/Maga, banco de perguntas. Teste novo: `test/teste-enxugar.mjs` (commit `24dbb9fa`; seção P 10/10 + fontes). Jornada 97/0 e tela-final 11/0 também sobre os bytes vivos. Celular 360/390: zero rolagem lateral. Ponto de retorno: `hidden_files/subida-enxugar-22dez/profissoes-ANTES.html`.
+
+**Parte 2 (PAUSADA em 22 dez 08:37): `participante/index.html`** — o Augusto achou problemas funcionais no fluxo novo e uma leva de correção entra antes. O rascunho enxugado da participante (itens A1–A7 do mapa no log) está salvo em `hidden_files/subida-enxugar-22dez/participante-ENXUGADO-RASCUNHO-pausado.html` (passou 21/21 na guarda antes da pausa); a cópia de trabalho voltou aos bytes do ar e NENHUM push foi feito na participante nesta etapa. Retomar sobre os bytes corrigidos quando o principal liberar.
