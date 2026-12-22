@@ -16,8 +16,12 @@
 //   ser recusado; o backfill é idempotente;
 // - o backfill PREGUIÇOSO dentro da importação pega o legado seguinte
 //   (o cenário real: a próxima leva do Augusto contra a primeira);
-// - excluir o importado libera o hash: reimportar o mesmo arquivo
-//   depois da exclusão entra de novo.
+// - excluir o importado libera o hash DO ÍNDICE DA BASE (a trava de
+//   repetidos é da base atual) — MAS, desde a TRAVA DE RETORNO DE
+//   EXCLUÍDOS (item 23, ordem do Augusto em 22 dez 2026, 10:50),
+//   reimportar o mesmo arquivo NÃO entra direto: cai na QUARENTENA
+//   da diretoria (a cobertura completa da quarentena é do
+//   teste-quarentena-excluidos.mjs; aqui só o reflexo nesta trava).
 // TUDO fictício. Rode: node test/teste-duplicados-importacao.mjs
 import http from 'node:http';
 import { createRequire } from 'node:module';
@@ -261,17 +265,18 @@ r = await importar([{ nomeArquivo: 'cv-fernanda-reenvio.pdf', arquivoBase64: b64
     JSON.stringify(r.data));
 }
 
-// ---------- exclusão libera o hash ----------
+// ---------- exclusão libera o hash DA BASE (mas o retorno é quarentena) ----------
 {
   const metas = await cv.listarMetasImportados();
   const doCarlosAtualizado = metas.find((m) => m.codigo === 'IMP-0003');
   r = await painel('excluirCurriculoImportado', { token: tokAline, id: doCarlosAtualizado.id });
   check('Aline (diretoria) exclui o IMP-0003', r.status === 200, `status=${r.status} ${JSON.stringify(r.data)}`);
   const sem = await cv.buscarImportadoPorHash(cv.hashDoConteudo(pdfFake([...TEXTO_A, 'Curso de vendas concluído em 2026.'])));
-  check('hash do excluído sai do índice', sem === null, JSON.stringify(sem));
+  check('hash do excluído sai do índice DA BASE', sem === null, JSON.stringify(sem));
   r = await importar([{ nomeArquivo: 'cv-carlos-atualizado.pdf', arquivoBase64: b64(pdfFake([...TEXTO_A, 'Curso de vendas concluído em 2026.'])) }]);
-  check('reimportar o arquivo do excluído → entra de novo (IMP-0006)',
-    r.status === 200 && r.data.importados === 1 && (r.data.resultados || [])[0].codigo === 'IMP-0006',
+  const resExc = (r.data.resultados || [])[0] || {};
+  check('reimportar o arquivo do excluído → QUARENTENA da diretoria (item 23; NÃO entra direto)',
+    r.status === 200 && r.data.importados === 0 && r.data.emQuarentena === 1 && resExc.erro === 'quarentena',
     JSON.stringify(r.data));
 }
 
@@ -308,7 +313,7 @@ check('importa o arquivo E (base do gêmeo)', r.status === 200 && r.data.importa
   kvMap.get('panel:cvimp:index').members.add(idGemeo);
   const bf = await cv.garantirIndiceHashImportados({ forcar: true });
   check('backfill com gêmeo pré-trava: NADA reindexa (os dois contam como conferidos)',
-    bf.indexados === 0 && bf.jaOk === bf.total && bf.total === 7 && bf.semArquivo === 0,
+    bf.indexados === 0 && bf.jaOk === bf.total && bf.total === 6 && bf.semArquivo === 0,
     JSON.stringify(bf));
   const dono = await cv.buscarImportadoPorHash(cv.hashDoConteudo(pdfFake(TEXTO_E)));
   check('o índice segue apontando para o registro original (sem virar o ponteiro)',
