@@ -29,7 +29,7 @@ process.env.PANEL_LOCAL_KV = '1';
 process.env.PANEL_API_KEY = 'chave-teste-local';
 
 // KV local compartilhado, semeado ANTES de carregar os módulos: o
-// cache de coordenadas (panel:cepgeo2:*) já nasce povoado.
+// cache de coordenadas (panel:cepgeo3:*) já nasce povoado.
 globalThis.__panelLocalKv = new Map();
 const GEO = {
   '01311200': { ok: true, lat: -23.5632188, lng: -46.6542596, fonte: 'teste', cidade: 'São Paulo', uf: 'SP', rua: 'Avenida Paulista', bairro: 'Bela Vista' },
@@ -39,7 +39,7 @@ const GEO = {
   '99999000': { ok: false },
 };
 for (const [cep, v] of Object.entries(GEO)) {
-  globalThis.__panelLocalKv.set(`panel:cepgeo2:${cep}`, { value: JSON.stringify(v), exp: null });
+  globalThis.__panelLocalKv.set(`panel:cepgeo3:${cep}`, { value: JSON.stringify(v), exp: null });
 }
 
 const require = createRequire(import.meta.url);
