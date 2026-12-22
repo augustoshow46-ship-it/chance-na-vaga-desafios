@@ -503,7 +503,10 @@ module.exports = async (req, res) => {
         if (buf.length > curriculo.MAX_BYTES) {
           return send(400, { error: 'Arquivo maior que 5 MB. Envie um currículo menor — ou mande este pelo WhatsApp (11) 2450-7806, com seu nome e código.' });
         }
-        const r = curriculo.triarCurriculo(buf, { nomeArquivo, nomeEsperado: p.nome || '' });
+        // Triagem COMPLETA: além do semáforo, extrai os dados do texto
+        // (nome/celular/e-mail/CEP/cidade/UF) e guarda na meta — é o CEP
+        // daqui que a busca por raio do painel usa (item 16 de panel.js).
+        const r = curriculo.triarCurriculoCompleto(buf, { nomeArquivo, nomeEsperado: p.nome || '' });
         if (!r.ok) {
           if (r.erro === 'paginas') {
             return send(400, { error: `Este arquivo tem ${r.paginas} páginas — o limite aqui é ${curriculo.MAX_PAGINAS} páginas. Envie um currículo mais enxuto, ou mande este pelo WhatsApp (11) 2450-7806, com seu nome e código.` });
@@ -514,6 +517,7 @@ module.exports = async (req, res) => {
           nomeArquivo, tipo: r.tipo, tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
           enviadoEm: now(), enviadoPor: 'participante',
           caminho, vagaTexto, areaInteresse, triagem: r.triagem,
+          dados: r.dados || {},
         });
         return send(200, { ok: true, curriculo: curriculo.resumoPublico(meta) });
       }
