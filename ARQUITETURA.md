@@ -997,3 +997,64 @@ acesso INTOCADOS) valeu de novo. Item 18 do cabeçalho de
 - **Suíte completa do pacote: 670 PASS · 0 FAIL (23 arquivos)** — os
   603 da base (Etapa 15) intactos + 64 novos + 3 do
   `teste-palavras-banidas.mjs`.
+
+## Etapa 17 — Contatos de recuperação de senha (22 dez 2026, 01:51 — PUBLICADO)
+
+Ordem do Augusto em 22 dez 2026 (01:51: "pode atualizar isso agora"):
+todo mundo que usa o painel — não só o nível diretoria — cadastra um
+**e-mail e um celular de recuperação**, e quem ainda não cadastrou é
+**cobrado no próximo acesso**. Item 19 do cabeçalho de `api/panel.js`.
+Melhoria ESTRITAMENTE ADITIVA: login, senhas atuais (principal e
+diretoria), seed existente, sessões e regras de acesso INTOCADOS.
+
+- **Cadastro**: os contatos vivem no registro do usuário
+  (`user.recuperacao = {email, celular, atualizadoEm}`, no KV) e são
+  preenchidos na **etapa de identificação** (`saveIdentification`,
+  campos `emailRecuperacao`/`celularRecuperacao`) — a mesma tela onde
+  a pessoa salva empresa/escritório/equipe e onde volta pelo botão
+  "Editar minha identificação" (o ponto de "meu perfil" do painel).
+- **A exigência**: quem ainda não tem os dois contatos NÃO conclui a
+  identificação sem eles — o servidor responde **400** com a marca
+  `needsRecuperacao` e o aviso dele: *"Para concluir seu acesso,
+  cadastre um e-mail e um celular seus — são eles que recuperam sua
+  senha se você esquecer."* Validação no servidor: e-mail de forma
+  válida; celular com DDD, 10–11 dígitos (normalização de sempre).
+  A conferência roda ANTES da segunda senha de diretoria, para a
+  cobrança não gastar tentativa da senha2. Quem já cadastrou **não é
+  cobrado de novo** (salvar sem os campos = 200, contatos intactos) e
+  pode **atualizar** na mesma tela — atualizar exige preencher os
+  DOIS de novo (a tela nunca recebe os valores completos, então não
+  existe "trocar um e manter o outro" a partir do formulário); os
+  dois em branco = não mexe.
+- **Privacidade**: os valores completos **nunca voltam** em resposta
+  nenhuma. Login, `me` e o `saveIdentification` devolvem só
+  `needsRecuperacao` + a visão mascarada (`publicRecuperacao`:
+  e-mail com o miolo oculto — começo + domínio — e celular só com os
+  4 últimos dígitos). A tela mostra os mascarados junto aos campos.
+- **Seed**: o seed NUNCA cria nem apaga contatos — usuário novo nasce
+  com `recuperacao: null` e o re-seed preserva o registro inteiro
+  (como já preserva identificação e segunda senha). Quem cadastra é
+  a própria pessoa, na identificação. **O Augusto é o primeiro
+  cobrado**: o registro dele está sem os campos e NADA foi preenchido
+  por ele nesta leva — no próximo acesso dele, a cobrança aparece.
+- **FASE FUTURA — a recuperação em si (NÃO construída)**: o envio do
+  código de recuperação para o e-mail/celular cadastrado (para a
+  senha principal e para a segunda senha de diretoria) é a etapa
+  seguinte natural deste cadastro e fica registrada aqui como
+  destino, nos termos que o Augusto desenhou em 22 dez 2026
+  (01:44–01:46): a recuperação só vai para o canal cadastrado
+  DAQUELA pessoa — nunca pelo chat, nunca para endereço de outra
+  pessoa; sem cadastro, sem recuperação. Nesta leva existe SÓ o
+  cadastro e a exigência — nenhum envio, nenhum fluxo de "esqueci
+  minha senha".
+- **Testes**: novo `test/teste-recuperacao.mjs` — **33 PASS · 0
+  FAIL** (unidade de validação/máscara; vitrine do front-end;
+  cobrança 400 sem concluir; 200 com os dois válidos; inválidos 400;
+  já cadastrado não é cobrado; atualização exige os dois e muda a
+  máscara; nenhuma resposta contém os valores completos; re-seed
+  preserva; diretoria barrada pela cobrança antes da senha2). Os
+  fixtures das baterias antigas ganharam os contatos fictícios nas
+  chamadas de identificação (a identificação sem contatos agora é
+  400 por desenho — o ajuste é o mesmo tipo do re-gate da Etapa 9).
+  **Suíte completa do pacote: 705 PASS · 0 FAIL (24 arquivos)** — os
+  672 da base intactos + 33 novos.
