@@ -48,8 +48,13 @@
   .cv-botao.secundaria{background:var(--azul2);color:#fff}
   .cv-opcao{display:flex;gap:12px;align-items:flex-start;background:#fffdf4;border:2px solid var(--borda);border-radius:12px;padding:16px;margin:10px 0 4px;cursor:pointer}
   .cv-opcao strong{font-size:17px;line-height:1.35}
-  .cv-opcao.sel{border-color:var(--azul2);background:#eef4ff}
+  .cv-opcao.sel{border:3px solid #1d9e57;background:#e8f8ee}
   .cv-opcao input{width:24px;height:24px;flex:0 0 auto;margin-top:2px}
+  .cv-opcao .cv-escolhido{display:none;background:#1d9e57;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:3px 10px;margin-top:6px}
+  .cv-opcao.sel .cv-escolhido{display:inline-block}
+  @keyframes piscaDivergencia{0%,100%{ box-shadow:0 0 0 0 rgba(196,40,28,0);} 50%{ box-shadow:0 0 0 8px rgba(196,40,28,.45);} }
+  .alerta-divergencia{background:#fdecec;border:3px solid #c4281c;border-radius:12px;padding:14px;margin-top:14px;line-height:1.55;animation:piscaDivergencia 1s ease-in-out infinite}
+  @media (prefers-reduced-motion: reduce){ .alerta-divergencia{ animation:none; outline:3px solid #c4281c; outline-offset:3px; } }
   .dois-codigos{background:#fff8e1;border:2px solid var(--dourado);border-radius:12px;padding:12px 14px;margin:14px 0 4px;font-size:15px;line-height:1.55}
   .dois-codigos strong{color:var(--azul)}
   .veio-enviar{background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:14px;margin-bottom:14px}
@@ -151,7 +156,8 @@
       <label class="cv-opcao" for="env-dest-vaga">
         <input type="checkbox" id="env-dest-vaga" />
         <span><strong>💼 Para uma vaga que estou me candidatando</strong>
-          <span class="muted pequeno" style="display:block;font-weight:400">Escreva qual é a vaga e onde você viu.</span></span>
+          <span class="muted pequeno" style="display:block;font-weight:400">Escreva qual é a vaga e onde você viu.</span>
+          <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
       </label>
       <div id="env-vaga-box" class="escondido">
         <label for="env-vaga">Qual vaga?</label>
@@ -168,7 +174,8 @@
       <label class="cv-opcao" for="env-dest-banco">
         <input type="checkbox" id="env-dest-banco" />
         <span><strong>🏦 Banco de Oportunidades — futuras indicações</strong>
-          <span class="muted pequeno" style="display:block;font-weight:400">Seu currículo fica guardado para as empresas parceiras chamarem. A área é obrigatória neste destino.</span></span>
+          <span class="muted pequeno" style="display:block;font-weight:400">Seu currículo fica guardado para as empresas parceiras chamarem. A área é obrigatória neste destino.</span>
+          <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
       </label>
       <div id="env-banco-box" class="escondido">
         <label for="env-area-busca">Sua área — digite para buscar</label>
@@ -176,6 +183,7 @@
         <label for="env-area">Escolha a sua área</label>
         <select id="env-area" size="6" style="width:100%;padding:10px;font-size:17px;border:1px solid #c9cede;border-radius:10px;background:#fff"></select>
       </div>
+      <div id="env-escolha-resumo" style="margin-top:10px"></div>
       <div id="env-erro-dest"></div>
     </div>
 
@@ -214,7 +222,7 @@
         <input id="env-celular" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 99999-0000" />
         <div id="env-erro-tel"></div>
         <div style="background:#fdecec;border:1px solid #e5a3a3;border-radius:12px;padding:12px 14px;margin-top:12px;line-height:1.55">
-          <p style="margin:0 0 8px">⚠️ <strong>Confira bem:</strong> cadastre aqui o <strong>MESMO número que está no seu currículo</strong> — é por ele que as empresas falam com você. Se um dia o número de dentro do currículo estiver diferente, sem problema: quando você voltar para acompanhar, a gente te avisa com calma e você envia o currículo corrigido. Nada se perde.</p>
+          <p style="margin:0 0 8px">⚠️ <strong>Confira bem:</strong> cadastre aqui o <strong>MESMO número que está no seu currículo</strong> — é por ele que as empresas falam com você. Se o número de dentro do currículo estiver diferente do cadastrado, a gente te avisa <strong>aqui mesmo, na hora do envio</strong>, pra você corrigir antes de concluir — e confere de novo quando você voltar para acompanhar. Nada se perde.</p>
           <div class="interruptor" style="margin:0">
             <input type="checkbox" id="env-confere-celular" />
             <label for="env-confere-celular" style="margin:0;font-weight:600">Confira: o celular que você está cadastrando é o MESMO que está no seu currículo.</label>
@@ -223,6 +231,18 @@
       </div>
       <div id="env-tel-ok"></div>
       <div id="env-erro-concluir"></div>
+      <div id="env-alerta-divergencia" class="alerta-divergencia escondido" role="alert">
+        <p style="margin:0 0 6px;font-size:20px"><strong>⚠️ ATENÇÃO</strong></p>
+        <p style="margin:0 0 8px">Esse <strong>não é o mesmo número de celular</strong> que está no seu currículo — <strong>verifique o número correto</strong>. O envio <strong>ainda não foi concluído</strong>.</p>
+        <p style="margin:0 0 8px" id="env-div-detalhe"></p>
+        <p style="margin:0 0 10px">Abra o currículo anexado pra conferir o número, <strong>corrija o celular</strong> aqui em cima — ou <strong>troque o currículo</strong> anexado. Depois toque em <strong>Enviar agora</strong> de novo.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button id="env-div-ver" class="cinza" type="button">👀 Ver meu currículo anexado</button>
+          <button id="env-div-trocar" class="cinza" type="button">📎 Trocar o currículo</button>
+        </div>
+        <div id="env-div-msg" style="margin-top:8px"></div>
+      </div>
+      <div id="env-status-concluir" style="margin-top:10px"></div>
       <p style="margin-top:16px"><button id="env-btn-concluir" class="verde" type="button" style="font-size:19px;padding:16px 20px">✅ Enviar agora</button></p>
       <p class="muted pequeno">Um caminho só basta: enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp. Na sua primeira volta para acompanhar, a gente confirma que o celular é seu com um códigozinho por SMS — rapidinho, só daquela vez.</p>
     </div>
@@ -234,8 +254,9 @@
       <h2 id="enviado-titulo">✅ Enviado!</h2>
       <p class="muted" id="enviado-texto">Seu currículo já está com a gente.</p>
       <p style="margin:10px 0 2px;font-weight:700;color:var(--azul)">SEU CÓDIGO ÚNICO DO PARTICIPANTE</p>
-      <div id="enviado-codigo" style="font-size:44px;font-weight:900;color:var(--azul);letter-spacing:2px">—</div>
-      <p class="muted">Guarde bem esse código: ele foi gerado agora e entregue aqui para você. É só seu e é sempre o mesmo — é com ele que você acompanha o seu andamento. Quando voltar para acompanhar, a gente manda um novo <strong>Código de Validação de Acesso</strong> por SMS para confirmar que é você: sem essa validação, ninguém acessa as suas informações, nem com o código.</p>
+      <div id="enviado-codigo" style="font-size:clamp(46px,15vw,78px);font-weight:900;color:var(--azul);letter-spacing:3px;line-height:1.1;background:#eef4ff;border:3px solid var(--azul2);border-radius:16px;padding:12px 6px;margin:6px 0 4px">—</div>
+      <p style="font-size:19px;font-weight:800;margin:10px 0 6px">✍️ Anote esse número, guarde esse número — esse número é seu.</p>
+      <p style="line-height:1.55">Ele é <strong>só seu</strong> e é <strong>sempre o mesmo</strong>. Para entrar de novo é simples: você digita <strong>esse código</strong> e o <strong>seu celular</strong> — aí a gente manda o <strong>Código de Validação de Acesso</strong> por SMS, você digita ele e entra na sua área. Sem essa validação, ninguém acessa as suas informações, nem com o código: é a sua segurança.</p>
       <div id="enviado-detalhes"></div>
       <div id="enviado-validacao" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:12px 14px;margin-top:12px;text-align:left;line-height:1.55">📱 <strong>Falta só um detalhe:</strong> na sua primeira volta para acompanhar, a gente confirma que o celular é seu com um <strong>Código de Validação de Acesso</strong> por SMS. É rapidinho — e é isso que protege as suas informações.</div>
       <div class="para-que-serve">
@@ -276,10 +297,17 @@
     <div class="colchete">
       <button type="button" class="colchete-btn" id="abre-dois-codigos" aria-expanded="false">[ Entenda os dois códigos ]</button>
       <div class="colchete-corpo escondido" id="bloco-dois-codigos">
-        <p style="margin:0 0 8px"><strong>📩 Código de Validação de Acesso — um novo a cada visita:</strong> ele chega por <strong>SMS</strong> no seu celular e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong>. Na próxima visita, chega outro — é assim que os seus dados ficam protegidos: sem essa validação, ninguém acessa as suas informações, nem com o seu código.</p>
+        <p style="margin:0 0 8px"><strong>📩 Código de Validação de Acesso:</strong> ele chega por <strong>SMS</strong> no seu celular e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong> para digitar. Depois de validar, <strong>neste aparelho a sua entrada vale por 24 horas</strong> — você volta e entra direto, sem código novo, enquanto não tocar em Sair. Passou das 24 horas, trocou de aparelho ou saiu? Aí chega um código novo — é assim que os seus dados ficam protegidos: sem essa validação, ninguém acessa as suas informações, nem com o seu código.</p>
         <p style="margin:0 0 8px"><strong>🔑 Código Único do Participante — é o seu, para sempre:</strong> ele nasce no fim do envio e <strong>não muda nunca</strong>. É com ele que você consulta o seu currículo, vê quem viu o seu perfil, acompanha o seu andamento, recebe convites para entrevista e fica sabendo dos contatos de empresas que viram o seu perfil e querem falar com você. Guarde bem: é a sua chave aqui dentro.</p>
         <p style="margin:0">Resumindo: a <strong>validação de acesso</strong> prova que o celular é seu; o <strong>Código Único do Participante</strong> é a sua identidade no processo.</p>
       </div>
+    </div>
+
+    <div style="background:#e8f8ee;border:2px solid #1d9e57;border-radius:12px;padding:14px;margin:14px 0;line-height:1.55">
+      <p style="margin:0 0 6px;font-size:17px"><strong>💬 Prefere pelo WhatsApp?</strong></p>
+      <p style="margin:0 0 10px">Você também pode <strong>enviar o seu currículo pelo WhatsApp</strong> oficial do Chance na Vaga: <strong>um caminho só basta</strong> — enviando por aqui OU pelo WhatsApp, a sua participação vale do mesmo jeito. E se tiver qualquer dúvida — ou quiser avisar que deixou o seu currículo no Desafio — é só chamar a equipe por lá.</p>
+      <p style="margin:0"><a class="botao-desafio" style="background:#1d9e57" href="https://wa.me/551124507806?text=Oi!%20Deixei%20meu%20curr%C3%ADculo%20no%20Desafio%20das%20Profiss%C3%B5es%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">💬 Falar no WhatsApp (11) 2450-7806</a></p>
+      <p class="muted pequeno" style="margin:8px 0 0">A equipe responde quando estiver disponível — sem compromisso de horário.</p>
     </div>
 
     <button id="btn-comecar" class="btn-comecar" type="button">▶ Começar: confirmar meu celular</button>
@@ -408,7 +436,8 @@
       </div>
 
       <p class="muted" style="margin-top:16px">Esta área é só para você <strong>acompanhar</strong>. Para falar com a equipe do Chance na Vaga, o canal é o WhatsApp <strong>(11) 2450-7806</strong>.</p>
-      <p><button id="btn-sair" class="cinza" type="button">Sair e limpar a tela</button></p>
+      <p class="muted">⏰ Neste aparelho, a sua validação vale por <strong>24 horas</strong>: se você voltar por este mesmo celular/navegador dentro desse prazo, entra direto, sem código novo — enquanto não tocar em Sair.</p>
+      <p><button id="btn-sair" class="cinza" type="button">Sair / Fechar acesso</button></p>
 
       <div class="perigo-zona">
         <button class="colchete-btn" id="btn-excluir-abre" type="button" aria-expanded="false" style="color:var(--vermelho);border-color:#f3b8b8">[ Excluir meus dados ]</button>
@@ -424,6 +453,41 @@
 <script>
   const $ = (id) => document.getElementById(id);
   let sessao = { token: '', codigo: '' };
+
+  // SESSÃO DE 24 HORAS NO APARELHO (ideia do Fábio, aprovada pelo
+  // Augusto em 22 dez 2026, 08:45 — o item do custo): depois que a
+  // pessoa valida o celular com o Código de Validação de Acesso, a
+  // sessão fica guardada NO APARELHO (localStorage) por 24 horas —
+  // reabrindo o link no mesmo aparelho/navegador dentro do prazo,
+  // ela entra DIRETO, sem novo SMS, enquanto não tocar em Sair. O
+  // servidor guarda a sessão pelo mesmo prazo. Sem limite de
+  // acessos. Tocou em "Sair / Fechar acesso" → a sessão morre na
+  // hora (aqui e no servidor) e o próximo acesso pede código novo.
+  const SESSAO_APARELHO_MS = 24 * 3600 * 1000;
+  function gravarSessaoAparelho(token) {
+    try {
+      localStorage.setItem('part_token', token);
+      localStorage.setItem('part_token_expira', String(Date.now() + SESSAO_APARELHO_MS));
+    } catch (e) {}
+    try { sessionStorage.setItem('part_token', token); } catch (e) {}
+  }
+  function lerSessaoAparelho() {
+    try {
+      const t = localStorage.getItem('part_token') || '';
+      if (t) {
+        const exp = Number(localStorage.getItem('part_token_expira') || 0);
+        if (exp && exp > Date.now()) return t;
+        limparSessaoAparelho();
+        return '';
+      }
+    } catch (e) {}
+    // Espelho da aba (sessões desta visita, do jeito antigo).
+    try { return sessionStorage.getItem('part_token') || ''; } catch (e) { return ''; }
+  }
+  function limparSessaoAparelho() {
+    try { localStorage.removeItem('part_token'); localStorage.removeItem('part_token_expira'); } catch (e) {}
+    try { sessionStorage.removeItem('part_token'); } catch (e) {}
+  }
 
   // Atalho "Enviar o currículo" da página do Desafio chega com ?ir=enviar:
   // a Área se enquadra para o ENVIO (bloco de destaque no topo + rolagem até
@@ -487,6 +551,13 @@
     if (!resp.ok) {
       const e = new Error(data.error || 'Algo deu errado. Tente de novo.');
       e.precisaConfirmar = Boolean(data.precisaConfirmar);
+      e.status = resp.status;
+      // Divergência de celular no envio (409): a tela precisa do nome
+      // do arquivo e do final do número lido pra montar o alerta.
+      e.divergenciaCelular = Boolean(data.divergenciaCelular);
+      e.nomeArquivo = data.nomeArquivo || '';
+      e.finalNumero = data.finalNumero || '';
+      e.finais = Array.isArray(data.finais) ? data.finais : [];
       throw e;
     }
     return data;
@@ -501,7 +572,7 @@
   }
   function sessaoExpirou() {
     sessao = { token: '', codigo: '' };
-    try { sessionStorage.removeItem('part_token'); } catch (e) {}
+    limparSessaoAparelho();
     $('tela-resultado').classList.add('escondido');
     if (!veioEnviar) $('tela-consulta').classList.remove('escondido');
     $('passo-3').classList.add('escondido');
@@ -537,7 +608,7 @@
         codigo: $('codigo-confirmacao').value.trim(),
       });
       sessao.token = r.token;
-      try { sessionStorage.setItem('part_token', r.token); } catch (e) {}
+      gravarSessaoAparelho(r.token);
       $('passo-2').classList.add('escondido');
       $('passo-3').classList.remove('escondido');
       $('codigo').focus();
@@ -711,7 +782,9 @@
     const quando = alerta.enviadoEm ? fmtData(alerta.enviadoEm) : '';
     bloco.innerHTML = `<div class="alerta-celular">
       <strong>⚠️ ATENÇÃO — confira o número do seu currículo</strong>
-      <p style="margin:8px 0">A gente conferiu com calma: o número de celular que está <strong>dentro do currículo</strong> que você enviou${quando ? ` em <strong>${esc(quando)}</strong>` : ''} termina em <strong>${esc(alerta.finalNumero || '')}</strong> — e é <strong>diferente</strong> do celular que você acabou de validar aqui.</p>
+      <p style="margin:8px 0">A gente conferiu com calma: ${alerta.finais && alerta.finais.length > 1
+        ? `os números de celular que estão <strong>dentro do currículo</strong> que você enviou${quando ? ` em <strong>${esc(quando)}</strong>` : ''} terminam em <strong>${alerta.finais.map((f) => esc(f)).join(' e ')}</strong> — e <strong>nenhum deles</strong> é o celular que você acabou de validar aqui. (Se o seu currículo tem mais de um número, vale qualquer um deles.)`
+        : `o número de celular que está <strong>dentro do currículo</strong> que você enviou${quando ? ` em <strong>${esc(quando)}</strong>` : ''} termina em <strong>${esc(alerta.finalNumero || '')}</strong> — e é <strong>diferente</strong> do celular que você acabou de validar aqui.`}</p>
       <p style="margin:8px 0">Sem desespero: o seu cadastro está valendo e você está vendo tudo normalmente. Só que as empresas usam o número de dentro do currículo para falar com você — se ele estiver errado ou antigo, elas não te acham.</p>
       ${alerta.simples ? '<p style="margin:8px 0">Parece ser só o <strong>DDD</strong> que falta ou está diferente — uma correção simples.</p>' : ''}
       <p style="margin:8px 0"><strong>Como corrigir:</strong> arrume o número no seu currículo e envie o currículo corrigido aqui embaixo, no cartão “📎 Envie seu currículo por aqui” — o novo <strong>substitui</strong> o antigo automaticamente.</p>
@@ -797,9 +870,14 @@
     }
   });
 
-  $('btn-sair').addEventListener('click', () => {
+  $('btn-sair').addEventListener('click', async () => {
+    // Sair / Fechar acesso: encerra a sessão NA HORA — no servidor
+    // (best effort) e no aparelho. O próximo acesso pede um Código
+    // de Validação de Acesso novo.
+    const tok = sessao.token;
     sessao = { token: '', codigo: '' };
-    try { sessionStorage.removeItem('part_token'); } catch (e) {}
+    limparSessaoAparelho();
+    if (tok) { try { await api('encerrarSessao', { token: tok }); } catch (e) { /* já limpou aqui */ } }
     $('codigo').value = ''; $('celular').value = ''; $('codigo-confirmacao').value = '';
     $('tela-resultado').classList.add('escondido');
     $('tela-consulta').classList.remove('escondido');
@@ -824,7 +902,7 @@
       try { stagedTok = sessionStorage.getItem('anm_staged_token') || ''; } catch (e) {}
       await api('excluirMeusDados', { token: sessao.token, codigo: sessao.codigo, confirmar: true, stagedToken: stagedTok });
       sessao = { token: '', codigo: '' };
-      try { sessionStorage.removeItem('part_token'); } catch (e) {}
+      limparSessaoAparelho();
       document.querySelector('main').innerHTML = `<div class="cartao"><h2>Pronto — seus dados foram excluídos</h2><p class="muted">Apagamos suas participações e todos os registros ligados ao seu código, de forma definitiva. Se um dia quiser participar de novo, é só fazer uma participação nova na página do Desafio das Profissões — você vai receber um código novo. Obrigado e boa sorte! 🍀</p></div>`;
       window.scrollTo({ top: 0 });
     } catch (e) {
@@ -834,15 +912,27 @@
 
 
   // ================= FLUXO NOVO DE ENVIO (22 dez 2026) =================
-  // Estado guardado no sessionStorage (só nesta aba/visita):
+  // Estado do rascunho guardado NO APARELHO (localStorage, com o
+  // sessionStorage de espelho) — NÃO só na aba (22 dez 2026, 08:45):
+  // quem vem do WhatsApp/Instagram perde a aba fácil; ao reabrir o
+  // link, o envio retoma de onde parou.
   //   anm_staged_token   -> token do currículo ESTAGIADO (Passo 1)
   //   anm_resultado_token-> token de resultado recém-chegado do Desafio
   //   anm_resultados     -> até 2 tokens de resultado deste envio
   const AREAS_ENVIO = ['Acompanhante de Idosos','Açougueiro','Adestrador','Administração','Administrador de Redes','Advogado','Agente Comunitário de Saúde','Agente de Aeroporto','Agente de Cargas','Agente de Cobrança','Agente de Combate a Endemias','Agente de Segurança','Agente de Viagens','Agro e Campo','Ajudante de Cozinha','Ajudante de Motorista','Alfaiate','Alinhador e Balanceador','Almoxarife','Analista Administrativo','Analista Contábil','Analista de Atendimento ao Cliente','Analista de Banco de Dados','Analista de Business Intelligence (BI)','Analista de Cobrança','Analista de Crédito','Analista de Dados','Analista de Departamento Pessoal','Analista de Folha de Pagamento','Analista de Infraestrutura','Analista de Laboratório','Analista de Logística','Analista de Qualidade','Analista de Recrutamento e Seleção','Analista de Redes','Analista de RH','Analista de Sistemas','Analista de Suporte','Analista de Testes / QA','Analista de Treinamento','Analista Financeiro','Analista Fiscal','Animador de Festas','Animador Infantil','Apontador de Produção','Apresentador','Armador','Arquiteto','Arquivista','Assessor de Imprensa','Assistente Administrativo','Assistente Comercial','Assistente Contábil','Assistente de Atendimento','Assistente de Cobrança','Assistente de Departamento Pessoal','Assistente de Diretoria','Assistente de Logística','Assistente de RH','Assistente Financeiro','Assistente Fiscal','Assistente Jurídico','Assistente Social','Atendente Comercial','Atendente de Bilheteria','Atendente de Chat e E-mail','Atendente de E-commerce','Atendente de Farmácia','Atendente de Gráfica','Atendente de Hospital','Atendente de Lanchonete','Atendente de Loja / Repositor','Atendente de Padaria','Atendente de Parque','Atendente de Pet Shop','Atendente de SAC','Atendimento e Call Center','Auxiliar Administrativo','Auxiliar Contábil','Auxiliar de Almoxarifado','Auxiliar de Berçário','Auxiliar de Classe','Auxiliar de Cozinha','Auxiliar de Enfermagem','Auxiliar de Estoque','Auxiliar de Limpeza','Auxiliar de Padaria','Auxiliar de Produção','Auxiliar de Saúde Bucal','Auxiliar de Serviços Gerais','Auxiliar de Veterinário','Auxiliar Financeiro','Auxiliar Jurídico','Aviação e Aeroportos','Azulejista','Babá','Balconista','Banhista de Pet','Barbeiro','Barista','Barman / Bartender','Beleza e Estética','Bibliotecário','Biomédico','Bombeiro Civil','Borracheiro','Brigadista','Cabeleireiro','Caldeireiro','Camareira','Carpinteiro','Caseiro','Catador de Recicláveis','CEO / Direção Executiva','Chaveiro','Chefe de Cozinha','Churrasqueiro','Cientista de Dados','Cinegrafista / Operador de Câmera','Cobrador de Ônibus','Cobrança e Negociação','Coletor de Lixo / Gari','Comissário de Bordo','Compras e Suprimentos','Condomínio e Zeladoria','Confeiteiro','Conferente de Cargas','Conferente de Mercadorias','Construção Civil','Consultor Comercial','Consultor de Vendas','Consultor de Viagens','Contabilidade','Contador','Contas a Pagar','Contas a Receber','Controlador de Acesso','Coordenador Administrativo','Coordenador de Logística','Coordenador Pedagógico','Copeira','Copywriter','Corretor de Imóveis','Corretor de Seguros','Costura e Confecção','Costureira','Cozinha e Alimentação','Cozinheira Doméstica','Cozinheiro','Cuidador de Crianças','Cuidador de Idosos','Cuidador de Pessoas com Deficiência','Cumim','Dados e Big Data','Dedetizador','Demonstrador de Produtos','Dentista','Departamento Pessoal','Depiladora','Desenhista / Cadista','Desenvolvedor / Programador','Desenvolvedor Back-End','Desenvolvedor Front-End','Desenvolvedor Full Stack','Desenvolvedor Mobile','Designer de Sobrancelhas','Designer Gráfico','Designer UX/UI','Despachante','DevOps','Diarista','Digitador(a) / Digitação','Diretor Escolar','Editor de Vídeo','Educação e Ensino','Eletricista','Eletricista de Autos','Eletricista Industrial','Eletricista Predial','Eletromecânico','Embalador','Empacotador','Empregada Doméstica','Encanador','Encarregado de Limpeza','Encarregado de Obras','Energia e Climatização','Enfermeiro','Engenheiro Civil','Engenheiro de Dados','Engenheiro de Produção','Engenheiro Eletricista','Entregador','Esteticista','Estoquista','Eventos e Fotografia','Executivo de Contas','Expedidor','Farmacêutico','Farmácia e Drogaria','Faturista','Faxineiro','Financeiro','Fiscal de Loja','Fiscal de Prevenção de Perdas','Fisioterapeuta','Fonoaudiólogo','Fotógrafo','Frentista','Funileiro','Garçom','Gerente Administrativo','Gerente Comercial','Gerente de Hotel','Gerente de Loja','Gerente de Produto (Product Manager)','Gerente de Restaurante','Gesseiro','Gestor de Tráfego','Governanta de Hotel','Governanta Residencial','Guia de Turismo','Home Office','Hotelaria e Hospedagem','Imobiliário','Inspetor de Alunos','Inspetor de Qualidade','Instalador de Ar-Condicionado','Instalador de Fibra Óptica','Instrumentador Cirúrgico','Instrutor de Academia','Instrutor de Treinamento','Inteligência Artificial','Internet','Intérprete de Libras','Jardinagem e Paisagismo','Jardineiro','Jornalismo','Lancheiro','Lavador de Veículos','Líder de Produção','Limpador de Vidros','Locutor','Logística e Estoque','Manicure / Pedicure','Manobrista','Manutenção e Reparos','Maqueiro','Maquiador','Marceneiro','Massoterapeuta','Mecânica e Oficina','Mecânico de Automóveis','Mecânico de Manutenção','Mecânico de Motos','Mecânico Industrial','Médico','Merendeira','Mestre de Obras','Modelista','Monitor de Brinquedos','Monitor de Parque','Monitor de Piscina','Monitor de Qualidade (Call Center)','Monitor Escolar','Montador','Montador de Móveis','Motoboy / Entregador','Motorista Carreteiro','Motorista de Aplicativo','Motorista de Caminhão','Motorista de Diretoria','Motorista de Ônibus','Motorista e Entregas','Motorista Particular','Negociador de Dívidas','Nutricionista','Office Boy / Contínuo','Operador de Atendimento','Operador de Atrações','Operador de Caixa','Operador de CNC','Operador de Colheitadeira','Operador de Empilhadeira','Operador de Máquinas','Operador de Monitoramento / CFTV','Operador de Retroescavadeira','Operador de Telemarketing','Operador de Turismo','Orçamentista','Padeiro','Passadeira','Passeador de Cães','Pedreiro','Personal Trainer','Pescador','Pesquisador','Pet e Veterinária','Pintor de Automóveis','Pintor de Obras','Pintor Industrial','Piscineiro','Pizzaiolo','Podólogo','Porteiro','Pré-Vendas (SDR)','Primeiro Emprego','Produção / Indústria','Produtor de Conteúdo','Professor de Educação Física','Professor de Educação Infantil','Professor de Ensino Fundamental','Professor de Ensino Médio','Professor de Idiomas','Professor Universitário','Promotor de Vendas','Psicólogo','Recepção','Recepcionista de Hotel','Recreador','Recuperador de Crédito','Recursos Humanos','Redator','Repositor de Mercadorias','Representante Comercial','Restaurante e Bar','Revisor de Textos','Salgadeiro','Salva-Vidas','Saúde','Scrum Master','Secretária Executiva','Secretário Escolar','Secretário(a)','Segurança','Segurança da Informação','Segurança de Eventos','Separador de Mercadorias','Serralheiro','Servente de Obras','Síndico Profissional','Social Media','Socorrista','Soldador','Supermercado e Atacado','Supervisor Administrativo','Supervisor de Atendimento','Supervisor de Call Center','Supervisor de Limpeza','Supervisor de Logística','Supervisor de Produção','Supervisor de Segurança','Supervisor de Vendas','Suporte Técnico / TI','Sushiman','Tatuador','Técnico de Eletrodomésticos','Técnico de Enfermagem','Técnico de Farmácia','Técnico de Fibra Óptica','Técnico de Informática','Técnico de Laboratório','Técnico de Qualidade','Técnico em Edificações','Técnico em Eletrônica','Técnico em Manutenção','Técnico em Radiologia','Técnico em Refrigeração','Técnico em Telecomunicações','Telefonista','Televendas','Terapeuta Ocupacional','Tesouraria','Topógrafo','Torneiro Mecânico','Tosador','Trabalhador Rural','Trabalho Doméstico','Tradutor / Intérprete','Transporte Coletivo','Tratador de Animais','Tratorista','Turismo','Tutor EAD','Vaqueiro','Varredor','Vendas','Vendedor de Veículos','Vendedor Externo','Vendedor Interno','Veterinário','Vidraceiro','Vigia','Vigilante','Vigilante Patrimonial','Web Designer','Zelador','Geral / Outra área'];
   const envio = { stagedToken: '', confirmado: false };
-  function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
-  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
-  function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+  function ssGet(k) {
+    try { const v = localStorage.getItem(k); if (v) return v; } catch (e) {}
+    try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; }
+  }
+  function ssSet(k, v) {
+    try { localStorage.setItem(k, v); } catch (e) {}
+    try { sessionStorage.setItem(k, v); } catch (e) {}
+  }
+  function ssDel(k) {
+    try { localStorage.removeItem(k); } catch (e) {}
+    try { sessionStorage.removeItem(k); } catch (e) {}
+  }
   function resultadosDoEnvio() {
     try { const a = JSON.parse(ssGet('anm_resultados') || '[]'); return Array.isArray(a) ? a.filter((t) => /^[0-9a-f]{64}$/.test(t)) : []; }
     catch (e) { return []; }
@@ -874,6 +964,7 @@
     if (el) el.classList.toggle('escondido', !envio.stagedToken);
   }
   function mostrarResumoEstagiado(cv) {
+    esconderAlertaDivergencia();
     if (!cv) { $('env-cv-resumo').innerHTML = ''; atualizarPrazoConvite(); return; }
     $('env-cv-resumo').innerHTML = `<div class="ok">✅ <strong>Currículo anexado: ${esc(cv.nomeArquivo)}</strong><br />Agora é só concluir o envio — é rapidinho, nos passos aqui embaixo.<br /><button id="env-cv-trocar" class="cinza" type="button" style="margin-top:10px">Trocar ou descartar este currículo</button></div>`;
     const btnTrocar = $('env-cv-trocar');
@@ -887,6 +978,7 @@
     ssDel('anm_staged_token');
     $('env-cv-resumo').innerHTML = '';
     atualizarPrazoConvite();
+    esconderAlertaDivergencia();
     okMsg($('env-cv-msg'), 'Currículo descartado. Anexe outro quando quiser.');
   }
   async function anexarEstagiado(file) {
@@ -946,11 +1038,20 @@
     $('env-arquivo').addEventListener('change', (e) => { anexarEstagiado(e.target.files[0]); e.target.value = ''; });
     $('env-dest-vaga').addEventListener('change', () => {
       $('env-vaga-box').classList.toggle('escondido', !$('env-dest-vaga').checked);
-      document.querySelector('label[for="env-dest-vaga"]').classList.toggle('sel', $('env-dest-vaga').checked);
+      pintarDestinos();
     });
     $('env-dest-banco').addEventListener('change', () => {
       $('env-banco-box').classList.toggle('escondido', !$('env-dest-banco').checked);
-      document.querySelector('label[for="env-dest-banco"]').classList.toggle('sel', $('env-dest-banco').checked);
+      pintarDestinos();
+    });
+    pintarDestinos();
+    $('env-celular').addEventListener('input', esconderAlertaDivergencia);
+    $('env-div-ver').addEventListener('click', verCurriculoAnexado);
+    $('env-div-trocar').addEventListener('click', () => {
+      esconderAlertaDivergencia();
+      $('env-passo1').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('env-passo1').classList.add('destaque-cv');
+      setTimeout(() => $('env-passo1').classList.remove('destaque-cv'), 2600);
     });
     // INVERSÃO DA ROTA (22 dez 2026): o Passo 4 NÃO pede mais código
     // por SMS — sem handlers de código aqui. A caixinha de conferência
@@ -967,10 +1068,10 @@
           mostrarResumoEstagiado(r.curriculo);
         } catch (e) { ssDel('anm_staged_token'); }
       }
-      const tokSalvo = ssGet('part_token');
+      const tokSalvo = lerSessaoAparelho();
       if (tokSalvo) {
-        // Sessão de confirmação ainda viva neste aparelho: o envio
-        // retoma já com o celular confirmado.
+        // Sessão de confirmação ainda viva neste aparelho (vale 24h):
+        // o envio retoma já com o celular confirmado.
         sessao.token = tokSalvo;
         liberarPassosFinais();
       }
@@ -978,8 +1079,64 @@
     })();
   }
 
+  // A escolha do destino fica marcada NA HORA do toque (Augusto,
+  // 22 dez 2026, 08:36): borda verde forte + selo "✅ SUA ESCOLHA"
+  // dentro do cartão + a linha-resumo da escolha — e os DOIS destinos
+  // podem ficar marcados juntos (o servidor aceita os dois).
+  function pintarDestinos() {
+    const vaga = $('env-dest-vaga').checked;
+    const banco = $('env-dest-banco').checked;
+    document.querySelector('label[for="env-dest-vaga"]').classList.toggle('sel', vaga);
+    document.querySelector('label[for="env-dest-banco"]').classList.toggle('sel', banco);
+    const res = $('env-escolha-resumo');
+    if (!res) return;
+    if (vaga && banco) okMsg(res, '✅ <strong>Suas escolhas:</strong> a vaga que você escolheu <strong>e</strong> o Banco de Oportunidades — os dois juntos!');
+    else if (vaga) okMsg(res, '✅ <strong>Sua escolha:</strong> enviar para a vaga que você escreveu aqui em cima.');
+    else if (banco) okMsg(res, '✅ <strong>Sua escolha:</strong> guardar no Banco de Oportunidades.');
+    else res.innerHTML = '';
+  }
+
+  // Alerta de divergência do envio (409 do servidor): vermelho
+  // piscando, no Passo 4 — o envio NÃO concluiu e a pessoa corrige
+  // ali mesmo (o número certo ou o currículo certo).
+  function mostrarAlertaDivergencia(e) {
+    const det = [];
+    if (e.nomeArquivo) det.push(`Currículo anexado: <strong>${esc(e.nomeArquivo)}</strong>.`);
+    if (e.finais && e.finais.length > 1) det.push(`Os números que estão dentro dele terminam em <strong>${e.finais.map((f) => `•••• ${esc(f)}`).join(' e ')}</strong> — o seu precisa ser um deles.`);
+    else if (e.finalNumero) det.push(`O número que está dentro dele termina em <strong>•••• ${esc(e.finalNumero)}</strong>.`);
+    $('env-div-detalhe').innerHTML = det.join(' ');
+    $('env-div-msg').innerHTML = '';
+    $('env-alerta-divergencia').classList.remove('escondido');
+    $('env-alerta-divergencia').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function esconderAlertaDivergencia() {
+    const a = $('env-alerta-divergencia');
+    if (a) a.classList.add('escondido');
+  }
+  async function verCurriculoAnexado() {
+    const msg = $('env-div-msg');
+    const tok = envio.stagedToken || ssGet('anm_staged_token');
+    if (!tok) { erro(msg, 'O currículo anexado não está mais aqui. Anexe de novo no Passo 1.'); return; }
+    okMsg(msg, 'Abrindo seu currículo…');
+    try {
+      const r = await api('baixarEstagiado', { stagedToken: tok });
+      const bin = atob(r.arquivoBase64 || '');
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: r.mime || 'application/octet-stream' }));
+      const abriu = window.open(url, '_blank');
+      if (!abriu) {
+        const a = document.createElement('a');
+        a.href = url; a.download = r.nomeArquivo || 'curriculo'; a.textContent = '⬇️ Baixar meu currículo para conferir';
+        msg.innerHTML = ''; msg.appendChild(a);
+      } else { okMsg(msg, 'Seu currículo abriu numa outra aba — confira o número que está nele.'); }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) { erro(msg, err.message); }
+  }
+
   async function concluirEnvioNovo() {
     erro($('env-erro-concluir'), ''); erro($('env-erro-dest'), ''); erro($('env-erro-tel'), '');
+    esconderAlertaDivergencia();
     if (!envio.stagedToken) { erro($('env-erro-concluir'), 'Primeiro anexe seu currículo no Passo 1 — é ele que vai neste envio.'); $('env-passo1').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     // Sem sessão (fluxo novo): o envio NÃO pede código — mas exige o
     // celular digitado com DDD e a caixinha de conferência marcada
@@ -1006,7 +1163,15 @@
     if (!$('env-nome').value.trim()) { erro($('env-erro-dest'), 'Falta o seu nome completo no Passo 2 — escreva igualzinho ao do seu currículo: ele é obrigatório para concluir.'); $('env-nome').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const tokens = resultadosDoEnvio();
     const anexar = tokens.length > 0 && $('env-anexar').checked;
-    const btn = $('env-btn-concluir'); btn.disabled = true;
+    const btn = $('env-btn-concluir');
+    // NENHUM clique sem resposta visual (Augusto, 22 dez 2026,
+    // 08:36 — "cliquei e o botão ficou travado"): ao tocar, o botão
+    // mostra que está enviando e a linha de status confirma; em
+    // qualquer saída (erro ou sucesso) o estado se resolve na tela.
+    btn.disabled = true;
+    const textoBtn = btn.textContent;
+    btn.textContent = '⏳ Enviando…';
+    okMsg($('env-status-concluir'), '⏳ Enviando… um instante.');
     try {
       const r = await api('concluirEnvio', {
         token: sessao.token || '', stagedToken: envio.stagedToken,
@@ -1016,6 +1181,12 @@
         resultadoTokens: anexar ? tokens : [],
         resultadoToken: anexar ? tokens[tokens.length - 1] : '',
       });
+      if (!r.codigo) {
+        // Nunca abrir a tela final sem o código: se a resposta vier
+        // sem ele, a pessoa é avisada aqui (e vê o código no
+        // Acompanhar) em vez de encarar um "—" vazio.
+        throw new Error('O envio foi recebido, mas não consegui mostrar seu código agora. Toque em "Acompanhar meu andamento" e recupere pelo seu celular — seu código está lá.');
+      }
       // Envio feito: limpa o estado temporário desta visita.
       ssDel('anm_staged_token'); ssDel('anm_resultados');
       envio.stagedToken = '';
@@ -1039,17 +1210,29 @@
       $('tela-enviado').classList.remove('escondido');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
-      if (e.precisaConfirmar && sessao.token) { sessaoExpirou(); } else { erro($('env-erro-concluir'), e.message); }
+      $('env-status-concluir').innerHTML = '';
+      btn.textContent = textoBtn;
+      if (e.divergenciaCelular) {
+        // O servidor barrou na conferência do envio: o alerta
+        // vermelho piscando assume a tela do Passo 4 — e a linha de
+        // erro guarda o aviso curto (é ela que a guia de voz lê).
+        erro($('env-erro-concluir'), '⚠️ ATENÇÃO: o celular cadastrado não é o mesmo que está no seu currículo. Confira o alerta do Passo 4, logo aqui embaixo.');
+        mostrarAlertaDivergencia(e);
+      } else if (e.precisaConfirmar && sessao.token) { sessaoExpirou(); }
+      else {
+        erro($('env-erro-concluir'), e.message);
+        $('env-erro-concluir').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       btn.disabled = false;
     }
   }
   if (veioEnviar) iniciarEnvio();
 
   marcarProximo(1);
-  // Se já houver uma sessão de confirmação viva neste aparelho, pula para o passo 3.
+  // Sessão de 24h viva neste aparelho (validou e não saiu): pula
+  // direto para o passo 3, sem pedir código novo.
   (function () {
-    let t = '';
-    try { t = sessionStorage.getItem('part_token') || ''; } catch (e) {}
+    const t = lerSessaoAparelho();
     if (t) {
       sessao.token = t;
       $('passo-1').classList.add('escondido');
