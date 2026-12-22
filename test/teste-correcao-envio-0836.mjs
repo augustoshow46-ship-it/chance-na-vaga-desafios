@@ -163,7 +163,7 @@ const CEL_DO_CV = '11900001111';    // …mas o CV tem este dentro
 }
 {
   const staged = await estagiar('foto.jpg', FOTO_FAKE);
-  const r = await area('concluirEnvio', { stagedToken: staged, celular: '31977776666', nome: 'Foto Amostra Teste', destinos: { vaga: { texto: 'Atendente' } } });
+  const r = await area('concluirEnvio', { stagedToken: staged, celular: '31977776666', nome: 'Foto Amostra Teste', destinos: { vaga: { texto: 'Atendente', area: 'Atendimento e Call Center' } } });
   check('S9 FOTO (leitura incerta) no envio → conclui 200, sem alerta e sem bloqueio',
     r.status === 200 && Boolean(r.data.codigo) && !r.data.divergenciaCelular, `status=${r.status} ${JSON.stringify(r.data)}`);
 }
@@ -314,6 +314,7 @@ const visivel = (page, sel) => page.evaluate((s) => {
   await page.type('#env-nome', 'Foto Amostra Teste');
   await page.click('label[for="env-dest-vaga"]');
   await page.type('#env-vaga', 'Atendente');
+  await page.evaluate(() => { const s = document.getElementById('env-area-vaga'); s.value = 'Atendimento e Call Center'; });
   await page.type('#env-celular', '41966665555');
   await page.click('#env-confere-celular');
   await page.click('#env-btn-concluir');
