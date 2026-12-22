@@ -153,11 +153,11 @@ async function estagiar(nomeArquivo, buf) {
 // dentro do currículo é OUTRO (leitura certa), o concluir barra com
 // 409 e nada nasce — a pessoa corrige ali mesmo, no envio.
 const staged409 = await estagiar('cv.pdf', pdfFake(TEXTO_CV_NUMERO_ANTIGO));
-r = await area('concluirEnvio', { stagedToken: staged409, celular: CEL_A, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn' } } });
+r = await area('concluirEnvio', { stagedToken: staged409, celular: CEL_A, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn', area: 'Vendas' } } });
 check('conferência no ENVIO: número diferente do CV → 409 e não conclui',
   r.status === 409 && r.data.divergenciaCelular === true, JSON.stringify(r.data));
 const stagedA = await estagiar('cv.pdf', pdfFake(TEXTO_CV_CORRIGIDO));
-r = await area('concluirEnvio', { stagedToken: stagedA, celular: CEL_A, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn' } } });
+r = await area('concluirEnvio', { stagedToken: stagedA, celular: CEL_A, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn', area: 'Vendas' } } });
 check('envio SEM sessão conclui (200) só com o celular digitado',
   r.status === 200 && /^\d+$/.test(String(r.data.codigo || '')), JSON.stringify(r.data));
 const codigoA = String(r.data.codigo);
@@ -239,7 +239,7 @@ check('painel: nota interna = divergente-simples',
 
 // ---------- 6) FOTO = leitura incerta = silêncio para o candidato ----------
 const stagedC = await estagiar('foto.jpg', FOTO_FAKE);
-r = await area('concluirEnvio', { stagedToken: stagedC, celular: CEL_C, nome: 'Foto Amostra Teste', destinos: { vaga: { texto: 'Atendente' } } });
+r = await area('concluirEnvio', { stagedToken: stagedC, celular: CEL_C, nome: 'Foto Amostra Teste', destinos: { vaga: { texto: 'Atendente', area: 'Atendimento e Call Center' } } });
 const codigoC = String(r.data.codigo || '');
 check('envio sem SMS com FOTO conclui normalmente', r.status === 200 && codigoC.length > 0, JSON.stringify(r.data));
 const tokC = await confirmar(CEL_C);
