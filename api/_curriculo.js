@@ -828,8 +828,148 @@ function resumoImportado(meta) {
   };
 }
 
+// ------------------------------------------------- quem viu o IMPORTADO
+// CONSULTA AUTOMÁTICA DO IMPORTADO (leva de 22 dez 2026): o importado
+// não tem panel:cross (não é participante) — as aberturas do cartão
+// completo dele ficam na PRÓPRIA meta, no campo visualizacoes: lista de
+// {userId, nome, nomeFantasia, ts}, UMA entrada por abertura (abriu de
+// novo, registra de novo), guardadas as 50 mais recentes. Só a meta é
+// reescrita (o arquivo em pedaços não é tocado). O importado NÃO é
+// avisado de nada: ele não entrou pela ferramenta.
+const VISUALIZACOES_MAX = 50;
+async function registrarVisualizacaoImportado(id, entrada) {
+  const meta = await lerMetaDaColecao(COLECAO_IMPORTADOS, id);
+  if (!meta) return null;
+  const lista = Array.isArray(meta.visualizacoes) ? meta.visualizacoes : [];
+  lista.push(entrada);
+  meta.visualizacoes = lista.slice(-VISUALIZACOES_MAX);
+  await kvSetJson(COLECAO_IMPORTADOS.meta(id), meta);
+  return meta;
+}
+// Resumo do importado COM a lista de quem viu (mais recente primeiro) —
+// usado só onde o cartão completo é exibido; as listas da pasta seguem
+// com o resumo enxuto de sempre (resumoImportado).
+function resumoImportadoComVistas(meta) {
+  const r = resumoImportado(meta);
+  if (!r) return null;
+  const vistas = Array.isArray(meta.visualizacoes) ? meta.visualizacoes : [];
+  r.visualizacoes = vistas.slice().reverse().map((v) => ({
+    nome: v.nome || '', nomeFantasia: v.nomeFantasia || '', ts: v.ts || '',
+  }));
+  return r;
+}
+
+// --------------------------------------- documentos da contratação (item 18)
+// ABA "📄 Contratos para Assinar" (leva de 22 dez 2026): pasta segura de
+// documentos POR CONTRATAÇÃO do participante — contrato assinado,
+// termos, tabelas de comissão, modelos etc. MESMA mecânica de guarda
+// dos currículos (pedaços base64 no KV, detecção de tipo pelos bytes),
+// coleção PRÓPRIA, que nunca se mistura com os currículos:
+//   panel:docmeta:<codigo>:<docId>   metadados do documento (JSON)
+//   panel:docfile:<codigo>:<docId>:<n> pedaço n do arquivo (base64)
+//   panel:doc:index:<codigo>         SET de docIds da contratação dele
+//   panel:docmodelos                 SET de "<codigo>:<docId>" dos
+//                                    documentos da categoria "Modelo de
+//                                    contrato" (biblioteca de modelos,
+//                                    visível a todo recrutador logado)
+// Limites: os MESMOS 5 MB por arquivo dos currículos; páginas têm teto
+// próprio e maior (MAX_PAGINAS_DOCUMENTO = 30): contrato de verdade tem
+// bem mais que as 4 páginas de um currículo — aplicar o teto do
+// currículo aqui recusaria justamente o documento que a aba guarda.
+// A CATEGORIA é lista fechada conferida no painel (api/panel.js).
+const MAX_PAGINAS_DOCUMENTO = 30;
+const COLECAO_DOCUMENTOS = {
+  meta: (id) => `panel:docmeta:${id}`,
+  file: (id, n) => `panel:docfile:${id}:${n}`,
+  index: 'panel:doc:index-global',
+  campoId: 'chaveDoc',
+};
+const chaveDocumento = (codigo, docId) => `${String(codigo)}:${String(docId)}`;
+function validarDocumento(buf, nomeArquivo = '') {
+  const tipo = detectarTipo(buf, nomeArquivo);
+  if (!tipo) return { ok: false, erro: 'formato' };
+  if (!buf || buf.length > MAX_BYTES) return { ok: false, erro: 'tamanho', tipo };
+  let paginas = null;
+  if (tipo === 'pdf') paginas = contarPaginasPdf(buf);
+  if (tipo === 'docx') paginas = paginasDocx(buf);
+  if (paginas && paginas > MAX_PAGINAS_DOCUMENTO) return { ok: false, erro: 'paginas', tipo, paginas };
+  return { ok: true, tipo, paginas, tamanhoBytes: buf ? buf.length : 0 };
+}
+async function salvarDocumentoContratacao(codigo, docId, buf, meta) {
+  const chave = chaveDocumento(codigo, docId);
+  const completo = await salvarNaColecao(COLECAO_DOCUMENTOS, chave, buf, {
+    ...meta, codigo: String(codigo), docId: String(docId),
+  });
+  await kvCmd(['SADD', `panel:doc:index:${String(codigo)}`, String(docId)]);
+  if (meta && meta.categoria === 'Modelo de contrato') {
+    await kvCmd(['SADD', 'panel:docmodelos', chave]);
+  }
+  return completo;
+}
+async function lerMetaDocumento(codigo, docId) {
+  return lerMetaDaColecao(COLECAO_DOCUMENTOS, chaveDocumento(codigo, docId));
+}
+async function lerArquivoDocumento(codigo, docId) {
+  return lerArquivoDaColecao(COLECAO_DOCUMENTOS, chaveDocumento(codigo, docId));
+}
+async function apagarDocumentoContratacao(codigo, docId) {
+  const meta = await lerMetaDocumento(codigo, docId);
+  if (!meta) return false;
+  await kvCmd(['SREM', `panel:doc:index:${String(codigo)}`, String(docId)]);
+  await kvCmd(['SREM', 'panel:docmodelos', chaveDocumento(codigo, docId)]);
+  return apagarDaColecao(COLECAO_DOCUMENTOS, chaveDocumento(codigo, docId));
+}
+async function listarDocumentosDoParticipante(codigo) {
+  const ids = await kvCmd(['SMEMBERS', `panel:doc:index:${String(codigo)}`]);
+  const metas = [];
+  for (const docId of ids) {
+    const meta = await lerMetaDocumento(codigo, docId);
+    if (meta) metas.push(meta);
+  }
+  metas.sort((a, b) => String(b.guardadoEm || '').localeCompare(String(a.guardadoEm || '')));
+  return metas;
+}
+async function listarMetasModelos() {
+  const chaves = await kvCmd(['SMEMBERS', 'panel:docmodelos']);
+  const metas = [];
+  for (const chave of chaves) {
+    const meta = await lerMetaDaColecao(COLECAO_DOCUMENTOS, chave);
+    if (meta) metas.push(meta);
+  }
+  metas.sort((a, b) => String(b.guardadoEm || '').localeCompare(String(a.guardadoEm || '')));
+  return metas;
+}
+// Exclusão DEFINITIVA do participante apaga também TODOS os documentos
+// da contratação dele (arquivo + meta + índices) — nada de documento
+// órfão apontando para quem não existe mais na base.
+async function apagarDocumentosDoParticipante(codigo) {
+  const metas = await listarDocumentosDoParticipante(codigo);
+  let apagados = 0;
+  for (const meta of metas) {
+    if (await apagarDocumentoContratacao(codigo, meta.docId)) apagados++;
+  }
+  await kvCmd(['DEL', `panel:doc:index:${String(codigo)}`]);
+  return apagados;
+}
+// Resumo público de um documento da contratação: sem o conteúdo do
+// arquivo — nome, categoria, quem anexou e quando.
+function resumoDocumento(meta) {
+  if (!meta) return null;
+  return {
+    codigo: meta.codigo || '',
+    docId: meta.docId || '',
+    nomeArquivo: meta.nomeArquivo || '',
+    categoria: meta.categoria || '',
+    tipo: meta.tipo || '',
+    tamanhoBytes: meta.tamanhoBytes || 0,
+    paginas: meta.paginas || null,
+    anexadoEm: meta.guardadoEm || '',
+    anexadoPor: meta.anexadoPor || null,
+  };
+}
+
 module.exports = {
-  MAX_BYTES, MAX_PAGINAS, MIME, ROTULOS_STATUS,
+  MAX_BYTES, MAX_PAGINAS, MAX_PAGINAS_DOCUMENTO, MIME, ROTULOS_STATUS,
   detectarTipo, contarPaginasPdf, paginasDocx,
   extrairTextoPdf, extrairTextoDocx, extrairTextoDoc,
   analisarTexto, triarCurriculo, extrairDados, triarCurriculoCompleto,
@@ -842,4 +982,9 @@ module.exports = {
   buscarImportadoPorCodigo,
   hashDoConteudo, buscarImportadoPorHash, garantirIndiceHashImportados,
   contadoresDeImportados, resumoImportado,
+  registrarVisualizacaoImportado, resumoImportadoComVistas,
+  validarDocumento, salvarDocumentoContratacao, lerMetaDocumento,
+  lerArquivoDocumento, apagarDocumentoContratacao,
+  listarDocumentosDoParticipante, listarMetasModelos,
+  apagarDocumentosDoParticipante, resumoDocumento,
 };
