@@ -150,7 +150,7 @@ const idents = {
 for (const [id, tok] of [['aline', lgAline.token], ['danilo', lgDanilo.token]]) {
   const [nome, cargo, fantasia, base12, centro] = idents[id];
   const senha2 = (USERS.find((x) => x.id === id) || {}).senha2 || '';
-  const r = await painel('saveIdentification', { token: tok, nome, cargo, nomeFantasia: fantasia, cnpj: cnpjTeste(base12), centroCusto: centro, senha2 });
+  const r = await painel('saveIdentification', { token: tok, nome, cargo, nomeFantasia: fantasia, cnpj: cnpjTeste(base12), centroCusto: centro, senha2, emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
   if (r.status !== 200) throw new Error(`ident ${id}: ${r.status} ${JSON.stringify(r.data)}`);
 }
 const tokAline = lgAline.token, tokDanilo = lgDanilo.token;
