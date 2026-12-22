@@ -104,9 +104,9 @@
 
     <div class="cartao" id="env-passo2">
       <h2>Passo 2 — Finalidade: para onde vai o seu currículo? 🎯</h2>
-      <label for="env-nome">Seu nome completo</label>
+      <label for="env-nome">Seu nome completo — igualzinho ao do currículo</label>
       <input id="env-nome" autocomplete="name" maxlength="120" placeholder="Seu nome completo" />
-      <p class="muted pequeno">Escreva o seu nome completo, do jeitinho que está no seu currículo.</p>
+      <p class="muted pequeno"><strong>Obrigatório:</strong> escreva o seu nome completo, <strong>igualzinho ao que está no seu currículo</strong> — é por esse nome que as empresas encontram você.</p>
       <p style="font-weight:700;margin:16px 0 6px;font-size:17px">Escolha pelo menos um destino — pode ser os dois:</p>
       <label class="cv-opcao" for="env-dest-vaga">
         <input type="checkbox" id="env-dest-vaga" />
@@ -146,7 +146,7 @@
         <div class="interruptor">
           <input type="checkbox" id="env-anexar" checked />
           <label for="env-anexar" style="margin:0;font-weight:600">Sim — enviar meu resultado junto do currículo
-            <span class="muted pequeno" style="display:block;font-weight:400">Desmarque se preferir enviar só o currículo desta vez.</span></label>
+            <span class="muted pequeno" style="display:block;font-weight:400"><strong>Recomendado:</strong> mandar junto — as empresas veem o seu preparo junto do currículo. Desmarque se preferir enviar só o currículo desta vez.</span></label>
         </div>
         <p class="muted pequeno" style="margin-top:10px;line-height:1.55">🎁 Seu cadastro te dá direito a <strong>até 2 testes</strong>: você já tem 1 resultado guardado e pode tentar <strong>mais uma vez</strong> — vale o seu <strong>melhor resultado</strong>. Não tem terceira vez: capriche! <a href="/desafios/profissoes.html">🎯 Tentar de novo</a></p>
       </div>
@@ -158,7 +158,9 @@
           <li>🏅 Gera a sua <strong>pontuação</strong>, que acompanha o currículo.</li>
           <li>👀 As empresas parceiras veem o resultado <strong>junto do seu currículo</strong>.</li>
         </ul>
-        <p style="background:#eef6ff;border:1px solid #bcd6ff;border-radius:12px;padding:12px 14px;line-height:1.55">🎁 <strong>Enviando seu currículo, você ganha até 2 testes</strong> pra vincular ao seu cadastro — <strong>vale o melhor resultado</strong>. Não tem terceira vez: <strong>capriche</strong>, porque é esse resultado que as empresas vão ver junto do seu currículo. E você <strong>não paga nada</strong> por isso.</p>
+        <p style="background:#fff7e0;border:1px solid #f0d48a;border-radius:12px;padding:12px 14px;line-height:1.55">💡 <strong>Nossa dica: faça seu teste</strong> — é gratuito, você vai gostar. Ele mede seu <strong>nível de atenção e de preparo</strong>, e as empresas veem seu currículo <strong>junto com o resultado</strong>.</p>
+        <p style="background:#eef6ff;border:1px solid #bcd6ff;border-radius:12px;padding:12px 14px;line-height:1.55">🎁 <strong>Enviando seu currículo, você ganha até 2 testes</strong> pra vincular ao seu cadastro: dá pra fazer <strong>uma rodada de 7 perguntas</strong> e outra de <strong>10 ou 15</strong> — <strong>vale o melhor resultado</strong>, que fica guardado no seu cadastro. Não tem terceira vez: <strong>capriche</strong>, porque é esse resultado que as empresas vão ver junto do seu currículo. E você <strong>não paga nada</strong> por isso.</p>
+        <p id="env-convite-prazo" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:12px 14px;line-height:1.55">⏰ Seu currículo já está montado aqui: <strong>você tem até 15 minutos</strong> pra fazer seu teste agora e vincular ao envio — <strong>aproveita!</strong></p>
         <p><a class="botao-desafio" href="/desafios/profissoes.html">🎯 Fazer o Desafio agora — leva 1 minutinho</a></p>
         <p class="muted pequeno">Seu currículo já anexado fica guardado aqui. Quando você voltar com o resultado, é só concluir o envio nesta mesma tela. Se preferir, pode enviar <strong>só o currículo</strong> agora: é só validar o celular e concluir no Passo 4, aqui embaixo — sem problema nenhum.</p>
       </div>
@@ -171,6 +173,13 @@
         <label for="env-celular">Seu celular (com DDD) — o mesmo do seu currículo</label>
         <input id="env-celular" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 99999-0000" />
         <div id="env-erro-tel"></div>
+        <div style="background:#fdecec;border:1px solid #e5a3a3;border-radius:12px;padding:12px 14px;margin-top:12px;line-height:1.55">
+          <p style="margin:0 0 8px">⚠️ <strong>Confira antes de validar:</strong> a validação amarra o envio ao número do seu currículo. Se você validar um número <strong>diferente</strong> do que está no currículo, o vínculo se quebra e as empresas não encontram você.</p>
+          <div class="interruptor" style="margin:0">
+            <input type="checkbox" id="env-confere-celular" />
+            <label for="env-confere-celular" style="margin:0;font-weight:600">Confira: o celular que você vai validar é o MESMO que está no seu currículo.</label>
+          </div>
+        </div>
         <p style="margin-top:14px"><button id="env-btn-codigo" class="dourado" type="button">Receber o Código de Validação de Acesso</button></p>
       </div>
       <div id="env-conf-box" class="escondido">
@@ -681,7 +690,7 @@
   //   anm_staged_token   -> token do currículo ESTAGIADO (Passo 1)
   //   anm_resultado_token-> token de resultado recém-chegado do Desafio
   //   anm_resultados     -> até 2 tokens de resultado deste envio
-  const AREAS_ENVIO = ['Vendas','Cobrança e Negociação','Atendimento e Call Center','Administração','Recepção','Aviação e Aeroportos','Primeiro Emprego','Babá','Cuidador de Idosos','Suporte Técnico / TI','Desenvolvedor / Programador','Dados e Big Data','Segurança da Informação','Inteligência Artificial','Financeiro','Digitador(a) / Digitação','Pesquisador','Jornalismo','Motorista de Diretoria','Segurança','Porteiro','Auxiliar de Limpeza','Logística e Estoque','Motorista e Entregas','Cozinha e Alimentação','Construção Civil','Beleza e Estética','Saúde','Representante Comercial','CEO / Direção Executiva','Recursos Humanos','Departamento Pessoal','Tesouraria','Internet','Home Office','Turismo','Produção / Indústria','Operador de Caixa','Frentista','Manutenção e Reparos','Atendente de Loja / Repositor','Supermercado e Atacado','Farmácia e Drogaria','Restaurante e Bar','Educação e Ensino','Trabalho Doméstico','Agro e Campo','Mecânica e Oficina','Costura e Confecção','Pet e Veterinária','Condomínio e Zeladoria','Imobiliário','Contabilidade','Hotelaria e Hospedagem','Eventos e Fotografia','Energia e Climatização','Compras e Suprimentos','Transporte Coletivo','Jardinagem e Paisagismo','Geral / Outra área'];
+  const AREAS_ENVIO = ['Acompanhante de Idosos','Açougueiro','Adestrador','Administração','Administrador de Redes','Advogado','Agente Comunitário de Saúde','Agente de Aeroporto','Agente de Cargas','Agente de Cobrança','Agente de Combate a Endemias','Agente de Segurança','Agente de Viagens','Agro e Campo','Ajudante de Cozinha','Ajudante de Motorista','Alfaiate','Alinhador e Balanceador','Almoxarife','Analista Administrativo','Analista Contábil','Analista de Atendimento ao Cliente','Analista de Banco de Dados','Analista de Business Intelligence (BI)','Analista de Cobrança','Analista de Crédito','Analista de Dados','Analista de Departamento Pessoal','Analista de Folha de Pagamento','Analista de Infraestrutura','Analista de Laboratório','Analista de Logística','Analista de Qualidade','Analista de Recrutamento e Seleção','Analista de Redes','Analista de RH','Analista de Sistemas','Analista de Suporte','Analista de Testes / QA','Analista de Treinamento','Analista Financeiro','Analista Fiscal','Animador de Festas','Animador Infantil','Apontador de Produção','Apresentador','Armador','Arquiteto','Arquivista','Assessor de Imprensa','Assistente Administrativo','Assistente Comercial','Assistente Contábil','Assistente de Atendimento','Assistente de Cobrança','Assistente de Departamento Pessoal','Assistente de Diretoria','Assistente de Logística','Assistente de RH','Assistente Financeiro','Assistente Fiscal','Assistente Jurídico','Assistente Social','Atendente Comercial','Atendente de Bilheteria','Atendente de Chat e E-mail','Atendente de E-commerce','Atendente de Farmácia','Atendente de Gráfica','Atendente de Hospital','Atendente de Lanchonete','Atendente de Loja / Repositor','Atendente de Padaria','Atendente de Parque','Atendente de Pet Shop','Atendente de SAC','Atendimento e Call Center','Auxiliar Administrativo','Auxiliar Contábil','Auxiliar de Almoxarifado','Auxiliar de Berçário','Auxiliar de Classe','Auxiliar de Cozinha','Auxiliar de Enfermagem','Auxiliar de Estoque','Auxiliar de Limpeza','Auxiliar de Padaria','Auxiliar de Produção','Auxiliar de Saúde Bucal','Auxiliar de Serviços Gerais','Auxiliar de Veterinário','Auxiliar Financeiro','Auxiliar Jurídico','Aviação e Aeroportos','Azulejista','Babá','Balconista','Banhista de Pet','Barbeiro','Barista','Barman / Bartender','Beleza e Estética','Bibliotecário','Biomédico','Bombeiro Civil','Borracheiro','Brigadista','Cabeleireiro','Caldeireiro','Camareira','Carpinteiro','Caseiro','Catador de Recicláveis','CEO / Direção Executiva','Chaveiro','Chefe de Cozinha','Churrasqueiro','Cientista de Dados','Cinegrafista / Operador de Câmera','Cobrador de Ônibus','Cobrança e Negociação','Coletor de Lixo / Gari','Comissário de Bordo','Compras e Suprimentos','Condomínio e Zeladoria','Confeiteiro','Conferente de Cargas','Conferente de Mercadorias','Construção Civil','Consultor Comercial','Consultor de Vendas','Consultor de Viagens','Contabilidade','Contador','Contas a Pagar','Contas a Receber','Controlador de Acesso','Coordenador Administrativo','Coordenador de Logística','Coordenador Pedagógico','Copeira','Copywriter','Corretor de Imóveis','Corretor de Seguros','Costura e Confecção','Costureira','Cozinha e Alimentação','Cozinheira Doméstica','Cozinheiro','Cuidador de Crianças','Cuidador de Idosos','Cuidador de Pessoas com Deficiência','Cumim','Dados e Big Data','Dedetizador','Demonstrador de Produtos','Dentista','Departamento Pessoal','Depiladora','Desenhista / Cadista','Desenvolvedor / Programador','Desenvolvedor Back-End','Desenvolvedor Front-End','Desenvolvedor Full Stack','Desenvolvedor Mobile','Designer de Sobrancelhas','Designer Gráfico','Designer UX/UI','Despachante','DevOps','Diarista','Digitador(a) / Digitação','Diretor Escolar','Editor de Vídeo','Educação e Ensino','Eletricista','Eletricista de Autos','Eletricista Industrial','Eletricista Predial','Eletromecânico','Embalador','Empacotador','Empregada Doméstica','Encanador','Encarregado de Limpeza','Encarregado de Obras','Energia e Climatização','Enfermeiro','Engenheiro Civil','Engenheiro de Dados','Engenheiro de Produção','Engenheiro Eletricista','Entregador','Esteticista','Estoquista','Eventos e Fotografia','Executivo de Contas','Expedidor','Farmacêutico','Farmácia e Drogaria','Faturista','Faxineiro','Financeiro','Fiscal de Loja','Fiscal de Prevenção de Perdas','Fisioterapeuta','Fonoaudiólogo','Fotógrafo','Frentista','Funileiro','Garçom','Gerente Administrativo','Gerente Comercial','Gerente de Hotel','Gerente de Loja','Gerente de Produto (Product Manager)','Gerente de Restaurante','Gesseiro','Gestor de Tráfego','Governanta de Hotel','Governanta Residencial','Guia de Turismo','Home Office','Hotelaria e Hospedagem','Imobiliário','Inspetor de Alunos','Inspetor de Qualidade','Instalador de Ar-Condicionado','Instalador de Fibra Óptica','Instrumentador Cirúrgico','Instrutor de Academia','Instrutor de Treinamento','Inteligência Artificial','Internet','Intérprete de Libras','Jardinagem e Paisagismo','Jardineiro','Jornalismo','Lancheiro','Lavador de Veículos','Líder de Produção','Limpador de Vidros','Locutor','Logística e Estoque','Manicure / Pedicure','Manobrista','Manutenção e Reparos','Maqueiro','Maquiador','Marceneiro','Massoterapeuta','Mecânica e Oficina','Mecânico de Automóveis','Mecânico de Manutenção','Mecânico de Motos','Mecânico Industrial','Médico','Merendeira','Mestre de Obras','Modelista','Monitor de Brinquedos','Monitor de Parque','Monitor de Piscina','Monitor de Qualidade (Call Center)','Monitor Escolar','Montador','Montador de Móveis','Motoboy / Entregador','Motorista Carreteiro','Motorista de Aplicativo','Motorista de Caminhão','Motorista de Diretoria','Motorista de Ônibus','Motorista e Entregas','Motorista Particular','Negociador de Dívidas','Nutricionista','Office Boy / Contínuo','Operador de Atendimento','Operador de Atrações','Operador de Caixa','Operador de CNC','Operador de Colheitadeira','Operador de Empilhadeira','Operador de Máquinas','Operador de Monitoramento / CFTV','Operador de Retroescavadeira','Operador de Telemarketing','Operador de Turismo','Orçamentista','Padeiro','Passadeira','Passeador de Cães','Pedreiro','Personal Trainer','Pescador','Pesquisador','Pet e Veterinária','Pintor de Automóveis','Pintor de Obras','Pintor Industrial','Piscineiro','Pizzaiolo','Podólogo','Porteiro','Pré-Vendas (SDR)','Primeiro Emprego','Produção / Indústria','Produtor de Conteúdo','Professor de Educação Física','Professor de Educação Infantil','Professor de Ensino Fundamental','Professor de Ensino Médio','Professor de Idiomas','Professor Universitário','Promotor de Vendas','Psicólogo','Recepção','Recepcionista de Hotel','Recreador','Recuperador de Crédito','Recursos Humanos','Redator','Repositor de Mercadorias','Representante Comercial','Restaurante e Bar','Revisor de Textos','Salgadeiro','Salva-Vidas','Saúde','Scrum Master','Secretária Executiva','Secretário Escolar','Secretário(a)','Segurança','Segurança da Informação','Segurança de Eventos','Separador de Mercadorias','Serralheiro','Servente de Obras','Síndico Profissional','Social Media','Socorrista','Soldador','Supermercado e Atacado','Supervisor Administrativo','Supervisor de Atendimento','Supervisor de Call Center','Supervisor de Limpeza','Supervisor de Logística','Supervisor de Produção','Supervisor de Segurança','Supervisor de Vendas','Suporte Técnico / TI','Sushiman','Tatuador','Técnico de Eletrodomésticos','Técnico de Enfermagem','Técnico de Farmácia','Técnico de Fibra Óptica','Técnico de Informática','Técnico de Laboratório','Técnico de Qualidade','Técnico em Edificações','Técnico em Eletrônica','Técnico em Manutenção','Técnico em Radiologia','Técnico em Refrigeração','Técnico em Telecomunicações','Telefonista','Televendas','Terapeuta Ocupacional','Tesouraria','Topógrafo','Torneiro Mecânico','Tosador','Trabalhador Rural','Trabalho Doméstico','Tradutor / Intérprete','Transporte Coletivo','Tratador de Animais','Tratorista','Turismo','Tutor EAD','Vaqueiro','Varredor','Vendas','Vendedor de Veículos','Vendedor Externo','Vendedor Interno','Veterinário','Vidraceiro','Vigia','Vigilante','Vigilante Patrimonial','Web Designer','Zelador','Geral / Outra área'];
   const envio = { stagedToken: '', confirmado: false };
   function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
@@ -708,11 +717,20 @@
   // faltantes ou dado extraído aparece aqui (regra do Augusto,
   // 22 dez 2026, 01:01). O nome do Passo 3 é digitado pela pessoa —
   // o servidor confere com o que leu do currículo, sem mostrar nada.
+  // Empurrão dos 15 minutos no convite (Passo 3): aparece quando o
+  // currículo já está montado (estagiado). É SÓ comunicação — nunca
+  // descarta currículo nem bloqueia o envio (regra do Augusto,
+  // 22 dez 2026, 02:38: nunca perder um currículo).
+  function atualizarPrazoConvite() {
+    const el = $('env-convite-prazo');
+    if (el) el.classList.toggle('escondido', !envio.stagedToken);
+  }
   function mostrarResumoEstagiado(cv) {
-    if (!cv) { $('env-cv-resumo').innerHTML = ''; return; }
+    if (!cv) { $('env-cv-resumo').innerHTML = ''; atualizarPrazoConvite(); return; }
     $('env-cv-resumo').innerHTML = `<div class="ok">✅ <strong>Currículo anexado: ${esc(cv.nomeArquivo)}</strong><br />Agora é só concluir o envio — é rapidinho, nos passos aqui embaixo.<br /><button id="env-cv-trocar" class="cinza" type="button" style="margin-top:10px">Trocar ou descartar este currículo</button></div>`;
     const btnTrocar = $('env-cv-trocar');
     if (btnTrocar) btnTrocar.addEventListener('click', descartarAnexoEstagiado);
+    atualizarPrazoConvite();
   }
   async function descartarAnexoEstagiado() {
     const tok = envio.stagedToken || ssGet('anm_staged_token');
@@ -720,6 +738,7 @@
     envio.stagedToken = '';
     ssDel('anm_staged_token');
     $('env-cv-resumo').innerHTML = '';
+    atualizarPrazoConvite();
     okMsg($('env-cv-msg'), 'Currículo descartado. Anexe outro quando quiser.');
   }
   async function anexarEstagiado(file) {
@@ -785,6 +804,7 @@
     });
     $('env-btn-codigo').addEventListener('click', async () => {
       erro($('env-erro-tel'), '');
+      if (!$('env-confere-celular').checked) { erro($('env-erro-tel'), 'Antes de receber o código, marque a caixinha de conferência: o celular que você vai validar precisa ser o MESMO que está no seu currículo.'); $('env-confere-celular').focus(); return; }
       const btn = $('env-btn-codigo'); btn.disabled = true;
       try {
         await api('solicitarConfirmacao', { celular: $('env-celular').value.trim() });
@@ -843,6 +863,7 @@
       destinos.banco = { area };
     }
     if (!destinos.vaga && !destinos.banco) { erro($('env-erro-dest'), 'Escolha pelo menos um destino: uma vaga, o Banco de Oportunidades — ou os dois.'); return; }
+    if (!$('env-nome').value.trim()) { erro($('env-erro-dest'), 'Falta o seu nome completo no Passo 2 — escreva igualzinho ao do seu currículo: ele é obrigatório para concluir.'); $('env-nome').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const tokens = resultadosDoEnvio();
     const anexar = tokens.length > 0 && $('env-anexar').checked;
     const btn = $('env-btn-concluir'); btn.disabled = true;
