@@ -128,7 +128,7 @@ const b64 = (buf) => buf.toString('base64');
 async function criarParticipante(nomeArquivo, buf, celular, nome) {
   const st = await area('estagiarCurriculo', { nomeArquivo, arquivoBase64: b64(buf) });
   if (st.status !== 200) throw new Error(`estagiar ${nomeArquivo}: ${st.status} ${JSON.stringify(st.data)}`);
-  const r = await area('concluirEnvio', { stagedToken: st.data.stagedToken, celular, nome, destinos: { vaga: { texto: 'Atendente' } } });
+  const r = await area('concluirEnvio', { stagedToken: st.data.stagedToken, celular, nome, destinos: { vaga: { texto: 'Atendente', area: 'Atendimento e Call Center' } } });
   if (r.status !== 200 || !r.data.codigo) throw new Error(`concluir ${nome}: ${r.status} ${JSON.stringify(r.data)}`);
   return String(r.data.codigo);
 }
