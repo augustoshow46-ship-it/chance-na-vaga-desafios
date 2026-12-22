@@ -37,7 +37,7 @@ const records = [
 const CEL_DOIS = '84988887777';
 
 function cnpjTeste(base12) {
-  const dig = (b) => { let s = 0, p = b.length + 1; for (const c of b) s += Number(c) * p--; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  const dig = (b) => { let s = 0, p = 2; for (let i = b.length - 1; i >= 0; i--) { s += Number(b[i]) * p; p = p === 9 ? 2 : p + 1; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
   const d1 = dig(base12); const d2 = dig(base12 + d1);
   return base12 + String(d1) + String(d2);
 }
@@ -111,7 +111,7 @@ async function entrarEIdentificar(u, ident) {
   const r = await painel('login', { username: u.id, password: u.senha });
   if (r.status !== 200) throw new Error(`login ${u.id}: ${r.status}`);
   const token = r.data.token;
-  const ri = await painel('saveIdentification', { token, ...ident });
+  const ri = await painel('saveIdentification', { token, ...ident, emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
   if (ri.status !== 200) throw new Error(`ident ${u.id}: ${ri.status} ${JSON.stringify(ri.data)}`);
   return token;
 }
