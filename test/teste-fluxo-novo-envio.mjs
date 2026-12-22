@@ -180,7 +180,7 @@ r = await area('concluirEnvio', { token: tokSess1, stagedToken: staged1, destino
 check('concluir com origem fora da lista → 400', r.status === 400, `status=${r.status}`);
 r = await area('concluirEnvio', {
   token: tokSess1, stagedToken: staged1, nome: '',
-  destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn' } },
+  destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn', area: 'Vendas' } },
   resultadoTokens: [resTok1], resultadoToken: resTok1,
 });
 check('concluir vaga + resultado → 200, código nasce, resultado anexado',
@@ -213,7 +213,7 @@ r = await painel('listParticipants', { token: tokDanilo });
 // token de resultado é de uso único
 r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('11911112222'))) });
 const staged1b = r.data.stagedToken;
-r = await area('concluirEnvio', { token: tokSess1, stagedToken: staged1b, destinos: { vaga: { texto: 'Vendedora' } }, resultadoTokens: [resTok1], resultadoToken: resTok1 });
+r = await area('concluirEnvio', { token: tokSess1, stagedToken: staged1b, destinos: { vaga: { texto: 'Vendedora', area: 'Vendas' } }, resultadoTokens: [resTok1], resultadoToken: resTok1 });
 check('token de resultado reutilizado NÃO anexa de novo (e o envio passa)',
   r.status === 200 && r.data.resultadoAnexado === false && String(r.data.codigo) === codigo1, JSON.stringify(r.data));
 
@@ -223,7 +223,7 @@ r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(
 const staged2 = r.data.stagedToken;
 r = await area('concluirEnvio', { token: tokSess2, stagedToken: staged2, nome: 'Juliana Amostra Teste', destinos: { banco: {} } });
 check('banco SEM área → 400 (envio não completa)', r.status === 400, `status=${r.status}`);
-r = await area('concluirEnvio', { token: tokSess2, stagedToken: staged2, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Atendente', origem: 'Indicação' }, banco: { area: 'Vendas' } } });
+r = await area('concluirEnvio', { token: tokSess2, stagedToken: staged2, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Atendente', origem: 'Indicação', area: 'Atendimento e Call Center' }, banco: { area: 'Vendas' } } });
 check('os DOIS destinos → caminhos [vaga, banco] gravados',
   r.status === 200 && Array.isArray(r.data.curriculo.caminhos) && r.data.curriculo.caminhos.join() === 'vaga,banco' && r.data.curriculo.areaInteresse === 'Vendas',
   JSON.stringify(r.data.curriculo || r.data));
@@ -239,41 +239,55 @@ const staged2b = r.data.stagedToken;
 r = await area('concluirEnvio', { token: tokSess2, stagedToken: staged2b, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } } });
 check('mesmo celular = mesmo código único', r.status === 200 && String(r.data.codigo) === codigo2, JSON.stringify(r.data));
 
-// ---------- 6) trava de tentativas: 2 por envio/dia; 1 envio com teste por dia ----------
-async function depositar(pontuacao) {
-  const rr = await area('registrarResultado', { resultado: { desafio: 'Desafio das Profissões', area: 'Desafio das Profissões', pontuacao, acertos: 5, questoes_respondidas: 7, total_questoes: 7 } });
+// ---------- 6) REGRA NOVA das participações (Augusto + Fábio, 22 dez 10:37/10:40):
+// o direito nasce NO ENVIO — até 2 por nível (Fácil, Médio, Desafiador)
+// = até 6 neste envio; vale a MELHOR pontuação; concluiu, acabou;
+// novo envio de currículo = direito novo (SEM trava por dia).
+async function depositar(pontuacao, dificuldade) {
+  const rr = await area('registrarResultado', { resultado: { desafio: 'Desafio das Profissões', area: 'Desafio das Profissões', pontuacao, acertos: 5, questoes_respondidas: 7, total_questoes: 7, dificuldade } });
   return rr.data.resultadoToken;
 }
 const tokSess3 = await confirmar(CEL3);
-const tA = await depositar(500); const tB = await depositar(700); const tC = await depositar(900);
+const tA = await depositar(500, 'facil'); const tB = await depositar(700, 'facil'); const tC = await depositar(900, 'facil');
 r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('31955556666'))) });
-r = await area('concluirEnvio', { token: tokSess3, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora' } }, resultadoTokens: [tA, tB, tC], resultadoToken: tB });
-check('3 resultados num envio → trava: nenhum anexa, mas o ENVIO passa',
+r = await area('concluirEnvio', { token: tokSess3, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora', area: 'Vendas' } }, resultadoTokens: [tA, tB, tC], resultadoToken: tB });
+check('3 resultados do MESMO nível (Fácil) num envio → trava do nível: nenhum anexa, mas o ENVIO passa',
   r.status === 200 && r.data.resultadoAnexado === false && r.data.avisoTentativas === 'limite-tentativas', JSON.stringify(r.data));
 const codigo3 = String(r.data.codigo);
-// agora 2 resultados (o escolhido vale) — mas a trava contou as 3 tentativas:
-// novo envio com 1 resultado no mesmo dia também não anexa (3+1 > 2)
-const tD = await depositar(600);
+// o direito era DESTE envio e morreu com ele: um NOVO envio do mesmo
+// celular, no MESMO dia, com 1 resultado → ANEXA (nada de trava por dia)
+const tD = await depositar(600, 'medio');
 r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('31955556666'))) });
-r = await area('concluirEnvio', { token: tokSess3, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora' } }, resultadoTokens: [tD], resultadoToken: tD });
-check('tentativas do dia estouradas → resultado não anexa, envio passa',
-  r.status === 200 && r.data.resultadoAnexado === false && r.data.avisoTentativas === 'limite-tentativas', JSON.stringify(r.data));
+r = await area('concluirEnvio', { token: tokSess3, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora', area: 'Vendas' } }, resultadoTokens: [tD], resultadoToken: tD });
+check('novo envio = direito novo: 1 resultado no mesmo dia ANEXA (sem trava por dia)',
+  r.status === 200 && r.data.resultadoAnexado === true && r.data.tentativasUso && r.data.tentativasUso.medio === 1 && r.data.tentativasUso.total === 1, JSON.stringify(r.data));
 
-// celular novo: 2 resultados no envio, vale o escolhido; 2º envio com teste no dia não anexa
+// celular novo: 2 resultados de níveis diferentes, vale a MELHOR
+// pontuação (não a escolhida) — e o uso por nível fica gravado
 const tokSess4 = await confirmar(CEL4);
-const tE = await depositar(400); const tF = await depositar(950);
+const tE = await depositar(400, 'facil'); const tF = await depositar(950, 'medio');
 r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('41977778888'))) });
-r = await area('concluirEnvio', { token: tokSess4, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } }, resultadoTokens: [tE, tF], resultadoToken: tF });
-check('2 resultados no envio → anexa o ESCOLHIDO (950)', r.status === 200 && r.data.resultadoAnexado === true, JSON.stringify(r.data));
+r = await area('concluirEnvio', { token: tokSess4, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } }, resultadoTokens: [tE, tF], resultadoToken: tE });
+check('2 resultados (Fácil 400 + Médio 950) → anexa a MELHOR (950), mesmo escolhendo a outra',
+  r.status === 200 && r.data.resultadoAnexado === true && r.data.tentativasUso && r.data.tentativasUso.facil === 1 && r.data.tentativasUso.medio === 1 && r.data.tentativasUso.desafiador === 0 && r.data.tentativasUso.total === 2, JSON.stringify(r.data));
 const codigo4 = String(r.data.codigo);
 r = await area('consultar', { token: tokSess4, codigo: codigo4 });
-check('participação registrada com a pontuação escolhida (950)',
+check('participação registrada com a MELHOR pontuação (950)',
   r.status === 200 && r.data.participacoes.length === 1 && String(r.data.participacoes[0].pontuacao) === '950', JSON.stringify(r.data.participacoes || r.data));
-const tG = await depositar(999);
+r = await painel('lookupParticipant', { token: tokDanilo, codigo: codigo4 });
+check('painel: o registro guarda o uso por nível (Fácil 1, Médio 1, Desafiador 0, total 2 de 6)',
+  r.status === 200 && r.data.participant && r.data.participant.tentativasUso && r.data.participant.tentativasUso.total === 2 && r.data.participant.tentativasUso.facil === 1 && r.data.participant.tentativasUso.medio === 1 && r.data.participant.tentativasUso.desafiador === 0,
+  JSON.stringify((r.data.participant || {}).tentativasUso || r.data));
+// 6 de uma vez (2 por nível): anexa a melhor de todas e o uso fecha em 6
+const t6a = await depositar(100, 'facil'); const t6b = await depositar(200, 'facil');
+const t6c = await depositar(300, 'medio'); const t6d = await depositar(400, 'medio');
+const t6e = await depositar(500, 'dificil'); const t6f = await depositar(800, 'dificil');
 r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('41977778888'))) });
-r = await area('concluirEnvio', { token: tokSess4, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } }, resultadoTokens: [tG], resultadoToken: tG });
-check('2º envio COM teste no mesmo dia → não anexa (aviso), envio passa',
-  r.status === 200 && r.data.resultadoAnexado === false && r.data.avisoTentativas === 'ja-enviou-com-teste-hoje', JSON.stringify(r.data));
+r = await area('concluirEnvio', { token: tokSess4, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } }, resultadoTokens: [t6a, t6b, t6c, t6d, t6e, t6f], resultadoToken: t6a });
+check('6 participações (2 por nível) → anexa a melhor (800) e o uso fecha em 6 de 6',
+  r.status === 200 && r.data.resultadoAnexado === true && r.data.tentativasUso && r.data.tentativasUso.total === 6 && r.data.tentativasUso.desafiador === 2, JSON.stringify(r.data));
+r = await area('consultar', { token: tokSess4, codigo: codigo4 });
+check('a melhor das 6 (800) é a pontuação que ficou', r.status === 200 && String(r.data.participacoes[r.data.participacoes.length - 1].pontuacao) === '800', JSON.stringify(r.data.participacoes || r.data));
 
 // ---------- 7) nome: sem nome no currículo e sem nome digitado → 400 ----------
 const tokSess5 = await confirmar('51966667777');
@@ -282,10 +296,27 @@ const staged5 = r.data.stagedToken;
 check('resumo público do estágio segue NEUTRO mesmo sem nome no currículo',
   r.status === 200 && r.data.curriculo && !('nomeExtraido' in r.data.curriculo) && !('status' in r.data.curriculo) && !('faltantes' in r.data.curriculo),
   JSON.stringify(r.data.curriculo || r.data));
-r = await area('concluirEnvio', { token: tokSess5, stagedToken: staged5, destinos: { vaga: { texto: 'Atendente' } } });
+r = await area('concluirEnvio', { token: tokSess5, stagedToken: staged5, destinos: { vaga: { texto: 'Atendente', area: 'Atendimento e Call Center' } } });
 check('sem nome (nem do currículo, nem digitado) → 400', r.status === 400, `status=${r.status}`);
-r = await area('concluirEnvio', { token: tokSess5, stagedToken: staged5, nome: 'Pessoa Sem Nome No Cv', destinos: { vaga: { texto: 'Atendente' } } });
+r = await area('concluirEnvio', { token: tokSess5, stagedToken: staged5, nome: 'Pessoa', destinos: { vaga: { texto: 'Atendente', area: 'Atendimento e Call Center' } } });
+check('nome de UMA palavra só → 400 (nome completo obrigatório)', r.status === 400 && /nome completo/i.test(r.data.error || ''), `status=${r.status} ${JSON.stringify(r.data)}`);
+r = await area('concluirEnvio', { token: tokSess5, stagedToken: staged5, nome: 'Pessoa Sem Nome No Cv', destinos: { vaga: { texto: 'Atendente', area: 'Atendimento e Call Center' } } });
 check('com o nome digitado no Passo 3 → conclui', r.status === 200 && r.data.primeiroNome === 'Pessoa', JSON.stringify(r.data));
+
+// ---------- 7b) TRAVAS DO ALERTA (Augusto + Fábio, 22 dez 10:37): área nos DOIS destinos + área LIVRE ----------
+const tokSess7 = await confirmar('71966665555');
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('71966665555'))) });
+const staged7 = r.data.stagedToken;
+r = await area('concluirEnvio', { token: tokSess7, stagedToken: staged7, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Atendente' } } });
+check('vaga SEM área → 400 "Falta escolher a sua área" (o currículo NÃO sai)', r.status === 400 && /Falta escolher a sua área/.test(r.data.error || ''), `status=${r.status} ${JSON.stringify(r.data)}`);
+r = await area('concluirEnvio', { token: tokSess7, stagedToken: staged7, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Atendente', area: 'Piloto de Drone Agrícola' } } });
+check('vaga com área LIVRE (fora da lista) → conclui e a área fica no registro', r.status === 200 && r.data.curriculo && r.data.curriculo.areaVaga === 'Piloto de Drone Agrícola', JSON.stringify(r.data.curriculo || r.data));
+const codigo7 = String(r.data.codigo);
+r = await painel('lookupParticipant', { token: tokDanilo, codigo: codigo7 });
+check('painel: a área LIVRE da vaga aparece no cartão (p.area)', r.status === 200 && r.data.participant && r.data.participant.area === 'Piloto de Drone Agrícola', JSON.stringify((r.data.participant || {}).area || r.data));
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('71966665555'))) });
+r = await area('concluirEnvio', { token: tokSess7, stagedToken: r.data.stagedToken, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Técnico de Palco e Iluminação' } } });
+check('Banco com área LIVRE (fora da lista) → conclui e grava a área digitada', r.status === 200 && r.data.curriculo && r.data.curriculo.areaInteresse === 'Técnico de Palco e Iluminação', JSON.stringify(r.data.curriculo || r.data));
 
 // ---------- 8) descarte + expiração do estágio ----------
 // Expiração real (TTL 24h) não dá para esperar no teste: o que se prova
@@ -333,7 +364,7 @@ check('celular com exclusão definitiva NÃO ressuscita pelo envio → 403', r.s
 const tokSess6 = await confirmar('61988887777');
 r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('61988887777'))) });
 const staged6 = r.data.stagedToken;
-r = await area('concluirEnvio', { token: tokSess6, stagedToken: staged6, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Atendente', origem: 'chancenavaga.com.br' } } });
+r = await area('concluirEnvio', { token: tokSess6, stagedToken: staged6, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Atendente', origem: 'chancenavaga.com.br', area: 'Atendimento e Call Center' } } });
 check('origem chancenavaga.com.br → conclui 200 e fica GRAVADA no currículo',
   r.status === 200 && r.data.curriculo && r.data.curriculo.origemVaga === 'chancenavaga.com.br',
   JSON.stringify(r.data.curriculo || r.data));
