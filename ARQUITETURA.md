@@ -1174,3 +1174,196 @@ ADITIVA: login, senhas, seed, sessões e regras de acesso INTOCADOS.
   (`needsIdentification=true`); `listParticipants` → 403
   `needsIdentification` (a precedência de sempre: sem
   identificação, o portão antigo responde primeiro).
+
+## Etapa 20 — Microfone: ditado por campo + "Conversar com a Maga" + pesquisa por voz (22 dez 2026, 03:03–03:08 — PUBLICADO E VERIFICADO NO AR)
+
+Pedidos do Augusto na madrugada de 22 dez (03:03 ditado; 03:05 modo
+conversa; 03:07 a guia é A MAGA; 03:08 pesquisa por voz), com teste
+dele marcado para as 09:00 de 22 dez. Tudo OPCIONAL e ESTRITAMENTE
+ADITIVO: nenhum login, senha, seed, sessão ou regra de acesso foi
+tocado; quem não usa voz não percebe diferença nenhuma.
+
+- **Ditado por campo** (`participante/index.html`): botões 🎤 ao lado
+  de 8 campos-chave (env-nome, env-vaga, cv-vaga, env-celular, celular,
+  env-codigo-conf, codigo-confirmacao, codigo), via Web Speech API
+  (SpeechRecognition/webkitSpeechRecognition, pt-BR). Campos de
+  número/código recebem SÓ os dígitos extraídos da fala — palavras de
+  número por extenso viram dígitos ("um um nove..." → 11999990000;
+  "cinco zero cinco meia" → 5056, com meia = 6; "quarenta e dois" →
+  42). Nome entra como falado, capitalizado. Erro de reconhecimento
+  mostra um aviso gentil no campo ("Não entendi — toque no 🎤 e fale
+  de novo, ou digite, sem problema."). Aviso curto no cartão da Maga:
+  "Sem poder digitar? Toque no 🎤 e fale." (texto dele, literal).
+  NÃO há campo de CEP na página do candidato (o CEP só aparece num
+  texto de dica) — nada a adicionar ali; o extrator de dígitos já
+  cobre CEP se um dia houver campo.
+- **Modo conversa "Conversar com a Maga 🎤"**: chavinha liga/desliga
+  bem visível no topo das DUAS telas (envio e acompanhar). A guia é
+  A MAGA (identidade/personagem dela; a voz falada é a voz de sistema
+  pt-BR do aparelho — NÃO é a voz gravada dela e a tela não promete
+  isso; ela não diz "eu sou a Maga" nas falas — o nome dela está nos
+  rótulos). Ligada, a página FALA a pergunta (speechSynthesis pt-BR,
+  frases curtas), escuta, preenche, CONFIRMA lendo de volta (celular
+  lido número por número) e aceita correção por voz ("não" repete) ou
+  pelos botões 👍/👎/🔁/⌨️/⏹️. Cobre o caminho essencial do ENVIO
+  (anexo manual com espera guiada → nome → destino vaga/Banco →
+  vaga/área → convite do Desafio → celular + caixinha de conferência
+  → código de validação → "diga enviar") e do ACOMPANHAR (celular →
+  código → código único → resultado). Máximo de 2 erros de
+  reconhecimento por campo → cai pro teclado NAQUELE campo (painel
+  mostra "Continuar ▶"), sem travar o fluxo. Desligar a chavinha (ou
+  concluir) encerra na hora: escuta abortada, fala cancelada, painel
+  some (ao concluir, fica visível com a mensagem final) e a página
+  volta ao normal.
+- **Pesquisa por voz** (pedido das 03:08): comandos "pesquisa...",
+  "procura...", "quero saber de..." (e o botão 🔎 no painel do envio)
+  executam as buscas que JÁ EXISTEM — nenhuma busca nova foi criada:
+  (a) no envio, o seletor de áreas (#env-area-busca + #env-area, 398
+  áreas): 1 resultado → seleciona e avisa; vários → lê até 4 e pede
+  pra escolher; nenhum → avisa e devolve pra digitação;
+  (b) no Desafio (`desafios/profissoes.html`), o EXPLORADOR de
+  profissões: cartão "Conversar com a Maga 🎤" antes do botão da
+  vitrine — falar uma profissão abre o grupo, clica no chip e a Maga
+  LÊ o resumo (o que faz, salário médio, o que precisa — sem a fonte);
+  falar uma ÁREA lista as profissões dela e espera a escolha; ao fim
+  pergunta "Quer pesquisar outra profissão?" e fecha com "Boa sorte
+  e sucesso!". Na mesma página, a busca de área que já existe
+  (#areaBusca) ganhou o botão 🎤 de ditado.
+- **Sem suporte = some**: onde o navegador não tem SpeechRecognition
+  (ex.: Safari/Firefox sem a API), NENHUM botão nem cartão é criado e
+  a página mantém exatamente o comportamento de antes; o modo
+  conversa exige escuta E fala — sem um dos dois, a chavinha nem
+  aparece.
+- **Testes**: `test/teste-microfone-voz.mjs` NOVO — 55 PASS · 0 FAIL,
+  com a API de voz SIMULADA (fila de falas roteirizadas injetada antes
+  da página; a fila só é consumida na entrega do resultado, como no
+  navegador — escuta abortada não come fala). Cobre: funções puras
+  (dígitos/sim-não/gatilhos), presença dos 8 microfones e dos 2
+  cartões, ditado (celular, código, nome, erro gentil), conversa
+  COMPLETA do acompanhar e do envio até as telas finais (com a API do
+  participante dublada no formato real do `mostrar()`), fallback de
+  2 erros → teclado sem travar, desligar no meio, pesquisa de área
+  por voz (várias → escolha), pesquisa de profissão e de área no
+  explorador com leitura do resumo, e o cenário sem suporte nas duas
+  páginas. Suíte completa do pacote no estado final: **868 PASS ·
+  0 FAIL (30 arquivos; base 813 + 55 novos)**. Extras sobre os bytes
+  publicados: teste da Área 46 PASS · 0 FAIL (2 repetições — a 1ª
+  rodada teve 1 FAIL no flake conhecido do clique de descarte, que
+  passa na repetição), jornada clicável do Desafio 97 PASS · 0 FAIL,
+  descarte físico 13 PASS · 0 FAIL.
+- **Publicação**: participante commit `592d11a` (blob `182006fc`,
+  110.289 bytes, sha256 `5a836192…`), profissões commit `56aca219`
+  (blob `458724af`, 535.501 bytes, sha256 `a4ba5234…`), teste commit
+  `6c1ae7a9` (PUT sem sha — arquivo novo). Antes do push, os dois
+  arquivos foram re-puxados do fork e a emenda reaplicada sobre os
+  bytes mais novos (a deriva era só uma linha em branco de pushes
+  vizinhos — nada foi desfeito). Pontos de retorno em
+  `hidden_files/subida-microfone-voz-22dez/` (participante-ANTES.html
+  = fork `8fb4eb63…`; profissoes-ANTES.html = fork `326bbaa7…`).
+- **Verificação NO AR**: participante virou em ~1 min (sha256 ao vivo
+  `5a836192…`, idêntico ao testado). A página do Desafio NÃO promoveu
+  com os commits originais (a fila de implantações da madrugada —
+  mesmo fenômeno documentado na Etapa 19): após ~57 min servindo os
+  bytes antigos, um commit de REDEPLOY com os MESMOS bytes
+  (`748b0b1c`, blob idêntico `458724af`) destravou a promoção — em
+  ~2 min o endereço oficial passou a servir sha256 `a4ba5234…`,
+  idêntico ao arquivo testado. `/api/ping` = `{"kv":true,
+  "panelKey":true}`. Nenhum dado real criado/alterado.
+
+## Etapa 21 — INVERSÃO DA ROTA: primeiro envio SEM SMS + conferência na volta + botão de notificações (22 dez 2026, 07:59–08:14 — PUBLICADO)
+
+Desenho do Augusto (notas de 22 dez 2026, 07:59, 08:03, 08:04, 08:10
+e 08:14). O problema real: o SMS está atrasando para muita gente
+(códigos chegando todos de uma vez; espera de até 1h30; ~20 pessoas
+relatadas pelo Gustavo) — e ele mesmo caiu numa armadilha ao testar:
+enviou, recebeu o Código Único, e no acesso seguinte o sistema
+recusou o celular dele cruzando com o número extraído do currículo.
+PLANO B dele = INVERTER A ROTA. Estritamente aditivo fora a troca da
+ordem: login, senhas, seed, sessões e regras de acesso INTOCADOS.
+
+- **Primeiro envio SEM SMS** (`api/participante.js`): `concluirEnvio`
+  virou a única exceção ao portão de sessão. Sem sessão, quem manda é
+  o celular DIGITADO no corpo (10–11 dígitos, senão 400 — nunca 401:
+  ninguém fica trancado pra fora), com ritmo limitado por IP
+  (`concluir-sem-validacao`, 30/h). O Código Único nasce na resposta,
+  na hora, e a tela final mostra o bloco destacado **"🔑 Para que
+  serve o seu código"** (andamento do currículo, quem viu, convites
+  para entrevista, avisos, novidades/profissões em destaque e a
+  participação no Desafio — linguagem do candidato, sem juridiquês).
+  A caixinha de conferência do celular continua como AVISO no Passo 4
+  (a página cobra a marcação antes de concluir; o servidor não trava
+  nada por divergência). A trava do dia dos 2 testes segue igual.
+- **Selo "celular não validado"**: o cadastro nasce com
+  `celularValidado=false` quando o envio foi sem sessão (quem já
+  validou um dia nunca volta a `false`); o painel mostra o selo
+  `📵 celular não validado` nos cartões e na lista de recepcionados
+  (`cardResumo`/`listCurriculos` expõem `celularValidado`).
+- **A validação vira ato do ACOMPANHAR**: a resolução da consulta
+  (código único + celular validado por SMS) marca
+  `celularValidado=true` — o selo cai. Só então roda a **conferência**
+  do número de dentro do currículo contra o validado
+  (`conferenciaCelular` em `api/participante.js` +
+  `registrarConferenciaCurriculo` em `api/_curriculo.js`): estados
+  `bate` · `divergente` · `divergente-simples` (só o DDD difere ou
+  falta — comparados os 8 últimos dígitos; correção simples, nunca
+  erro grave) · `incerto` · `sem-curriculo`. A nota interna fica em
+  `meta.conferenciaCelular` (o candidato NUNCA vê; `resumoPublico`
+  não expõe) e o painel a mostra no cartão completo e nos
+  recepcionados (`conferenciaHtml`).
+- **Trava de CERTEZA (regra dele)**: o alerta ao candidato
+  (`alertaCelular`, só os 4 últimos dígitos do número lido + data/hora
+  do envio) só existe com leitura completa e confiável — arquivo
+  PDF/Word com a varredura feita (status verde/amarelo/orientar).
+  Foto, leitura parcial ou incerta = NENHUM alerta, só a nota interna
+  `incerto`. Divergindo com certeza, a tela do acompanhar mostra o
+  cartão calmo **"⚠️ ATENÇÃO — confira o número do seu currículo"**
+  com o botão **"📎 Enviar o currículo corrigido"**: o reenvio pelo
+  cartão de currículo SUBSTITUI o guardado (a ação `enviarCurriculo`
+  já substituía) e a conferência roda de novo — corrigiu, o alerta
+  some. Divergência NUNCA bloqueia: a pessoa entra e usa a área
+  normalmente em todos os casos.
+- **Botão de notificações 🔔 (adendo das 08:14)**: botão bem visível
+  na tela final do envio E na Área (`🔔 Ativar notificações` → verde
+  `🔔 Notificações ativadas ✓`; toca de novo, desativa). A
+  preferência é a de sempre (`panel:pref:<codigo>`, ação
+  `salvarAvisos`, agora via o helper `gravarPrefAvisos`, que também
+  grava a inscrição de Web Push quando presente). Como a tela final
+  não tem sessão, a conclusão emite um **token de uso único**
+  (`panel:notiftoken:<token>`, vale 2h) que autoriza SÓ gravar a
+  preferência daquele código — `salvarAvisos` com `notifToken` é a
+  segunda e última exceção ao portão de sessão. O painel VÊ quem
+  ativou: `lookupParticipant` devolve `avisosCelular`/`avisosPush` e
+  o cartão mostra a etiqueta 🔔. **Web Push**: chave VAPID gerada
+  (pública na página; a PRIVADA fica FORA do repositório, em
+  `hidden_files/CHAVE-VAPID-PRIVADA.txt`); `participante/sw.js`
+  publicado; quando o aparelho suporta, a inscrição é registrada na
+  preferência — sem prometer na tela frequência nem canal: o texto é
+  só "avisos sobre o seu currículo" (ex.: convite para entrevista).
+  O ENVIO de avisos continua sob a regra de sempre (só momentos
+  grandes, canais existentes) — nenhuma função desta etapa envia
+  nada.
+- **Página do candidato** (`participante/index.html`): Passo 4 virou
+  "Confira seu celular e conclua o envio" (a caixa de código SMS
+  SAIU do envio; handlers removidos); guia de voz da Maga ajustado
+  (passo 4 = conferir e concluir, sem código falado; campo
+  `env-codigo-conf` saiu do ditado — 7 campos com microfone);
+  **ajuste fino de celular** (adendo das 08:10): media query
+  360–480px (cartões com respiro menor, botões sem largura mínima,
+  nada estoura a largura — sem redesenho).
+- **Testes**: novo `test/teste-envio-sem-sms-conferencia.mjs`
+  (**24 PASS**): envio completo com ZERO SMS e código na resposta;
+  selo no painel; notifToken errado → 401 e certo → 200 com o painel
+  vendo o opt-in; acompanhar validando e derrubando o selo;
+  divergência certa avisando (final 1111) e a correção substituindo
+  e apagando o alerta; DDD faltando = simples; foto = silêncio
+  (alerta nulo, nota `incerto`); sem sessão e sem/com celular
+  inválido → 400. Atualizados: `teste-fluxo-novo-envio.mjs` §3
+  (sem sessão e sem celular → 400) e `teste-microfone-voz.mjs`
+  (A9 = 7 campos; conversa do envio sem o item do código; D5).
+  **Suíte completa: 893 PASS · 0 FAIL (31 arquivos).**
+- **Publicação/retorno**: arquivos `api/participante.js`,
+  `api/panel.js`, `participante/index.html`, `painel/index.html`,
+  `participante/sw.js` (novo) + os 3 testes + esta ARQUITETURA.
+  Ponto de retorno (bytes de antes): `hidden_files/
+  subida-envio-sem-sms-22dez/`. Verificação no ar: sha256 dos 5
+  arquivos idênticos aos testados + `/api/ping` saudável.
