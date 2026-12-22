@@ -427,6 +427,54 @@
 //       needsRecuperacao. O seed NÃO cria nem apaga contatos: usuário
 //       novo nasce sem (recuperacao: null) e o re-seed preserva o
 //       registro inteiro, como já preserva a identificação.
+// 20) PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (correção exigida
+//     pelo Augusto em 22 dez 2026, 02:51 — ele entrou com login +
+//     segunda senha de diretoria e NÃO foi cobrado, porque a Etapa 17
+//     cobrava os contatos só no SALVAR a identificação, e a dele já
+//     estava salva): a cobrança agora é NA ENTRADA, antes de USAR o
+//     painel. Enquanto o usuário logado estiver SEM os contatos
+//     válidos (temRecuperacao = false), TODA ação do painel —
+//     consultas, pastas, importações, exclusões, admin, downloads e
+//     visualizações por GET, e até o unlockDiretoria — responde 403
+//     com needsRecuperacao e o aviso dele. EXCEÇÕES (as únicas): o
+//     saveIdentification (é por ele que a pessoa cadastra os
+//     contatos), o "me" (é ele que diz à tela que falta completar) e
+//     o logout. Quem já cadastrou NÃO é cobrado de novo — o portão
+//     nem aparece. O portão fica DEPOIS do portão da identificação:
+//     quem não tem nem identificação cai primeiro no 403
+//     needsIdentification de sempre (a tela de identificação colhe
+//     identificação + contatos juntos, no mesmo salvar). Senhas,
+//     sessões, seed e as demais regras INTOCADOS — o portão é uma
+//     conferência a mais sobre o registro que já existe.
+// 20) CONSULTA PELO CELULAR E PELO NOME COMPLETO (pedido do Augusto
+//     em 22 dez 2026, 02:51; melhoria ESTRITAMENTE ADITIVA — login,
+//     senhas, seed, sessões e regras de acesso INTOCADOS): a consulta
+//     do painel era só pelo código (participante ou IMP). Entram duas
+//     ações NOVAS, buscarPorCelular e buscarPorNome, e a tela de
+//     consulta deixa as TRÊS opções claras (código, celular, nome).
+//     - As duas ações só RESOLVEM quem é a pessoa — NÃO registram
+//       consulta nenhuma: quem registra no "quem viu" é a ABERTURA do
+//       cartão, pelos caminhos de sempre (lookupParticipant para o
+//       participante, registrarConsultaImportado para o importado),
+//       igual à busca por CEP (item 16): achou, abriu, contou.
+//     - CELULAR: o número é normalizado com soDigitos (máscara e o 55
+//       inicial saem) e precisa ter 10 ou 11 dígitos (DDD + número),
+//       senão 400. Participante: as DUAS fontes de sempre — o índice
+//       panel:bycel (gravado quando o envio pela ferramenta conclui)
+//       e a varredura do índice geral (quem só veio pela
+//       sincronização do Forms/planilha não está no bycel). Importado:
+//       o índice panel:cvimp:bycel via listarIdsImportadosPorCelular.
+//       Lápide de exclusão sempre vence, nas duas coleções.
+//     - NOME: busca sem acento e sem caixa (textoChave). Casa quando o
+//       nome registrado CONTÉM o texto buscado ou quando TODAS as
+//       palavras buscadas aparecem no nome (a ordem digitada nem
+//       sempre é a do cadastro). Mínimo de 3 letras, senão 400. Cada
+//       lista volta com no máximo 30 nomes (a tela avisa se truncou)
+//       — havendo mais de um, a tela LISTA as coincidências para o
+//       recrutador escolher; um só resultado abre o cartão direto.
+//     - Nada achado (nenhuma das duas coleções) = 404 com a frase de
+//       sempre. As ações ficam DEPOIS do portão de identificação,
+//       como toda ação de consulta.
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -1055,6 +1103,48 @@ async function registrarVistaImportado(impMeta, user) {
   return atualizada || impMeta;
 }
 
+// ------------------------------------------------- consulta por celular e por nome (item 20)
+// PARTICIPANTES com um celular (já normalizado por soDigitos): as DUAS
+// fontes de sempre — o índice panel:bycel (gravado quando o envio pela
+// ferramenta conclui) entra como candidato extra, e a varredura do
+// índice geral cobre quem só veio pela sincronização. A lápide sempre
+// vence: excluído não aparece em busca nenhuma.
+async function participantesPorCelular(cel) {
+  const candidatos = new Set(await kvCmd(['SMEMBERS', 'panel:participants:index']));
+  const codIdx = await kvCmd(['GET', `panel:bycel:${cel}`]);
+  if (codIdx && codigoNumerico(codIdx)) candidatos.add(String(codIdx));
+  const achados = [];
+  for (const codigo of candidatos) {
+    if (await isTombstoned(codigo, cel)) continue;
+    const p = await getParticipant(String(codigo));
+    if (p && soDigitos(p.celular) === cel) achados.push(p);
+  }
+  return achados;
+}
+// IMPORTADOS com um celular: o índice panel:cvimp:bycel (via
+// _curriculo.js) devolve os ids; a meta de cada um vem em seguida.
+async function importadosPorCelular(cel) {
+  const ids = await curriculo.listarIdsImportadosPorCelular(cel);
+  const metas = [];
+  for (const id of ids || []) {
+    const meta = await curriculo.lerMetaCurriculoImportado(id);
+    if (meta) metas.push(meta);
+  }
+  return metas;
+}
+// O nome registrado combina com a busca (os dois já sem acento e em
+// minúsculas via textoChave) quando o nome CONTÉM o texto buscado —
+// ou, com 2+ palavras buscadas, quando TODAS elas aparecem no nome
+// (quem digita "souza maria" acha "Maria Clara Souza").
+function nomeCombina(nomeRegistro, buscaChave) {
+  const alvo = textoChave(nomeRegistro || '');
+  if (!alvo || !buscaChave) return false;
+  if (alvo.includes(buscaChave)) return true;
+  const palavras = buscaChave.split(/\s+/).filter(Boolean);
+  if (palavras.length < 2) return false;
+  return palavras.every((w) => alvo.includes(w));
+}
+
 // ------------------------------------------------- grupo empresarial
 // A chave do grupo é a RAIZ do CNPJ (8 primeiros dígitos): matriz e
 // filiais da mesma empresa caem no mesmo grupo sem cadastro extra.
@@ -1300,6 +1390,10 @@ module.exports = async (req, res) => {
       const dlUser = await getUser(dlSession.userId);
       if (!dlUser) return send(401, { error: 'Usuário não encontrado.' });
       if (dlUser.blocked) return send(403, { error: 'Acesso bloqueado.' });
+      // PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 20):
+      // baixar/ver arquivo também é USAR o painel — sem os contatos
+      // cadastrados, o GET responde a mesma cobrança das ações POST.
+      if (!temRecuperacao(dlUser)) return send(403, { error: 'Para concluir seu acesso, cadastre um e-mail e um celular seus — são eles que recuperam sua senha se você esquecer.', needsRecuperacao: true });
       if (acaoGet === 'downloadCurriculoImportado' || acaoGet === 'verCurriculoImportado') {
         // Importado não é participante: não tem lápide nem código — o id
         // é gerado pelo servidor na importação e validado no formato.
@@ -1584,6 +1678,14 @@ module.exports = async (req, res) => {
         });
       }
       case 'unlockDiretoria': {
+        // PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 20):
+        // desbloquear a diretoria também é USAR o painel — sem os
+        // contatos cadastrados, a cobrança vem primeiro e a segunda
+        // senha nem é conferida (não gasta tentativa). As exceções do
+        // portão são só saveIdentification, "me" e logout.
+        if (!temRecuperacao(user)) {
+          return send(403, { error: 'Para concluir seu acesso, cadastre um e-mail e um celular seus — são eles que recuperam sua senha se você esquecer.', needsRecuperacao: true });
+        }
         // Desbloqueio do NÍVEL DIRETORIA no meio da sessão (item 13):
         // para quem tem segunda senha cadastrada e não a digitou na
         // identificação (ou entrou por uma sessão nova). A conferência
@@ -1694,6 +1796,18 @@ module.exports = async (req, res) => {
 
     // --- daqui para baixo, exige identificação salva
     if (!user.ident) return send(403, { error: 'Falta salvar sua identificação.', needsIdentification: true });
+
+    // --- PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 20):
+    // com a identificação salva mas SEM os contatos, TODA ação daqui
+    // para baixo responde a cobrança (403 + needsRecuperacao) até a
+    // pessoa completar o cadastro pelo saveIdentification — que fica
+    // ANTES deste portão, junto com "me" e "logout", as únicas
+    // exceções. É o caso exato do Augusto: identificação antiga já
+    // salva, contatos vazios — ele era cobrado na ENTRADA, não só
+    // quando fosse salvar a identificação de novo.
+    if (!temRecuperacao(user)) {
+      return send(403, { error: 'Para concluir seu acesso, cadastre um e-mail e um celular seus — são eles que recuperam sua senha se você esquecer.', needsRecuperacao: true });
+    }
 
     // --- TODA ação que recebe código de participante exige código SÓ
     // NUMÉRICO: a recusa (400) acontece aqui, antes de qualquer leitura ou
@@ -2180,6 +2294,63 @@ module.exports = async (req, res) => {
           },
           myNote: st.notes[codigo] || '',
           myFolders: FOLDERS.filter((f) => (st.folders[f] || []).includes(codigo)),
+        });
+      }
+      case 'buscarPorCelular': {
+        // CONSULTA PELO CELULAR (item 20): o recrutador digita o
+        // número com DDD (com ou sem máscara, com ou sem o 55) e acha
+        // o participante e/ou o currículo importado daquele número.
+        // Esta ação SÓ resolve — a consulta no "quem viu" é registrada
+        // na ABERTURA do cartão (lookupParticipant /
+        // registrarConsultaImportado), igual à busca por CEP.
+        const cel = soDigitos(body.celular);
+        if (cel.length !== 10 && cel.length !== 11) {
+          return send(400, { error: 'Digite o celular com DDD (10 ou 11 números).' });
+        }
+        const parts = await participantesPorCelular(cel);
+        const imps = await importadosPorCelular(cel);
+        if (!parts.length && !imps.length) {
+          return send(404, { error: 'Nenhum participante ou currículo importado com esse celular.' });
+        }
+        return send(200, {
+          ok: true, celular: cel,
+          participantes: parts.map((p) => ({ codigo: p.codigo, nome: p.nome || '', celular: p.celular || '' })),
+          importados: imps.map((m) => curriculo.resumoImportado(m)).filter(Boolean),
+        });
+      }
+      case 'buscarPorNome': {
+        // CONSULTA PELO NOME COMPLETO (item 20): busca o nome entre
+        // participantes e importados, sem acento e sem caixa. Mais de
+        // um resultado volta em lista para a tela deixar o recrutador
+        // escolher; a abertura do cartão registra a consulta, como
+        // sempre. Cada lista volta com no máximo 30 nomes.
+        const buscaNome = textoChave(body.nome || '');
+        if (buscaNome.length < 3) {
+          return send(400, { error: 'Digite o nome (pelo menos 3 letras) para buscar.' });
+        }
+        const achadosP = [];
+        const codigosNome = await kvCmd(['SMEMBERS', 'panel:participants:index']);
+        for (const codigo of codigosNome) {
+          if (await isTombstoned(codigo)) continue; // a exclusão sempre vence
+          const p = await getParticipant(codigo);
+          if (p && nomeCombina(p.nome, buscaNome)) achadosP.push(p);
+        }
+        const achadosI = [];
+        for (const meta of await curriculo.listarMetasImportados()) {
+          const r = curriculo.resumoImportado(meta);
+          if (r && nomeCombina(r.dados.nome, buscaNome)) achadosI.push(r);
+        }
+        if (!achadosP.length && !achadosI.length) {
+          return send(404, { error: 'Nenhum participante ou currículo importado com esse nome.' });
+        }
+        const ordemNome = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR');
+        achadosP.sort((a, b) => ordemNome(a.nome, b.nome));
+        achadosI.sort((a, b) => ordemNome((a.dados || {}).nome, (b.dados || {}).nome));
+        return send(200, {
+          ok: true,
+          participantes: achadosP.slice(0, 30).map((p) => ({ codigo: p.codigo, nome: p.nome || '', celular: p.celular || '' })),
+          importados: achadosI.slice(0, 30),
+          truncado: achadosP.length > 30 || achadosI.length > 30,
         });
       }
       case 'toggleFolder': {
@@ -2978,6 +3149,7 @@ module.exports.ALERTA_MOTIVOS = ALERTA_MOTIVOS;
 module.exports.ALERTA_MOTIVO_LABELS = ALERTA_MOTIVO_LABELS;
 module.exports.REGIMES_CONTRATACAO = REGIMES_CONTRATACAO;
 module.exports.CATEGORIAS_DOCUMENTO = CATEGORIAS_DOCUMENTO;
+module.exports.nomeCombina = nomeCombina;
 module.exports.emailRecuperacaoValido = emailRecuperacaoValido;
 module.exports.celularRecuperacaoValido = celularRecuperacaoValido;
 module.exports.temRecuperacao = temRecuperacao;
