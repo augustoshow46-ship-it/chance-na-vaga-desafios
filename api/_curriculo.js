@@ -499,8 +499,8 @@ function extrairDados(texto, nomeArquivo) {
 // pasta de importados). O texto guardado é truncado: é índice de busca,
 // não cópia do currículo (o arquivo original fica nos pedaços).
 const TEXTO_BUSCA_MAX = 12000;
-function triarCurriculoCompleto(buf, { nomeArquivo = '' } = {}) {
-  const t = triarCurriculo(buf, { nomeArquivo });
+function triarCurriculoCompleto(buf, { nomeArquivo = '', nomeEsperado = '' } = {}) {
+  const t = triarCurriculo(buf, { nomeArquivo, nomeEsperado });
   if (!t.ok) return t;
   let texto = '';
   if (t.tipo !== 'jpg' && t.tipo !== 'png') {
@@ -594,6 +594,37 @@ async function apagarCurriculo(codigo) {
 }
 async function listarMetasCurriculos() {
   return listarMetasDaColecao(COLECAO_RECEBIDOS);
+}
+// Grava (uma única vez) os dados extraídos na meta de um currículo
+// RECEPCIONADO antigo, que foi guardado antes de a extração existir:
+// a busca por CEP lê o arquivo, extrai e chama isto — daí em diante a
+// meta já carrega os dados e o arquivo não é relido a cada busca.
+// Só mexe no JSON da meta (arquivo e triagem ficam intocados).
+async function atualizarDadosCurriculo(codigo, dados) {
+  const meta = await lerMetaDaColecao(COLECAO_RECEBIDOS, codigo);
+  if (!meta) return null;
+  meta.dados = dados || {};
+  await kvSetJson(COLECAO_RECEBIDOS.meta(codigo), meta);
+  return meta;
+}
+// Texto COMPLETO extraído do arquivo guardado (sem o truncamento do
+// índice de busca): é o que o recrutador lê no "Ver currículo completo"
+// quando o formato não abre em tela (Word) ou quando prefere ler o
+// texto. Foto (JPG/PNG) não tem texto extraível — devolve ''.
+async function textoCompletoDaColecao(col, id) {
+  const arq = await lerArquivoDaColecao(col, id);
+  if (!arq) return null;
+  let texto = '';
+  if (arq.meta.tipo !== 'jpg' && arq.meta.tipo !== 'png') {
+    try { texto = extrairTextoDoArquivo(arq.buffer, arq.meta.tipo); } catch { texto = ''; }
+  }
+  return { meta: arq.meta, texto: String(texto || '') };
+}
+async function textoCompletoCurriculo(codigo) {
+  return textoCompletoDaColecao(COLECAO_RECEBIDOS, codigo);
+}
+async function textoCompletoCurriculoImportado(id) {
+  return textoCompletoDaColecao(COLECAO_IMPORTADOS, id);
 }
 
 // --- coleção IMPORTADOS (bases externas, importação master no painel)
@@ -801,10 +832,10 @@ module.exports = {
   celularValidoDeTexto,
   salvarCurriculo, lerMetaCurriculo, lerArquivoCurriculo, apagarCurriculo,
   listarMetasCurriculos, contadoresDeMetas, resumoPublico,
+  atualizarDadosCurriculo, textoCompletoCurriculo, textoCompletoCurriculoImportado,
   salvarCurriculoImportado, lerMetaCurriculoImportado, lerArquivoCurriculoImportado,
   apagarCurriculoImportado, listarMetasImportados, listarIdsImportadosPorCelular,
   buscarImportadoPorCodigo,
   hashDoConteudo, buscarImportadoPorHash, garantirIndiceHashImportados,
   contadoresDeImportados, resumoImportado,
 };
-
