@@ -190,6 +190,21 @@
 //     E continua sem poder: excluir, importar, trocar o celular do
 //     candidato (nenhuma ação do painel altera celular — a ficha é
 //     somente leitura nesse campo) e alterar campos protegidos.
+// 14) BUSCA DO IMPORTADO SÓ PELOS NÚMEROS (pedido do Augusto em 21 dez
+//     2026, 22:40): o recrutador NÃO digita o prefixo "IMP-" para achar
+//     um currículo importado. A função codigoImpDeEntrada normaliza a
+//     entrada — código completo ("IMP-0049", qualquer caixa) ou SÓ OS
+//     NÚMEROS da sequência ("49", "049", "0049", "12345"; zeros à
+//     esquerda não importam) — para o código canônico da série. Vale na
+//     CONSULTA pelo código (lookupParticipant resolve participante E
+//     importado com a mesma sequência de dígitos: achando os dois,
+//     devolve os dois no campo curriculoImportado — nunca esconde um
+//     por causa do outro; achando só o importado, responde 200 com
+//     participant=null em vez do 404 de participante) e na PESQUISA da
+//     pasta de importados (listCurriculosImportados casa a sequência
+//     EXATA, além da busca por texto de sempre). Código de participante
+//     continua resolvendo participante, e "IMP-0049" completo continua
+//     funcionando nos dois lugares.
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -482,6 +497,23 @@ function soDigitos(v) {
 function codigoNumerico(codigo) {
   const c = String(codigo == null ? '' : codigo).trim();
   return /^\d+$/.test(c) ? c : null;
+}
+// Código da série IMP a partir do que foi digitado (item 14): aceita o
+// código completo ("IMP-0049", qualquer caixa) ou SÓ OS NÚMEROS da
+// sequência ("49", "049", "0049", "12345") — zeros à esquerda não
+// importam, o recrutador não precisa digitar o prefixo. Devolve o
+// código canônico "IMP-<sequência com no mínimo 4 dígitos>", ou null
+// se a entrada não for nem uma coisa nem outra (ou for a sequência
+// zero, que não existe — a série começa em 1).
+function codigoImpDeEntrada(entrada) {
+  const bruto = String(entrada == null ? '' : entrada).trim().toUpperCase();
+  let digitos = null;
+  if (/^IMP-\d+$/.test(bruto)) digitos = bruto.slice(4);
+  else if (/^\d+$/.test(bruto)) digitos = bruto;
+  else return null;
+  const seq = Number(digitos);
+  if (!Number.isSafeInteger(seq) || seq < 1) return null;
+  return `IMP-${String(seq).padStart(4, '0')}`;
 }
 const ERRO_CODIGO = 'Código inválido: o código do participante é formado só por números.';
 function publicIdent(user) {
@@ -1104,6 +1136,20 @@ module.exports = async (req, res) => {
     let codigoAcao = null;
     if (ACOES_COM_CODIGO.includes(action)) {
       codigoAcao = codigoNumerico(body.codigo);
+      // Consulta (só ela, item 14): quem digitar o código IMP completo
+      // ("IMP-0049") não leva 400 — a entrada vira os dígitos da
+      // sequência e o lookupParticipant resolve participante E
+      // importado com eles. As demais ações seguem só-números.
+      if (!codigoAcao && action === 'lookupParticipant') {
+        const impForm = codigoImpDeEntrada(body.codigo);
+        if (impForm) codigoAcao = impForm.slice(4);
+      }
+      // Consulta (só ela, item 14): zeros à esquerda não mudam a
+      // sequência — "0001", "01" e "1" são a mesma consulta, valendo
+      // para o participante e para a sequência IMP ao mesmo tempo.
+      if (codigoAcao && action === 'lookupParticipant') {
+        codigoAcao = codigoAcao.replace(/^0+(?=\d)/, '');
+      }
       if (!codigoAcao) return send(400, { error: ERRO_CODIGO });
     }
 
@@ -1203,6 +1249,10 @@ module.exports = async (req, res) => {
         // seguinte. Contadores são da pasta inteira (não do filtro).
         const metas = await curriculo.listarMetasImportados();
         const busca = textoChave(body.busca || '');
+        // Item 14: busca só com os números da série IMP ("49", "0049")
+        // ou com o código completo casa EXATO com o importado daquela
+        // sequência — além da busca por texto de sempre, que continua.
+        const impBusca = codigoImpDeEntrada(body.busca);
         const uf = String(body.uf || '').trim().toUpperCase();
         const itens = [];
         for (const meta of metas) {
@@ -1210,7 +1260,8 @@ module.exports = async (req, res) => {
           if (uf && r.dados.uf !== uf) continue;
           if (busca) {
             const alvo = textoChave([r.codigo, r.dados.nome, r.nomeArquivo, r.dados.cidade, meta.textoBusca || ''].join(' '));
-            if (!alvo.includes(busca)) continue;
+            const bateImp = impBusca !== null && r.codigo === impBusca;
+            if (!bateImp && !alvo.includes(busca)) continue;
           }
           itens.push(r);
         }
@@ -1269,9 +1320,24 @@ module.exports = async (req, res) => {
       }
       case 'lookupParticipant': {
         const codigo = codigoAcao;
-        if (await isTombstoned(codigo)) return send(404, { error: 'Nenhum participante com esse código.' });
+        // Item 14: a MESMA sequência de dígitos também resolve o
+        // currículo IMPORTADO da série IMP (49/0049 → IMP-0049), sem o
+        // recrutador digitar o prefixo. Participante e importado
+        // convivem: achando os dois, a resposta traz os dois (o
+        // importado vai no campo curriculoImportado); achando só o
+        // importado, responde 200 com participant=null — o 404 antigo
+        // só volta quando NÃO existe nenhum dos dois.
+        const impMetaConsulta = await curriculo.buscarImportadoPorCodigo(codigoImpDeEntrada(codigo));
+        const importadoConsulta = curriculo.resumoImportado(impMetaConsulta);
+        if (await isTombstoned(codigo)) {
+          if (importadoConsulta) return send(200, { ok: true, participant: null, curriculoImportado: importadoConsulta });
+          return send(404, { error: 'Nenhum participante com esse código.' });
+        }
         const p = await getParticipant(codigo);
-        if (!p) return send(404, { error: 'Nenhum participante com esse código.' });
+        if (!p) {
+          if (importadoConsulta) return send(200, { ok: true, participant: null, curriculoImportado: importadoConsulta });
+          return send(404, { error: 'Nenhum participante com esse código.' });
+        }
         const resultado = await withLock(`cross:${codigo}`, async () => {
           const cross = await getCross(codigo);
           cross.consultations = cross.consultations || [];
@@ -1312,6 +1378,9 @@ module.exports = async (req, res) => {
             caminho: caminhoDoParticipante(p, cvMeta),
           },
           curriculo: curriculo.resumoPublico(cvMeta),
+          // Item 14: importado com a mesma sequência de dígitos da
+          // consulta (ou null) — a tela mostra os dois cartões.
+          curriculoImportado: importadoConsulta,
           groupAlert: groupAlertPublico(meuAlerta, user),
           groupImportAlert: groupImportPublico(minhaEntradaImportada),
           groupObservations: minhasObsGrupo,
@@ -1886,6 +1955,7 @@ module.exports = async (req, res) => {
 module.exports.hashPassword = hashPassword;
 module.exports.cnpjValido = cnpjValido;
 module.exports.codigoNumerico = codigoNumerico;
+module.exports.codigoImpDeEntrada = codigoImpDeEntrada;
 module.exports.ERRO_CODIGO = ERRO_CODIGO;
 module.exports.grupoIdDeCnpj = grupoIdDeCnpj;
 module.exports.normalizarCelularBR = normalizarCelularBR;
