@@ -80,11 +80,129 @@
   <div class="selo">Chance na Vaga — uma parceria com a LA Brasil · Apoio: Augusto na Mídia</div>
 </header>
 <main>
+  <!-- FLUXO NOVO DE ENVIO (22 dez 2026) — só aparece com ?ir=enviar.
+       Ordem do desenho aprovado: 1) anexar o currículo (fica guardado,
+       estagiado) -> 2) confirmar o celular -> 3) destinos (vaga, Banco
+       ou os dois) -> 4) o convite do Desafio -> concluir. O código
+       único NASCE na conclusão. Quem já tem código e quer acompanhar
+       usa a tela de sempre (sem ?ir=enviar), que não muda. -->
+  <section id="tela-envio" class="escondido">
+    <div class="cartao" id="env-passo1">
+      <h2>Passo 1 — Anexe seu currículo 📎</h2>
+      <p class="muted">Pode ser <strong>foto</strong> ou <strong>arquivo</strong> (PDF, Word ou imagem, até 4 páginas ou 5 MB). Ele fica guardado aqui, no ponto — o envio só acontece no fim, quando você tocar em Enviar.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <label class="cv-botao" for="env-foto">📷 Tirar foto do currículo</label>
+        <label class="cv-botao secundaria" for="env-arquivo">📁 Anexar arquivo</label>
+      </div>
+      <input type="file" id="env-foto" accept="image/*" capture="environment" class="escondido" />
+      <input type="file" id="env-arquivo" accept=".pdf,.doc,.docx,image/*" class="escondido" />
+      <div id="env-cv-resumo"></div>
+      <div id="env-cv-msg"></div>
+      <p class="muted pequeno" style="margin-top:10px">[ Dicas do currículo certo estão no ALERTA da página do Desafio: só nome, e-mail, WhatsApp, cidade, estado, CEP e ano de nascimento — sem CPF, RG ou dados de banco. ]</p>
+    </div>
+
+    <div class="cartao" id="env-passo2">
+      <h2>Passo 2 — Confirme seu celular 📩</h2>
+      <p class="muted">A gente manda um <strong>código de confirmação</strong> por SMS para provar que o número é seu. É essa confirmação que amarra o currículo a você.</p>
+      <div id="env-tel-box">
+        <label for="env-celular">Seu celular (com DDD) — o mesmo do seu currículo</label>
+        <input id="env-celular" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 99999-0000" />
+        <div id="env-erro-tel"></div>
+        <p style="margin-top:14px"><button id="env-btn-codigo" class="dourado" type="button">Receber código de confirmação</button></p>
+      </div>
+      <div id="env-conf-box" class="escondido">
+        <p class="muted">Enviamos um código de 6 dígitos para o seu celular. Ele vale por 10 minutos. <strong>A mensagem pode levar de 1 a 2 minutos para chegar</strong> — no iPhone, confira também <strong>Mensagens → Filtros → Desconhecidos/Spam</strong>.</p>
+        <label for="env-codigo-conf">Código de confirmação</label>
+        <input id="env-codigo-conf" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" />
+        <div id="env-erro-conf"></div>
+        <p style="margin-top:14px"><button id="env-btn-confirmar" class="dourado" type="button">Confirmar</button></p>
+      </div>
+      <div id="env-tel-ok"></div>
+    </div>
+
+    <div class="cartao escondido" id="env-passo3">
+      <h2>Passo 3 — Para onde vai o seu currículo? 🎯</h2>
+      <label for="env-nome">Seu nome completo</label>
+      <input id="env-nome" autocomplete="name" maxlength="120" placeholder="Seu nome completo" />
+      <p class="muted pequeno">A gente tenta ler o nome do seu currículo. Se estiver vazio ou errado, é só corrigir aqui.</p>
+      <p style="font-weight:700;margin:16px 0 6px;font-size:17px">Escolha pelo menos um destino — pode ser os dois:</p>
+      <label class="cv-opcao" for="env-dest-vaga">
+        <input type="checkbox" id="env-dest-vaga" />
+        <span><strong>💼 Para uma vaga que estou me candidatando</strong>
+          <span class="muted pequeno" style="display:block;font-weight:400">Escreva qual é a vaga e onde você viu.</span></span>
+      </label>
+      <div id="env-vaga-box" class="escondido">
+        <label for="env-vaga">Qual vaga?</label>
+        <input id="env-vaga" maxlength="120" placeholder="Ex.: auxiliar de estoque, atendente…" />
+        <label for="env-origem">Onde você viu essa vaga?</label>
+        <select id="env-origem" style="width:100%;padding:14px;font-size:17px;border:1px solid #c9cede;border-radius:10px;background:#fff">
+          <option value="">— escolha (se lembrar) —</option>
+          <option>LinkedIn</option><option>Indeed</option><option>InfoJobs</option><option>Catho</option>
+          <option>Vagas.com</option><option>Gupy</option><option>Trampos.co</option><option>Empregos.com.br</option>
+          <option>BNE</option><option>SINE</option><option>Google</option><option>Anúncio na internet</option>
+          <option>Rede social</option><option>Indicação</option><option>Não lembro</option>
+        </select>
+      </div>
+      <label class="cv-opcao" for="env-dest-banco">
+        <input type="checkbox" id="env-dest-banco" />
+        <span><strong>🏦 Banco de Oportunidades — futuras indicações</strong>
+          <span class="muted pequeno" style="display:block;font-weight:400">Seu currículo fica guardado para as empresas parceiras chamarem. A área é obrigatória neste destino.</span></span>
+      </label>
+      <div id="env-banco-box" class="escondido">
+        <label for="env-area-busca">Sua área — digite para buscar</label>
+        <input id="env-area-busca" placeholder="Ex.: vendas, logística, cozinha…" autocomplete="off" />
+        <label for="env-area">Escolha a sua área</label>
+        <select id="env-area" size="6" style="width:100%;padding:10px;font-size:17px;border:1px solid #c9cede;border-radius:10px;background:#fff"></select>
+      </div>
+      <div id="env-erro-dest"></div>
+    </div>
+
+    <div class="cartao escondido" id="env-passo4">
+      <h2>Passo 4 — Um convite para você 🎯</h2>
+      <div id="env-convite-com" class="escondido">
+        <div class="ok">🏅 <strong>Seu resultado do Desafio vai junto do currículo!</strong> Você já fez o Desafio e o resultado está guardado aqui, pronto para acompanhar o envio.</div>
+        <div class="interruptor">
+          <input type="checkbox" id="env-anexar" checked />
+          <label for="env-anexar" style="margin:0;font-weight:600">Sim — enviar meu resultado junto do currículo
+            <span class="muted pequeno" style="display:block;font-weight:400">Desmarque se preferir enviar só o currículo desta vez.</span></label>
+        </div>
+      </div>
+      <div id="env-convite-sem" class="escondido">
+        <p>Você ainda não fez o <strong>Desafio das Profissões</strong> neste envio. Ele é um <strong>simulador de entrevistas</strong>, gratuito e rapidinho — e o resultado pode ir <strong>junto do seu currículo</strong>:</p>
+        <ul style="line-height:1.6;margin:8px 0 12px;padding-left:20px">
+          <li>📈 Mede o seu <strong>nível de atenção</strong> — é o que as empresas mais observam.</li>
+          <li>🎓 É <strong>treino de verdade</strong>: perguntas no estilo das entrevistas reais do mercado.</li>
+          <li>🏅 Gera a sua <strong>pontuação</strong>, que acompanha o currículo.</li>
+          <li>👀 As empresas parceiras veem o resultado <strong>junto do seu currículo</strong>.</li>
+        </ul>
+        <p><a class="botao-desafio" href="/desafios/profissoes.html">🎯 Fazer o Desafio agora — leva 1 minutinho</a></p>
+        <p class="muted pequeno">Seu currículo já anexado fica guardado aqui. Quando você voltar com o resultado, é só concluir o envio nesta mesma tela. Se preferir, pode enviar <strong>só o currículo</strong> agora, no botão aqui embaixo — sem problema nenhum.</p>
+      </div>
+      <div id="env-erro-concluir"></div>
+      <p style="margin-top:16px"><button id="env-btn-concluir" class="verde" type="button" style="font-size:19px;padding:16px 20px">✅ Enviar agora</button></p>
+      <p class="muted pequeno">Um caminho só basta: enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp.</p>
+    </div>
+  </section>
+
+  <!-- ENVIO CONCLUÍDO (fluxo novo) -->
+  <section id="tela-enviado" class="escondido">
+    <div class="cartao" style="text-align:center">
+      <h2 id="enviado-titulo">✅ Enviado!</h2>
+      <p class="muted" id="enviado-texto">Seu currículo já está com a gente.</p>
+      <p style="margin:10px 0 2px;font-weight:700;color:var(--azul)">SEU CÓDIGO ÚNICO</p>
+      <div id="enviado-codigo" style="font-size:44px;font-weight:900;color:var(--azul);letter-spacing:2px">—</div>
+      <p class="muted">Guarde esse código! É só seu, é sempre o mesmo neste celular — é com ele que você acompanha o seu andamento aqui.</p>
+      <div id="enviado-detalhes"></div>
+      <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:var(--azul2)">👉 Acompanhar meu andamento</a></p>
+      <p class="muted pequeno" style="margin-top:10px">Você NÃO precisa avisar no WhatsApp — sua participação já está completa.</p>
+    </div>
+  </section>
+
   <!-- ACESSO COM CONFIRMAÇÃO DO CELULAR -->
   <section id="tela-consulta" class="cartao">
     <div id="bloco-veio-enviar" class="veio-enviar escondido">
       <h2>📎 Você veio para ENVIAR SEU CURRÍCULO</h2>
-      <p class="muted" style="margin:0">O caminho é curtinho: <strong>1)</strong> confirme seu celular com o código que chega nele → <strong>2)</strong> digite seu código de participação → <strong>3)</strong> anexe o currículo (foto ou arquivo). Quando o seu código der certo, a gente rola a página direto até o anexo.</p>
+      <p class="muted" style="margin:0">O caminho é curtinho: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> confirme seu celular com o código que chega nele → <strong>3)</strong> escolha o destino → <strong>4)</strong> aceite o convite do Desafio, se quiser → <strong>envie</strong>. Seu <strong>código único</strong> nasce no fim do envio.</p>
     </div>
     <h2 id="titulo-consulta">Já participou? 👉 Acompanhe seu andamento</h2>
     <p class="muted">Para proteger os seus dados, primeiro a gente confirma que o celular é seu: você recebe um <strong>código de confirmação</strong> no seu celular e digita ele aqui. Só depois disso o seu andamento aparece — e só para você.</p>
@@ -148,8 +266,8 @@
         </div>
       </div>
       <div style="margin-top:16px;border-top:1px dashed var(--borda);padding-top:12px">
-        <p class="muted">📎 <strong>Quer enviar o seu currículo por aqui?</strong> O envio é só para quem já fez o Desafio: o código de participação que aparece no fim dele é a chave do envio. O Desafio é rapidinho — leva menos de 1 minuto. Ainda não fez? Faça agora e volte com o seu código:</p>
-        <p style="margin-top:10px"><a class="botao-desafio" href="/desafios/profissoes.html">🚀 Fazer o Desafio agora</a></p>
+        <p class="muted">📎 <strong>Quer enviar o seu currículo por aqui?</strong> É pelo botão <strong>Enviar o currículo</strong>: você anexa primeiro, confirma o celular e escolhe o destino — o Desafio entra como um convite no fim do envio, se você quiser. Toque para começar:</p>
+        <p style="margin-top:10px"><a class="botao-desafio" href="/participante/?ir=enviar">📎 Enviar meu currículo</a></p>
       </div>
     </div>
   </section>
@@ -255,6 +373,12 @@
     $('titulo-pagina').textContent = 'Enviar seu currículo';
     $('subtitulo-pagina').textContent = 'Desafio das Profissões — envie por aqui, com o seu código de participação';
     $('titulo-consulta').textContent = 'Envie seu currículo por aqui 📎';
+    // FLUXO NOVO (22 dez 2026): no modo enviar, a tela de consulta some
+    // e quem aparece é o fluxo novo (anexar -> confirmar -> destinos ->
+    // convite -> concluir). O acompanhar continua sendo a tela de
+    // sempre, sem ?ir=enviar.
+    $('tela-consulta').classList.add('escondido');
+    $('tela-envio').classList.remove('escondido');
   }
 
   // ---- Desenho da prévia aprovada (22 dez 2026): colchetes que abrem,
@@ -311,7 +435,7 @@
     sessao = { token: '', codigo: '' };
     try { sessionStorage.removeItem('part_token'); } catch (e) {}
     $('tela-resultado').classList.add('escondido');
-    $('tela-consulta').classList.remove('escondido');
+    if (!veioEnviar) $('tela-consulta').classList.remove('escondido');
     $('passo-3').classList.add('escondido');
     $('passo-2').classList.add('escondido');
     $('passo-1').classList.remove('escondido');
@@ -536,7 +660,9 @@
     const btn = $('btn-excluir-confirma');
     btn.disabled = true;
     try {
-      await api('excluirMeusDados', { token: sessao.token, codigo: sessao.codigo, confirmar: true });
+      let stagedTok = '';
+      try { stagedTok = sessionStorage.getItem('anm_staged_token') || ''; } catch (e) {}
+      await api('excluirMeusDados', { token: sessao.token, codigo: sessao.codigo, confirmar: true, stagedToken: stagedTok });
       sessao = { token: '', codigo: '' };
       try { sessionStorage.removeItem('part_token'); } catch (e) {}
       document.querySelector('main').innerHTML = `<div class="cartao"><h2>Pronto — seus dados foram excluídos</h2><p class="muted">Apagamos suas participações e todos os registros ligados ao seu código, de forma definitiva. Se um dia quiser participar de novo, é só fazer uma participação nova na página do Desafio das Profissões — você vai receber um código novo. Obrigado e boa sorte! 🍀</p></div>`;
@@ -545,6 +671,198 @@
       if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('erro-excluir'), e.message); btn.disabled = false; }
     }
   });
+
+
+  // ================= FLUXO NOVO DE ENVIO (22 dez 2026) =================
+  // Estado guardado no sessionStorage (só nesta aba/visita):
+  //   anm_staged_token   -> token do currículo ESTAGIADO (Passo 1)
+  //   anm_resultado_token-> token de resultado recém-chegado do Desafio
+  //   anm_resultados     -> até 2 tokens de resultado deste envio
+  const AREAS_ENVIO = ['Vendas','Cobrança e Negociação','Atendimento e Call Center','Administração','Recepção','Aviação e Aeroportos','Primeiro Emprego','Babá','Cuidador de Idosos','Suporte Técnico / TI','Desenvolvedor / Programador','Dados e Big Data','Segurança da Informação','Inteligência Artificial','Financeiro','Digitador(a) / Digitação','Pesquisador','Jornalismo','Motorista de Diretoria','Segurança','Porteiro','Auxiliar de Limpeza','Logística e Estoque','Motorista e Entregas','Cozinha e Alimentação','Construção Civil','Beleza e Estética','Saúde','Representante Comercial','CEO / Direção Executiva','Recursos Humanos','Departamento Pessoal','Tesouraria','Internet','Home Office','Turismo','Produção / Indústria','Operador de Caixa','Frentista','Manutenção e Reparos','Atendente de Loja / Repositor','Supermercado e Atacado','Farmácia e Drogaria','Restaurante e Bar','Educação e Ensino','Trabalho Doméstico','Agro e Campo','Mecânica e Oficina','Costura e Confecção','Pet e Veterinária','Condomínio e Zeladoria','Imobiliário','Contabilidade','Hotelaria e Hospedagem','Eventos e Fotografia','Energia e Climatização','Compras e Suprimentos','Transporte Coletivo','Jardinagem e Paisagismo','Geral / Outra área'];
+  const envio = { stagedToken: '', confirmado: false };
+  function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+  function resultadosDoEnvio() {
+    try { const a = JSON.parse(ssGet('anm_resultados') || '[]'); return Array.isArray(a) ? a.filter((t) => /^[0-9a-f]{64}$/.test(t)) : []; }
+    catch (e) { return []; }
+  }
+  function guardarResultados(lista) { ssSet('anm_resultados', JSON.stringify(lista.slice(-2))); }
+  // Um resultado recém-chegado da página do Desafio entra na lista
+  // deste envio (no máximo 2 — a trava do servidor é a oficial).
+  (function () {
+    const novo = ssGet('anm_resultado_token');
+    if (novo) {
+      const lista = resultadosDoEnvio();
+      if (!lista.includes(novo)) lista.push(novo);
+      guardarResultados(lista);
+      ssDel('anm_resultado_token');
+    }
+  })();
+
+  function mostrarResumoEstagiado(cv) {
+    if (!cv) { $('env-cv-resumo').innerHTML = ''; return; }
+    const faltam = (cv.faltantes && cv.faltantes.length)
+      ? `<br /><span class="muted">Quando puder, complete no currículo: <strong>${cv.faltantes.map(esc).join(', ')}</strong>.</span>` : '';
+    $('env-cv-resumo').innerHTML = `<div class="ok">📄 Currículo no ponto: <strong>${esc(cv.nomeArquivo)}</strong>${cv.paginas ? ` · ${cv.paginas} página(s)` : ''} — <strong>${esc(cv.rotulo || 'recebido')}</strong>. Ele fica guardado aqui até você concluir o envio (vale por 24 horas).${faltam}</div>`;
+    if (cv.nomeExtraido && !$('env-nome').value) $('env-nome').value = cv.nomeExtraido;
+  }
+  async function anexarEstagiado(file) {
+    erro($('env-cv-msg'), ''); okMsg($('env-cv-msg'), '');
+    if (!file) return;
+    if (file.size > 3.2 * 1024 * 1024) {
+      erro($('env-cv-msg'), 'Este arquivo é grande demais para enviar por aqui. Envie um menor (até 3 MB) — ou mande este pelo WhatsApp (11) 2450-7806, com seu nome.');
+      return;
+    }
+    okMsg($('env-cv-msg'), 'Guardando seu currículo… um instante.');
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsDataURL(file);
+      });
+      const r = await api('estagiarCurriculo', {
+        token: sessao.token || '',
+        nomeArquivo: file.name, arquivoBase64: String(dataUrl).split(',')[1] || '',
+      });
+      envio.stagedToken = r.stagedToken;
+      ssSet('anm_staged_token', r.stagedToken);
+      okMsg($('env-cv-msg'), '');
+      mostrarResumoEstagiado(r.curriculo);
+      $('env-passo2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) { erro($('env-cv-msg'), e.message); }
+  }
+
+  function atualizarConvite() {
+    const tem = resultadosDoEnvio().length > 0;
+    $('env-convite-com').classList.toggle('escondido', !tem);
+    $('env-convite-sem').classList.toggle('escondido', tem);
+  }
+  function liberarPassosFinais() {
+    envio.confirmado = true;
+    $('env-tel-box').classList.add('escondido');
+    $('env-conf-box').classList.add('escondido');
+    okMsg($('env-tel-ok'), '✅ Celular confirmado! Agora escolha o destino aqui embaixo.');
+    $('env-passo3').classList.remove('escondido');
+    $('env-passo4').classList.remove('escondido');
+    atualizarConvite();
+    $('env-passo3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function iniciarEnvio() {
+    // Seletor de área do Banco: lista única, com busca (digitar filtra).
+    const sel = $('env-area');
+    AREAS_ENVIO.forEach((n) => { const op = document.createElement('option'); op.value = n; op.textContent = n; sel.appendChild(op); });
+    $('env-area-busca').addEventListener('input', () => {
+      const q = $('env-area-busca').value.trim().toLowerCase();
+      Array.from(sel.options).forEach((op) => { op.hidden = Boolean(q) && !op.textContent.toLowerCase().includes(q); });
+      const primeira = Array.from(sel.options).find((op) => !op.hidden);
+      if (primeira) sel.value = primeira.value;
+    });
+    $('env-foto').addEventListener('change', (e) => { anexarEstagiado(e.target.files[0]); e.target.value = ''; });
+    $('env-arquivo').addEventListener('change', (e) => { anexarEstagiado(e.target.files[0]); e.target.value = ''; });
+    $('env-dest-vaga').addEventListener('change', () => {
+      $('env-vaga-box').classList.toggle('escondido', !$('env-dest-vaga').checked);
+      document.querySelector('label[for="env-dest-vaga"]').classList.toggle('sel', $('env-dest-vaga').checked);
+    });
+    $('env-dest-banco').addEventListener('change', () => {
+      $('env-banco-box').classList.toggle('escondido', !$('env-dest-banco').checked);
+      document.querySelector('label[for="env-dest-banco"]').classList.toggle('sel', $('env-dest-banco').checked);
+    });
+    $('env-btn-codigo').addEventListener('click', async () => {
+      erro($('env-erro-tel'), '');
+      const btn = $('env-btn-codigo'); btn.disabled = true;
+      try {
+        await api('solicitarConfirmacao', { celular: $('env-celular').value.trim() });
+        $('env-tel-box').classList.add('escondido');
+        $('env-conf-box').classList.remove('escondido');
+        $('env-codigo-conf').focus();
+      } catch (e) { erro($('env-erro-tel'), e.message); }
+      btn.disabled = false;
+    });
+    $('env-btn-confirmar').addEventListener('click', async () => {
+      erro($('env-erro-conf'), '');
+      const btn = $('env-btn-confirmar'); btn.disabled = true;
+      try {
+        const r = await api('confirmarCodigo', { celular: $('env-celular').value.trim(), codigo: $('env-codigo-conf').value.trim() });
+        sessao.token = r.token;
+        ssSet('part_token', r.token);
+        liberarPassosFinais();
+      } catch (e) { erro($('env-erro-conf'), e.message); }
+      btn.disabled = false;
+    });
+    $('env-btn-concluir').addEventListener('click', concluirEnvioNovo);
+    // Retomada da visita: currículo estagiado e/ou sessão viva.
+    (async () => {
+      const st = ssGet('anm_staged_token');
+      if (st) {
+        try {
+          const r = await api('estagiadoResumo', { stagedToken: st });
+          envio.stagedToken = st;
+          mostrarResumoEstagiado(r.curriculo);
+        } catch (e) { ssDel('anm_staged_token'); }
+      }
+      const tokSalvo = ssGet('part_token');
+      if (tokSalvo) {
+        // Sessão de confirmação ainda viva neste aparelho: o envio
+        // retoma já com o celular confirmado.
+        sessao.token = tokSalvo;
+        liberarPassosFinais();
+      }
+      atualizarConvite();
+    })();
+  }
+
+  async function concluirEnvioNovo() {
+    erro($('env-erro-concluir'), ''); erro($('env-erro-dest'), '');
+    if (!envio.stagedToken) { erro($('env-erro-concluir'), 'Primeiro anexe seu currículo no Passo 1 — é ele que vai neste envio.'); $('env-passo1').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (!envio.confirmado || !sessao.token) { erro($('env-erro-concluir'), 'Confirme seu celular no Passo 2 para concluir — é a confirmação que amarra o currículo a você.'); $('env-passo2').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const destinos = {};
+    if ($('env-dest-vaga').checked) {
+      const texto = $('env-vaga').value.trim();
+      if (!texto) { erro($('env-erro-dest'), 'Para o destino "vaga", escreva o nome da vaga que você quer.'); return; }
+      destinos.vaga = { texto, origem: $('env-origem').value || '' };
+    }
+    if ($('env-dest-banco').checked) {
+      const area = $('env-area').value || '';
+      if (!area) { erro($('env-erro-dest'), 'Para o Banco de Oportunidades, escolha a sua área na lista — sem ela o envio não completa.'); return; }
+      destinos.banco = { area };
+    }
+    if (!destinos.vaga && !destinos.banco) { erro($('env-erro-dest'), 'Escolha pelo menos um destino: uma vaga, o Banco de Oportunidades — ou os dois.'); return; }
+    const tokens = resultadosDoEnvio();
+    const anexar = tokens.length > 0 && $('env-anexar').checked;
+    const btn = $('env-btn-concluir'); btn.disabled = true;
+    try {
+      const r = await api('concluirEnvio', {
+        token: sessao.token, stagedToken: envio.stagedToken,
+        nome: $('env-nome').value.trim(), destinos,
+        anexarResultado: anexar,
+        resultadoTokens: anexar ? tokens : [],
+        resultadoToken: anexar ? tokens[tokens.length - 1] : '',
+      });
+      // Envio feito: limpa o estado temporário desta visita.
+      ssDel('anm_staged_token'); ssDel('anm_resultados');
+      envio.stagedToken = '';
+      sessao.codigo = r.codigo;
+      $('enviado-codigo').textContent = r.codigo;
+      $('enviado-titulo').textContent = `✅ Pronto, ${r.primeiroNome || ''}! Seu currículo foi enviado.`;
+      const partes = [];
+      if (r.destinos && r.destinos.vaga) partes.push('para a vaga escolhida');
+      if (r.destinos && r.destinos.banco) partes.push('para o Banco de Oportunidades');
+      let extra = r.resultadoAnexado ? ' Seu resultado do Desafio foi junto do currículo. 🏅' : '';
+      if (r.avisoTentativas === 'ja-enviou-com-teste-hoje') extra += ' (Você já tinha enviado um currículo com teste hoje — este foi sem um novo resultado, como combinamos: 1 envio com teste por dia.)';
+      if (r.avisoTentativas === 'limite-tentativas') extra += ' (Vale o limite de 2 resultados por envio — este foi só com o currículo.)';
+      $('enviado-detalhes').innerHTML = `<div class="ok">Destino: <strong>${esc(partes.join(' e '))}</strong>.${esc(extra)}</div>`;
+      $('tela-envio').classList.add('escondido');
+      $('tela-enviado').classList.remove('escondido');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) {
+      if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('env-erro-concluir'), e.message); }
+      btn.disabled = false;
+    }
+  }
+  if (veioEnviar) iniciarEnvio();
 
   marcarProximo(1);
   // Se já houver uma sessão de confirmação viva neste aparelho, pula para o passo 3.
