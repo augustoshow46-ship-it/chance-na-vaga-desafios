@@ -247,7 +247,7 @@
 //       reserva (as coordenadas dela são o CENTRO DA CIDADE — servem
 //       de aproximação quando a principal falha). Resultado (positivo
 //       OU negativo definitivo) fica CACHEADO no KV em
-//       panel:cepgeo:<cep8>: consulta externa é uma vez por CEP, não
+//       panel:cepgeo2:<cep8>: consulta externa é uma vez por CEP, não
 //       uma por busca. Falha de REDE não é cacheada (não envenena o
 //       cache). Distância: haversine.
 //     - O CEP do recepcionado: envios novos já guardam os dados
@@ -625,7 +625,7 @@ function coordsValidas(lat, lng) {
     && lat >= -34 && lat <= 6 && lng >= -74 && lng <= -33;
 }
 // Coordenadas de um CEP (8 dígitos), com cache no KV
-// (panel:cepgeo:<cep8>): a consulta externa acontece UMA vez por CEP.
+// (panel:cepgeo2:<cep8>): a consulta externa acontece UMA vez por CEP.
 // Fontes gratuitas, nesta ordem:
 //  1) AwesomeAPI — lat/lng em nível de rua (precisão de bairro);
 //  2) BrasilAPI CEP v2 — lat/lng do CENTRO DA CIDADE (aproximação).
@@ -640,22 +640,34 @@ function coordsValidas(lat, lng) {
 // coordenadas): falha de rede das duas não grava nada e a próxima
 // busca tenta de novo.
 async function coordenadasDoCep(cep8) {
-  const chave = `panel:cepgeo:${cep8}`;
+  // Prefixo v2: a v1 (panel:cepgeo:) nasceu na primeira noite e pode
+  // guardar coordenadas de CENTRO DE CIDADE gravadas na rajada fria
+  // (ver o aviso no cabeçalho do item 16) — fica órfã, sem uso.
+  const chave = `panel:cepgeo2:${cep8}`;
   const cache = await kvGetJson(chave, null);
   if (cache) return cache.ok ? { lat: cache.lat, lng: cache.lng, fonte: cache.fonte, cidade: cache.cidade || '', uf: cache.uf || '', rua: cache.rua || '', bairro: cache.bairro || '' } : null;
   let algumaRespondeu = false;
   let achou = null;
-  const r1 = await fetchJsonComPrazo(`https://cep.awesomeapi.com.br/json/${cep8}`);
-  if (r1.respondeu) {
-    algumaRespondeu = true;
-    const lat = r1.data ? Number(r1.data.lat) : NaN;
-    const lng = r1.data ? Number(r1.data.lng) : NaN;
-    if (coordsValidas(lat, lng)) {
-      achou = {
-        lat, lng, fonte: 'awesomeapi',
-        cidade: String(r1.data.city || ''), uf: String(r1.data.state || '').toUpperCase(),
-        rua: String(r1.data.address || ''), bairro: String(r1.data.district || ''),
-      };
+  // AwesomeAPI com DUAS tentativas: na rajada de uma busca fria, a
+  // primeira pode tomar limite de ritmo (429) ou estourar o prazo —
+  // a segunda, após uma pausa curta, costuma passar. Sem isto, a
+  // busca inteira caía para o centro da cidade da reserva e TODAS as
+  // distâncias de uma mesma cidade viravam 0 km (visto no ar na
+  // primeira verificação, 21 dez 2026).
+  for (let tent = 0; tent < 2 && !achou; tent++) {
+    if (tent > 0) await new Promise((r) => setTimeout(r, 350));
+    const r1 = await fetchJsonComPrazo(`https://cep.awesomeapi.com.br/json/${cep8}`, 3500);
+    if (r1.respondeu) {
+      algumaRespondeu = true;
+      const lat = r1.data ? Number(r1.data.lat) : NaN;
+      const lng = r1.data ? Number(r1.data.lng) : NaN;
+      if (coordsValidas(lat, lng)) {
+        achou = {
+          lat, lng, fonte: 'awesomeapi',
+          cidade: String(r1.data.city || ''), uf: String(r1.data.state || '').toUpperCase(),
+          rua: String(r1.data.address || ''), bairro: String(r1.data.district || ''),
+        };
+      }
     }
   }
   if (!achou) {
@@ -675,10 +687,13 @@ async function coordenadasDoCep(cep8) {
     }
   }
   if (achou) {
-    await kvSetJson(chave, { ok: true, ...achou });
+    // Coordenada de CENTRO DE CIDADE (reserva) é aproximação: vale
+    // 7 dias no cache — depois a busca tenta a fonte precisa de novo.
+    // Nível de rua (fonte principal) é definitivo, sem validade.
+    await kvSetJson(chave, { ok: true, ...achou }, achou.fonte === 'brasilapi' ? 7 * 24 * 3600 : undefined);
     return achou;
   }
-  if (algumaRespondeu) await kvSetJson(chave, { ok: false });
+  if (algumaRespondeu) await kvSetJson(chave, { ok: false }, 30 * 24 * 3600);
   return null;
 }
 
@@ -1529,10 +1544,20 @@ module.exports = async (req, res) => {
         if (!centro) return send(400, { error: 'Não consegui localizar esse CEP da vaga. Confira os números e tente de novo.' });
         // Coordenadas por CEP dentro DESTA busca (o cache do KV já
         // evita repetir a consulta externa entre buscas diferentes).
+        // As resoluções novas acontecem em LEVAS DE 4, nunca a base
+        // inteira de uma vez: a rajada paralela total fazia a fonte
+        // gratuita recusar parte das consultas (limite de ritmo) e a
+        // busca caía para o centro da cidade — distância 0 km para
+        // todo mundo da mesma cidade (visto no ar em 21 dez 2026).
         const cacheBusca = new Map([[cepVaga, centro]]);
-        const coordsDe = async (cep8) => {
-          if (!cacheBusca.has(cep8)) cacheBusca.set(cep8, await coordenadasDoCep(cep8));
-          return cacheBusca.get(cep8);
+        const coordsDe = (cep8) => cacheBusca.get(cep8) || null;
+        const resolverCepsDosItens = async (lista) => {
+          const unicos = [...new Set(lista.map((i) => normalizarCep(i.cep)).filter(Boolean))];
+          const faltam = unicos.filter((c) => !cacheBusca.has(c));
+          for (let i = 0; i < faltam.length; i += 4) {
+            const leva = faltam.slice(i, i + 4);
+            await Promise.all(leva.map(async (c) => cacheBusca.set(c, await coordenadasDoCep(c))));
+          }
         };
         const itens = [];
         // Pastas de quem busca (para os botões de pasta dos resultados
@@ -1595,11 +1620,12 @@ module.exports = async (req, res) => {
         let foraDoRaio = 0;
         const cidadeVagaChave = textoChave(centro.cidade || '');
         const ufVaga = String(centro.uf || '').toUpperCase();
-        await Promise.all(itens.map(async (item) => {
+        await resolverCepsDosItens(itens);
+        for (const item of itens) {
           const cep8 = normalizarCep(item.cep);
           let medido = false;
           if (cep8) {
-            const c = await coordsDe(cep8);
+            const c = coordsDe(cep8);
             if (c) {
               medido = true;
               const d = distanciaKm(centro, c);
@@ -1607,7 +1633,7 @@ module.exports = async (req, res) => {
               else foraDoRaio++;
             }
           }
-          if (medido) return;
+          if (medido) continue;
           const naoLocalizado = Boolean(cep8); // tinha CEP, a fonte não localizou
           if (cidadeVagaChave && textoChave(item.cidade || '') === cidadeVagaChave) {
             mesmaCidade.push({ ...item, viaFallback: 'cidade', cepNaoLocalizado: naoLocalizado });
@@ -1616,7 +1642,7 @@ module.exports = async (req, res) => {
           } else {
             semLocalizacao.push({ ...item, motivo: naoLocalizado ? 'CEP não localizado' : 'sem CEP no currículo' });
           }
-        }));
+        }
         dentro.sort((a, b) => a.distanciaKm - b.distanciaKm);
         const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''));
         mesmaCidade.sort(porNome);
