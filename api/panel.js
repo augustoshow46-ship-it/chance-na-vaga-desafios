@@ -821,6 +821,53 @@ function diretoriaDesbloqueada(session, user) {
 }
 const ERRO_DIRETORIA = 'Ação do nível diretoria: identifique-se com cargo de diretoria e desbloqueie com a sua segunda senha (8 dígitos) nesta sessão para liberar.';
 const ERRO_SENHA2_FORMATO = 'A segunda senha de diretoria tem 8 dígitos (só números).';
+// ------------------------------------------------- TRAVA DE MANUTENÇÃO DO PAINEL
+// Ordem EXPRESSA do Augusto (23 dez 2026, 15:34; AJUSTE de horário na
+// mesma tarde, 15:44): até o dia 28/12/2026, às 10:00 da manhã, SÓ o
+// usuário "augusto" entra no painel. Todos os outros usuários
+// (danilo, sueli, aline, fernanda, gustavo e qualquer outro) são
+// recusados com a MENSAGEM DE MANUTENÇÃO — no LOGIN e em TODA ação
+// autenticada (sessão já aberta também para de funcionar, porque a
+// trava é conferida na validação da sessão, a cada requisição).
+// NÃO é bloqueio de conta (user.blocked) nem troca de senha: é uma
+// trava por DATA+HORA, comparada no relógio de São Paulo a cada
+// requisição. No dia 28/12/2026, às 10:00 de São Paulo, a trava
+// levanta SOZINHA e as senhas de sempre voltam a valer — sem nova
+// publicação e sem ninguém precisar mexer em nada. O login do
+// Augusto NÃO é afetado em nada (nem pelo portão de recuperação, que
+// segue como está para ele). Fora da trava: o lado do candidato
+// inteiro (páginas públicas, envio de currículo, Área do
+// Participante, correções) e as ações por chave de API (seed/sync)
+// — a trava é SÓ do painel.
+const MANUTENCAO_LIBERA_SP = '2026-12-28 10:00'; // liberação: 28/12/2026 às 10:00 (São Paulo)
+const MSG_MANUTENCAO = '🔧 Painel em manutenção até o dia 28, às 10h da manhã — estamos preparando novidades e melhorias.';
+function instantePainel() {
+  // Gancho SÓ do ambiente de teste local (PANEL_LOCAL_KV=1): a variável
+  // PANEL_TESTE_AGORA_ISO fixa o relógio para a bateria provar a
+  // virada da liberação sem mudar o relógio da máquina. Em produção a
+  // variável nunca existe e o PANEL_LOCAL_KV nunca é '1' — vale o
+  // relógio real do servidor.
+  if (process.env.PANEL_LOCAL_KV === '1' && process.env.PANEL_TESTE_AGORA_ISO) {
+    const d = new Date(process.env.PANEL_TESTE_AGORA_ISO);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return new Date();
+}
+function dataHoraSP() {
+  const partes = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(instantePainel());
+  const p = {};
+  for (const parte of partes) p[parte.type] = parte.value;
+  const hh = p.hour === '24' ? '00' : p.hour; // ICU pode dar 24 à meia-noite
+  return `${p.year}-${p.month}-${p.day} ${hh}:${p.minute}`;
+}
+function travaManutencaoAtiva() {
+  return dataHoraSP() < MANUTENCAO_LIBERA_SP;
+}
+// Quem está barrado pela trava: qualquer usuário do painel que NÃO
+// seja o Augusto, enquanto a trava estiver ativa.
+function barradoNaManutencao(user) {
+  return Boolean(user && user.id !== 'augusto' && travaManutencaoAtiva());
+}
 // Normaliza um celular brasileiro de lista antiga (até 15 anos: formatos
 // com máscara, com 55, e SEM o nono dígito) para DDD+9 dígitos (11 no
 // total). Devolve { ok, celular } ou { ok:false, motivo } — o motivo vai
@@ -1866,6 +1913,11 @@ module.exports = async (req, res) => {
       const dlUser = await getUser(dlSession.userId);
       if (!dlUser) return send(401, { error: 'Usuário não encontrado.' });
       if (dlUser.blocked) return send(403, { error: 'Acesso bloqueado.' });
+      // TRAVA DE MANUTENÇÃO também nos downloads/visualizações (GET):
+      // baixar/ver arquivo é ação autenticada do painel — usuário que
+      // não o Augusto recebe a mensagem de manutenção enquanto a
+      // trava estiver ativa (antes até do portão de recuperação).
+      if (barradoNaManutencao(dlUser)) return send(403, { error: MSG_MANUTENCAO, manutencao: true });
       // PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 22):
       // baixar/ver arquivo também é USAR o painel — sem os contatos
       // cadastrados, o GET responde a mesma cobrança das ações POST.
@@ -2150,6 +2202,12 @@ module.exports = async (req, res) => {
       }
       await kvCmd(['DEL', failKey]);
       if (user.blocked) return send(403, { error: 'Acesso bloqueado. Fale com o Augusto.' });
+      // TRAVA DE MANUTENÇÃO: a senha está certa, mas o painel está
+      // fechado para todos, menos o Augusto, até 28/12/2026 às 10:00
+      // — a recusa é a mensagem de manutenção (não é erro de senha nem
+      // bloqueio de conta) e NENHUMA sessão nasce para o usuário
+      // barrado.
+      if (barradoNaManutencao(user)) return send(403, { error: MSG_MANUTENCAO, manutencao: true });
       const token = crypto.randomBytes(32).toString('hex');
       // Sessão nova nasce SEM o nível diretoria (item 13): o desbloqueio
       // com a segunda senha é por sessão e precisa ser refeito a cada
@@ -2178,6 +2236,14 @@ module.exports = async (req, res) => {
     const user = await getUser(session.userId);
     if (!user) return send(401, { error: 'Usuário não encontrado.' });
     if (user.blocked) return send(403, { error: 'Acesso bloqueado. Fale com o Augusto.' });
+    // TRAVA DE MANUTENÇÃO na validação da sessão: sessão já aberta de
+    // qualquer usuário que não o Augusto PARA de funcionar enquanto a
+    // trava estiver ativa — toda ação autenticada responde a mensagem
+    // de manutenção. Única exceção: o 'logout', para a pessoa poder
+    // sair e a sessão ser apagada de verdade.
+    if (action !== 'logout' && barradoNaManutencao(user)) {
+      return send(403, { error: MSG_MANUTENCAO, manutencao: true });
+    }
 
     // ------------------------------------------------- nível diretoria (item 13)
     // Conferência da SEGUNDA SENHA com a MESMA trava do login: as chaves
