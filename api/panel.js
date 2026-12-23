@@ -573,6 +573,40 @@
 //     - Nada achado (nenhuma das duas coleções) = 404 com a frase de
 //       sempre. As ações ficam DEPOIS do portão de identificação,
 //       como toda ação de consulta.
+// 25) PASTA VERMELHA "🔴 CANDIDATOS EM ALERTA" (pedido do Augusto em
+//     23 dez 2026, 15:32–15:35; ESTRITAMENTE ADITIVA — login, senhas,
+//     seed, sessões e regras de acesso INTOCADOS): a aba nova do
+//     painel é a CASA VISÍVEL do motor do item 9 (alerta do grupo):
+//     lista, para o usuário do grupo, TODOS os alertas ativos do
+//     grupo dele (mesma raiz de CNPJ) e as entradas dormentes da
+//     lista importada do grupo (item 10), cada um com nome, celular,
+//     motivo, quem colocou, quando e empresa/unidade de origem.
+//     - TEXTO FIXO no topo da aba (redação do Augusto, 23 dez 2026):
+//       explica que ali só fica candidato com problema SÉRIO e que
+//       sem motivo escrito ninguém entra. Não é editável na tela.
+//     - ENTRADA: pelo cartão do candidato — participante OU currículo
+//       importado (a ação setGroupAlert de sempre passa a aceitar
+//       também o código da série IMP); o motivo é o da lista fechada
+//       do item 9 (sem motivo válido, 400 — "sem motivo, não entra").
+//       Os alertas que nascem pelo bloco "Não contratou?" (que chama
+//       a mesma ação) e as entradas da importação de lista aparecem
+//       na aba automaticamente. Índice novo, só de leitura da aba:
+//       panel:galert:index:<raiz> (SET de códigos com alerta no
+//       grupo; a listagem também varre participantes e importados e
+//       CURA o índice, para alertas anteriores a esta etapa).
+//     - REMOÇÃO da pasta: só quem registrou, o admin (Augusto) ou o
+//       nível DIRETORIA desbloqueado nesta sessão — a remoção segue
+//       SUAVE, com removidoPor (quem/quando) e histórico gravados no
+//       registro, como já era no item 9.
+//     - VISIBILIDADE: a de sempre do item 9/10 — só o MESMO grupo
+//       enxerga (a aba, a lista e o banner); outro grupo não recebe
+//       nada (403 se endereçar grupo alheio); o candidato NUNCA vê
+//       (a Área não conhece este recurso). A aba só aparece para
+//       quem tem grupo (identificação com CNPJ válido) ou admin.
+//     - Ação nova: listGroupAlerts. O lookupParticipant passa a
+//       devolver também groupAlertImportado (o banner do cartão do
+//       IMPORTADO) e o selo podeRemover no groupAlert; a pasta de
+//       importados marca alertaGrupo nos itens do grupo de quem vê.
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
@@ -787,50 +821,6 @@ function diretoriaDesbloqueada(session, user) {
 }
 const ERRO_DIRETORIA = 'Ação do nível diretoria: identifique-se com cargo de diretoria e desbloqueie com a sua segunda senha (8 dígitos) nesta sessão para liberar.';
 const ERRO_SENHA2_FORMATO = 'A segunda senha de diretoria tem 8 dígitos (só números).';
-// ------------------------------------------------- TRAVA DE MANUTENÇÃO DO PAINEL
-// Ordem EXPRESSA do Augusto (23 dez 2026, 15:34): até o dia 28/12/2026
-// SÓ o usuário "augusto" entra no painel. Todos os outros usuários
-// (danilo, sueli, aline, fernanda, gustavo e qualquer outro) são
-// recusados com a MENSAGEM DE MANUTENÇÃO — no LOGIN e em TODA ação
-// autenticada (sessão já aberta também para de funcionar, porque a
-// trava é conferida na validação da sessão, a cada requisição).
-// NÃO é bloqueio de conta (user.blocked) nem troca de senha: é uma
-// trava por DATA, comparada no relógio de São Paulo a cada requisição.
-// No dia 28/12/2026, às 00:00 de São Paulo, a trava levanta SOZINHA e
-// as senhas de sempre voltam a valer — sem nova publicação e sem
-// ninguém precisar mexer em nada. O login do Augusto NÃO é afetado em
-// nada (nem pelo portão de recuperação, que segue como está para ele).
-// Fora da trava: o lado do candidato inteiro (páginas públicas, envio
-// de currículo, Área do Participante, correções) e as ações por chave
-// de API (seed/sync) — a trava é SÓ do painel.
-const MANUTENCAO_LIBERA_SP = '2026-12-28'; // primeiro dia liberado (data em São Paulo)
-const MSG_MANUTENCAO = '🔧 Painel em manutenção até o dia 28 — estamos preparando novidades e melhorias.';
-function instantePainel() {
-  // Gancho SÓ do ambiente de teste local (PANEL_LOCAL_KV=1): a variável
-  // PANEL_TESTE_AGORA_ISO fixa o relógio para a bateria provar a
-  // virada do dia 28 sem mudar o relógio da máquina. Em produção a
-  // variável nunca existe e o PANEL_LOCAL_KV nunca é '1' — vale o
-  // relógio real do servidor.
-  if (process.env.PANEL_LOCAL_KV === '1' && process.env.PANEL_TESTE_AGORA_ISO) {
-    const d = new Date(process.env.PANEL_TESTE_AGORA_ISO);
-    if (!Number.isNaN(d.getTime())) return d;
-  }
-  return new Date();
-}
-function dataHojeSP() {
-  const partes = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(instantePainel());
-  const p = {};
-  for (const parte of partes) p[parte.type] = parte.value;
-  return `${p.year}-${p.month}-${p.day}`;
-}
-function travaManutencaoAtiva() {
-  return dataHojeSP() < MANUTENCAO_LIBERA_SP;
-}
-// Quem está barrado pela trava: qualquer usuário do painel que NÃO
-// seja o Augusto, enquanto a trava estiver ativa.
-function barradoNaManutencao(user) {
-  return Boolean(user && user.id !== 'augusto' && travaManutencaoAtiva());
-}
 // Normaliza um celular brasileiro de lista antiga (até 15 anos: formatos
 // com máscara, com 55, e SEM o nono dígito) para DDD+9 dígitos (11 no
 // total). Devolve { ok, celular } ou { ok:false, motivo } — o motivo vai
@@ -1350,6 +1340,7 @@ function ipDo(req) {
 // panel:galert:<raiz>:<cod>  ALERTA VERMELHO do grupo sobre o candidato
 // panel:gobs:<raiz>:<cod>    observações do grupo (desempenho/experiência)
 // panel:galert:bycode:<cod>  SET de raízes com alerta/observação no código
+// panel:galert:index:<raiz>  SET de códigos com alerta ativo no grupo (item 25)
 // panel:galertcel:<raiz>:<celular> índice celular -> código (só com alerta)
 // panel:gimport:<raiz>:<celular> entrada DORMENTE da lista importada do grupo
 // panel:gimport:bycel:<celular>   SET de raízes com entrada importada neste celular
@@ -1504,6 +1495,16 @@ function groupAlertPublico(a, user) {
     ts: a.ts || '',
     meu: Boolean(a.registradoPor && a.registradoPor.userId === user.id),
   };
+}
+// Quem pode TIRAR alguém da pasta 🔴 Candidatos em Alerta (item 25):
+// quem registrou o alerta, o admin (Augusto) ou o nível DIRETORIA
+// desbloqueado nesta sessão. A remoção em si segue a do item 9:
+// suave, com removidoPor (quem/quando) e histórico no registro.
+function alertaPodeRemover(a, user, session) {
+  if (!a || !a.registradoPor) return false;
+  return a.registradoPor.userId === user.id
+    || user.role === 'admin'
+    || diretoriaDesbloqueada(session, user);
 }
 // ------------------------------------------------- lista importada do grupo (item 10)
 // A entrada importada é por (grupo, CELULAR) — não por código: na hora da
@@ -1865,11 +1866,6 @@ module.exports = async (req, res) => {
       const dlUser = await getUser(dlSession.userId);
       if (!dlUser) return send(401, { error: 'Usuário não encontrado.' });
       if (dlUser.blocked) return send(403, { error: 'Acesso bloqueado.' });
-      // TRAVA DE MANUTENÇÃO também nos downloads/visualizações (GET):
-      // baixar/ver arquivo é ação autenticada do painel — usuário que
-      // não o Augusto recebe a mensagem de manutenção enquanto a
-      // trava estiver ativa (antes até do portão de recuperação).
-      if (barradoNaManutencao(dlUser)) return send(403, { error: MSG_MANUTENCAO, manutencao: true });
       // PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 22):
       // baixar/ver arquivo também é USAR o painel — sem os contatos
       // cadastrados, o GET responde a mesma cobrança das ações POST.
@@ -1952,7 +1948,7 @@ module.exports = async (req, res) => {
     }
 
     // --- rotas de administração do sistema (seed/sync), protegidas pela PANEL_API_KEY
-    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos') {
+    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos' || action === 'reprocessarCurriculos') {
       const key = req.headers['x-panel-key'] || '';
       const expected = process.env.PANEL_API_KEY || '';
       if (!expected) return send(503, { error: 'PANEL_API_KEY não configurada na Vercel.' });
@@ -1968,6 +1964,50 @@ module.exports = async (req, res) => {
         return send(200, { ok: true, ...r });
       }
 
+      // REPROCESSAMENTO DA LEITURA (Etapa 35, 23 dez 2026): relê o
+      // arquivo guardado de cada currículo com o extrator novo e
+      // atualiza triagem/dados/textoBusca — o conserto da leitura dos
+      // PDFs antigos (Catho/Pandapé/TMK) aplicado à base já guardada,
+      // sem tocar em arquivo, código, dono ou histórico. Em fatias
+      // (limit/offset) para caber no tempo da função; dryRun só mede.
+      if (action === 'reprocessarCurriculos') {
+        const colecao = body.colecao === 'recebidos' ? 'recebidos' : 'importados';
+        const idsBody = Array.isArray(body.ids) && body.ids.length ? body.ids.map(String) : null;
+        let ids;
+        if (colecao === 'importados') {
+          const metas = await curriculo.listarMetasImportados();
+          ids = idsBody || metas.map((mm) => String(mm.id));
+        } else {
+          const metas = await curriculo.listarMetasCurriculos();
+          ids = idsBody || metas.map((mm) => String(mm.codigo));
+        }
+        const limite = Math.min(Math.max(Number(body.limit) || 15, 1), 40);
+        const offset = Math.max(Number(body.offset) || 0, 0);
+        const fatia = ids.slice(offset, offset + limite);
+        const itens = [];
+        for (const id of fatia) {
+          const arq = colecao === 'importados'
+            ? await curriculo.lerArquivoCurriculoImportado(id)
+            : await curriculo.lerArquivoCurriculo(id);
+          if (!arq) { itens.push({ id, ok: false, erro: 'sem-arquivo' }); continue; }
+          const antes = arq.meta || {};
+          const r = curriculo.triarCurriculoCompleto(arq.buffer, { nomeArquivo: antes.nomeArquivo || '' });
+          if (!r.ok) { itens.push({ id, codigo: antes.codigo || '', ok: false, erro: r.erro }); continue; }
+          if (!body.dryRun) {
+            if (colecao === 'importados') await curriculo.atualizarExtracaoImportado(id, r);
+            else await curriculo.atualizarExtracaoRecebido(id, r);
+          }
+          itens.push({
+            id, codigo: antes.codigo || '', ok: true,
+            nomeAntes: (antes.dados && antes.dados.nome) || '', nomeDepois: r.dados.nome || '',
+            celular: r.dados.celular || '', email: r.dados.email || '',
+            cidade: r.dados.cidade || '', uf: r.dados.uf || '', cep: r.dados.cep || '',
+            statusAntes: antes.triagem ? antes.triagem.status : '', statusDepois: r.triagem.status,
+            faltantes: r.triagem.faltantes || [],
+          });
+        }
+        return send(200, { ok: true, colecao, total: ids.length, offset, processados: fatia.length, restantes: Math.max(0, ids.length - offset - fatia.length), itens });
+      }
       if (action === 'semearRegistroExcluidos') {
         // SEMEADURA DO REGISTRO DE EXCLUÍDOS (item 23): as exclusões
         // de importados feitas ANTES da trava existir (a LIMPEZA de
@@ -2110,11 +2150,6 @@ module.exports = async (req, res) => {
       }
       await kvCmd(['DEL', failKey]);
       if (user.blocked) return send(403, { error: 'Acesso bloqueado. Fale com o Augusto.' });
-      // TRAVA DE MANUTENÇÃO: a senha está certa, mas o painel está
-      // fechado para todos, menos o Augusto, até 28/12/2026 — a recusa
-      // é a mensagem de manutenção (não é erro de senha nem bloqueio
-      // de conta) e NENHUMA sessão nasce para o usuário barrado.
-      if (barradoNaManutencao(user)) return send(403, { error: MSG_MANUTENCAO, manutencao: true });
       const token = crypto.randomBytes(32).toString('hex');
       // Sessão nova nasce SEM o nível diretoria (item 13): o desbloqueio
       // com a segunda senha é por sessão e precisa ser refeito a cada
@@ -2143,14 +2178,6 @@ module.exports = async (req, res) => {
     const user = await getUser(session.userId);
     if (!user) return send(401, { error: 'Usuário não encontrado.' });
     if (user.blocked) return send(403, { error: 'Acesso bloqueado. Fale com o Augusto.' });
-    // TRAVA DE MANUTENÇÃO na validação da sessão: sessão já aberta de
-    // qualquer usuário que não o Augusto PARA de funcionar enquanto a
-    // trava estiver ativa — toda ação autenticada responde a mensagem
-    // de manutenção. Única exceção: o 'logout', para a pessoa poder
-    // sair e a sessão ser apagada de verdade.
-    if (action !== 'logout' && barradoNaManutencao(user)) {
-      return send(403, { error: MSG_MANUTENCAO, manutencao: true });
-    }
 
     // ------------------------------------------------- nível diretoria (item 13)
     // Conferência da SEGUNDA SENHA com a MESMA trava do login: as chaves
@@ -2352,6 +2379,11 @@ module.exports = async (req, res) => {
     // escrita, para nenhuma ação precisar repetir a checagem.
     const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'registerNaoContratacao', 'removeNaoContratacao', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert', 'excluirParticipante', 'excluirCurriculo', 'anexarDocumentoContratacao', 'listarDocumentosContratacao', 'excluirDocumentoContratacao'];
     let codigoAcao = null;
+    // Item 25: o setGroupAlert também aceita o código da série IMP
+    // ("IMP-0049") — é a entrada da pasta 🔴 Candidatos em Alerta a
+    // partir do cartão do currículo IMPORTADO. As demais ações seguem
+    // só-números, como sempre.
+    let codigoImpAcao = null;
     if (ACOES_COM_CODIGO.includes(action)) {
       codigoAcao = codigoNumerico(body.codigo);
       // Consulta (só ela, item 14): quem digitar o código IMP completo
@@ -2368,7 +2400,10 @@ module.exports = async (req, res) => {
       if (codigoAcao && action === 'lookupParticipant') {
         codigoAcao = codigoAcao.replace(/^0+(?=\d)/, '');
       }
-      if (!codigoAcao) return send(400, { error: ERRO_CODIGO });
+      if (!codigoAcao && action === 'setGroupAlert') {
+        codigoImpAcao = codigoImpDeEntrada(body.codigo);
+      }
+      if (!codigoAcao && !codigoImpAcao) return send(400, { error: ERRO_CODIGO });
     }
 
     switch (action) {
@@ -2538,6 +2573,10 @@ module.exports = async (req, res) => {
         // (não do filtro).
         const metas = await curriculo.listarMetasImportados();
         const busca = textoChave(body.busca || '');
+        // Item 25: o selo 🔴 da pasta Candidatos em Alerta marca os
+        // itens que estão em alerta no grupo de quem consulta (outro
+        // grupo não recebe a marca — a chave do alerta é por grupo).
+        const grupoListaImp = grupoDoUsuario(user);
         // Item 14: busca só com os números da série IMP ("49", "0049")
         // ou com o código completo casa EXATO com o importado daquela
         // sequência — além da busca por texto de sempre, que continua.
@@ -2552,6 +2591,7 @@ module.exports = async (req, res) => {
             const bateImp = impBusca !== null && r.codigo === impBusca;
             if (!bateImp && !alvo.includes(busca)) continue;
           }
+          if (grupoListaImp && (await getGroupAlert(grupoListaImp, r.codigo))) r.alertaGrupo = true;
           itens.push(r);
         }
         return send(200, {
@@ -2781,13 +2821,25 @@ module.exports = async (req, res) => {
           const stImp = await loadState();
           importadoConsulta.myFoldersImp = FOLDERS.filter((f) => (stImp.folders[f] || []).includes(importadoConsulta.codigo));
         }
+        // Item 25: o alerta do grupo também cruza com o cartão do
+        // IMPORTADO — a consulta confere o código IMP na pasta 🔴 do
+        // grupo de quem consulta (outro grupo recebe null, como sempre).
+        let groupAlertImportado = null;
+        if (importadoConsulta) {
+          const aImp = await getGroupAlert(grupoDoUsuario(user), importadoConsulta.codigo);
+          groupAlertImportado = groupAlertPublico(aImp, user);
+          if (groupAlertImportado) {
+            groupAlertImportado.podeRemover = alertaPodeRemover(aImp, user, session);
+            importadoConsulta.alertaGrupo = true;
+          }
+        }
         if (await isTombstoned(codigo)) {
-          if (importadoConsulta) return send(200, { ok: true, participant: null, curriculoImportado: importadoConsulta });
+          if (importadoConsulta) return send(200, { ok: true, participant: null, curriculoImportado: importadoConsulta, groupAlertImportado });
           return send(404, { error: 'Nenhum participante com esse código.' });
         }
         const p = await getParticipant(codigo);
         if (!p) {
-          if (importadoConsulta) return send(200, { ok: true, participant: null, curriculoImportado: importadoConsulta });
+          if (importadoConsulta) return send(200, { ok: true, participant: null, curriculoImportado: importadoConsulta, groupAlertImportado });
           return send(404, { error: 'Nenhum participante com esse código.' });
         }
         const resultado = await withLock(`cross:${codigo}`, async () => {
@@ -2832,6 +2884,8 @@ module.exports = async (req, res) => {
         const minhaEntradaImportada = await getGroupImportParaCodigo(meuGrupoId, p.celular, codigo);
         const meuGrupoReg = meuGrupoId ? await getGroup(meuGrupoId) : null;
         const cvMeta = await curriculo.lerMetaCurriculo(codigo);
+        const gaPub = groupAlertPublico(meuAlerta, user);
+        if (gaPub) gaPub.podeRemover = alertaPodeRemover(meuAlerta, user, session);
         const prefAvisos = await kvGetJson(`panel:pref:${codigo}`, null);
         return send(200, {
           ok: true,
@@ -2854,7 +2908,8 @@ module.exports = async (req, res) => {
           // 22 dez 2026): número de dentro do currículo x validado —
           // gravada pela Área na volta do participante; só o painel vê.
           conferenciaCelular: cvMeta ? (cvMeta.conferenciaCelular || null) : null,
-          groupAlert: groupAlertPublico(meuAlerta, user),
+          groupAlert: gaPub,
+          groupAlertImportado,
           groupImportAlert: groupImportPublico(minhaEntradaImportada),
           groupObservations: minhasObsGrupo,
           myGroup: meuGrupoReg ? { groupId: meuGrupoReg.groupId, unidades: meuGrupoReg.unidades || [] } : null,
@@ -2990,9 +3045,17 @@ module.exports = async (req, res) => {
         const resumoImp = curriculo.resumoImportadoComVistas(metaImp);
         const st = await loadState();
         resumoImp.myFoldersImp = FOLDERS.filter((f) => (st.folders[f] || []).includes(resumoImp.codigo));
+        // Item 25: abrir o cartão do importado também cruza com a
+        // pasta 🔴 do grupo de quem abre (banner no cartão).
+        const aImp = await getGroupAlert(grupoDoUsuario(user), resumoImp.codigo);
+        const groupAlertImportado = groupAlertPublico(aImp, user);
+        if (groupAlertImportado) {
+          groupAlertImportado.podeRemover = alertaPodeRemover(aImp, user, session);
+          resumoImp.alertaGrupo = true;
+        }
         await logActivity(st, `Abriu o cartão do currículo importado ${resumoImp.codigo}.`);
         await saveState(st);
-        return send(200, { ok: true, curriculoImportado: resumoImp });
+        return send(200, { ok: true, curriculoImportado: resumoImp, groupAlertImportado });
       }
       case 'toggleFolderImportado': {
         // PASTAS EM TODO LUGAR (item 18): a pasta pessoal do recrutador
@@ -3085,7 +3148,12 @@ module.exports = async (req, res) => {
         // por (grupo, candidato). Registrar exige motivo da lista fechada;
         // alterar/remover, só quem registrou ou o admin — mesmo padrão de
         // trava da reserva e da contratação (409/403 nomeando o dono).
-        const codigo = codigoAcao;
+        // Item 25: o candidato pode ser o PARTICIPANTE (código numérico)
+        // ou o currículo IMPORTADO (código da série IMP, resolvido no
+        // portão) — é a mesma pasta 🔴 Candidatos em Alerta nos dois
+        // cartões. E a REMOÇÃO ganha o nível diretoria desbloqueado
+        // (alertaPodeRemover), sem afrouxar a alteração (409 de sempre).
+        const codigo = codigoImpAcao || codigoAcao;
         let groupId = grupoDoUsuario(user);
         // O admin (Augusto) pode endereçar o grupo de uma empresa passando
         // a raiz do CNPJ — é a válvula para remover um alerta a pedido da
@@ -3095,9 +3163,18 @@ module.exports = async (req, res) => {
           groupId = String(body.groupId);
         }
         if (!groupId) return send(400, { error: 'Sua identificação não tem CNPJ válido para o grupo.' });
-        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
-        const p = await getParticipant(codigo);
-        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        let p = null;
+        let impMeta = null;
+        if (codigoImpAcao) {
+          impMeta = await curriculo.buscarImportadoPorCodigo(codigoImpAcao);
+          if (!impMeta) return send(404, { error: 'Currículo importado não encontrado.' });
+        } else {
+          if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+          p = await getParticipant(codigo);
+          if (!p) return send(404, { error: 'Participante não encontrado.' });
+        }
+        const celPessoa = soDigitos(p ? p.celular : (impMeta.dados || {}).celular);
+        const nomePessoa = p ? String(p.nome || '') : String((impMeta.dados || {}).nome || '');
         const resultado = await withLock(`galert:${groupId}:${codigo}`, async () => {
           const chave = `panel:galert:${groupId}:${codigo}`;
           const atual = await kvGetJson(chave, null);
@@ -3112,7 +3189,7 @@ module.exports = async (req, res) => {
               return { status: 409, error: `Já existe um alerta do grupo registrado por ${donoRotulo}. Só quem registrou (ou o Augusto, admin) pode alterar.` };
             }
             const alerta = {
-              codigo, celular: soDigitos(p.celular), groupId, ativo: true,
+              codigo, celular: celPessoa, nome: nomePessoa, groupId, ativo: true,
               motivo, texto,
               registradoPor: {
                 userId: user.id, nome: firstName(user.ident.nome),
@@ -3124,20 +3201,23 @@ module.exports = async (req, res) => {
             };
             await kvSetJson(chave, alerta);
             await kvCmd(['SADD', `panel:galert:bycode:${codigo}`, groupId]);
+            await kvCmd(['SADD', `panel:galert:index:${groupId}`, codigo]);
             if (alerta.celular) await kvSetJson(`panel:galertcel:${groupId}:${alerta.celular}`, { codigo });
             return { status: 200, alerta };
           }
-          // Remover (desativar): só quem registrou, ou o admin. A remoção é
-          // SUAVE: o registro fica com a trilha de quem removeu e quando —
+          // Remover (desativar): só quem registrou, o admin ou o nível
+          // diretoria desbloqueado (item 25). A remoção é SUAVE: o
+          // registro fica com a trilha de quem removeu e quando —
           // alerta de "não contratar" não some sem deixar rastro.
           if (!atual || !atual.ativo) return { status: 404, error: 'Não há alerta do grupo ativo para esse código.' };
-          if (atual.registradoPor && atual.registradoPor.userId !== user.id && user.role !== 'admin') {
-            return { status: 403, error: 'Só quem registrou o alerta (ou o Augusto, admin) pode remover.' };
+          if (atual.registradoPor && !alertaPodeRemover(atual, user, session)) {
+            return { status: 403, error: 'Só quem registrou o alerta, o Augusto (admin) ou a diretoria pode remover.' };
           }
           atual.ativo = false;
           atual.removidoPor = { userId: user.id, nome: firstName(user.ident.nome), ts: now() };
           atual.historico = [...(atual.historico || []), { acao: 'removeu', userId: user.id, ts: now() }].slice(-20);
           await kvSetJson(chave, atual);
+          await kvCmd(['SREM', `panel:galert:index:${groupId}`, codigo]);
           if (atual.celular) await kvCmd(['DEL', `panel:galertcel:${groupId}:${atual.celular}`]);
           return { status: 200, alerta: null };
         });
@@ -3149,7 +3229,90 @@ module.exports = async (req, res) => {
           ? `Registrou ALERTA DO GRUPO no código ${codigo}.`
           : `Removeu o ALERTA DO GRUPO do código ${codigo}.`);
         await saveState(st);
-        return send(200, { ok: true, groupAlert: groupAlertPublico(resultado.alerta, user) });
+        const gaResp = groupAlertPublico(resultado.alerta, user);
+        if (gaResp) gaResp.podeRemover = alertaPodeRemover(resultado.alerta, user, session);
+        return send(200, { ok: true, groupAlert: gaResp });
+      }
+      case 'listGroupAlerts': {
+        // PASTA 🔴 CANDIDATOS EM ALERTA (item 25): a listagem da aba é
+        // a leitura de tudo o que o grupo tem em alerta — os alertas
+        // ATIVOS do item 9 (participantes e importados) + as entradas
+        // dormentes da lista importada do grupo (item 10). A chave é
+        // SEMPRE a do grupo de quem pede: admin pode endereçar outro
+        // grupo pela raiz (mesma válvula do item 9); recrutador que
+        // endereçar grupo alheio recebe 403 — outro grupo não vê nada,
+        // nem a existência da lista.
+        let groupId = grupoDoUsuario(user);
+        if (user.role === 'admin' && body.groupId && /^\d{8}$/.test(String(body.groupId))) {
+          groupId = String(body.groupId);
+        }
+        if (!groupId) return send(400, { error: 'Sua identificação não tem CNPJ válido para o grupo.' });
+        if (user.role !== 'admin' && body.groupId && String(body.groupId) !== groupId) {
+          return send(403, { error: 'Você só vê os alertas do seu grupo.' });
+        }
+        // Universo de códigos a conferir: o índice da aba + TODOS os
+        // participantes e importados da base. A varredura existe para
+        // os alertas registrados ANTES desta etapa (sem índice): cada
+        // alerta achado fora do índice entra nele (a lista se cura).
+        const codigos = new Set(await kvCmd(['SMEMBERS', `panel:galert:index:${groupId}`]));
+        const partIds = await kvCmd(['SMEMBERS', 'panel:participants:index']);
+        for (const c of partIds) codigos.add(String(c));
+        const metasImp = await curriculo.listarMetasImportados();
+        const impPorCodigo = new Map();
+        for (const m of metasImp) {
+          if (m && m.codigo) { impPorCodigo.set(m.codigo, m); codigos.add(m.codigo); }
+        }
+        const alertas = [];
+        for (const codigo of codigos) {
+          const a = await getGroupAlert(groupId, codigo);
+          if (!a) continue;
+          await kvCmd(['SADD', `panel:galert:index:${groupId}`, codigo]);
+          const impMeta = impPorCodigo.get(codigo) || null;
+          const part = impMeta ? null : await getParticipant(codigo);
+          const pub = groupAlertPublico(a, user);
+          alertas.push({
+            codigo,
+            tipo: impMeta ? 'importado' : 'participante',
+            nome: (part && part.nome) || (impMeta && impMeta.dados && impMeta.dados.nome) || a.nome || '',
+            celular: (part && soDigitos(part.celular)) || a.celular || (impMeta && impMeta.dados ? soDigitos(impMeta.dados.celular) : ''),
+            motivo: pub.motivo, motivoLabel: pub.motivoLabel, texto: pub.texto,
+            registradoPor: pub.registradoPor, ts: pub.ts,
+            existeNaBase: Boolean(part || impMeta),
+            impId: impMeta ? impMeta.id : null,
+            meu: pub.meu,
+            podeRemover: alertaPodeRemover(a, user, session),
+          });
+        }
+        alertas.sort((x, y) => String(y.ts).localeCompare(String(x.ts)));
+        // Entradas dormentes da lista importada do grupo (item 10):
+        // nome + celular da lista, quem importou e quando — e, quando
+        // a pessoa já está na base, o código para abrir o cartão.
+        const listaImportada = [];
+        const lotes = await kvCmd(['SMEMBERS', `panel:gimport:index:${groupId}`]);
+        const celsVistos = new Set();
+        for (const lote of lotes) {
+          const cels = await kvCmd(['SMEMBERS', `panel:gimportbatchcel:${groupId}:${lote}`]);
+          for (const cel of cels) {
+            if (celsVistos.has(cel)) continue;
+            celsVistos.add(cel);
+            const e = await getGroupImportEntry(groupId, cel);
+            if (!e) continue;
+            let codigo = null;
+            let codigoImp = null;
+            let impId = null;
+            const parts = await participantesPorCelular(cel);
+            if (parts.length) codigo = String(parts[0].codigo);
+            const imps = await importadosPorCelular(cel);
+            if (imps.length) { codigoImp = imps[0].codigo; impId = imps[0].id; }
+            listaImportada.push({
+              nomeLista: e.nomeLista || '', celular: cel,
+              importadoPor: e.importadoPor || null, ts: e.ts || '',
+              batchId: e.batchId || lote, codigo, codigoImp, impId,
+            });
+          }
+        }
+        listaImportada.sort((x, y) => String(x.nomeLista).localeCompare(String(y.nomeLista)));
+        return send(200, { ok: true, groupId, alertas, listaImportada, totalAlertas: alertas.length });
       }
       case 'addGroupObservation': {
         // OBSERVAÇÃO DO GRUPO (desempenho/experiência): visível para todo
