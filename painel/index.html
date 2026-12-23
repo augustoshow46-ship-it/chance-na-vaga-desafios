@@ -432,6 +432,22 @@ let token = sessionStorage.getItem('painel_token') || '';
 let eu = null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// FORMATOS DO CELULAR (Augusto, 23 dez 2026): o recrutador digita o
+// número do jeito dele — 011…, 01511…, 5511…, +55 (11)…, 0055… — e a
+// busca entende TODOS, resolvendo pro mesmo DDD+número antes de
+// conferir o tamanho (a MESMA regra do servidor). Sem DDD não
+// resolve: o DDD é obrigatório e o aviso pede o DDD, com calma.
+function normalizarCelularDigitado(v) {
+  let n = String(v || '').replace(/\D/g, '');
+  if (n.startsWith('00')) n = n.slice(2);
+  if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+  if (n.startsWith('0')) {
+    if (n.length === 13 || n.length === 14) n = n.slice(3);
+    else if (n.length === 11 || n.length === 12) n = n.slice(1);
+  }
+  if (n.length === 10 && '6789'.includes(n[2])) n = n.slice(0, 2) + '9' + n.slice(2);
+  return n;
+}
 // FLUXO NOVO (22 dez 2026): o envio pode ter os DOIS destinos — o selo
 // mostra os dois (vaga com a origem declarada + Banco com a área).
 function destinoCvHtml(cv){
@@ -962,8 +978,7 @@ function mostrarAchados(r, rotulo) {
 async function consultarCelular() {
   erro($('consulta-erro'), '');
   $('resultado').innerHTML = '';
-  let cel = $('busca-celular').value.replace(/\D/g, '');
-  if (cel.length > 11 && cel.startsWith('55')) cel = cel.slice(2);
+  const cel = normalizarCelularDigitado($('busca-celular').value);
   if (cel.length !== 10 && cel.length !== 11) { erro($('consulta-erro'), 'Digite o celular com DDD (10 ou 11 números).'); return; }
   try {
     const r = await api('buscarPorCelular', { celular: cel });
