@@ -46,6 +46,10 @@
   .alerta-importado .titulo{font-size:17px;font-weight:800}
   .tag.importado{background:#fff7e0;color:#6b5200}
   .alerta-grupo .titulo{font-size:18px;font-weight:800;animation:pulsar 1.2s ease-in-out infinite}
+  button[data-aba="alertas"]{color:#b3261e;font-weight:800}
+  .alerta-fixo{background:#fdecec;border:2px solid var(--vermelho);border-radius:12px;padding:12px 14px;margin:10px 0;color:#8c1f1f}
+  .alerta-fixo .titulo{font-size:18px;font-weight:800}
+  .alerta-fixo p{margin:6px 0}
   @keyframes pulsar{0%,100%{opacity:1}50%{opacity:.45}}
   .grupo-obs{border-top:1px solid var(--borda);padding-top:10px;margin-top:10px}
   .tag.orientar{background:#fdebd0;color:#8a5200}
@@ -515,6 +519,7 @@
       <button data-aba="meuspedidos" id="aba-meuspedidos-btn">📁 Meus pedidos de anúncio</button>
       <button data-aba="curriculos">📄 Currículos</button>
       <button data-aba="importados">📥 Importados <span id="contador-imp"></span></button>
+      <button data-aba="alertas" id="aba-alertas-btn" class="escondido">🔴 Candidatos em Alerta <span id="contador-alertas"></span></button>
       <button data-aba="quarentena" id="aba-quarentena-btn" class="escondido">🚧 Quarentena <span id="contador-quar"></span></button>
       <button data-aba="soparticiparam">🧑 Só participaram <span id="contador-so"></span></button>
       <button data-aba="pastas">🗂️ Minhas pastas</button>
@@ -656,6 +661,25 @@
           <button data-ifiltro="foto">📷 Fotos e não lidos</button>
         </div>
         <div id="imp-lista"></div>
+      </div>
+    </div>
+
+    <!-- PASTA VERMELHA — CANDIDATOS EM ALERTA (item 25) -->
+    <div id="aba-alertas" class="escondido">
+      <div class="cartao">
+        <h2>🔴 Candidatos em Alerta</h2>
+        <div class="alerta-fixo">
+          <div class="titulo">🔴 CANDIDATOS EM ALERTA</div>
+          <p>Aqui dentro só fica candidato com problema SÉRIO: quem tem ação na justiça contra empresa do grupo, quem saiu da empresa de forma grave, quem teve problema sério de indisciplina — gente que o grupo NÃO deve contratar.</p>
+          <p>Não é lugar de candidato fraco ou de quem só foi mal numa entrevista: é a lista de quem já deu problema de verdade.</p>
+          <p>Por que guardar aqui: se essa pessoa mandar currículo de novo, ou alguém do grupo consultar o nome dela, o alerta aparece na hora, pra todo o grupo, antes de qualquer contratação — inclusive de quem já trabalhou aqui.</p>
+          <p>Quem coloca alguém nesta pasta precisa escrever o motivo. Sem motivo, não entra.</p>
+        </div>
+        <p class="muted">Esta lista é <strong>só do seu grupo empresarial</strong>: outro grupo não vê nada daqui, e o candidato <strong>nunca</strong> vê que está nesta pasta.</p>
+        <div id="alertas-lista"></div>
+        <h3 style="margin-top:18px">⚠️ Lista importada do grupo</h3>
+        <p class="muted">Nomes e números que a empresa importou para a lista de não-contratação. Eles ficam <strong>dormentes</strong>: se a pessoa aparecer na base, o aviso cruza pelo número no cartão dela.</p>
+        <div id="alertas-lista-importada"></div>
       </div>
     </div>
 
@@ -972,6 +996,13 @@ async function abrirPainel() {
   // DESBLOQUEADA (a trava de verdade é o 403 da API; aqui é a vitrine).
   $('aba-quarentena-btn').classList.toggle('escondido', !me.diretoriaDesbloqueada);
   if (me.diretoriaDesbloqueada) { carregarQuarentena().catch(() => {}); }
+  // Pasta 🔴 Candidatos em Alerta (item 25): a aba aparece para quem
+  // tem GRUPO (identificação com CNPJ válido) ou para o admin — a
+  // lista é sempre a do grupo de quem vê, e a API recusa endereço de
+  // grupo alheio. O carregamento aqui só alimenta o contador.
+  const temGrupoAlertas = me.role === 'admin' || (me.ident && String(me.ident.cnpj || '').replace(/\D/g, '').length === 14);
+  $('aba-alertas-btn').classList.toggle('escondido', !temGrupoAlertas);
+  if (temGrupoAlertas) { carregarAlertas().catch(() => {}); }
   await carregarLista();
 }
 
@@ -1221,19 +1252,19 @@ async function consultar() {
         <p style="margin:8px 0 0"><button class="cinza" onclick="descartarImportado()">Não é esta pessoa (número reciclado)</button></p>
         <div id="gi-erro"></div>
       </div>` : '';
-    const podeMexerAlerta = ga && (ga.meu || (eu && eu.role === 'admin'));
+    const podeMexerAlerta = ga && (ga.podeRemover || ga.meu || (eu && eu.role === 'admin'));
     const alertaFormHtml = ga
       ? (podeMexerAlerta
           ? '<p><button class="perigo" onclick="removerAlertaGrupo()">Remover alerta do grupo</button></p><div id="ga-erro"></div>'
-          : '<p class="muted">Só quem registrou o alerta (ou o Augusto, admin) pode alterar ou remover.</p>')
+          : '<p class="muted">Só quem registrou o alerta pode alterar; remover, quem registrou, o Augusto (admin) ou a diretoria.</p>')
       : `<div class="pasta">
-          <strong>🔴 Alerta do grupo (não contratar)</strong>
-          <p class="muted">Vale para TODAS as unidades do seu grupo empresarial e só aparece para o seu grupo. O sistema só avisa se alguém do grupo registrar — registre somente com certeza.</p>
+          <strong>🔴 Mandar para Candidatos em Alerta (não contratar)</strong>
+          <p class="muted">Vale para TODAS as unidades do seu grupo empresarial e só aparece para o seu grupo. O sistema só avisa se alguém do grupo registrar — registre somente com certeza, e sempre com o motivo: sem motivo, não entra.</p>
           <div class="linha">
             <select id="ga-motivo"><option value="">Motivo…</option><option value="processou-empresa">Processou a empresa</option><option value="furto-ou-dano">Furto ou dano à empresa</option><option value="conduta-grave">Conduta grave</option><option value="nao-contratar-outro">Não contratar (outro motivo)</option></select>
             <input id="ga-texto" placeholder="Observação importante (curta)" maxlength="500" />
           </div>
-          <p><button class="perigo" onclick="registrarAlertaGrupo()">Registrar alerta do grupo</button></p>
+          <p><button class="perigo" onclick="registrarAlertaGrupo()">Mandar para Candidatos em Alerta</button></p>
           <div id="ga-erro"></div>
         </div>`;
     const obsItens = (r.groupObservations || []).map((o) => `<div class="item">${esc(o.texto)}<div class="muted">${esc(o.registradoPor ? o.registradoPor.nome : '')} · ${esc(o.registradoPor ? o.registradoPor.nomeFantasia : '')} · ${esc(new Date(o.ts).toLocaleString('pt-BR'))}${o.tipo === 'experiencia' && o.diasExperiencia ? ` · experiência: ${esc(String(o.diasExperiencia))} dias` : ''}</div></div>`).join('');
@@ -1942,7 +1973,7 @@ function impItemHtml(m) {
   const linksImp = linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id);
   if (m && m.id) impRegistro[String(m.id)] = m;
   return `<div class="participante">
-    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></h3>
+    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.alertaGrupo ? ' <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''}</h3>
     <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}</div>
     <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
@@ -1963,6 +1994,46 @@ function impItemHtml(m) {
 // devia estar no arquivo), o arquivo (ver/baixar/texto), WhatsApp, as
 // PASTAS do recrutador (leva de 22 dez 2026: o importado ganhou pastas
 // próprias, pela chave IMP) e o "👁️ Quem viu" das aberturas dele.
+function alertaImpCartaoHtml(m) {
+  const ga = m.groupAlert;
+  if (ga) {
+    return `<div class="alerta-grupo">
+      <div class="titulo">🔴 ALERTA DO GRUPO — NÃO CONTRATAR</div>
+      <div><strong>${esc(ga.motivoLabel)}</strong>${ga.texto ? ` — ${esc(ga.texto)}` : ''}</div>
+      <div class="muted" style="color:#8c1f1f">Registrado por ${esc(ga.registradoPor ? ga.registradoPor.nome : '')} · ${esc(ga.registradoPor ? ga.registradoPor.nomeFantasia : '')}${ga.registradoPor && ga.registradoPor.centroCusto ? ` · ${esc(ga.registradoPor.centroCusto)}` : ''} · ${esc(new Date(ga.ts).toLocaleString('pt-BR'))} · Vale para todas as unidades do grupo</div>
+      ${ga.podeRemover
+        ? `<p style="margin:8px 0 0"><button class="perigo" onclick="removerAlertaImp('${esc(String(m.codigo || ''))}','${esc(String(m.id || ''))}')">Tirar do alerta</button></p>`
+        : '<p class="muted" style="color:#8c1f1f">Só quem registrou o alerta, o Augusto (admin) ou a diretoria pode tirar.</p>'}
+      <div id="ga-imp-erro"></div>
+    </div>`;
+  }
+  return `<div class="pasta">
+    <strong>🔴 Mandar para Candidatos em Alerta (não contratar)</strong>
+    <p class="muted">Vale para TODAS as unidades do seu grupo empresarial e só aparece para o seu grupo. Registre somente com certeza — e sempre com o motivo: sem motivo, não entra.</p>
+    <div class="linha">
+      <select id="ga-imp-motivo"><option value="">Motivo…</option><option value="processou-empresa">Processou a empresa</option><option value="furto-ou-dano">Furto ou dano à empresa</option><option value="conduta-grave">Conduta grave</option><option value="nao-contratar-outro">Não contratar (outro motivo)</option></select>
+      <input id="ga-imp-texto" placeholder="Observação importante (curta)" maxlength="500" />
+    </div>
+    <p><button class="perigo" onclick="registrarAlertaImp('${esc(String(m.codigo || ''))}','${esc(String(m.id || ''))}')">Mandar para Candidatos em Alerta</button></p>
+    <div id="ga-imp-erro"></div>
+  </div>`;
+}
+async function registrarAlertaImp(codigo, id) {
+  erro($('ga-imp-erro'), '');
+  try {
+    await api('setGroupAlert', {
+      codigo, on: true,
+      motivo: $('ga-imp-motivo').value, texto: $('ga-imp-texto').value,
+    });
+    await verCartaoImportado(id, codigo);
+  } catch (e) { erro($('ga-imp-erro'), e.message); }
+}
+async function removerAlertaImp(codigo, id) {
+  try {
+    await api('setGroupAlert', { codigo, on: false });
+    await verCartaoImportado(id, codigo);
+  } catch (e) { erro($('ga-imp-erro') || $('consulta-erro'), e.message); }
+}
 function cartaoImportadoCompleto(m) {
   const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
   const d = m.dados || {};
@@ -1982,6 +2053,7 @@ function cartaoImportadoCompleto(m) {
     ${wppNumero ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
     <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-impcard-${esc(String(m.id))}" onclick="alternarTextoCv(this,'textoCurriculoImportado',{id:'${esc(String(m.id))}'})">📖 Ver texto do currículo</button></p>
     <pre id="texto-impcard-${esc(String(m.id))}" class="cv-texto escondido"></pre>
+    ${alertaImpCartaoHtml(m)}
     ${pastasImpHtml(m)}
     ${quemViuHtml(m.visualizacoes)}
   </div>`;
@@ -2005,6 +2077,7 @@ async function verCartaoImportado(id, codigo) {
   try {
     const r = await api('registrarConsultaImportado', { id: String(id) });
     if (r && r.curriculoImportado) { m = r.curriculoImportado; impRegistro[String(m.id)] = m; }
+    if (r && r.groupAlertImportado) m.groupAlert = r.groupAlertImportado;
   } catch (e) { /* cartão abre mesmo assim */ }
   erro($('consulta-erro'), '');
   $('resultado').innerHTML = '<h3>📥 Cartão completo do currículo importado</h3>' + cartaoImportadoCompleto(m);
@@ -2268,6 +2341,68 @@ function quarData(s) {
   const d = new Date(s || '');
   return isNaN(d) ? '' : d.toLocaleString('pt-BR');
 }
+// ---------- Pasta 🔴 Candidatos em Alerta (item 25) ----------
+// A aba é a casa visível do alerta do grupo: a lista vem PRONTA do
+// servidor (só o grupo de quem vê — a chave é a raiz do CNPJ dele) e
+// cada linha abre o cartão da pessoa quando ela existe na base.
+function alertaItemHtml(a) {
+  const quem = a.registradoPor ? `${esc(a.registradoPor.nome || '')}${a.registradoPor.nomeFantasia ? ` · ${esc(a.registradoPor.nomeFantasia)}` : ''}${a.registradoPor.centroCusto ? ` · ${esc(a.registradoPor.centroCusto)}` : ''}` : '';
+  const botoes = [];
+  if (a.existeNaBase) {
+    botoes.push(a.tipo === 'importado'
+      ? `<button class="cinza" onclick="abrirCartaoImpAlerta('${esc(String(a.impId || ''))}','${esc(a.codigo)}')">Abrir cartão</button>`
+      : `<button class="cinza" onclick="abrirCartaoAlerta('${esc(a.codigo)}')">Abrir cartão</button>`);
+  }
+  if (a.podeRemover) botoes.push(`<button class="perigo" onclick="removerAlertaLista('${esc(a.codigo)}')">Tirar do alerta</button>`);
+  return `<div class="participante">
+    <h3>${esc(a.nome || '(nome não resolvido)')} <span class="muted">· ${esc(a.codigo)}</span> <span class="tag grupo">🔴 EM ALERTA</span>${a.tipo === 'importado' ? ' <span class="tag importado">📥 IMPORTADO</span>' : ''}</h3>
+    <div><strong>${esc(a.motivoLabel)}</strong>${a.texto ? ` — ${esc(a.texto)}` : ''}</div>
+    <div class="muted">${a.celular ? `📱 ${esc(mascaraCel(a.celular))} · ` : ''}Registrado por ${quem} · ${esc(new Date(a.ts).toLocaleString('pt-BR'))} · Vale para todas as unidades do grupo</div>
+    ${botoes.length ? `<p style="margin:8px 0 0">${botoes.join(' ')}</p>` : '<p class="muted">Só quem registrou, o Augusto (admin) ou a diretoria pode tirar deste alerta.</p>'}
+  </div>`;
+}
+function alertaImpItemHtml(e) {
+  const botoes = [];
+  if (e.codigo) botoes.push(`<button class="cinza" onclick="abrirCartaoAlerta('${esc(e.codigo)}')">Abrir cartão</button>`);
+  if (e.impId) botoes.push(`<button class="cinza" onclick="abrirCartaoImpAlerta('${esc(String(e.impId))}','${esc(e.codigoImp || '')}')">Abrir cartão do importado</button>`);
+  return `<div class="participante">
+    <h3>${esc(e.nomeLista || '(sem nome)')} <span class="tag importado">⚠️ LISTA DO GRUPO</span></h3>
+    <div class="muted">${e.celular ? `📱 ${esc(mascaraCel(e.celular))} · ` : ''}Origem: lista importada da empresa${e.importadoPor ? ` · importada por ${esc(e.importadoPor.nome || '')}` : ''}${e.ts ? ` · ${esc(new Date(e.ts).toLocaleString('pt-BR'))}` : ''}</div>
+    <p class="muted">Entrada dormente da lista de não-contratação: se esta pessoa aparecer na base, o aviso cruza pelo número no cartão dela.</p>
+    ${botoes.length ? `<p style="margin:8px 0 0">${botoes.join(' ')}</p>` : ''}
+  </div>`;
+}
+async function carregarAlertas() {
+  try {
+    const r = await api('listGroupAlerts', {});
+    $('contador-alertas').textContent = r.totalAlertas ? `(${r.totalAlertas})` : '';
+    $('alertas-lista').innerHTML = (r.alertas && r.alertas.length)
+      ? r.alertas.map(alertaItemHtml).join('')
+      : '<p class="muted">Nenhum candidato em alerta no seu grupo ainda.</p>';
+    $('alertas-lista-importada').innerHTML = (r.listaImportada && r.listaImportada.length)
+      ? r.listaImportada.map(alertaImpItemHtml).join('')
+      : '<p class="muted">Nenhuma entrada na lista importada do seu grupo.</p>';
+  } catch (e) {
+    $('alertas-lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`;
+  }
+}
+async function abrirCartaoAlerta(codigo) {
+  document.querySelector('button[data-aba="consulta"]').click();
+  $('codigo').value = String(codigo);
+  await consultar();
+}
+async function abrirCartaoImpAlerta(id, codigo) {
+  document.querySelector('button[data-aba="consulta"]').click();
+  await verCartaoImportado(id, codigo);
+}
+async function removerAlertaLista(codigo) {
+  if (!confirm('Tirar esta pessoa da pasta Candidatos em Alerta? A remoção fica registrada (quem tirou e quando).')) return;
+  try {
+    await api('setGroupAlert', { codigo, on: false });
+    await carregarAlertas();
+  } catch (e) { alert(e.message); }
+}
+
 async function carregarQuarentena() {
   const r = await api('listarQuarentena', {});
   $('contador-quar').textContent = r.total ? `(${r.total})` : '';
@@ -2317,9 +2452,10 @@ document.querySelectorAll('button[data-aba]').forEach((b) => {
   b.addEventListener('click', async () => {
     document.querySelectorAll('button[data-aba]').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
-    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'quarentena', 'anunciar', 'meuspedidos', 'central']) $('aba-' + a).classList.add('escondido');
+    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'quarentena', 'anunciar', 'meuspedidos', 'central', 'alertas']) $('aba-' + a).classList.add('escondido');
     $('aba-' + b.dataset.aba).classList.remove('escondido');
     if (b.dataset.aba === 'anunciar') await carregarAnunciar();
+    if (b.dataset.aba === 'alertas') await carregarAlertas();
     if (b.dataset.aba === 'meuspedidos') await carregarMeusPedidos();
     if (b.dataset.aba === 'central') await carregarCentral();
     if (b.dataset.aba === 'curriculos') await carregarCurriculos();
