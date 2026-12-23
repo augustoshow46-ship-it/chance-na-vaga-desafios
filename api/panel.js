@@ -787,6 +787,50 @@ function diretoriaDesbloqueada(session, user) {
 }
 const ERRO_DIRETORIA = 'Ação do nível diretoria: identifique-se com cargo de diretoria e desbloqueie com a sua segunda senha (8 dígitos) nesta sessão para liberar.';
 const ERRO_SENHA2_FORMATO = 'A segunda senha de diretoria tem 8 dígitos (só números).';
+// ------------------------------------------------- TRAVA DE MANUTENÇÃO DO PAINEL
+// Ordem EXPRESSA do Augusto (23 dez 2026, 15:34): até o dia 28/12/2026
+// SÓ o usuário "augusto" entra no painel. Todos os outros usuários
+// (danilo, sueli, aline, fernanda, gustavo e qualquer outro) são
+// recusados com a MENSAGEM DE MANUTENÇÃO — no LOGIN e em TODA ação
+// autenticada (sessão já aberta também para de funcionar, porque a
+// trava é conferida na validação da sessão, a cada requisição).
+// NÃO é bloqueio de conta (user.blocked) nem troca de senha: é uma
+// trava por DATA, comparada no relógio de São Paulo a cada requisição.
+// No dia 28/12/2026, às 00:00 de São Paulo, a trava levanta SOZINHA e
+// as senhas de sempre voltam a valer — sem nova publicação e sem
+// ninguém precisar mexer em nada. O login do Augusto NÃO é afetado em
+// nada (nem pelo portão de recuperação, que segue como está para ele).
+// Fora da trava: o lado do candidato inteiro (páginas públicas, envio
+// de currículo, Área do Participante, correções) e as ações por chave
+// de API (seed/sync) — a trava é SÓ do painel.
+const MANUTENCAO_LIBERA_SP = '2026-12-28'; // primeiro dia liberado (data em São Paulo)
+const MSG_MANUTENCAO = '🔧 Painel em manutenção até o dia 28 — estamos preparando novidades e melhorias.';
+function instantePainel() {
+  // Gancho SÓ do ambiente de teste local (PANEL_LOCAL_KV=1): a variável
+  // PANEL_TESTE_AGORA_ISO fixa o relógio para a bateria provar a
+  // virada do dia 28 sem mudar o relógio da máquina. Em produção a
+  // variável nunca existe e o PANEL_LOCAL_KV nunca é '1' — vale o
+  // relógio real do servidor.
+  if (process.env.PANEL_LOCAL_KV === '1' && process.env.PANEL_TESTE_AGORA_ISO) {
+    const d = new Date(process.env.PANEL_TESTE_AGORA_ISO);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return new Date();
+}
+function dataHojeSP() {
+  const partes = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(instantePainel());
+  const p = {};
+  for (const parte of partes) p[parte.type] = parte.value;
+  return `${p.year}-${p.month}-${p.day}`;
+}
+function travaManutencaoAtiva() {
+  return dataHojeSP() < MANUTENCAO_LIBERA_SP;
+}
+// Quem está barrado pela trava: qualquer usuário do painel que NÃO
+// seja o Augusto, enquanto a trava estiver ativa.
+function barradoNaManutencao(user) {
+  return Boolean(user && user.id !== 'augusto' && travaManutencaoAtiva());
+}
 // Normaliza um celular brasileiro de lista antiga (até 15 anos: formatos
 // com máscara, com 55, e SEM o nono dígito) para DDD+9 dígitos (11 no
 // total). Devolve { ok, celular } ou { ok:false, motivo } — o motivo vai
@@ -1821,6 +1865,11 @@ module.exports = async (req, res) => {
       const dlUser = await getUser(dlSession.userId);
       if (!dlUser) return send(401, { error: 'Usuário não encontrado.' });
       if (dlUser.blocked) return send(403, { error: 'Acesso bloqueado.' });
+      // TRAVA DE MANUTENÇÃO também nos downloads/visualizações (GET):
+      // baixar/ver arquivo é ação autenticada do painel — usuário que
+      // não o Augusto recebe a mensagem de manutenção enquanto a
+      // trava estiver ativa (antes até do portão de recuperação).
+      if (barradoNaManutencao(dlUser)) return send(403, { error: MSG_MANUTENCAO, manutencao: true });
       // PORTÃO DE ENTRADA DOS CONTATOS DE RECUPERAÇÃO (item 22):
       // baixar/ver arquivo também é USAR o painel — sem os contatos
       // cadastrados, o GET responde a mesma cobrança das ações POST.
@@ -1903,7 +1952,7 @@ module.exports = async (req, res) => {
     }
 
     // --- rotas de administração do sistema (seed/sync), protegidas pela PANEL_API_KEY
-    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos' || action === 'reprocessarCurriculos') {
+    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos') {
       const key = req.headers['x-panel-key'] || '';
       const expected = process.env.PANEL_API_KEY || '';
       if (!expected) return send(503, { error: 'PANEL_API_KEY não configurada na Vercel.' });
@@ -1919,50 +1968,6 @@ module.exports = async (req, res) => {
         return send(200, { ok: true, ...r });
       }
 
-      // REPROCESSAMENTO DA LEITURA (Etapa 35, 23 dez 2026): relê o
-      // arquivo guardado de cada currículo com o extrator novo e
-      // atualiza triagem/dados/textoBusca — o conserto da leitura dos
-      // PDFs antigos (Catho/Pandapé/TMK) aplicado à base já guardada,
-      // sem tocar em arquivo, código, dono ou histórico. Em fatias
-      // (limit/offset) para caber no tempo da função; dryRun só mede.
-      if (action === 'reprocessarCurriculos') {
-        const colecao = body.colecao === 'recebidos' ? 'recebidos' : 'importados';
-        const idsBody = Array.isArray(body.ids) && body.ids.length ? body.ids.map(String) : null;
-        let ids;
-        if (colecao === 'importados') {
-          const metas = await curriculo.listarMetasImportados();
-          ids = idsBody || metas.map((mm) => String(mm.id));
-        } else {
-          const metas = await curriculo.listarMetasCurriculos();
-          ids = idsBody || metas.map((mm) => String(mm.codigo));
-        }
-        const limite = Math.min(Math.max(Number(body.limit) || 15, 1), 40);
-        const offset = Math.max(Number(body.offset) || 0, 0);
-        const fatia = ids.slice(offset, offset + limite);
-        const itens = [];
-        for (const id of fatia) {
-          const arq = colecao === 'importados'
-            ? await curriculo.lerArquivoCurriculoImportado(id)
-            : await curriculo.lerArquivoCurriculo(id);
-          if (!arq) { itens.push({ id, ok: false, erro: 'sem-arquivo' }); continue; }
-          const antes = arq.meta || {};
-          const r = curriculo.triarCurriculoCompleto(arq.buffer, { nomeArquivo: antes.nomeArquivo || '' });
-          if (!r.ok) { itens.push({ id, codigo: antes.codigo || '', ok: false, erro: r.erro }); continue; }
-          if (!body.dryRun) {
-            if (colecao === 'importados') await curriculo.atualizarExtracaoImportado(id, r);
-            else await curriculo.atualizarExtracaoRecebido(id, r);
-          }
-          itens.push({
-            id, codigo: antes.codigo || '', ok: true,
-            nomeAntes: (antes.dados && antes.dados.nome) || '', nomeDepois: r.dados.nome || '',
-            celular: r.dados.celular || '', email: r.dados.email || '',
-            cidade: r.dados.cidade || '', uf: r.dados.uf || '', cep: r.dados.cep || '',
-            statusAntes: antes.triagem ? antes.triagem.status : '', statusDepois: r.triagem.status,
-            faltantes: r.triagem.faltantes || [],
-          });
-        }
-        return send(200, { ok: true, colecao, total: ids.length, offset, processados: fatia.length, restantes: Math.max(0, ids.length - offset - fatia.length), itens });
-      }
       if (action === 'semearRegistroExcluidos') {
         // SEMEADURA DO REGISTRO DE EXCLUÍDOS (item 23): as exclusões
         // de importados feitas ANTES da trava existir (a LIMPEZA de
@@ -2105,6 +2110,11 @@ module.exports = async (req, res) => {
       }
       await kvCmd(['DEL', failKey]);
       if (user.blocked) return send(403, { error: 'Acesso bloqueado. Fale com o Augusto.' });
+      // TRAVA DE MANUTENÇÃO: a senha está certa, mas o painel está
+      // fechado para todos, menos o Augusto, até 28/12/2026 — a recusa
+      // é a mensagem de manutenção (não é erro de senha nem bloqueio
+      // de conta) e NENHUMA sessão nasce para o usuário barrado.
+      if (barradoNaManutencao(user)) return send(403, { error: MSG_MANUTENCAO, manutencao: true });
       const token = crypto.randomBytes(32).toString('hex');
       // Sessão nova nasce SEM o nível diretoria (item 13): o desbloqueio
       // com a segunda senha é por sessão e precisa ser refeito a cada
@@ -2133,6 +2143,14 @@ module.exports = async (req, res) => {
     const user = await getUser(session.userId);
     if (!user) return send(401, { error: 'Usuário não encontrado.' });
     if (user.blocked) return send(403, { error: 'Acesso bloqueado. Fale com o Augusto.' });
+    // TRAVA DE MANUTENÇÃO na validação da sessão: sessão já aberta de
+    // qualquer usuário que não o Augusto PARA de funcionar enquanto a
+    // trava estiver ativa — toda ação autenticada responde a mensagem
+    // de manutenção. Única exceção: o 'logout', para a pessoa poder
+    // sair e a sessão ser apagada de verdade.
+    if (action !== 'logout' && barradoNaManutencao(user)) {
+      return send(403, { error: MSG_MANUTENCAO, manutencao: true });
+    }
 
     // ------------------------------------------------- nível diretoria (item 13)
     // Conferência da SEGUNDA SENHA com a MESMA trava do login: as chaves
