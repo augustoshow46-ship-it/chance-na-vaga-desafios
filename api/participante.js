@@ -175,7 +175,30 @@ const MSG_SEM_PROVEDOR = 'A validação de acesso por código no celular está s
 
 function soDigitos(v) {
   let n = String(v || '').replace(/\D/g, '');
+  // FORMATOS QUE O POVO DIGITA (Augusto, 23 dez 2026): o MESMO número
+  // chega como 11952471612, 011952471612 (zero de tronco),
+  // 01511952471612 / 02111952471612 (0 + operadora + DDD),
+  // 5511952471612, 55011952471612 (55 + o tronco atrás), com máscara
+  // "+55 (11) 95247-1612" e até 005511952471612 (00 internacional).
+  // TODOS têm que resolver pro MESMO DDD+número — senão a pessoa ouve
+  // "não reconhece" com o número certo na mão. As regras, na ordem:
+  //   1) o 00 internacional sai (0055… vira 55…);
+  //   2) o 55 do Brasil sai quando sobra na frente (>11 dígitos) —
+  //      e pode revelar um 0 de tronco atrás dele (55011…);
+  //   3) o 0 de tronco sai: 0+DDD+número (11/12 dígitos) ou
+  //      0+operadora+DDD+número (13/14 dígitos);
+  //   4) número antigo de 10 dígitos (DDD + 8, assinante começando
+  //      com 6-9) ganha o 9 — a MESMA regra do extrator de
+  //      currículos (api/_curriculo.js) e da importação de listas.
+  // Sem DDD (só o número, 9 dígitos) NÃO casa com nada: o DDD é
+  // obrigatório e quem chama responde com a orientação calma.
+  if (n.startsWith('00')) n = n.slice(2);
   if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+  if (n.startsWith('0')) {
+    if (n.length === 13 || n.length === 14) n = n.slice(3);
+    else if (n.length === 11 || n.length === 12) n = n.slice(1);
+  }
+  if (n.length === 10 && '6789'.includes(n[2])) n = `${n.slice(0, 2)}9${n.slice(2)}`;
   return n;
 }
 // Código do participante: SÓ dígitos (mesma regra do api/panel.js).
