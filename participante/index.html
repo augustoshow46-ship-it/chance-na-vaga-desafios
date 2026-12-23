@@ -575,8 +575,9 @@
       <p><button id="btn-sair" class="cinza" type="button">Sair / Fechar acesso</button></p>
 
       <div class="perigo-zona">
-        <button class="colchete-btn" id="btn-excluir-abre" type="button" aria-expanded="false" style="color:var(--vermelho);border-color:#f3b8b8">[ Excluir meus dados ]</button>
-        <div id="bloco-excluir" class="escondido">
+        <p class="pequeno" style="margin:0 0 8px"><strong>Não quer mais ficar?</strong> Manter seu currículo aqui é a opção normal — mas, se um dia quiser sair de vez, excluir seus dados é um direito seu: funciona na hora e apaga tudo.</p>
+        <button id="btn-excluir-abre" class="perigo" type="button" aria-expanded="false">🗑️ Excluir meus dados</button>
+        <div id="bloco-excluir" class="escondido" style="margin-top:12px">
           <p class="pequeno" style="color:#8c1f1f">Atenção: excluir apaga <strong>tudo</strong> o que é seu aqui — suas participações e todos os registros ligados ao seu código nas empresas parceiras (consultas, pastas, convites e observações). A exclusão é <strong>definitiva</strong>: nem uma nova sincronização da base traz os dados de volta. Não dá para desfazer.</p>
           <button id="btn-excluir-confirma" class="perigo" type="button">Entendi — excluir meus dados</button>
           <div id="erro-excluir"></div>
@@ -587,6 +588,22 @@
 </main>
 <script>
   const $ = (id) => document.getElementById(id);
+  // FORMATOS DO CELULAR (Augusto, 23 dez 2026): a pessoa digita o
+  // número do jeito dela — 011…, 01511…, 5511…, +55 (11)…, 0055… —
+  // e a página entende TODOS, resolvendo pro mesmo DDD+número antes
+  // de conferir o tamanho (a MESMA regra do servidor). Sem DDD não
+  // resolve: o DDD é obrigatório e o aviso pede o DDD, com calma.
+  function normalizarCelularDigitado(v) {
+    let n = String(v || '').replace(/\D/g, '');
+    if (n.startsWith('00')) n = n.slice(2);
+    if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+    if (n.startsWith('0')) {
+      if (n.length === 13 || n.length === 14) n = n.slice(3);
+      else if (n.length === 11 || n.length === 12) n = n.slice(1);
+    }
+    if (n.length === 10 && '6789'.includes(n[2])) n = n.slice(0, 2) + '9' + n.slice(2);
+    return n;
+  }
   let sessao = { token: '', codigo: '' };
 
   // SESSÃO DE 24 HORAS NO APARELHO (ideia do Fábio, aprovada pelo
@@ -850,7 +867,7 @@
     const celular = $('celular').value.trim();
     if (!codigo) { pedirCodigoSms(); return; }
     if (!/^\d+$/.test(codigo)) { erro($('erro-passo1'), 'Código inválido: o código do participante é formado só por números.'); return; }
-    if (celular.replace(/\D/g, '').length < 10) { erro($('erro-passo1'), 'Digite o celular com DDD — o mesmo do seu currículo.'); return; }
+    if (normalizarCelularDigitado(celular).length < 10) { erro($('erro-passo1'), 'Digite o celular com DDD — o mesmo do seu currículo.'); return; }
     const btn = $('btn-conferir-antes');
     btn.disabled = true;
     $('scan-veredito').innerHTML = '';
@@ -1226,7 +1243,7 @@
       await api('excluirMeusDados', { token: sessao.token, codigo: sessao.codigo, confirmar: true, stagedToken: stagedTok });
       sessao = { token: '', codigo: '' };
       limparSessaoAparelho();
-      document.querySelector('main').innerHTML = `<div class="cartao"><h2>Pronto — seus dados foram excluídos</h2><p class="muted">Apagamos suas participações e todos os registros ligados ao seu código, de forma definitiva. Se um dia quiser participar de novo, é só fazer uma participação nova na página do Desafio das Profissões — você vai receber um código novo. Obrigado e boa sorte! 🍀</p></div>`;
+      document.querySelector('main').innerHTML = `<div class="cartao"><h2>✅ Pronto: seus dados foram eliminados do nosso sistema</h2><p class="muted">Seu currículo, seu cadastro e suas participações foram apagados. Se um dia quiser participar de novo, é só fazer uma participação nova na página do Desafio das Profissões — você vai receber um código novo. Obrigado e boa sorte! 🍀</p></div>`;
       window.scrollTo({ top: 0 });
     } catch (e) {
       if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('erro-excluir'), e.message); btn.disabled = false; }
@@ -1504,7 +1521,7 @@
     // neste aparelho, o celular validado é o da sessão e nada disso
     // é cobrado de novo.
     if (!sessao.token) {
-      const celDig = $('env-celular').value.replace(/\D/g, '');
+      const celDig = normalizarCelularDigitado($('env-celular').value);
       if (celDig.length < 10 || celDig.length > 11) { erro($('env-erro-tel'), 'Digite o seu celular com DDD no Passo 4 (10 ou 11 números) — é com ele que as empresas falam com você.'); $('env-passo4').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (!$('env-confere-celular').checked) { erro($('env-erro-tel'), 'Antes de enviar, marque a caixinha de conferência do Passo 4: o celular cadastrado precisa ser o MESMO que está no seu currículo.'); $('env-confere-celular').focus(); return; }
     }
