@@ -904,18 +904,59 @@ const CAMPOS_ROTULOS = {
 // e o apontamento (rótulo em CAMPOS_ROTULOS) recomenda colocar o ANO
 // de nascimento — é o que as vagas novas pedem.
 // A ordem data > ano > idade é só a prioridade do registro da forma.
+//
+// (a) DATA COMPLETA — dois caminhos, NESTA ordem:
+//   (a1) data JUNTO do rótulo de nascimento, com qualquer separador
+//        — inclusive o ESPAÇO SECO do formato Catho ("Data de
+//        nascimento 02/02/1984", seção "Dados Pessoais", sem ":").
+//        A janela de 60 caracteres após o rótulo cobre "nascido em
+//        15 de março de 1990" e afins;
+//   (a2) data SOLTA em qualquer ponto do texto, varrendo TODAS as
+//        ocorrências — NÃO só a primeira. (Bug real, Etapa 39: o
+//        detector antigo pegava a PRIMEIRA data do documento e
+//        desistia se o ano não fosse plausível; como quase todo
+//        currículo tem uma data de evento ANTES da de nascimento
+//        — "Atualizado em 14/07/2021" —, a de nascimento nunca era
+//        alcançada: 214 de 238 importados com falso-faltante.)
+//        Data com ano plausível mas em contexto de EVENTO (curso,
+//        formatura, emprego, emissão/expedição, atualização...) NÃO
+//        conta — é a mesma guarda de contexto da regra da idade.
 function detectarNascimento(original, norm) {
   const anoAtual = new Date().getFullYear();
   const anoPlausivel = (a) => a >= 1935 && a <= anoAtual - 14;
   const idadePlausivel = (i) => i >= 14 && i <= 90;
 
-  // (a) data completa numérica: dd/mm/aaaa com /, - ou .
-  const mData = original.match(/\b(0?[1-9]|[12]\d|3[01])[\/.\-](0?[1-9]|1[0-2])[\/.\-]((?:19|20)\d{2})\b/);
-  if (mData && anoPlausivel(Number(mData[3]))) return { presente: true, forma: 'data' };
-  // (a) data completa por extenso — o norm já vem sem acento e em
-  // minúsculas ("15 de marco de 1990").
-  const mExtenso = norm.match(/\b(0?[1-9]|[12]\d|3[01]) de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de ((?:19|20)\d{2})\b/);
-  if (mExtenso && anoPlausivel(Number(mExtenso[3]))) return { presente: true, forma: 'data' };
+  const MESES = 'janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro';
+  const RE_DATA_NUM = /\b(0?[1-9]|[12]\d|3[01])[\/.\-](0?[1-9]|1[0-2])[\/.\-]((?:19|20)\d{2})\b/;
+  const RE_DATA_EXT = new RegExp(`\\b(0?[1-9]|[12]\\d|3[01]) de (${MESES}) de ((?:19|20)\\d{2})\\b`);
+
+  // (a1) rótulo de nascimento + data na janela seguinte.
+  const reRotulo = /\b(data de nascimento|nascimento|nascid[oa]s?|nasceu|nasci|nasc\.?)\b/g;
+  let mRot;
+  while ((mRot = reRotulo.exec(norm)) !== null) {
+    const janela = norm.slice(mRot.index, mRot.index + 60);
+    const md = janela.match(RE_DATA_NUM);
+    if (md && anoPlausivel(Number(md[3]))) return { presente: true, forma: 'data' };
+    const me = janela.match(RE_DATA_EXT);
+    if (me && anoPlausivel(Number(me[3]))) return { presente: true, forma: 'data' };
+  }
+
+  // (a2) varredura de TODAS as datas (numéricas no original, por
+  // extenso no norm): vale a primeira com ano plausível FORA de
+  // contexto de evento.
+  const CONTEXTO_EVENTO = /(atualiz|emiss|emitid|exped|validade|venc|conclus|formatur|formad|gradua|curso|faculdade|universidade|escola|admiss|demiss|experi|trabalh|empreg|empresa|inici|termin|desde|contrat|matricula|casam|habilitacao|vacin)/;
+  const varre = (texto, reGlobal, grupoAno) => {
+    let m;
+    while ((m = reGlobal.exec(texto)) !== null) {
+      if (!anoPlausivel(Number(m[grupoAno]))) continue;
+      const antes = texto.slice(Math.max(0, m.index - 40), m.index).toLowerCase();
+      if (CONTEXTO_EVENTO.test(antes)) continue;
+      return true;
+    }
+    return false;
+  };
+  if (varre(original, new RegExp(RE_DATA_NUM.source, 'g'), 3)) return { presente: true, forma: 'data' };
+  if (varre(norm, new RegExp(RE_DATA_EXT.source, 'g'), 3)) return { presente: true, forma: 'data' };
 
   // (b) ano com rótulo/contexto de nascimento: entre o rótulo e o ano
   // só pode haver separador ou palavra curta ("em", ":", "-") —
