@@ -20,11 +20,14 @@
 //
 // REGRAS DA TRIAGEM (spec + adendos do Augusto de 21 dez 2026):
 // - Confere PRESENÇA E FORMATO de 7 dados: nome completo, e-mail,
-//   WhatsApp (DDD + 9 dígitos), nascimento (data completa OU só o ano —
-//   os dois valem), CEP, cidade e UF.
+//   WhatsApp (DDD + 9 dígitos), nascimento (data completa, só o ano
+//   com contexto de nascimento, ou só a idade escrita — as 3 formas
+//   valem; régua do Augusto de 23 dez 2026, 16:26, em
+//   detectarNascimento), CEP, cidade e UF.
 // - 🟢 VERDE = 7/7. 🟡 AMARELO = faltam 1–2 (lista quais).
 // - 🟠 ORIENTAR O CANDIDATO = faltam 3+ OU o texto traz dado sensível
-//   (CPF, RG ou endereço completo da casa): é fila de orientação, NUNCA recusa.
+//   (CPF, RG, PIS, CNH, número de cartão, dados bancários ou endereço
+//   completo da casa): é fila de orientação, NUNCA recusa.
 // - 📷 FOTO (JPG/PNG) = aceita, cai em "foto — conferir à mão".
 // - ❔ ILEGÍVEL = "não consegui ler — conferir" (nunca vira "bagunçado").
 // - VERMELHO não existe na triagem: vermelho é SÓ o alerta do grupo.
@@ -879,8 +882,70 @@ function cpfValido(digitos) {
 const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
 const CAMPOS_ROTULOS = {
   nome: 'nome completo', email: 'e-mail', whatsapp: 'WhatsApp/celular',
-  nascimento: 'data ou ano de nascimento', cep: 'CEP', cidade: 'cidade', uf: 'estado (UF)',
+  nascimento: 'data ou ano de nascimento (recomendado: ano de nascimento)', cep: 'CEP', cidade: 'cidade', uf: 'estado (UF)',
 };
+
+// ------------------------------------------------------------ nascimento
+// RÉGUA DO AUGUSTO (23 dez 2026, 16:26): o item "nascimento" conta
+// como PRESENTE em QUALQUER uma destas 3 formas:
+//   (a) DATA COMPLETA — "15/03/1990", "15-03-1990", "15.03.1990" ou
+//       "15 de março de 1990", sempre com ano plausível de nascimento;
+//   (b) só o ANO, com contexto de nascimento — "nascimento: 1990",
+//       "nascido em 1990", "ano de nascimento: 1990". Ano SOLTO não
+//       conta: ano de curso, de formatura ou de emprego, sem o
+//       rótulo/contexto de nascimento, NÃO é nascimento;
+//   (c) só a IDADE escrita ("regra da idade") — "tenho 30 anos",
+//       "idade: 30 anos", "30 anos de idade" e o "30 anos" seco.
+//       NÃO conta quando o "NN anos" mede TEMPO de experiência,
+//       atuação, mercado ou formação ("20 anos de experiência",
+//       "mais de 15 anos de atuação", "trabalha há 18 anos").
+// Ano plausível de nascimento: 1935..(ano atual − 14). Idade
+// plausível: 14..90. Sem nenhuma das 3 formas, o item segue FALTANTE
+// e o apontamento (rótulo em CAMPOS_ROTULOS) recomenda colocar o ANO
+// de nascimento — é o que as vagas novas pedem.
+// A ordem data > ano > idade é só a prioridade do registro da forma.
+function detectarNascimento(original, norm) {
+  const anoAtual = new Date().getFullYear();
+  const anoPlausivel = (a) => a >= 1935 && a <= anoAtual - 14;
+  const idadePlausivel = (i) => i >= 14 && i <= 90;
+
+  // (a) data completa numérica: dd/mm/aaaa com /, - ou .
+  const mData = original.match(/\b(0?[1-9]|[12]\d|3[01])[\/.\-](0?[1-9]|1[0-2])[\/.\-]((?:19|20)\d{2})\b/);
+  if (mData && anoPlausivel(Number(mData[3]))) return { presente: true, forma: 'data' };
+  // (a) data completa por extenso — o norm já vem sem acento e em
+  // minúsculas ("15 de marco de 1990").
+  const mExtenso = norm.match(/\b(0?[1-9]|[12]\d|3[01]) de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de ((?:19|20)\d{2})\b/);
+  if (mExtenso && anoPlausivel(Number(mExtenso[3]))) return { presente: true, forma: 'data' };
+
+  // (b) ano com rótulo/contexto de nascimento: entre o rótulo e o ano
+  // só pode haver separador ou palavra curta ("em", ":", "-") —
+  // nenhum outro número no caminho (o vão é [^0-9]).
+  const mAno = norm.match(/\b(nascimento|nascid[oa]s?|nasceu|nasci|nasc\.?|idade)\b[^0-9]{0,16}((?:19|20)\d{2})\b/);
+  if (mAno && anoPlausivel(Number(mAno[2]))) return { presente: true, forma: 'ano' };
+
+  // (c) idade escrita. Primeiro o rótulo direto: "idade: 30".
+  const mIdadeRot = norm.match(/\bidade[:\s]+(\d{1,3})(?!\d)/);
+  if (mIdadeRot && idadePlausivel(Number(mIdadeRot[1]))) return { presente: true, forma: 'idade' };
+  // Depois, TODAS as ocorrências de "NN anos": vale a primeira que
+  // NÃO for medida de tempo (contexto de experiência/formação).
+  const reAnos = /\b(\d{1,3})\s*anos\b/g;
+  let m;
+  while ((m = reAnos.exec(norm)) !== null) {
+    if (!idadePlausivel(Number(m[1]))) continue;
+    const antes = norm.slice(Math.max(0, m.index - 30), m.index);
+    const depois = norm.slice(m.index + m[0].length, m.index + m[0].length + 30);
+    // "NN anos de idade" é idade, sempre.
+    if (/^\s*de\s+idade\b/.test(depois)) return { presente: true, forma: 'idade' };
+    // Medida de TEMPO não é idade: "de experiência/atuação/mercado/
+    // formação..." logo depois, ou "experiência de" / "mais de" /
+    // "há" logo antes.
+    if (/^\s*(de|na|no)\s+(experiencia|atuacao|mercado|carreira|profissao|trabalho|formacao|formado|empresa|ramo|area|tradicao)\b/.test(depois)) continue;
+    if (/\b(experiencia|atuacao|tempo|mais)\s+de\s*$/.test(antes)) continue;
+    if (/\bha\s*$/.test(antes)) continue;
+    return { presente: true, forma: 'idade' };
+  }
+  return { presente: false, forma: null };
+}
 
 function analisarTexto(texto, nomeEsperado) {
   const original = String(texto || '');
@@ -905,19 +970,10 @@ function analisarTexto(texto, nomeEsperado) {
   // 3) WhatsApp/celular válido (DDD + 9 dígitos)
   campos.whatsapp = Boolean(celularValidoDeTexto(original));
 
-  // 4) Nascimento: data completa com ano plausível, ano rotulado, ou idade.
-  const anoAtual = new Date().getFullYear();
-  const anoPlausivel = (a) => a >= 1935 && a <= anoAtual - 14;
-  const mData = original.match(/\b(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])\/((?:19|20)\d{2})\b/);
-  if (mData && anoPlausivel(Number(mData[3]))) campos.nascimento = true;
-  if (!campos.nascimento) {
-    const rotulado = norm.match(/(nascimento|nasc\.?|data de nascimento|idade)[:\s]*(\d{4})/);
-    if (rotulado && anoPlausivel(Number(rotulado[2]))) campos.nascimento = true;
-  }
-  if (!campos.nascimento) {
-    const mIdade = norm.match(/\b(\d{2})\s*anos\b/);
-    if (mIdade && Number(mIdade[1]) >= 14 && Number(mIdade[1]) <= 80) campos.nascimento = true;
-  }
+  // 4) Nascimento: régua das 3 formas (data completa, ano com
+  // contexto, idade escrita) — ver detectarNascimento acima.
+  const nasc = detectarNascimento(original, norm);
+  campos.nascimento = nasc.presente;
 
   // 5) CEP
   campos.cep = /\b\d{5}-\d{3}\b/.test(original) || /\bcep[:\s]*\d{5}-?\d{3}\b/i.test(original);
@@ -953,6 +1009,29 @@ function analisarTexto(texto, nomeEsperado) {
   }
   if (cpfFormatado || cpfSolto) sensiveis.push('CPF');
   if (/\b\d{1,2}\.\d{3}\.\d{3}-[\dXx]\b/.test(original) || /\brg[:\s]*[\d.\-xX]{6,}/i.test(original)) sensiveis.push('RG');
+  // PIS: formato próprio (000.00000.00-0) ou o rótulo PIS/PASEP com
+  // número — documento pessoal, nunca aceito no currículo.
+  if (/\b\d{3}\.\d{5}\.\d{2}-\d\b/.test(original) || /\bpis(\/pasep)?\b[:\s]*[\d.\-]{8,}/.test(norm)) sensiveis.push('PIS');
+  // CNH: o que dispara é o NÚMERO da habilitação (9+ dígitos depois
+  // do rótulo). O rótulo sozinho NÃO dispara: "CNH B" e "habilitação
+  // categoria B" são informação profissional normal de motorista.
+  const mCnh = norm.match(/\b(cnh|habilitacao)\b\s*(n[ºo]\s*)?[:\s]*([\d.\- ]{8,})/);
+  if (mCnh && mCnh[3].replace(/\D/g, '').length >= 9) sensiveis.push('CNH');
+  // CARTÃO: 4 blocos de 4 dígitos (o formato do número do cartão) ou
+  // o rótulo "cartão" seguido de número longo (13+ dígitos).
+  const mCartao = norm.match(/\bcartao\b[:\s]*([\d\s.\-]{12,})/);
+  if (/\b\d{4}[\s\-]?\d{4}[\s\-]?\d{4}[\s\-]?\d{4}\b/.test(original)
+    || (mCartao && mCartao[1].replace(/\D/g, '').length >= 13)) sensiveis.push('número de cartão');
+  // DADOS BANCÁRIOS: agência com ":", conta corrente/poupança/
+  // bancária com número, "conta:" com número longo, as siglas de
+  // banco (ag./cc:) ou o rótulo "dados bancários". "Conta" solta,
+  // sem contexto de banco ("por conta própria", "conta de luz"),
+  // NÃO dispara.
+  if (/\bagencia\s*(n[ºo]\s*)?[:.]\s*\d{3,}/.test(norm)
+    || /\bconta\s+(corrente|poupanca|bancaria)\b[^0-9]{0,12}\d{3,}/.test(norm)
+    || /\bconta\s*[:]\s*(n[ºo]\s*)?\d{4,}/.test(norm)
+    || /\b(ag|cc)\s*[:.]\s*\d{3,}/.test(norm)
+    || /\bdados\s+bancarios\b/.test(norm)) sensiveis.push('dados bancários');
   // ENDEREÇO COMPLETO DA CASA (regra do Augusto, 23 dez 2026, 15:43):
   // logradouro + número da residência NÃO é "currículo em ordem" — é
   // item de ORIENTAÇÃO, como CPF/RG: o candidato deve deixar só
@@ -960,14 +1039,27 @@ function analisarTexto(texto, nomeEsperado) {
   // busca por proximidade usa). Sem número não é endereço completo:
   // nome da rua sozinho, bairro ou o rótulo "Endereço:" sem número
   // NÃO disparam o apontamento.
-  const numeroNaoEhAno = (texto, m) => {
-    const num = /\d{1,6}/.exec(m[0].slice(m[0].search(/\d/)));
+  // CRITÉRIO DO BAIRRO (Augusto, 23 dez 2026, 16:31): bairro é
+  // ACEITO — bairro sozinho, com ou sem cidade/UF/CEP, NUNCA dispara
+  // o apontamento; ele só existe com logradouro (rua/avenida/...) +
+  // número da casa. Rua sem número acompanhada de bairro também não
+  // dispara. E o "número" que um padrão achou só é número DA CASA
+  // quando não é outra coisa:
+  //  - CEP ("Rua X, 01311-200", "Endereço: Bairro Y, 01311-200"):
+  //    o CEP é campo esperado, não número da casa;
+  //  - ANO de período ("Rua X, 2015 a 2019"): é onde a pessoa
+  //    TRABALHOU, não onde mora.
+  const numeroPareceDaCasa = (texto, m) => {
+    const iDig = m[0].search(/\d/);
+    if (iDig < 0) return true;
+    const num = /\d{1,6}/.exec(m[0].slice(iDig));
     if (!num) return true;
-    if (!/^(19|20)\d{2}$/.test(num[0])) return true;
-    const depois = texto.slice(m.index + m[0].length, m.index + m[0].length + 14);
-    return !/^\s*(a|até|-|–)\s*(19|20)\d{2}/.test(depois); // "Rua X, 2015 a 2019" é período, não número da casa
+    const depois = texto.slice(m.index + iDig + num[0].length, m.index + iDig + num[0].length + 14);
+    if (num[0].length === 5 && /^-\d{3}\b/.test(depois)) return false; // CEP (00000-000), não número da casa
+    if (/^(19|20)\d{2}$/.test(num[0]) && /^\s*(a|até|-|–)\s*(19|20)\d{2}/.test(depois)) return false; // ano de período
+    return true;
   };
-  const testaEndereco = (re, texto = original) => { const m = re.exec(texto); return Boolean(m) && numeroNaoEhAno(texto, m); };
+  const testaEndereco = (re, texto = original) => { const m = re.exec(texto); return Boolean(m) && numeroPareceDaCasa(texto, m); };
   // O endereço rotulado costuma QUEBRAR de linha no meio ("Endereço:
   // Rua X," numa linha, "Quadra 100, Bairro" na seguinte): os padrões
   // com rótulo rodam também sobre a variante com a linha do rótulo
@@ -980,7 +1072,7 @@ function analisarTexto(texto, nomeEsperado) {
   if (endereco) sensiveis.push('endereço completo da casa — orientar a deixar só cidade/UF e CEP');
 
   const faltantes = Object.keys(campos).filter((k) => !campos[k]);
-  return { campos, faltantes, sensiveis };
+  return { campos, faltantes, sensiveis, nascimentoForma: nasc.forma };
 }
 
 // Extração de texto por tipo de arquivo (usada pela triagem e, para os
@@ -1031,6 +1123,7 @@ function triarCurriculo(buf, { nomeArquivo = '', nomeEsperado = '' } = {}) {
       faltantes: a.faltantes.map((k) => CAMPOS_ROTULOS[k]),
       faltantesChaves: a.faltantes,
       sensiveis: a.sensiveis, campos: a.campos,
+      nascimentoForma: a.nascimentoForma || null,
     },
   };
 }
