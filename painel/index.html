@@ -76,6 +76,68 @@
   .cv-texto{white-space:pre-wrap;word-break:break-word;background:#f7f8fa;border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:13px;line-height:1.45;max-height:320px;overflow:auto;text-align:left}
   @media (max-width:560px){ header h1{font-size:22px} }
 </style>
+
+  <style id="modelo-a-gpt-css">
+  /* ===== MODELO A (estudo GPT, 22 dez 2026) — CAMADA VISUAL + MENU LATERAL =====
+     Só apresentação/organização: paleta do estudo (#123D80 / #087E53 /
+     #F4A72A / #C62828 / fundos #FFFFFF e #EDF3F9), cantos arredondados,
+     sombras discretas e o menu principal em barra lateral no computador
+     (fixa) e recolhível no celular. Nenhuma função, campo, trava,
+     rota ou permissão muda. Os grupos de filtros (.abas com id) NÃO
+     são tocados: a lateral mira só o menu principal (#tela-painel > .abas). */
+  :root{
+    --azul:#123D80; --azul2:#123D80; --dourado:#F4A72A; --fundo:#EDF3F9;
+    --verde:#087E53; --vermelho:#C62828; --borda:#C8D6E8; --suave:#5B6B7C;
+  }
+  .cartao{ border-radius:18px; box-shadow:0 4px 14px rgba(18,61,128,.08); }
+  button{ border-radius:12px; }
+  input, select, textarea{ border-radius:12px; }
+  .participante{ border-radius:14px; }
+  #btn-menu-lateral{ display:none; }
+  /* ---- Computador: menu principal vira barra lateral fixa ---- */
+  @media (min-width:1024px){
+    #tela-painel > .abas{
+      position:fixed; left:0; top:0; width:248px; height:100vh; z-index:60;
+      background:var(--azul); flex-direction:column; flex-wrap:nowrap; align-items:stretch;
+      gap:4px; padding:20px 14px; margin-bottom:0; overflow-y:auto;
+      box-shadow:4px 0 18px rgba(18,61,128,.18);
+    }
+    #tela-painel > .abas::before{
+      content:"\1F535  CHANCE NA VAGA\A Painel do Recrutador";
+      white-space:pre-wrap; display:block; color:#fff; font-weight:800;
+      font-size:15px; line-height:1.4; letter-spacing:.03em; padding:2px 10px 16px;
+    }
+    #tela-painel > .abas button{
+      background:transparent; color:#DBE7F7; text-align:left; width:100%;
+      border-radius:12px; padding:12px; font-size:15px;
+    }
+    #tela-painel > .abas button:hover{ background:rgba(255,255,255,.12); }
+    #tela-painel > .abas button.ativa{ background:#fff; color:var(--azul); }
+    body:has(#tela-painel:not(.escondido)) header,
+    body:has(#tela-painel:not(.escondido)) main{ margin-left:248px; }
+    #btn-menu-lateral{ display:none !important; }
+  }
+  /* ---- Celular: menu recolhível (só quando o script criou o botão) ---- */
+  @media (max-width:1023px){
+    body.tem-menu-lateral #btn-menu-lateral{ display:block; width:100%; margin-bottom:12px; }
+    body.tem-menu-lateral #tela-painel > .abas{ display:none; }
+    body.tem-menu-lateral #tela-painel > .abas.menu-aberto{ display:flex; }
+  }
+  </style>
+  <style id="modelo-a-estrutura-css">
+  /* ETAPA 29-CORREÇÃO: estrutura da prévia aprovada do Modelo A —
+     pesquisa única, proximidade, filtros em chips e resultados
+     compactos. Só apresentação: nenhum id/handler/função muda. */
+  .pesquisa-linha{ align-items:flex-end; }
+  .campo-pesquisa{ flex:1 1 180px; }
+  .campo-pesquisa label{ display:block; font-weight:700; color:#123D80; font-size:14px; margin-bottom:5px; }
+  #btn-pesquisar-tudo{ background:#123D80; color:#fff; border-radius:12px; padding:12px 22px; font-weight:800; font-size:16px; }
+  .buscas-legadas{ display:none; }
+  .filtros-titulo{ font-weight:800; color:#123D80; font-size:15px; margin:14px 0 8px; }
+  #cv-filtros button, #imp-filtros button, #cep-raios button{ border-radius:999px; padding:8px 14px; }
+  #lista .participante, #so-lista .participante, #cep-resultado .participante{ background:#fff; border:1.5px solid #d5e0ee; border-radius:14px; padding:12px 14px; }
+  #lista .participante.destacado, #so-lista .participante.destacado, #cep-resultado .participante.destacado{ background:#fff6d8; }
+  </style>
 </head>
 <body>
 <header>
@@ -175,21 +237,29 @@
     <!-- CONSULTA -->
     <div id="aba-consulta">
       <div class="cartao">
-        <h2>Consultar participante</h2>
-        <p class="muted" style="margin-top:0">Três jeitos de achar a pessoa: <strong>pelo código</strong>, <strong>pelo celular</strong> ou <strong>pelo nome completo</strong>. Abrir o cartão registra a sua consulta, como sempre.</p>
-        <p style="margin:10px 0 4px"><strong>🔢 Pelo código</strong></p>
-        <div class="linha">
-          <input id="codigo" inputmode="numeric" placeholder="Ex.: 5056 ou 49 (importado)" />
+        <h2>🔍 Pesquisar candidato</h2>
+        <p class="muted" style="margin-top:0">Um cartão só para achar a pessoa: preencha <strong>um</strong> dos campos — <strong>pelo código</strong>, <strong>pelo celular</strong> ou <strong>pelo nome completo</strong> — e toque em <strong>Pesquisar</strong>. A busca só localiza: o cartão detalhado só abre — e só registra a sua consulta — quando você tocar em <strong>Ver cartão completo</strong>, como sempre.</p>
+        <div class="linha pesquisa-linha">
+          <div class="campo-pesquisa">
+            <label for="busca-nome">👤 Pelo nome completo</label>
+            <input id="busca-nome" autocomplete="off" placeholder="Ex.: Maria Clara Souza" />
+          </div>
+          <div class="campo-pesquisa">
+            <label for="busca-celular">📱 Pelo celular (com DDD)</label>
+            <input id="busca-celular" inputmode="tel" autocomplete="off" placeholder="Ex.: (11) 98765-4321" />
+          </div>
+          <div class="campo-pesquisa">
+            <label for="codigo">🔢 Pelo código</label>
+            <input id="codigo" inputmode="numeric" placeholder="Ex.: 5056 ou 49 (importado)" />
+          </div>
+          <button id="btn-pesquisar-tudo" class="fixo" type="button">Pesquisar</button>
+        </div>
+        <!-- As três buscas de sempre seguem nesta página, com os mesmos
+             ids e handlers — o botão Pesquisar despacha para a certa
+             conforme o campo preenchido. Fora da vista, não somem. -->
+        <div class="buscas-legadas" aria-hidden="true">
           <button id="btn-consultar" class="fixo">Consultar</button>
-        </div>
-        <p style="margin:14px 0 4px"><strong>📱 Pelo celular (com DDD)</strong></p>
-        <div class="linha">
-          <input id="busca-celular" inputmode="tel" autocomplete="off" placeholder="Ex.: (11) 98765-4321" />
           <button id="btn-consultar-celular" class="fixo">Consultar</button>
-        </div>
-        <p style="margin:14px 0 4px"><strong>👤 Pelo nome completo</strong></p>
-        <div class="linha">
-          <input id="busca-nome" autocomplete="off" placeholder="Ex.: Maria Clara Souza" />
           <button id="btn-consultar-nome" class="fixo">Consultar</button>
         </div>
         <div id="consulta-erro"></div>
@@ -205,7 +275,7 @@
     <!-- CURRÍCULOS RECEPCIONADOS -->
     <div id="aba-curriculos" class="escondido">
       <div class="cartao">
-        <h2>📍 Buscar candidatos perto da vaga</h2>
+        <h2>📍 Pesquisar por proximidade</h2>
         <p class="muted">Procura nos currículos <strong>recepcionados</strong> e <strong>importados</strong> ao mesmo tempo, pela distância entre a vaga e a casa do candidato. Quem não tem CEP no currículo <strong>não some</strong>: aparece achado pela <strong>cidade</strong> ou pelo <strong>estado</strong> da vaga, com o selo avisando que a distância não foi medida.</p>
         <p class="muted">🔒 <strong>Pesquisa interna da empresa — o candidato não vê esta busca.</strong> No mapa, a vaga aparece pela <strong>rua e pelo bairro</strong> do CEP (nunca o endereço exato da empresa), e cada candidato é o ponto do <strong>CEP dele</strong> — a rua/região, nunca a casa de ninguém.</p>
         <p style="margin-bottom:6px"><strong>Passo 1 — CEP da vaga</strong></p>
@@ -229,7 +299,7 @@
         <div class="linha">
           <input id="cep-raio" type="number" min="1" max="2000" step="1" value="10" style="flex:0 0 130px" />
           <span class="fixo">km</span>
-          <button id="btn-buscar-cep" class="dourado fixo">🔍 Buscar candidatos</button>
+          <button id="btn-buscar-cep" class="dourado fixo">Buscar perto</button>
         </div>
         <div id="cep-erro"></div>
         <div id="cep-mapa-wrap" class="escondido"><div id="cep-mapa"></div>
@@ -241,6 +311,7 @@
         <h2>📄 Currículos Recepcionados</h2>
         <p class="muted">Currículos enviados pelos candidatos <strong>dentro da ferramenta</strong>, com a triagem automática na chegada (presença dos dados básicos). O selo acompanha o candidato em qualquer consulta pelo código. Vermelho não é da triagem: vermelho é só o alerta do grupo.</p>
         <div id="cv-contadores"></div>
+        <p class="filtros-titulo">🎯 Filtros</p>
         <div class="abas" id="cv-filtros">
           <button data-filtro="todos" class="ativa">Todos</button>
           <button data-filtro="verde">🟢 Em ordem</button>
@@ -287,6 +358,7 @@
           </select>
           <button id="btn-imp-buscar" class="fixo">Buscar</button>
         </div>
+        <p class="filtros-titulo">🎯 Filtros</p>
         <div class="abas" id="imp-filtros" style="margin-top:10px">
           <button data-ifiltro="todos" class="ativa">Todos</button>
           <button data-ifiltro="verde">🟢 Em ordem</button>
@@ -1853,5 +1925,74 @@ $('btn-editar-ident').addEventListener('click', () => {
 });
 if (token) { abrirPainel().catch(() => mostrarTela('tela-login')); }
 </script>
+
+  <script id="modelo-a-gpt-menu">
+  /* ===== MODELO A (estudo GPT, 22 dez 2026) — BOTÃO DO MENU NO CELULAR =====
+     Só apresentação: cria o botão "☰ Menu do painel" (que abre/fecha o
+     menu principal em telas pequenas) e marca o body. Não chama a API,
+     não lê nem grava dados e não altera nenhuma função existente.
+     Sem este script, o menu aparece como sempre (a regra de esconder
+     só vale com a classe que ele mesmo adiciona ao body). */
+  (function(){
+    'use strict';
+    function montar(){
+      var painel = document.getElementById('tela-painel');
+      if(!painel) return;
+      var abas = null;
+      for(var i = 0; i < painel.children.length; i++){
+        var f = painel.children[i];
+        if(f.classList && f.classList.contains('abas') && !f.id){ abas = f; break; }
+      }
+      if(!abas || document.getElementById('btn-menu-lateral')) return;
+      var btn = document.createElement('button');
+      btn.id = 'btn-menu-lateral';
+      btn.type = 'button';
+      btn.className = 'cinza';
+      btn.textContent = '\u2630 Menu do painel';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.addEventListener('click', function(){
+        var aberto = abas.classList.toggle('menu-aberto');
+        btn.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+      });
+      abas.addEventListener('click', function(e){
+        var alvo = e.target;
+        if(alvo && alvo.closest && alvo.closest('button')){
+          abas.classList.remove('menu-aberto');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      painel.insertBefore(btn, abas);
+      document.body.classList.add('tem-menu-lateral');
+    }
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar);
+    else montar();
+  })();
+  </script>
+  <script id="modelo-a-estrutura-js">
+  // ETAPA 29-CORREÇÃO — PESQUISAR ÚNICO (prévia Modelo A): o botão
+  // Pesquisar despacha para a busca certa conforme o campo preenchido.
+  // As três buscas são AS DE SEMPRE (os botões originais seguem na
+  // página, com os mesmos handlers); nada de lógica nova de busca.
+  (function () {
+    var btn = document.getElementById('btn-pesquisar-tudo');
+    if (!btn) return;
+    function pesquisar() {
+      var cod = (document.getElementById('codigo').value || '').trim();
+      var cel = (document.getElementById('busca-celular').value || '').replace(/\D/g, '');
+      var nome = (document.getElementById('busca-nome').value || '').trim();
+      var alvo = 'btn-consultar';
+      if (!cod && cel) alvo = 'btn-consultar-celular';
+      else if (!cod && !cel && nome) alvo = 'btn-consultar-nome';
+      document.getElementById(alvo).click();
+    }
+    btn.addEventListener('click', pesquisar);
+    ['codigo', 'busca-celular', 'busca-nome'].forEach(function (id) {
+      var inp = document.getElementById(id);
+      if (inp) inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); pesquisar(); }
+      });
+    });
+  })();
+  </script>
 </body>
 </html>
