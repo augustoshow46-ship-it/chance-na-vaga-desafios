@@ -138,6 +138,293 @@
   #lista .participante, #so-lista .participante, #cep-resultado .participante{ background:#fff; border:1.5px solid #d5e0ee; border-radius:14px; padding:12px 14px; }
   #lista .participante.destacado, #so-lista .participante.destacado, #cep-resultado .participante.destacado{ background:#fff6d8; }
   </style>
+<style id="anunciar-vaga-css">
+.an-scope{--azul:#123D80; --verde:#087E53; --laranja:#F4A72A; --vermelho:#C62828; --fundo2:#EDF3F9; --cinza:#5b6b7c; color:#1c2733;}
+.an-scope .bloco{background:#fff; border-radius:18px; padding:16px 18px; margin-bottom:14px; box-shadow:0 3px 12px rgba(18,61,128,.08);}
+.an-scope .bloco h2{color:var(--azul); font-size:16.5px; margin-bottom:12px;}
+.an-scope .linha{display:flex; gap:10px; flex-wrap:wrap;}
+.an-scope .campo{flex:1; min-width:170px;}
+.an-scope .campo label{display:block; font-size:13px; font-weight:700; color:var(--azul); margin-bottom:5px;}
+.an-scope .campo input, .an-scope .campo select, .an-scope .campo textarea{width:100%; border:1.5px solid #b9c9dd; border-radius:11px; padding:11px; font-size:15px; font-family:inherit;}
+.an-scope .campo textarea{resize:vertical; min-height:64px;}
+.an-scope .campo.ajuste{flex:1 1 100%; background:#FFF7E6; border:1.5px dashed var(--laranja); border-radius:14px; padding:12px;}
+.an-scope .campo.ajuste label{color:#9a6206;}
+.an-scope .campo.ajuste textarea{background:#fff;}
+.an-scope .btn{background:var(--azul); color:#fff; border:none; border-radius:12px; padding:12px 20px; font-weight:800; cursor:pointer; font-size:15px;}
+.an-scope .btn.verde{background:var(--verde);}
+.an-scope .btn.laranja{background:linear-gradient(90deg,#F4A72A,#e2571e); color:#fff;}
+.an-scope .btn.grande{font-size:17px; padding:15px 26px; border-radius:14px;}
+.an-scope .aviso{font-size:12.5px; color:var(--cinza); margin-top:6px; line-height:1.5;}
+.an-scope .ficticio{color:var(--vermelho); font-size:11.5px; font-weight:700;}
+.an-scope .identidade{background:#fff; border-left:6px solid var(--verde); border-radius:14px; padding:13px 16px; margin-bottom:14px; box-shadow:0 3px 12px rgba(18,61,128,.08); font-size:14.5px; line-height:1.55;}
+.an-scope .identidade b{color:var(--azul);}
+.an-scope .identidade .sub{font-size:12.5px; color:var(--cinza);}
+.an-scope .pergunta{font-size:22px; font-weight:900; color:var(--azul); margin-bottom:10px;}
+.an-scope .busca-vaga{display:flex; gap:10px; flex-wrap:wrap;}
+.an-scope .busca-vaga input{flex:1; min-width:220px; border:2px solid var(--azul); border-radius:14px; padding:15px 16px; font-size:18px; font-weight:600;}
+.an-scope .exemplos{font-size:13px; color:var(--cinza); margin-top:8px;}
+.an-scope .exemplos b{color:var(--azul); cursor:pointer; text-decoration:underline;}
+.an-scope .formatos{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
+.an-scope .formatos .rotulo-f{font-size:13.5px; font-weight:800; color:var(--azul);}
+.an-scope .formato-btn{border:1.5px solid #b9c9dd; background:#fff; border-radius:999px; padding:8px 16px; font-size:13.5px; font-weight:700; cursor:pointer;}
+.an-scope .formato-btn.sel{background:var(--azul); color:#fff; border-color:var(--azul);}
+.an-scope .previa-final-faixa{background:linear-gradient(90deg,#087E53,#0E7C86); color:#fff; border-radius:14px; padding:12px 16px; font-size:15px; font-weight:700; line-height:1.5; margin-bottom:14px; box-shadow:0 6px 18px rgba(8,126,83,.35);}
+.an-scope .previa-final-faixa b{font-weight:900;}
+.an-scope .modelos{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+.an-scope .modelos-wrap.vertical .modelos{grid-template-columns:repeat(auto-fit,minmax(260px,330px)); justify-content:center;}
+.an-scope .cr{border-radius:20px; overflow:hidden; position:relative; display:flex; flex-direction:column; border:3px solid transparent; box-shadow:0 14px 34px rgba(10,20,40,.35);}
+.an-scope .cr.sel{border-color:#19c37d; box-shadow:0 0 0 5px rgba(25,195,125,.35), 0 14px 34px rgba(10,20,40,.35);}
+.an-scope .cr .brilho{position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 42%); z-index:3;}
+.an-scope .cr .pontos{position:absolute; inset:0; pointer-events:none; opacity:.14; background-image:radial-gradient(rgba(255,255,255,.55) 1.3px, transparent 1.4px); background-size:17px 17px; z-index:0;}
+.an-scope .cr > *{position:relative; z-index:2;}
+.an-scope .cr-topo{padding:20px 20px 6px; text-align:left;}
+.an-scope .cr-linha-topo{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;}
+.an-scope .cr-selo-oport{display:inline-flex; align-items:center; gap:7px; font-weight:900; letter-spacing:.08em; font-size:13px; padding:7px 14px; border-radius:10px; transform:rotate(-1.6deg); box-shadow:0 6px 14px rgba(0,0,0,.30);}
+.an-scope .cr-marca{font-size:11.5px; font-weight:800; letter-spacing:.14em; opacity:.92; text-align:right; line-height:1.35;}
+.an-scope .cr-cargo{font-size:37px; font-weight:900; text-transform:uppercase; line-height:1.02; letter-spacing:-.01em; text-shadow:0 3px 0 rgba(0,0,0,.18);}
+.an-scope .cr-cargo .destaque-txt{display:block;}
+.an-scope .cr-sub{font-size:14.5px; font-weight:700; margin-top:7px; opacity:.95; line-height:1.4;}
+.an-scope .cr-chips{display:flex; flex-wrap:wrap; gap:7px; padding:13px 20px 2px;}
+.an-scope .cr-chip{display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:800; padding:7px 11px; border-radius:9px; line-height:1.25;}
+.an-scope .cr-chip svg{width:16px; height:16px; flex:none;}
+.an-scope .cr-salario{margin:14px 20px 0; border-radius:16px; padding:13px 16px 15px; text-align:center; box-shadow:inset 0 0 0 2px rgba(255,255,255,.22), 0 10px 22px rgba(0,0,0,.28);}
+.an-scope .cr-salario .rot{font-size:13px; font-weight:900; letter-spacing:.22em; text-transform:uppercase;}
+.an-scope .cr-salario .val{font-size:47px; font-weight:900; line-height:1.04; letter-spacing:-.01em;}
+.an-scope .cr-salario .comp{font-size:14px; font-weight:800; margin-top:2px;}
+.an-scope .cr-boxes{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; padding:12px 20px 0;}
+.an-scope .cr-box{border-radius:13px; padding:10px 9px; text-align:center; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.20);}
+.an-scope .cr-box .ic{font-size:19px; line-height:1;}
+.an-scope .cr-box .rot{font-size:11px; font-weight:800; margin-top:4px; line-height:1.3; opacity:.92;}
+.an-scope .cr-box .val{font-size:16.5px; font-weight:900; line-height:1.2; margin-top:2px;}
+.an-scope .cr-desc{margin:13px 20px 0; border-radius:13px; padding:11px 14px; font-size:14px; line-height:1.5; display:flex; gap:10px;}
+.an-scope .cr-desc svg{width:24px; height:24px; flex:none; margin-top:1px;}
+.an-scope .cr-desc b{font-weight:900;}
+.an-scope .cr-cols{display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:13px 20px 0;}
+.an-scope .cr-col{border-radius:13px; padding:11px 12px 12px;}
+.an-scope .cr-col h4{font-size:14.5px; font-weight:900; margin-bottom:7px; letter-spacing:.02em;}
+.an-scope .cr-col ul{list-style:none;}
+.an-scope .cr-col li{font-size:13px; line-height:1.42; margin-bottom:5px; display:flex; gap:6px;}
+.an-scope .cr-col li svg{width:15px; height:15px; flex:none; margin-top:1px;}
+.an-scope .cr-col .txt{font-size:13px; line-height:1.5;}
+.an-scope .cr-wa{margin:15px 20px 0; border-radius:15px; padding:13px 15px; display:flex; align-items:center; gap:12px; background:linear-gradient(120deg,#0d7a43,#12a150); color:#fff; box-shadow:0 10px 22px rgba(6,80,40,.40), inset 0 0 0 2px rgba(255,255,255,.25);}
+.an-scope .cr-wa .wa-ic{width:44px; height:44px; flex:none; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,.25);}
+.an-scope .cr-wa .wa-ic svg{width:26px; height:26px; fill:#0d7a43;}
+.an-scope .cr-wa .wa-rot{font-size:12px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; opacity:.95;}
+.an-scope .cr-wa .wa-num{font-size:25px; font-weight:900; line-height:1.1;}
+.an-scope .cr-codigo{display:flex; justify-content:center; padding:13px 20px 0;}
+.an-scope .cr-codigo .selo{display:inline-flex; align-items:center; gap:8px; font-weight:900; font-size:15.5px; letter-spacing:.05em; padding:9px 18px; border-radius:999px; background:linear-gradient(180deg,#FFE066,#F4A72A); color:#3a2703; box-shadow:0 8px 18px rgba(0,0,0,.30), inset 0 0 0 2px rgba(255,255,255,.55);}
+.an-scope .cr-rodape{margin-top:auto; padding:15px 20px 18px; text-align:center;}
+.an-scope .cr-cta{display:block; font-size:24px; font-weight:900; letter-spacing:.03em; text-transform:uppercase; padding:13px 10px; border-radius:14px; box-shadow:0 10px 22px rgba(0,0,0,.30);}
+.an-scope .cr-sorte{font-size:13px; margin-top:10px; line-height:1.45; font-style:italic;}
+.an-scope .cr-end{font-size:11.5px; margin-top:8px; opacity:.85; line-height:1.45;}
+.an-scope .cr .selo-modelo{position:absolute; top:12px; right:12px; z-index:5; background:rgba(255,255,255,.94); color:#123D80; font-size:11px; font-weight:800; border-radius:999px; padding:3px 10px; letter-spacing:.06em;}
+.an-scope .cr .selo-previa{display:none; position:absolute; top:44px; right:12px; z-index:5; background:#19c37d; color:#fff; font-size:11.5px; font-weight:900; border-radius:999px; padding:4px 11px; letter-spacing:.05em; box-shadow:0 6px 14px rgba(0,0,0,.3);}
+.an-scope .cr.sel .selo-previa{display:block;}
+.an-scope .escolher{width:100%; border:none; padding:13px; font-weight:800; font-size:15px; cursor:pointer; background:var(--fundo2); color:var(--azul); position:relative; z-index:2;}
+.an-scope .cr.sel .escolher{background:var(--verde); color:#fff;}
+.an-scope .abrir-modelo{width:100%; border:none; padding:13px; font-weight:800; font-size:15px; cursor:pointer; background:var(--azul); color:#fff; position:relative; z-index:2;}
+.an-scope .abrir-modelo:hover{filter:brightness(1.12);}
+.an-scope .cr .cr-fundo{position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden; display:none;}
+.an-scope .cr.fundo-on .cr-fundo{display:block;}
+.an-scope .cr-fundo svg{position:absolute; inset:0; width:100%; height:100%; display:none;}
+.an-scope .cr.fundo-esc .cr-fundo .fsvg-esc{display:block;}
+.an-scope .cr.fundo-call .cr-fundo .fsvg-call{display:block;}
+.an-scope .cr.fundo-rec .cr-fundo .fsvg-rec{display:block;}
+.an-scope .cr-fundo .fundo-veil{position:absolute; inset:0;}
+.an-scope .fam-azul .cr-fundo .fs1{fill:#ffffff; opacity:.40;}
+.an-scope .fam-azul .cr-fundo .fs2{fill:#A9C6FF; opacity:.38;}
+.an-scope .fam-azul .cr-fundo .fs3{fill:#FFC400; opacity:.30;}
+.an-scope .fam-azul .fundo-veil{background:linear-gradient(160deg, rgba(10,42,107,.44), rgba(15,76,184,.52));}
+.an-scope .fam-petroleo .cr-fundo .fs1{fill:#083F4A; opacity:.22;}
+.an-scope .fam-petroleo .cr-fundo .fs2{fill:#0E6B7A; opacity:.20;}
+.an-scope .fam-petroleo .cr-fundo .fs3{fill:#F26B1D; opacity:.19;}
+.an-scope .fam-petroleo .fundo-veil{background:linear-gradient(180deg, rgba(255,249,240,.38), rgba(255,243,226,.48));}
+.an-scope .fam-azul.fundo-cor-ba .cr-fundo .fs1{fill:#ffffff; opacity:.52;}
+.an-scope .fam-azul.fundo-cor-ba .cr-fundo .fs2{fill:#7FB2FF; opacity:.50;}
+.an-scope .fam-azul.fundo-cor-ba .cr-fundo .fs3{fill:#EAF3FF; opacity:.55;}
+.an-scope .fam-azul.fundo-cor-ba .fundo-veil{background:linear-gradient(160deg, rgba(13,60,150,.40), rgba(37,99,235,.50));}
+.an-scope .fam-petroleo.fundo-cor-ba .cr-fundo .fs1{fill:#1D6FE0; opacity:.30;}
+.an-scope .fam-petroleo.fundo-cor-ba .cr-fundo .fs2{fill:#3B82F6; opacity:.26;}
+.an-scope .fam-petroleo.fundo-cor-ba .cr-fundo .fs3{fill:#93C5FD; opacity:.38;}
+.an-scope .fam-petroleo.fundo-cor-ba .fundo-veil{background:linear-gradient(180deg, rgba(234,243,255,.28), rgba(219,234,254,.38));}
+.an-scope .fam-azul.fundo-cor-pb .cr-fundo .fs1{fill:#ffffff; opacity:.44;}
+.an-scope .fam-azul.fundo-cor-pb .cr-fundo .fs2{fill:#C9CDD4; opacity:.40;}
+.an-scope .fam-azul.fundo-cor-pb .cr-fundo .fs3{fill:#787E88; opacity:.45;}
+.an-scope .fam-azul.fundo-cor-pb .fundo-veil{background:linear-gradient(160deg, rgba(5,5,8,.52), rgba(24,24,28,.60));}
+.an-scope .fam-petroleo.fundo-cor-pb .cr-fundo .fs1{fill:#111111; opacity:.21;}
+.an-scope .fam-petroleo.fundo-cor-pb .cr-fundo .fs2{fill:#3A3A3A; opacity:.19;}
+.an-scope .fam-petroleo.fundo-cor-pb .cr-fundo .fs3{fill:#777777; opacity:.26;}
+.an-scope .fam-petroleo.fundo-cor-pb .fundo-veil{background:linear-gradient(180deg, rgba(246,246,246,.33), rgba(238,238,238,.43));}
+.an-scope .fam-azul{background:linear-gradient(160deg,#0A2A6B 0%,#0F4CB8 55%,#0A2A6B 130%); color:#fff;}
+.an-scope .fam-azul .cr-selo-oport{background:linear-gradient(180deg,#FFD83D,#FFB800); color:#12275e;}
+.an-scope .fam-azul .cr-cargo .destaque-txt{color:#FFC400;}
+.an-scope .fam-azul .cr-chip{background:rgba(255,255,255,.13); color:#fff; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35);}
+.an-scope .fam-azul .cr-chip svg{fill:#FFC400;}
+.an-scope .fam-azul .cr-chip.amarelo{background:#FFC400; color:#12275e;}
+.an-scope .fam-azul .cr-chip.amarelo svg{fill:#12275e;}
+.an-scope .fam-azul .cr-salario{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));}
+.an-scope .fam-azul .cr-salario .val{color:#FFC400; text-shadow:0 3px 0 rgba(0,0,0,.25);}
+.an-scope .fam-azul .cr-box{background:linear-gradient(180deg,#10377f,#0b2a63);}
+.an-scope .fam-azul .cr-box .val{color:#FFC400;}
+.an-scope .fam-azul .cr-desc{background:rgba(255,255,255,.10); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25);}
+.an-scope .fam-azul .cr-desc svg{fill:#FFC400;}
+.an-scope .fam-azul .cr-col{background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22);}
+.an-scope .fam-azul .cr-col h4{color:#FFC400;}
+.an-scope .fam-azul .cr-col li svg{fill:#35d07f;}
+.an-scope .fam-azul .cr-cta{background:linear-gradient(180deg,#FFD83D,#FFB800); color:#12275e;}
+.an-scope .fam-limao{background:linear-gradient(165deg,#050805 0%,#101a0c 55%,#050805 130%); color:#fff;}
+.an-scope .fam-limao .cr-selo-oport{background:linear-gradient(180deg,#B6FF2E,#7ED321); color:#0c1a02;}
+.an-scope .fam-limao .cr-cargo .destaque-txt{color:#9BE815;}
+.an-scope .fam-limao .cr-chip{background:rgba(255,255,255,.07); color:#fff; box-shadow:inset 0 0 0 1.5px rgba(155,232,21,.45);}
+.an-scope .fam-limao .cr-chip svg{fill:#9BE815;}
+.an-scope .fam-limao .cr-chip.limao{background:#9BE815; color:#0c1a02;}
+.an-scope .fam-limao .cr-chip.limao svg{fill:#0c1a02;}
+.an-scope .fam-limao .cr-salario{background:linear-gradient(180deg,rgba(155,232,21,.16),rgba(155,232,21,.03));}
+.an-scope .fam-limao .cr-salario .val{color:#9BE815; text-shadow:0 3px 0 rgba(0,0,0,.5);}
+.an-scope .fam-limao .cr-box{background:#131c10;}
+.an-scope .fam-limao .cr-box .val{color:#FFC400;}
+.an-scope .fam-limao .cr-desc{background:rgba(255,255,255,.05); box-shadow:inset 0 0 0 1.5px rgba(155,232,21,.35);}
+.an-scope .fam-limao .cr-desc svg{fill:#9BE815;}
+.an-scope .fam-limao .cr-col{background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16);}
+.an-scope .fam-limao .cr-col h4{color:#9BE815;}
+.an-scope .fam-limao .cr-col li svg{fill:#9BE815;}
+.an-scope .fam-limao .cr-cta{background:linear-gradient(180deg,#B6FF2E,#7ED321); color:#0c1a02;}
+.an-scope .fam-petroleo{background:linear-gradient(180deg,#FFF9F0 0%,#FFF3E2 60%,#FDEBD3 100%); color:#17323a;}
+.an-scope .fam-petroleo .pontos{background-image:radial-gradient(rgba(8,63,74,.16) 1.3px, transparent 1.4px);}
+.an-scope .fam-petroleo .cr-selo-oport{background:linear-gradient(180deg,#0E6B7A,#083F4A); color:#fff;}
+.an-scope .fam-petroleo .cr-marca{color:#083F4A;}
+.an-scope .fam-petroleo .cr-cargo{color:#083F4A; text-shadow:none;}
+.an-scope .fam-petroleo .cr-cargo .destaque-txt{color:#F26B1D;}
+.an-scope .fam-petroleo .cr-sub{color:#33565f;}
+.an-scope .fam-petroleo .cr-chip{background:#083F4A; color:#fff;}
+.an-scope .fam-petroleo .cr-chip svg{fill:#FFB25E;}
+.an-scope .fam-petroleo .cr-chip.laranja{background:#F26B1D;}
+.an-scope .fam-petroleo .cr-chip.laranja svg{fill:#fff;}
+.an-scope .fam-petroleo .cr-salario{background:linear-gradient(180deg,#FF8A3D,#F26B1D); color:#fff; box-shadow:0 12px 24px rgba(242,107,29,.4);}
+.an-scope .fam-petroleo .cr-salario .val{color:#fff; text-shadow:0 3px 0 rgba(0,0,0,.15);}
+.an-scope .fam-petroleo .cr-box{background:#fff; box-shadow:inset 0 0 0 1.5px #f3d9bd, 0 4px 10px rgba(8,63,74,.10);}
+.an-scope .fam-petroleo .cr-box .val{color:#083F4A;}
+.an-scope .fam-petroleo .cr-desc{background:#fff; box-shadow:inset 0 0 0 1.5px #f3d9bd;}
+.an-scope .fam-petroleo .cr-desc svg{fill:#F26B1D;}
+.an-scope .fam-petroleo .cr-col{background:#fff; box-shadow:inset 0 0 0 1.5px #f3d9bd;}
+.an-scope .fam-petroleo .cr-col h4{color:#083F4A;}
+.an-scope .fam-petroleo .cr-col li svg{fill:#F26B1D;}
+.an-scope .fam-petroleo .cr-cta{background:linear-gradient(180deg,#0E6B7A,#083F4A); color:#fff;}
+.an-scope .fam-petroleo .cr-sorte{color:#33565f;}
+.an-scope .fam-petroleo .cr-end{color:#5b6b7c;}
+.an-scope .fam-dourado{background:linear-gradient(180deg,#FFFFFF 0%,#EFF5FF 55%,#E2EDFF 100%); color:#12275e;}
+.an-scope .fam-dourado .pontos{background-image:radial-gradient(rgba(18,61,128,.14) 1.3px, transparent 1.4px);}
+.an-scope .fam-dourado .cr-selo-oport{background:linear-gradient(180deg,#1753B8,#0B2F6E); color:#FFD83D;}
+.an-scope .fam-dourado .cr-marca{color:#0B2F6E;}
+.an-scope .fam-dourado .cr-cargo{color:#0B2F6E; text-shadow:none;}
+.an-scope .fam-dourado .cr-cargo .destaque-txt{background:linear-gradient(180deg,#2E7CF6,#0F4CB8); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.an-scope .fam-dourado .cr-sub{color:#33507e;}
+.an-scope .fam-dourado .cr-chip{background:#0B2F6E; color:#fff;}
+.an-scope .fam-dourado .cr-chip svg{fill:#FFD83D;}
+.an-scope .fam-dourado .cr-chip.dourado{background:linear-gradient(180deg,#FFD83D,#F4A72A); color:#3a2703;}
+.an-scope .fam-dourado .cr-chip.dourado svg{fill:#3a2703;}
+.an-scope .fam-dourado .cr-salario{background:linear-gradient(180deg,#1753B8,#0B2F6E); color:#fff;}
+.an-scope .fam-dourado .cr-salario .val{color:#FFD83D; text-shadow:0 3px 0 rgba(0,0,0,.25);}
+.an-scope .fam-dourado .cr-box{background:#fff; box-shadow:inset 0 0 0 1.5px #cfdef5, 0 4px 10px rgba(11,47,110,.10);}
+.an-scope .fam-dourado .cr-box .val{color:#0B2F6E;}
+.an-scope .fam-dourado .cr-desc{background:#fff; box-shadow:inset 0 0 0 1.5px #cfdef5;}
+.an-scope .fam-dourado .cr-desc svg{fill:#F4A72A;}
+.an-scope .fam-dourado .cr-col{background:#fff; box-shadow:inset 0 0 0 1.5px #cfdef5;}
+.an-scope .fam-dourado .cr-col h4{color:#0B2F6E;}
+.an-scope .fam-dourado .cr-col li svg{fill:#0E9F6E;}
+.an-scope .fam-dourado .cr-cta{background:linear-gradient(180deg,#FFD83D,#F4A72A); color:#3a2703;}
+.an-scope .fam-dourado .cr-sorte{color:#33507e;}
+.an-scope .fam-dourado .cr-end{color:#5b6b7c;}
+.an-scope .cr-cena{margin:16px 20px 0; border-radius:16px; overflow:hidden; box-shadow:0 10px 22px rgba(8,63,74,.18);}
+.an-scope .cr-cena svg{display:block; width:100%; height:auto;}
+.an-scope .galeria-cr{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+.an-scope .fam-rotulo{font-size:12px; font-weight:900; letter-spacing:.08em; color:var(--cinza); text-transform:uppercase; margin-bottom:7px;}
+.an-scope .criativo{border-radius:18px; overflow:hidden; border:3px solid transparent; box-shadow:0 6px 18px rgba(18,61,128,.15); background:#fff; position:relative; display:flex; flex-direction:column;}
+.an-scope .criativo.sel{border-color:var(--verde); box-shadow:0 0 0 4px rgba(8,126,83,.25), 0 6px 18px rgba(18,61,128,.15);}
+.an-scope .criativo .topo{padding:14px 16px 10px; color:#fff;}
+.an-scope .criativo .topo .contrata{font-size:12px; font-weight:800; letter-spacing:.14em; opacity:.9; padding-right:104px;}
+.an-scope .criativo .topo .cargo{font-size:24px; font-weight:900; line-height:1.15; margin:2px 0;}
+.an-scope .criativo .topo .empresa{font-size:13.5px; font-weight:700; opacity:.95;}
+.an-scope .criativo .corpo{padding:12px 16px 14px; font-size:14px; line-height:1.55; flex:1;}
+.an-scope .criativo .corpo .item{margin-bottom:5px;}
+.an-scope .criativo .corpo .rotulo{font-weight:800; color:var(--azul);}
+.an-scope .criativo .beneficios{background:#FFF7E6; border:1.5px dashed var(--laranja); border-radius:12px; padding:9px 12px; margin:9px 0; font-size:13.5px;}
+.an-scope .criativo .beneficios .rotulo{color:#9a6206;}
+.an-scope .criativo .rodape-criativo{padding:10px 16px 14px; font-size:13px; color:var(--cinza); border-top:1px solid #e3ebf4; line-height:1.5;}
+.an-scope .criativo .candidatar{background:var(--verde); color:#fff; font-weight:800; border-radius:10px; padding:9px 12px; text-align:center; margin-top:8px; font-size:14px;}
+.an-scope .criativo .selo-modelo{position:absolute; top:10px; right:12px; background:rgba(255,255,255,.92); color:#123D80; font-size:11px; font-weight:800; border-radius:999px; padding:3px 10px; letter-spacing:.06em;}
+.an-scope .confirmacao{background:#EAF7F0; border:2px solid var(--verde); border-radius:18px; padding:22px; text-align:center; margin-bottom:14px;}
+.an-scope .confirmacao .ok{font-size:44px;}
+.an-scope .confirmacao h2{color:var(--verde); font-size:22px; margin:6px 0;}
+.an-scope .confirmacao p{font-size:14.5px; color:#33503f; line-height:1.6; max-width:640px; margin:0 auto;}
+.an-scope .pipeline{display:flex; align-items:stretch; justify-content:center; gap:0; flex-wrap:wrap; margin:16px auto 4px; max-width:680px;}
+.an-scope .etapa{flex:1; min-width:120px; background:#fff; border:2px solid #cfd9e6; color:#7a8798; border-radius:12px; padding:9px 6px; font-size:13px; font-weight:800; text-align:center;}
+.an-scope .etapa .n{display:block; font-size:11px; letter-spacing:.1em; font-weight:900; opacity:.75;}
+.an-scope .etapa.feita{background:var(--verde); border-color:var(--verde); color:#fff;}
+.an-scope .etapa.atual{background:#FFF3D6; border-color:var(--laranja); color:#7a4d03;}
+.an-scope .seta{align-self:center; padding:0 5px; color:#9fb0c3; font-weight:900;}
+.an-scope .resumo{background:#fff; border-radius:18px; padding:18px; box-shadow:0 3px 12px rgba(18,61,128,.08);}
+.an-scope .resumo h3{color:var(--azul); margin-bottom:10px; font-size:16px;}
+.an-scope .resumo table{width:100%; border-collapse:collapse; font-size:14.5px;}
+.an-scope .resumo td{padding:8px 6px; border-bottom:1px solid #e3ebf4; vertical-align:top;}
+.an-scope .resumo td.k{font-weight:800; color:var(--azul); width:210px;}
+.an-scope .custo{background:#FFF7E6; border:1.5px dashed var(--laranja); border-radius:12px; padding:10px 14px; font-size:14px; margin-top:12px;}
+.an-scope .custo b{color:#9a6206;}
+.an-scope .pedido{display:flex; align-items:flex-start; gap:12px; border:1.5px solid #d5e0ee; border-radius:14px; padding:12px 14px; margin-bottom:9px; background:#fff; flex-wrap:wrap;}
+.an-scope .pedido .icone{width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex:none; color:#fff;}
+.an-scope .pedido b{font-size:15.5px;}
+.an-scope .pedido .meta{font-size:13px; color:var(--cinza); line-height:1.5;}
+.an-scope .pedido .ajuste-linha{font-size:13px; color:#7a4d03; background:#FFF7E6; border:1px dashed var(--laranja); border-radius:9px; padding:5px 9px; margin-top:6px; display:inline-block; line-height:1.45;}
+.an-scope .status{font-size:11.5px; font-weight:800; border-radius:999px; padding:3px 10px; color:#fff; white-space:nowrap; margin-left:auto;}
+.an-scope .status.rec{background:#2a5aa8;}
+.an-scope .status.pre{background:var(--laranja); color:#3a2703;}
+.an-scope .status.apr{background:#0E7C86;}
+.an-scope .status.pub{background:var(--verde);}
+.an-scope .total-mes{background:var(--azul); color:#fff; border-radius:14px; padding:16px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;}
+.an-scope .total-mes .n{font-size:26px; font-weight:900;}
+.an-scope .total-mes .t{font-size:13.5px; opacity:.9;}
+.an-scope .regime-dd{position:relative;}
+.an-scope .regime-btn{width:100%; border:1.5px solid var(--azul); background:#EAF1FB; color:var(--azul); border-radius:11px; padding:11px 14px; font-size:15px; font-weight:700; cursor:pointer; text-align:left; font-family:inherit;}
+.an-scope .regime-lista{display:none; position:absolute; top:calc(100% + 5px); left:0; right:0; z-index:50; background:#fff; border:2px solid var(--azul); border-radius:12px; box-shadow:0 16px 34px rgba(18,61,128,.28); overflow:hidden;}
+.an-scope .regime-lista.aberta{display:block;}
+.an-scope .regime-opt{display:block; width:100%; text-align:left; padding:12px 14px; background:#fff; border:none; border-bottom:1px solid #e3ebf4; font-size:15px; font-weight:600; cursor:pointer; font-family:inherit; color:#1c2733;}
+.an-scope .regime-opt:last-child{border-bottom:none;}
+.an-scope .regime-opt:hover{background:var(--fundo2);}
+.an-scope .regime-opt.sel{background:#EAF1FB; color:var(--azul); font-weight:800;}
+.an-scope .ult-pub{font-size:12.5px; color:var(--cinza); background:#fff; border:1.5px dashed #b9c9dd; border-radius:11px; padding:8px 11px; margin-top:10px; line-height:1.55;}
+.an-scope .ult-pub b{color:var(--azul);}
+.an-scope .alerta-rep{display:none; border:2px solid #E8A33D; background:#FFF6E0; border-radius:14px; padding:14px 16px; margin-top:14px;}
+.an-scope .alerta-rep.vis{display:block;}
+.an-scope .alerta-rep p{font-size:14.5px; line-height:1.6; color:#5c4303;}
+.an-scope .alerta-rep .acoes{display:flex; gap:10px; flex-wrap:wrap; margin-top:11px;}
+.an-scope .regiao-ok{display:none; border:2px solid var(--verde); background:#EAF7F0; border-radius:14px; padding:12px 16px; margin-top:14px;}
+.an-scope .regiao-ok.vis{display:block;}
+.an-scope .regiao-ok p{font-size:14.5px; line-height:1.6; color:#1e4630;}
+.an-scope .cod-badge{display:inline-block; background:var(--azul); color:#fff; font-weight:900; font-size:13px; border-radius:8px; padding:2px 8px; margin-right:8px; vertical-align:middle;}
+.an-scope .unidade-opt .u-sub{display:block; font-size:12.5px; font-weight:600; color:var(--cinza); margin-top:3px; margin-left:44px; line-height:1.45;}
+.an-scope .atalho-unidade{display:none; border:2px solid var(--verde); background:#EAF7F0; border-radius:14px; padding:13px 16px; margin-top:13px;}
+.an-scope .atalho-unidade.vis{display:block;}
+.an-scope .atalho-unidade p{font-size:14.5px; line-height:1.6; color:#1e4630;}
+.an-scope .atalho-unidade .acoes{margin-top:10px;}
+@media (max-width:760px){
+.an-scope .modelos, .an-scope .galeria-cr{grid-template-columns:1fr;}
+.an-scope .cr-cargo{font-size:32px;}
+.an-scope .cr-salario .val{font-size:40px;}
+.an-scope .cr-cols{grid-template-columns:1fr;}
+.an-scope .resumo td.k{width:130px;}
+.an-scope .seta{display:none;}
+.an-scope .etapa{min-width:44%; margin-bottom:6px;}
+}
+.an-scope .modelos-wrap.vertical .cr-cargo{font-size:41px;}
+.an-scope .modelos-wrap.vertical .cr-salario .val{font-size:53px;}
+.an-scope .modelos-wrap.vertical .cr-topo{padding-top:26px;}
+.an-scope .modelos-wrap.vertical .cr-rodape{padding-bottom:24px;}
+.an-scope .modelos-wrap.vertical .cr-cols{grid-template-columns:1fr;}
+/* Botão Anunciar Vaga em destaque no menu do painel (item 24) */
+#aba-anunciar-btn{background:linear-gradient(90deg,#F4A72A,#e2571e);color:#fff;font-weight:800;border:2px solid #c94f12;}
+#aba-anunciar-btn:hover{filter:brightness(1.07);}
+#contador-central{font-weight:800;}
+</style>
 </head>
 <body>
 <header>
@@ -224,6 +511,8 @@
 
     <div class="abas">
       <button data-aba="consulta" class="ativa">🔎 Consultar</button>
+      <button data-aba="anunciar" id="aba-anunciar-btn">📣 Anunciar Vaga</button>
+      <button data-aba="meuspedidos" id="aba-meuspedidos-btn">📁 Meus pedidos de anúncio</button>
       <button data-aba="curriculos">📄 Currículos</button>
       <button data-aba="importados">📥 Importados <span id="contador-imp"></span></button>
       <button data-aba="quarentena" id="aba-quarentena-btn" class="escondido">🚧 Quarentena <span id="contador-quar"></span></button>
@@ -232,6 +521,7 @@
       <button data-aba="contratos">📄 Contratos para Assinar</button>
       <button data-aba="dialogo">📝 O que eu fiz</button>
       <button data-aba="admin" id="aba-admin" class="escondido">🛡️ Admin</button>
+      <button data-aba="central" id="aba-central-btn" class="escondido">📣 Pedidos de anúncio <span id="contador-central"></span></button>
     </div>
 
     <!-- CONSULTA -->
@@ -423,6 +713,154 @@
         <div id="admin-lista"></div>
       </div>
     </div>
+    <!-- ANUNCIAR VAGA (item 24 do api/panel.js) -->
+    <div id="aba-anunciar" class="escondido">
+      <div class="an-scope">
+        <div class="identidade" id="an-identidade">Carregando os seus dados do login…</div>
+
+        <section class="bloco">
+          <div class="pergunta">Que vaga você quer anunciar?</div>
+          <div class="linha">
+            <div class="campo">
+              <label for="an-unidade">🏢 Para qual unidade é esta contratação?</label>
+              <select id="an-unidade"></select>
+              <p class="aviso">Escolher a unidade puxa o endereço e o WhatsApp dela (do último anúncio da unidade) e marca o centro de custo certo no pedido.</p>
+            </div>
+          </div>
+          <div class="atalho-unidade escondido" id="an-atalho"></div>
+          <div class="busca-vaga" style="margin-top:12px;">
+            <input id="an-busca" type="text" placeholder="Digite o cargo — ex.: recepcionista, negociador, auxiliar administrativo…">
+            <button class="btn" id="an-btn-buscar" type="button">🔎 Ver modelos</button>
+          </div>
+          <div class="exemplos">Digitando o cargo, sobem só os modelos daquela área. Não achou o seu cargo? A <b>galeria completa</b>, no fim da tela, tem todos os modelos — e o botão de montar com o layout-base aparece quando nenhum modelo pronto combina.</div>
+        </section>
+
+        <section class="bloco escondido" id="an-modelos-bloco">
+          <h2>🎨 Modelos prontos para <span id="an-titulo-vaga"></span></h2>
+          <div class="previa-final-faixa">👀 <b>PRÉVIA FINAL:</b> os modelos abaixo mostram <b>exatamente como o seu anúncio vai sair</b>. Ajuste os dados no formulário e veja o criativo mudar na hora — confira tudo antes de enviar para a central.</div>
+          <div class="formatos">
+            <span class="rotulo-f">Formato do criativo:</span>
+            <button class="formato-btn sel" id="an-fmt-feed" type="button">📰 Feed (quadrado)</button>
+            <button class="formato-btn" id="an-fmt-vertical" type="button">📱 Reels / Stories (vertical)</button>
+            <span class="aviso" style="margin:0;">O mesmo modelo serve para o feed, para Reels/Stories e para as bases de emprego — só muda o formato.</span>
+          </div>
+          <div class="modelos-wrap" id="an-modelos-wrap"><div class="modelos" id="an-modelos"></div></div>
+          <div class="ult-pub" id="an-hist"></div>
+          <div id="an-alerta-box"></div>
+        </section>
+
+        <section class="bloco escondido" id="an-form-bloco">
+          <h2>✏️ Ajuste os dados — o criativo muda na hora</h2>
+          <div class="linha">
+            <div class="campo"><label for="an-f-salario">Salário / valor em destaque</label><input type="text" id="an-f-salario"></div>
+            <div class="campo"><label for="an-f-horario">Horário de trabalho</label><input type="text" id="an-f-horario"></div>
+          </div>
+          <div class="linha" style="margin-top:10px;">
+            <div class="campo">
+              <label>Regime de contratação — toque no campo e escolha o formato do contrato</label>
+              <div class="regime-dd" id="an-regime-dd">
+                <button type="button" class="regime-btn" id="an-regime-btn">📋 Regime: <b id="an-regime-atual">CLT</b> <span style="float:right;">▾</span></button>
+                <div class="regime-lista" id="an-regime-lista"></div>
+              </div>
+              <p class="aviso" style="margin-top:5px;">São os mesmos regimes que o painel já usa no registro de contratação. A escolha muda o criativo na hora.</p>
+            </div>
+          </div>
+          <div class="linha" style="margin-top:10px;">
+            <div class="campo">
+              <label>🖼️ Fundo do criativo — toque no campo e escolha a cena de fundo</label>
+              <div class="regime-dd" id="an-fundo-dd">
+                <button type="button" class="regime-btn" id="an-fundo-btn">🖼️ Fundo: <b id="an-fundo-atual">Liso (cores do modelo)</b> <span style="float:right;">▾</span></button>
+                <div class="regime-lista" id="an-fundo-lista">
+                  <button type="button" class="regime-opt an-fundo-opt sel" data-fundo="liso">Liso — cores do modelo (o atual)</button>
+                  <button type="button" class="regime-opt an-fundo-opt" data-fundo="escritorio">🏢 Escritório</button>
+                  <button type="button" class="regime-opt an-fundo-opt" data-fundo="callcenter">🎧 Central de telemarketing (call center)</button>
+                  <button type="button" class="regime-opt an-fundo-opt" data-fundo="recepcao">🛎️ Recepção</button>
+                </div>
+              </div>
+              <p class="aviso" style="margin-top:5px;">A cena é desenhada atrás do texto, com um véu da cor do modelo — o anúncio continua 100% legível. <b>Quer um fundo diferente destes?</b> Peça no campo <b>“Sugerir um ajuste”</b>, aqui embaixo, que o setor prepara e ele entra na galeria.</p>
+            </div>
+            <div class="campo">
+              <label>🎨 Cor do fundo — variação da cena escolhida</label>
+              <div class="regime-dd" id="an-fundocor-dd">
+                <button type="button" class="regime-btn" id="an-fundocor-btn">🎨 Cor: <b id="an-fundocor-atual">Cores do modelo</b> <span style="float:right;">▾</span></button>
+                <div class="regime-lista" id="an-fundocor-lista">
+                  <button type="button" class="regime-opt an-fundocor-opt sel" data-fundocor="modelo">Cores do modelo</button>
+                  <button type="button" class="regime-opt an-fundocor-opt" data-fundocor="ba">Branco e azul</button>
+                  <button type="button" class="regime-opt an-fundocor-opt" data-fundocor="pb">Preto e branco</button>
+                </div>
+              </div>
+              <p class="aviso" style="margin-top:5px;">A mesma cena, em outra combinação de cores — muda no criativo na hora. Vale quando o fundo não é o liso.</p>
+            </div>
+          </div>
+          <div class="linha" style="margin-top:10px;">
+            <div class="campo"><label for="an-f-fone">📱 WhatsApp que sai no anúncio — o número que você digitar entra <b>exatamente</b> como digitado</label><input type="text" id="an-f-fone" placeholder="Ex.: (11) 98765-4321"></div>
+            <div class="campo"><label for="an-f-qtd">Quantidade de vagas</label><input type="number" id="an-f-qtd" min="1" max="999" value="1"></div>
+          </div>
+          <div class="linha" style="margin-top:10px;">
+            <div class="campo"><label for="an-f-endereco">Endereço / local de trabalho (cidade/UF no fim — é ele que define a região do alerta de repetição)</label><input type="text" id="an-f-endereco" placeholder="Ex.: Av. Paulista, 1000 — Bela Vista, São Paulo/SP"></div>
+          </div>
+          <div class="linha" style="margin-top:10px;">
+            <div class="campo"><label for="an-f-descricao">Descrição da vaga (o que a pessoa vai fazer)</label><textarea id="an-f-descricao"></textarea></div>
+          </div>
+          <div class="linha" style="margin-top:10px;">
+            <div class="campo"><label for="an-f-beneficios">Benefícios (separe por vírgula — aparecem no criativo na hora)</label><textarea id="an-f-beneficios"></textarea></div>
+          </div>
+          <div class="linha" style="margin-top:10px;">
+            <div class="campo ajuste"><label for="an-f-ajuste">✏️ Sugerir um ajuste no texto (opcional)</label><textarea id="an-f-ajuste" placeholder="Ex.: trocar “início imediato” por “início em janeiro”; pedir um fundo novo para este anúncio…"></textarea><p class="aviso" style="margin-top:4px;">Achou algo para corrigir no texto do modelo — ou quer um fundo que ainda não existe na galeria? Escreva aqui: a sua sugestão <b>viaja junto com o pedido</b> e o setor do Chance na Vaga aplica o ajuste na <b>pré-análise</b>, antes de publicar.</p></div>
+          </div>
+          <div class="custo" id="an-custo-box">💰 <b>Custo por publicação: a definir</b> · Centro de custo deste pedido: <b id="an-custo-cc">—</b></div>
+          <p style="margin-top:14px;"><button class="btn verde grande" id="an-enviar" type="button">📨 Enviar para a central de publicação</button></p>
+          <p class="aviso">Enviar <b>não publica</b> o anúncio: o pedido vai para a <b>central do Chance na Vaga</b>, que faz a pré-análise e publica. Você acompanha o andamento em <b>📁 Meus pedidos de anúncio</b>.</p>
+        </section>
+
+        <section class="bloco confirmacao escondido" id="an-confirmacao">
+          <div class="ok-grande">✅</div>
+          <h2 style="text-align:center;">Pedido enviado para a central!</h2>
+          <p style="text-align:center;" class="aviso">O seu anúncio <b>não foi publicado ainda</b> — ele entrou na fila da central do Chance na Vaga com o status <b>Recebido</b>:</p>
+          <div class="pipeline">
+            <span class="etapa atual">📥 Recebido</span><span class="seta">→</span>
+            <span class="etapa">🔎 Em pré-análise</span><span class="seta">→</span>
+            <span class="etapa">✔ Aprovado</span><span class="seta">→</span>
+            <span class="etapa">🚀 Publicado</span>
+          </div>
+          <table class="resumo" id="an-resumo"></table>
+          <div class="custo">💰 <b>Custo por publicação: a definir</b> · Centro de custo do pedido: <b id="an-conf-cc">—</b></div>
+          <p style="text-align:center; margin-top:16px;">
+            <button class="btn" id="an-conf-pedidos" type="button">📁 Acompanhar em Meus pedidos</button>
+            <button class="btn laranja" id="an-conf-outra" type="button">📣 Anunciar outra vaga</button>
+          </p>
+        </section>
+
+        <section class="bloco">
+          <h2>🎨 Galeria de modelos</h2>
+          <p class="aviso" style="margin:0 0 14px;">Estes são os criativos da galeria no padrão dos anúncios reais do Chance na Vaga — título gigante, salário em destaque, requisitos e benefícios lado a lado e a faixa do WhatsApp. Toque em <b>“Abrir modelo”</b> para carregar o estilo no editor. <b>Mas você não precisa passear pela galeria:</b> ela é só um apoio — a <b>busca no topo da tela</b> já traz apenas os modelos da vaga que você digitou. Embaixo de cada modelo, a linha <b>“Última publicação”</b> mostra quem publicou, em qual unidade e centro de custo, e quando.</p>
+          <div class="galeria-cr" id="an-galeria"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- MEUS PEDIDOS DE ANÚNCIO (item 24) -->
+    <div id="aba-meuspedidos" class="escondido">
+      <div class="an-scope">
+        <section class="bloco">
+          <h2>📁 Meus pedidos de anúncio</h2>
+          <p class="aviso">Cada pedido que você enviou para a central aparece aqui, com o andamento ao vivo: <b>Recebido → Em pré-análise → Aprovado → Publicado</b>. Quem publica é a central — aqui você só acompanha (e pode excluir um pedido que ainda está como Recebido).</p>
+          <div id="meus-pedidos-lista"><p class="aviso">Carregando…</p></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- CENTRAL DE PUBLICAÇÃO (item 24, só admin) -->
+    <div id="aba-central" class="escondido">
+      <div class="an-scope">
+        <section class="bloco">
+          <h2>📣 Pedidos de anúncio — central de publicação</h2>
+          <p class="aviso">Fila da central: todos os pedidos dos recrutadores, com o criativo, a sugestão de ajuste de cada um e o botão para andar o status um passo de cada vez. Publicar é ato da central — o recrutador nunca publica direto.</p>
+          <div id="central-lista"><p class="aviso">Carregando…</p></div>
+        </section>
+      </div>
+    </div>
+
   </section>
 </main>
 
@@ -529,6 +967,7 @@ async function abrirPainel() {
   $('quem').textContent = `${me.ident.nome} (${me.label})`;
   $('quem-empresa').textContent = me.ident.nomeFantasia;
   $('aba-admin').classList.toggle('escondido', me.role !== 'admin');
+  $('aba-central-btn').classList.toggle('escondido', me.role !== 'admin');
   // Nível diretoria: a caixa só aparece para quem tem segunda senha
   // cadastrada; travada pede a senha, desbloqueada só avisa. Os botões
   // de excluir das listas leem esta marca global.
@@ -1901,8 +2340,11 @@ document.querySelectorAll('button[data-aba]').forEach((b) => {
   b.addEventListener('click', async () => {
     document.querySelectorAll('button[data-aba]').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
-    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'contratos', 'dialogo', 'admin', 'quarentena']) $('aba-' + a).classList.add('escondido');
+    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'contratos', 'dialogo', 'admin', 'quarentena', 'anunciar', 'meuspedidos', 'central']) $('aba-' + a).classList.add('escondido');
     $('aba-' + b.dataset.aba).classList.remove('escondido');
+    if (b.dataset.aba === 'anunciar') await carregarAnunciar();
+    if (b.dataset.aba === 'meuspedidos') await carregarMeusPedidos();
+    if (b.dataset.aba === 'central') await carregarCentral();
     if (b.dataset.aba === 'curriculos') await carregarCurriculos();
     if (b.dataset.aba === 'importados') await carregarImportados();
     if (b.dataset.aba === 'pastas') await carregarPastas();
@@ -2009,5 +2451,764 @@ if (token) { abrirPainel().catch(() => mostrarTela('tela-login')); }
     });
   })();
   </script>
+<script id="anunciar-vaga-js">
+/* ===== BOTÃO "📣 ANUNCIAR VAGA" (item 24 do api/panel.js) =====
+   Tela do próprio painel: busca de modelos por área, editor ao vivo,
+   histórico real e envio do PEDIDO para a central de publicação.
+   Publicar é ato da central (admin) — aqui o recrutador só pede. */
+const AN_FLUXO = ['Recebido', 'Em pré-análise', 'Aprovado', 'Publicado'];
+const AN_FUNDO_HTML = `<svg class="fsvg-esc" viewBox="0 0 400 640" preserveAspectRatio="xMidYMid slice">
+                    <rect class="fs2" x="18" y="26" width="112" height="176"/>
+                    <rect class="fs2" x="144" y="26" width="112" height="176"/>
+                    <rect class="fs2" x="270" y="26" width="112" height="176"/>
+                    <rect class="fs1" x="70" y="26" width="7" height="176"/>
+                    <rect class="fs1" x="196" y="26" width="7" height="176"/>
+                    <rect class="fs1" x="322" y="26" width="7" height="176"/>
+                    <rect class="fs1" x="18" y="108" width="112" height="7"/>
+                    <rect class="fs1" x="144" y="108" width="112" height="7"/>
+                    <rect class="fs1" x="270" y="108" width="112" height="7"/>
+                    <rect class="fs1" x="66" y="212" width="4" height="30"/>
+                    <rect class="fs1" x="196" y="212" width="4" height="30"/>
+                    <rect class="fs1" x="326" y="212" width="4" height="30"/>
+                    <path class="fs3" d="M48 268 L92 268 L80 240 L60 240 Z"/>
+                    <path class="fs3" d="M178 268 L222 268 L210 240 L190 240 Z"/>
+                    <path class="fs3" d="M308 268 L352 268 L340 240 L320 240 Z"/>
+                    <rect class="fs1" x="52" y="356" width="36" height="52" rx="7"/>
+                    <rect class="fs1" x="182" y="356" width="36" height="52" rx="7"/>
+                    <rect class="fs1" x="312" y="356" width="36" height="52" rx="7"/>
+                    <rect class="fs2" x="40" y="300" width="56" height="40"/>
+                    <rect class="fs2" x="172" y="300" width="56" height="40"/>
+                    <rect class="fs2" x="302" y="300" width="56" height="40"/>
+                    <rect class="fs1" x="62" y="340" width="12" height="10"/>
+                    <rect class="fs1" x="192" y="340" width="12" height="10"/>
+                    <rect class="fs1" x="322" y="340" width="12" height="10"/>
+                    <rect class="fs1" x="22" y="350" width="356" height="12"/>
+                    <rect class="fs1" x="34" y="362" width="10" height="66"/>
+                    <rect class="fs1" x="356" y="362" width="10" height="66"/>
+                    <rect class="fs1" x="36" y="520" width="44" height="60" rx="8"/>
+                    <rect class="fs1" x="176" y="520" width="44" height="60" rx="8"/>
+                    <rect class="fs1" x="316" y="520" width="44" height="60" rx="8"/>
+                    <rect class="fs2" x="22" y="456" width="66" height="48"/>
+                    <rect class="fs2" x="162" y="456" width="66" height="48"/>
+                    <rect class="fs2" x="302" y="456" width="66" height="48"/>
+                    <rect class="fs1" x="50" y="504" width="12" height="12"/>
+                    <rect class="fs1" x="190" y="504" width="12" height="12"/>
+                    <rect class="fs1" x="330" y="504" width="12" height="12"/>
+                    <rect class="fs1" x="14" y="516" width="372" height="13"/>
+                    <rect class="fs1" x="26" y="529" width="11" height="80"/>
+                    <rect class="fs1" x="363" y="529" width="11" height="80"/>
+                    <rect class="fs1" x="0" y="618" width="400" height="6"/>
+                  </svg>
+                  <svg class="fsvg-call" viewBox="0 0 400 640" preserveAspectRatio="xMidYMid slice">
+                    <rect class="fs2" x="104" y="26" width="192" height="88"/>
+                    <rect class="fs1" x="122" y="88" width="16" height="14"/>
+                    <rect class="fs1" x="146" y="76" width="16" height="26"/>
+                    <rect class="fs1" x="170" y="66" width="16" height="36"/>
+                    <rect class="fs1" x="194" y="56" width="16" height="46"/>
+                    <circle class="fs3" cx="238" cy="44" r="5"/>
+                    <g>
+                      <rect class="fs1" x="42" y="138" width="52" height="34" rx="15"/>
+                      <circle class="fs1" cx="68" cy="126" r="15"/>
+                      <rect class="fs3" x="50" y="116" width="7" height="16" rx="3"/>
+                      <rect class="fs3" x="79" y="116" width="7" height="16" rx="3"/>
+                      <rect class="fs2" x="40" y="140" width="58" height="42"/>
+                      <rect class="fs1" x="167" y="138" width="52" height="34" rx="15"/>
+                      <circle class="fs1" cx="193" cy="126" r="15"/>
+                      <rect class="fs3" x="175" y="116" width="7" height="16" rx="3"/>
+                      <rect class="fs3" x="204" y="116" width="7" height="16" rx="3"/>
+                      <rect class="fs2" x="165" y="140" width="58" height="42"/>
+                      <rect class="fs1" x="292" y="138" width="52" height="34" rx="15"/>
+                      <circle class="fs1" cx="318" cy="126" r="15"/>
+                      <rect class="fs3" x="300" y="116" width="7" height="16" rx="3"/>
+                      <rect class="fs3" x="329" y="116" width="7" height="16" rx="3"/>
+                      <rect class="fs2" x="290" y="140" width="58" height="42"/>
+                      <rect class="fs1" x="14" y="186" width="372" height="12"/>
+                      <rect class="fs2" x="14" y="198" width="372" height="30"/>
+                    </g>
+                    <g>
+                      <rect class="fs1" x="42" y="300" width="52" height="34" rx="15"/>
+                      <circle class="fs1" cx="68" cy="288" r="15"/>
+                      <rect class="fs3" x="50" y="278" width="7" height="16" rx="3"/>
+                      <rect class="fs3" x="79" y="278" width="7" height="16" rx="3"/>
+                      <rect class="fs2" x="40" y="302" width="58" height="42"/>
+                      <rect class="fs1" x="167" y="300" width="52" height="34" rx="15"/>
+                      <circle class="fs1" cx="193" cy="288" r="15"/>
+                      <rect class="fs3" x="175" y="278" width="7" height="16" rx="3"/>
+                      <rect class="fs3" x="204" y="278" width="7" height="16" rx="3"/>
+                      <rect class="fs2" x="165" y="302" width="58" height="42"/>
+                      <rect class="fs1" x="292" y="300" width="52" height="34" rx="15"/>
+                      <circle class="fs1" cx="318" cy="288" r="15"/>
+                      <rect class="fs3" x="300" y="278" width="7" height="16" rx="3"/>
+                      <rect class="fs3" x="329" y="278" width="7" height="16" rx="3"/>
+                      <rect class="fs2" x="290" y="302" width="58" height="42"/>
+                      <rect class="fs1" x="14" y="348" width="372" height="12"/>
+                      <rect class="fs2" x="14" y="360" width="372" height="30"/>
+                    </g>
+                    <g>
+                      <rect class="fs1" x="42" y="462" width="52" height="34" rx="15"/>
+                      <circle class="fs1" cx="68" cy="450" r="15"/>
+                      <rect class="fs3" x="50" y="440" width="7" height="16" rx="3"/>
+                      <rect class="fs3" x="79" y="440" width="7" height="16" rx="3"/>
+                      <rect class="fs2" x="40" y="464" width="58" height="42"/>
+                      <rect class="fs1" x="167" y="462" width="52" height="34" rx="15"/>
+                      <circle class="fs1" cx="193" cy="450" r="15"/>
+                      <rect class="fs3" x="175" y="440" width="7" height="16" rx="3"/>
+                      <rect class="fs3" x="204" y="440" width="7" height="16" rx="3"/>
+                      <rect class="fs2" x="165" y="464" width="58" height="42"/>
+                      <rect class="fs1" x="292" y="462" width="52" height="34" rx="15"/>
+                      <circle class="fs1" cx="318" cy="450" r="15"/>
+                      <rect class="fs3" x="300" y="440" width="7" height="16" rx="3"/>
+                      <rect class="fs3" x="329" y="440" width="7" height="16" rx="3"/>
+                      <rect class="fs2" x="290" y="464" width="58" height="42"/>
+                      <rect class="fs1" x="14" y="510" width="372" height="12"/>
+                      <rect class="fs2" x="14" y="522" width="372" height="30"/>
+                    </g>
+                    <rect class="fs1" x="0" y="618" width="400" height="6"/>
+                  </svg>
+                  <svg class="fsvg-rec" viewBox="0 0 400 640" preserveAspectRatio="xMidYMid slice">
+                    <rect class="fs2" x="30" y="20" width="5" height="270"/>
+                    <rect class="fs2" x="130" y="20" width="5" height="270"/>
+                    <rect class="fs2" x="265" y="20" width="5" height="270"/>
+                    <rect class="fs2" x="365" y="20" width="5" height="270"/>
+                    <circle class="fs2" cx="200" cy="86" r="32"/>
+                    <rect class="fs1" x="197" y="62" width="5" height="24"/>
+                    <rect class="fs1" x="200" y="84" width="18" height="5"/>
+                    <rect class="fs1" x="66" y="120" width="4" height="34"/>
+                    <path class="fs3" d="M46 182 L90 182 L78 152 L58 152 Z"/>
+                    <rect class="fs1" x="326" y="120" width="4" height="34"/>
+                    <path class="fs3" d="M306 182 L350 182 L338 152 L318 152 Z"/>
+                    <path class="fs1" d="M84 306 L112 306 L108 282 L88 282 Z"/>
+                    <ellipse class="fs3" cx="98" cy="272" rx="9" ry="17"/>
+                    <ellipse class="fs3" cx="84" cy="278" rx="8" ry="13" transform="rotate(-24 84 278)"/>
+                    <ellipse class="fs3" cx="112" cy="278" rx="8" ry="13" transform="rotate(24 112 278)"/>
+                    <rect class="fs2" x="238" y="264" width="58" height="40"/>
+                    <rect class="fs1" x="262" y="304" width="10" height="10"/>
+                    <rect class="fs1" x="28" y="314" width="344" height="16" rx="6"/>
+                    <rect class="fs1" x="40" y="330" width="320" height="96" rx="8"/>
+                    <rect class="fs2" x="66" y="344" width="7" height="68"/>
+                    <rect class="fs2" x="120" y="344" width="7" height="68"/>
+                    <rect class="fs2" x="196" y="344" width="7" height="68"/>
+                    <rect class="fs2" x="272" y="344" width="7" height="68"/>
+                    <rect class="fs2" x="326" y="344" width="7" height="68"/>
+                    <rect class="fs2" x="30" y="470" width="158" height="48" rx="13"/>
+                    <rect class="fs1" x="30" y="512" width="158" height="44" rx="13"/>
+                    <rect class="fs1" x="22" y="500" width="20" height="62" rx="9"/>
+                    <rect class="fs1" x="176" y="500" width="20" height="62" rx="9"/>
+                    <rect class="fs2" x="104" y="470" width="5" height="86"/>
+                    <rect class="fs1" x="222" y="540" width="52" height="10"/>
+                    <rect class="fs1" x="244" y="486" width="6" height="54"/>
+                    <path class="fs3" d="M228 486 L268 486 L258 458 L238 458 Z"/>
+                    <path class="fs1" d="M312 560 L352 560 L346 512 L318 512 Z"/>
+                    <ellipse class="fs3" cx="332" cy="486" rx="11" ry="30"/>
+                    <ellipse class="fs3" cx="312" cy="498" rx="9" ry="22" transform="rotate(-22 312 498)"/>
+                    <ellipse class="fs3" cx="352" cy="498" rx="9" ry="22" transform="rotate(22 352 498)"/>
+                    <rect class="fs1" x="0" y="618" width="400" height="6"/>
+                  </svg>
+                  <div class="fundo-veil"></div>`;
+const AN_CENA_HTML = `<div class="cr-cena">
+                  <svg viewBox="0 0 400 150" role="img" aria-label="Ilustração desenhada de uma recepção de escritório">
+                    <rect x="0" y="0" width="400" height="150" fill="#DCEFEA"/>
+                    <rect x="0" y="0" width="400" height="150" fill="url(#gradPetroleo)"/>
+                    <defs><linearGradient id="gradPetroleo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF6F2"/><stop offset="1" stop-color="#CFE8DF"/></linearGradient></defs>
+                    <rect x="18" y="14" width="86" height="58" rx="6" fill="#BFE0D2"/>
+                    <rect x="296" y="14" width="86" height="58" rx="6" fill="#BFE0D2"/>
+                    <line x1="120" y1="0" x2="120" y2="26" stroke="#083F4A" stroke-width="3"/>
+                    <circle cx="120" cy="34" r="9" fill="#F26B1D"/>
+                    <line x1="280" y1="0" x2="280" y2="26" stroke="#083F4A" stroke-width="3"/>
+                    <circle cx="280" cy="34" r="9" fill="#F26B1D"/>
+                    <rect x="168" y="38" width="64" height="42" rx="4" fill="#083F4A"/>
+                    <rect x="174" y="44" width="52" height="30" rx="2" fill="#7FD1C0"/>
+                    <rect x="194" y="80" width="12" height="10" fill="#083F4A"/>
+                    <rect x="182" y="90" width="36" height="5" rx="2" fill="#083F4A"/>
+                    <rect x="52" y="96" width="296" height="14" rx="5" fill="#F26B1D"/>
+                    <rect x="40" y="110" width="320" height="40" rx="6" fill="#0E6B7A"/>
+                    <rect x="40" y="110" width="320" height="10" rx="5" fill="#083F4A"/>
+                    <rect x="316" y="66" width="20" height="30" rx="3" fill="#C75109"/>
+                    <ellipse cx="326" cy="56" rx="17" ry="12" fill="#2E9E63"/>
+                    <ellipse cx="314" cy="62" rx="11" ry="8" fill="#35B673"/>
+                    <ellipse cx="338" cy="62" rx="11" ry="8" fill="#35B673"/>
+                  </svg>
+                </div>`;
+const AN_SVG_CHECK = '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+const AN_SVG_PIN = '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+const AN_SVG_PREDIO = '<svg viewBox="0 0 24 24"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16h3v3H2v-3h3zm3-15v3h4V6H8zm0 5v3h4v-3H8zm0 5v3h4v-3H8z"/></svg>';
+const AN_SVG_PESSOAS = '<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
+const AN_SVG_ALVO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6" fill="#0F4CB8" opacity=".65"/><circle cx="12" cy="12" r="2.6"/></svg>';
+const AN_SVG_WA = '<svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
+const AN_SVG_RAIO = '<svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:#12275e;"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>';
+const AN_SVG_FONEOUVIDO = '<svg viewBox="0 0 24 24" style="width:50px;height:50px;fill:#0B2F6E;"><path d="M12 1a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h1a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5.2A7 7 0 0 1 12 3a7 7 0 0 1 6.8 8H17a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9zM19 18.5c0 .83-.67 1.5-1.5 1.5H14v-2h3.5c.28 0 .5-.22.5-.5V16h1v2.5z" transform="scale(0.92) translate(1 1)"/></svg>';
+
+let anCtx = null;
+let anVisiveis = [];
+let anSelecionado = null;
+let anRegime = 'CLT';
+let anFundo = 'liso';
+let anFundoCor = 'modelo';
+let anRepDisparado = false;
+let anRepContinuar = false;
+
+function anTextoChave(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function anTextoChaveServidor(s) {
+  // Igualzinho ao textoChave do servidor (api/panel.js): a chave de
+  // região gravada no pedido nasce lá — a tela compara com a mesma
+  // régua, senão "São Paulo/SP" não casa com "São Paulo/SP".
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function anRegiao(endereco) {
+  const bruto = String(endereco || '').trim();
+  const m = bruto.match(/([A-Za-zÀ-ÿ' ]+?)\s*\/\s*([A-Za-z]{2})\s*$/);
+  if (m) {
+    const cidade = m[1].split(',').pop().trim();
+    return { chave: anTextoChaveServidor(cidade + '/' + m[2]), rotulo: cidade + '/' + m[2].toUpperCase(), uf: true };
+  }
+  return { chave: anTextoChaveServidor(bruto), rotulo: bruto, uf: false };
+}
+function anHaQuanto(iso) {
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms) || ms < 60000) return 'agora mesmo';
+  const min = Math.floor(ms / 60000);
+  if (min < 60) return 'há ' + min + ' min';
+  const h = Math.floor(min / 60);
+  if (h < 24) return 'há ' + h + 'h';
+  const d = Math.floor(h / 24);
+  return d === 1 ? 'há 1 dia' : 'há ' + d + ' dias';
+}
+function anDataBr(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+function anUnidadeAtual() {
+  if (!anCtx) return null;
+  return (anCtx.unidades || []).find((u) => u.codigo === $('an-unidade').value) || (anCtx.unidades || [])[0] || null;
+}
+function anModeloPorId(id) {
+  if (id === 'livre') return { id: 'livre', codigo: '', familia: 'azul', familiaRotulo: 'Layout-base', cargo: '', exemplo: { salarioRotulo: 'Salário', salarioComp: 'por mês', requisitos: ['Maior de 18 anos', 'Boa comunicação', 'Organização', 'Vontade de aprender'], boxes: [] } };
+  return (anCtx && anCtx.modelos || []).find((m) => m.id === id) || null;
+}
+function anModeloSelecionado() { return anSelecionado ? anModeloPorId(anSelecionado) : null; }
+function anUltimoUso(modeloId) {
+  return ((anCtx && anCtx.usosRecentes) || []).find((u) => u.modeloId === modeloId) || null;
+}
+function anLinhaUltimoUso(modeloId) {
+  const u = anUltimoUso(modeloId);
+  return u
+    ? '🕘 <b>Última publicação:</b> ' + esc(u.nome) + ' · ' + anDataBr(u.criadoEm) + ' · unidade ' + esc(u.unidadeNome) + ' · centro de custo ' + esc(u.centroCusto)
+    : '🕘 <b>Última publicação:</b> este modelo ainda não foi usado.';
+}
+
+/* ---------- o criativo (mesmo desenho da prévia aprovada) ---------- */
+function anCriativo(d) {
+  const mapaFundo = { escritorio: 'esc', callcenter: 'call', recepcao: 'rec' };
+  const fundoCls = d.fundo && d.fundo !== 'liso' ? ' fundo-' + mapaFundo[d.fundo] : '';
+  const corCls = fundoCls && d.fundoCor && d.fundoCor !== 'modelo' ? ' fundo-cor-' + d.fundoCor : '';
+  let h = '<article class="cr fam-' + esc(d.familia) + fundoCls + corCls + (d.sel ? ' sel' : '') + '" data-modelo="' + esc(d.modeloId || '') + '">';
+  h += '<div class="pontos"></div><div class="brilho"></div>';
+  if (fundoCls) h += '<div class="cr-fundo" aria-hidden="true">' + AN_FUNDO_HTML + '</div>';
+  if (d.familia === 'dourado') {
+    const partes = String(d.cargo || '').split('·');
+    const cargoHtml = esc(partes[0].trim()) + (partes[1] ? ' <span class="destaque-txt">' + esc(partes.slice(1).join('·').trim()) + '</span>' : '');
+    h += '<div class="cr-topo" style="text-align:center;">'
+      + '<div style="width:86px;height:86px;margin:2px auto 10px;border-radius:50%;background:linear-gradient(180deg,#FFD83D,#F4A72A);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(244,167,42,.45), inset 0 0 0 3px rgba(255,255,255,.6);">' + AN_SVG_FONEOUVIDO + '</div>'
+      + '<div class="cr-linha-topo" style="justify-content:center;"><span class="cr-selo-oport">' + AN_SVG_RAIO + ' OPORTUNIDADE</span></div>'
+      + '<div class="cr-cargo">' + cargoHtml + '</div>'
+      + '<div class="cr-sub">' + esc(d.sub) + '</div></div>';
+  } else {
+    h += '<div class="cr-topo"><div class="cr-linha-topo"><span class="cr-selo-oport">' + AN_SVG_RAIO + ' OPORTUNIDADE</span><span class="cr-marca">CHANCE<br>NA VAGA</span></div>'
+      + '<div class="cr-cargo">' + esc(d.cargo) + '</div>'
+      + '<div class="cr-sub">' + esc(d.sub) + '</div></div>';
+  }
+  const chips = [];
+  if (d.localCurto) chips.push('<span class="cr-chip">' + AN_SVG_PIN + ' ' + esc(d.localCurto) + '</span>');
+  chips.push('<span class="cr-chip">' + AN_SVG_PREDIO + ' ' + esc(d.regime) + ' · ' + esc(d.modalidade) + '</span>');
+  chips.push('<span class="cr-chip amarelo">' + AN_SVG_PESSOAS + ' ' + esc(d.qtd) + ' ' + (Number(d.qtd) === 1 ? 'vaga aberta' : 'vagas abertas') + '</span>');
+  h += '<div class="cr-chips"' + (d.familia === 'dourado' ? ' style="justify-content:center;"' : '') + '>' + chips.join('') + '</div>';
+  h += '<div class="cr-salario"><div class="rot">' + esc(d.salarioRot) + '</div><div class="val">' + esc(d.salarioVal) + '</div><div class="comp">' + esc(d.salarioComp) + '</div></div>';
+  if (d.cena) h += AN_CENA_HTML;
+  if (d.boxes && d.boxes.length) {
+    h += '<div class="cr-boxes">' + d.boxes.map((b) => '<div class="cr-box"><div class="ic">' + b.ic + '</div><div class="rot">' + esc(b.rot) + '</div><div class="val">' + esc(b.val) + '</div></div>').join('') + '</div>';
+  }
+  if (d.desc) {
+    h += '<div class="cr-desc">' + AN_SVG_ALVO + '<span>' + (d.familia === 'dourado' ? esc(d.desc) : '<b>O que vai fazer:</b> ' + esc(d.desc)) + '</span></div>';
+  }
+  const req = (d.requisitos || []).map((r) => '<li>' + AN_SVG_CHECK + ' ' + esc(r) + '</li>').join('');
+  const ben = (d.beneficiosLista || []).length
+    ? '<ul>' + d.beneficiosLista.map((b) => '<li>' + AN_SVG_CHECK + ' ' + esc(b) + '</li>').join('') + '</ul>'
+    : '<div class="txt">preencha os benefícios no formulário e eles aparecem aqui na hora</div>';
+  h += '<div class="cr-cols"><div class="cr-col"><h4>✔ Requisitos</h4><ul>' + req + '</ul></div><div class="cr-col"><h4>🎁 Benefícios</h4>' + ben + '</div></div>';
+  h += '<div class="cr-wa"><span class="wa-ic">' + AN_SVG_WA + '</span><span><span class="wa-rot">Envie seu currículo no WhatsApp</span><br><span class="wa-num">' + esc(d.whatsapp || '(seu WhatsApp aqui)') + '</span></span></div>';
+  if (d.codigo) h += '<div class="cr-codigo"><span class="selo">🏷️ CÓDIGO DA VAGA: ' + esc(d.codigo) + '</span></div>';
+  h += '<div class="cr-rodape"><span class="cr-cta">Candidate-se agora</span><div class="cr-end">Escritório: ' + esc(d.endereco || 'endereço da unidade') + '<br>Anúncio montado no Painel do Recrutador · Chance na Vaga</div></div>';
+  if (d.botaoEscolher) h += '<button class="escolher" type="button" data-escolher="' + esc(d.modeloId) + '">' + (d.sel ? '✔ Este é o meu modelo' : 'Escolher este modelo') + '</button>';
+  h += '</article>';
+  return h;
+}
+function anDadosDoFormulario(modelo) {
+  const un = anUnidadeAtual();
+  const ex = modelo.exemplo || {};
+  const endereco = $('an-f-endereco').value.trim();
+  const reg = anRegiao(endereco);
+  const qtd = $('an-f-qtd').value || '1';
+  return {
+    modeloId: modelo.id, familia: modelo.familia,
+    cargo: modelo.id === 'livre' ? ($('an-busca').value.trim() || 'Sua vaga') : modelo.cargo,
+    sub: (anCtx ? anCtx.eu.empresa : '') + (un ? ' · ' + un.nome : ''),
+    localCurto: reg.uf ? reg.rotulo : '',
+    regime: anRegime, modalidade: modelo.id === 'parceiro-home-office' ? 'Home office' : 'Presencial',
+    qtd: qtd,
+    salarioRot: ex.salarioRotulo || 'Salário',
+    salarioVal: $('an-f-salario').value || ex.salario || '',
+    salarioComp: ex.salarioComp || '',
+    boxes: (ex.boxes || []).map((b) => b.rot === 'Vagas abertas' ? { ic: b.ic, rot: b.rot, val: qtd + (Number(qtd) === 1 ? ' vaga' : ' vagas') } : b),
+    desc: $('an-f-descricao').value.trim(),
+    requisitos: ex.requisitos || [],
+    beneficiosLista: $('an-f-beneficios').value.split(',').map((s) => s.trim()).filter(Boolean),
+    whatsapp: $('an-f-fone').value,
+    codigo: modelo.codigo || '',
+    endereco: endereco, cena: modelo.familia === 'petroleo',
+    fundo: anFundo, fundoCor: anFundoCor,
+    sel: anSelecionado === modelo.id, botaoEscolher: true,
+  };
+}
+function anDadosDaGaleria(modelo) {
+  const un = anUnidadeAtual();
+  const ex = modelo.exemplo || {};
+  const reg = anRegiao(un ? un.endereco : '');
+  return {
+    modeloId: modelo.id, familia: modelo.familia, cargo: modelo.cargo,
+    sub: (anCtx ? anCtx.eu.empresa : '') + (un ? ' · ' + un.nome : ''),
+    localCurto: reg.uf ? reg.rotulo : '',
+    regime: ex.regime || 'CLT', modalidade: modelo.id === 'parceiro-home-office' ? 'Home office' : 'Presencial',
+    qtd: ex.quantidade || 1,
+    salarioRot: ex.salarioRotulo || 'Salário', salarioVal: ex.salario || '', salarioComp: ex.salarioComp || '',
+    boxes: ex.boxes || [], desc: ex.descricao || '', requisitos: ex.requisitos || [],
+    beneficiosLista: ex.beneficiosLista || [],
+    whatsapp: un ? un.whatsapp : '', codigo: modelo.codigo || '',
+    endereco: un ? un.endereco : '', cena: modelo.familia === 'petroleo',
+    fundo: 'liso', fundoCor: 'modelo', sel: false, botaoEscolher: false,
+  };
+}
+function anDadosDoPedido(p) {
+  const modelo = anModeloPorId(p.modeloId);
+  const ex = (modelo && modelo.exemplo) || {};
+  return {
+    modeloId: p.modeloId, familia: p.familia, cargo: p.vaga,
+    sub: p.empresa + (p.unidade ? ' · ' + p.unidade.nome : ''),
+    localCurto: p.regiaoRotulo || '', regime: p.regime,
+    modalidade: p.modeloId === 'parceiro-home-office' ? 'Home office' : 'Presencial',
+    qtd: p.quantidade, salarioRot: ex.salarioRotulo || 'Salário', salarioVal: p.salario || '',
+    salarioComp: ex.salarioComp || '', boxes: ex.boxes || [], desc: p.descricao || '',
+    requisitos: ex.requisitos || [],
+    beneficiosLista: String(p.beneficios || '').split(',').map((s) => s.trim()).filter(Boolean),
+    whatsapp: p.whatsapp || '', codigo: p.modeloCodigo || '', endereco: p.endereco || '',
+    cena: p.familia === 'petroleo', fundo: p.fundo || 'liso', fundoCor: p.fundoCor || 'modelo',
+    sel: false, botaoEscolher: false,
+  };
+}
+
+/* ---------- contexto, unidade, busca ---------- */
+async function carregarAnunciar(forcar) {
+  try {
+    if (!anCtx || forcar) {
+      anCtx = await api('anuncioContexto');
+      anMontarRegimes();
+    }
+    $('an-identidade').innerHTML = '👋 Olá, <b>' + esc(anCtx.eu.nome) + '</b> · ' + esc(anCtx.eu.empresa) + ' — ' + esc(anCtx.eu.cargo)
+      + '<div class="sub">Os seus pedidos saem com o seu nome, a sua empresa e o centro de custo da unidade escolhida — tudo direto do seu login, sem digitar nada. Quem publica é a central do Chance na Vaga.</div>';
+    const sel = $('an-unidade');
+    const valorAntes = sel.value;
+    sel.innerHTML = (anCtx.unidades || []).map((u) => '<option value="' + esc(u.codigo) + '">' + esc(u.codigo) + ' · ' + esc(u.nome) + ' — centro de custo ' + esc(u.centroCusto) + '</option>').join('');
+    const minha = (anCtx.unidades || []).find((u) => u.centroCusto === anCtx.eu.centroCusto && u.nome === anCtx.eu.empresa);
+    sel.value = valorAntes && (anCtx.unidades || []).some((u) => u.codigo === valorAntes) ? valorAntes : (minha ? minha.codigo : sel.value);
+    anAplicarUnidade(false);
+    anMontarGaleria();
+  } catch (e) { alert(e.message); }
+}
+function anMontarRegimes() {
+  const lista = $('an-regime-lista');
+  lista.innerHTML = (anCtx.regimes || ['CLT', 'PJ', 'Temporário', 'Intermitente', 'Estágio', 'Aprendiz', 'Autônomo', 'Diarista'])
+    .map((r) => '<button type="button" class="regime-opt' + (r === anRegime ? ' sel' : '') + '" data-regime="' + esc(r) + '">' + esc(r) + '</button>').join('');
+}
+function anMontarGaleria() {
+  $('an-galeria').innerHTML = (anCtx.modelos || []).map((m) =>
+    '<div><div class="fam-rotulo">Família ' + esc(m.familiaRotulo) + ' · exemplo: ' + esc(m.cargo) + '</div>'
+    + anCriativo(anDadosDaGaleria(m))
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap;"><span class="cod-badge">🏷 ' + esc(m.codigo) + '</span>'
+    + '<button class="abrir-modelo" type="button" data-abrir="' + esc(m.id) + '">✏️ Abrir modelo</button></div>'
+    + '<div class="ult-pub">' + anLinhaUltimoUso(m.id) + '</div></div>'
+  ).join('');
+}
+function anAplicarUnidade(atualizar) {
+  const un = anUnidadeAtual();
+  if (!un) return;
+  $('an-f-endereco').value = un.endereco || '';
+  $('an-f-fone').value = un.whatsapp || '';
+  $('an-custo-cc').textContent = un.centroCusto + ' (unidade ' + un.codigo + ' · ' + un.nome + ')';
+  const at = $('an-atalho');
+  if (un.ultimoModeloId) {
+    const m = anModeloPorId(un.ultimoModeloId);
+    at.classList.remove('escondido');
+    at.innerHTML = '⭐ <b>Modelo que você já usou nesta unidade:</b> ' + esc(m ? m.cargo : un.ultimoModeloId) + ' — usado em ' + anDataBr(un.ultimoModeloEm) + '. '
+      + '<button type="button" data-abrir="' + esc(un.ultimoModeloId) + '">Abrir este modelo</button>';
+  } else {
+    at.classList.add('escondido');
+    at.innerHTML = '';
+  }
+  if (atualizar !== false) { anMontarGaleria(); anAtualizar(); }
+}
+function anBuscar() {
+  const q = anTextoChave($('an-busca').value);
+  const tokens = q.split(' ').filter((t) => t.length >= 2);
+  let achados = [];
+  if (tokens.length) {
+    achados = (anCtx.modelos || []).filter((m) => {
+      const alvo = anTextoChave(m.cargo + ' ' + (m.areas || []).join(' '));
+      return tokens.every((t) => alvo.includes(t));
+    });
+  }
+  if (!achados.length) {
+    anVisiveis = [anModeloPorId('livre')];
+    anSelecionado = 'livre';
+    $('an-titulo-vaga').textContent = $('an-busca').value.trim() || 'sua vaga';
+    anPreencherFormulario(anVisiveis[0]);
+  } else {
+    anVisiveis = achados;
+    anSelecionado = achados[0].id;
+    $('an-titulo-vaga').textContent = $('an-busca').value.trim();
+    anPreencherFormulario(achados[0]);
+  }
+  $('an-confirmacao').classList.add('escondido');
+  $('an-modelos-bloco').classList.remove('escondido');
+  $('an-form-bloco').classList.remove('escondido');
+  anRepContinuar = false;
+  anAtualizar();
+  $('an-modelos-bloco').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function anAbrirModelo(id) {
+  const m = anModeloPorId(id);
+  if (!m) return;
+  if (id !== 'livre') $('an-busca').value = m.cargo;
+  anVisiveis = [m];
+  anSelecionado = id;
+  $('an-titulo-vaga').textContent = id === 'livre' ? ($('an-busca').value.trim() || 'sua vaga') : m.cargo;
+  anPreencherFormulario(m);
+  $('an-confirmacao').classList.add('escondido');
+  $('an-modelos-bloco').classList.remove('escondido');
+  $('an-form-bloco').classList.remove('escondido');
+  anRepContinuar = false;
+  anAtualizar();
+  $('an-modelos-bloco').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function anPreencherFormulario(modelo) {
+  const un = anUnidadeAtual();
+  const ex = modelo.exemplo || {};
+  if (modelo.id !== 'livre') {
+    $('an-f-salario').value = ex.salario || '';
+    $('an-f-horario').value = ex.horario || '';
+    $('an-f-descricao').value = ex.descricao || '';
+    $('an-f-beneficios').value = ex.beneficios || '';
+    $('an-f-qtd').value = ex.quantidade || 1;
+    anSetRegime(ex.regime || 'CLT', false);
+  }
+  anSetFundo('liso', false);
+  anSetFundoCor('modelo', false);
+  $('an-f-ajuste').value = '';
+  if (un) { $('an-f-endereco').value = un.endereco || ''; $('an-f-fone').value = un.whatsapp || ''; }
+}
+
+/* ---------- editor ao vivo + alerta de repetição ---------- */
+function anAtualizar() {
+  if (!anVisiveis.length) return;
+  $('an-modelos').innerHTML = anVisiveis.map((m) => anCriativo(anDadosDoFormulario(m))).join('');
+  anChecarRepeticao();
+}
+function anChecarRepeticao() {
+  const box = $('an-alerta-box');
+  const hist = $('an-hist');
+  const modelo = anModeloSelecionado();
+  anRepDisparado = false;
+  if (!modelo) { box.innerHTML = ''; hist.innerHTML = ''; return; }
+  const ultimo = anUltimoUso(modelo.id);
+  hist.innerHTML = ultimo
+    ? '🕘 <b>Última publicação com este modelo:</b> ' + esc(ultimo.nome) + ' · ' + anDataBr(ultimo.criadoEm) + ' · unidade ' + esc(ultimo.unidadeNome) + ' · centro de custo ' + esc(ultimo.centroCusto) + ' · status atual: ' + esc(ultimo.status)
+    : '🕘 Este modelo ainda não foi usado — nenhuma publicação anterior com ele.';
+  const cargo = modelo.id === 'livre' ? $('an-busca').value : modelo.cargo;
+  const anterior = ((anCtx && anCtx.usosRecentes) || []).find((u) => u.modeloId === modelo.id && anTextoChave(u.vaga) === anTextoChave(cargo || ''));
+  if (!anterior) { box.innerHTML = ''; return; }
+  const reg = anRegiao($('an-f-endereco').value);
+  if (reg.chave && anterior.regiaoChave && reg.chave === anterior.regiaoChave) {
+    anRepDisparado = true;
+    if (anRepContinuar) {
+      box.innerHTML = '<div class="regiao-ok">Você optou por <b>continuar mesmo assim</b> com este modelo — esse aviso viaja junto com o pedido, para a central ver na pré-análise.</div>';
+    } else {
+      box.innerHTML = '<div class="alerta-rep"><div class="tit">⚠️ Atenção: este modelo foi usado pelo <b>' + esc(anterior.nome) + '</b> ' + anHaQuanto(anterior.criadoEm) + ', para esta mesma vaga, na <b>unidade ' + esc(anterior.unidadeNome) + '</b> (centro de custo ' + esc(anterior.centroCusto) + '), na mesma região do seu anúncio.</div>'
+        + '<p>Anunciar a mesma vaga, com o mesmo modelo, na mesma região, pode confundir quem já viu o anúncio anterior — e a central pode segurar o pedido na pré-análise. Se a vaga é outra (outra turma, outra unidade, reposição), tudo bem: é só continuar.</p>'
+        + '<div class="acoes"><button class="btn" type="button" id="an-rep-outro">🎨 Usar outro modelo</button>'
+        + '<button class="btn laranja" type="button" id="an-rep-continuar">Continuar mesmo assim</button></div></div>';
+      $('an-rep-outro').addEventListener('click', () => { $('an-galeria').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      $('an-rep-continuar').addEventListener('click', () => { anRepContinuar = true; anChecarRepeticao(); });
+    }
+  } else if (reg.chave && anterior.regiaoChave && reg.chave !== anterior.regiaoChave) {
+    box.innerHTML = '<div class="regiao-ok">🟢 <b>Região diferente — tudo bem:</b> este modelo já foi usado para esta vaga em <b>' + esc(anterior.regiaoRotulo || anterior.unidadeNome) + '</b>, e o seu anúncio é para <b>' + esc(reg.rotulo) + '</b>. Pode seguir sem problema.</div>';
+  } else {
+    box.innerHTML = '';
+  }
+}
+
+/* ---------- menus (regime, fundo, cor) e formato ---------- */
+function anToggleDd(id) {
+  document.querySelectorAll('.an-scope .regime-dd').forEach((dd) => { if (dd.id !== id) dd.classList.remove('aberta'); });
+  $(id).classList.toggle('aberta');
+}
+function anSetRegime(r, atualizar = true) {
+  anRegime = r;
+  $('an-regime-atual').textContent = r;
+  document.querySelectorAll('#an-regime-lista .regime-opt').forEach((o) => o.classList.toggle('sel', o.dataset.regime === r));
+  $('an-regime-dd').classList.remove('aberta');
+  if (atualizar) anAtualizar();
+}
+function anSetFundo(f, atualizar = true) {
+  anFundo = f;
+  $('an-fundo-atual').textContent = { liso: 'Liso (cores do modelo)', escritorio: '🏢 Escritório', callcenter: '🎧 Central de telemarketing', recepcao: '🛎️ Recepção' }[f] || f;
+  document.querySelectorAll('.an-fundo-opt').forEach((o) => o.classList.toggle('sel', o.dataset.fundo === f));
+  $('an-fundo-dd').classList.remove('aberta');
+  if (atualizar) anAtualizar();
+}
+function anSetFundoCor(c, atualizar = true) {
+  anFundoCor = c;
+  $('an-fundocor-atual').textContent = { modelo: 'Cores do modelo', ba: 'Branco e azul', pb: 'Preto e branco' }[c] || c;
+  document.querySelectorAll('.an-fundocor-opt').forEach((o) => o.classList.toggle('sel', o.dataset.fundocor === c));
+  $('an-fundocor-dd').classList.remove('aberta');
+  if (atualizar) anAtualizar();
+}
+function anFormato(f) {
+  $('an-modelos-wrap').classList.toggle('vertical', f === 'vertical');
+  $('an-fmt-feed').classList.toggle('sel', f === 'feed');
+  $('an-fmt-vertical').classList.toggle('sel', f === 'vertical');
+}
+
+/* ---------- imagem PNG do criativo ---------- */
+async function anGerarPng() {
+  try {
+    const orig = document.querySelector('#an-modelos .cr[data-modelo="' + anSelecionado + '"]');
+    if (!orig) return null;
+    const clone = orig.cloneNode(true);
+    clone.querySelectorAll('.escolher').forEach((b) => b.remove());
+    const holder = document.createElement('div');
+    holder.className = 'an-scope';
+    holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:540px;background:#fff;';
+    holder.appendChild(clone);
+    document.body.appendChild(holder);
+    const inlinear = (src, dst) => {
+      const cs = getComputedStyle(src);
+      let css = '';
+      for (let i = 0; i < cs.length; i++) { const p = cs[i]; css += p + ':' + cs.getPropertyValue(p) + ';'; }
+      dst.setAttribute('style', css);
+      const sk = src.children, dk = dst.children;
+      for (let i = 0; i < sk.length && i < dk.length; i++) inlinear(sk[i], dk[i]);
+    };
+    inlinear(orig, clone);
+    const w = 540, h = Math.ceil(clone.getBoundingClientRect().height);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (w * 2) + '" height="' + (h * 2) + '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:' + w + 'px;">' + new XMLSerializer().serializeToString(clone) + '</div></foreignObject></svg>';
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const cv = document.createElement('canvas');
+    cv.width = w * 2; cv.height = h * 2;
+    const cx = cv.getContext('2d');
+    cx.scale(2, 2);
+    cx.drawImage(img, 0, 0);
+    holder.remove();
+    const data = cv.toDataURL('image/png');
+    return data && data.startsWith('data:image/png') ? data.split(',')[1] : null;
+  } catch (e) { return null; }
+}
+
+/* ---------- enviar para a central ---------- */
+async function anEnviar() {
+  const modelo = anModeloSelecionado();
+  if (!modelo) { alert('Escolha um modelo primeiro: digite a vaga na busca ou abra um modelo da galeria.'); return; }
+  if (anRepDisparado && !anRepContinuar) {
+    $('an-alerta-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  const un = anUnidadeAtual();
+  if (!un) { alert('Escolha a unidade desta contratação.'); return; }
+  const btn = $('an-enviar');
+  btn.disabled = true;
+  const txt = btn.textContent;
+  btn.textContent = '📨 Enviando para a central…';
+  try {
+    const payload = {
+      modeloId: modelo.id, familia: modelo.familia,
+      vaga: modelo.id === 'livre' ? $('an-busca').value.trim() : modelo.cargo,
+      regime: anRegime,
+      salario: $('an-f-salario').value, horario: $('an-f-horario').value,
+      beneficios: $('an-f-beneficios').value, descricao: $('an-f-descricao').value,
+      whatsapp: $('an-f-fone').value, endereco: $('an-f-endereco').value,
+      quantidade: parseInt($('an-f-qtd').value, 10) || 1,
+      unidadeCodigo: un.codigo, fundo: anFundo, fundoCor: anFundoCor,
+      sugestaoAjuste: $('an-f-ajuste').value,
+      continuouMesmoAssim: Boolean(anRepDisparado && anRepContinuar),
+    };
+    const png = await anGerarPng();
+    if (png) payload.criativoPngBase64 = png;
+    const r = await api('criarPedidoAnuncio', payload);
+    const p = r.pedido;
+    $('an-resumo').innerHTML = [
+      ['Vaga', p.vaga], ['Modelo', (p.modeloCodigo ? p.modeloCodigo + ' · ' : '') + 'família ' + p.familia],
+      ['Unidade', (p.unidade ? p.unidade.codigo + ' · ' + p.unidade.nome : '')], ['Centro de custo', p.unidade ? p.unidade.centroCusto : ''],
+      ['Regime', p.regime], ['Salário', p.salario || '—'], ['WhatsApp do anúncio', p.whatsapp || '—'],
+      ['Pedido', p.id], ['Status', p.status],
+    ].map((l) => '<tr><td>' + esc(l[0]) + '</td><td>' + esc(l[1]) + '</td></tr>').join('');
+    $('an-conf-cc').textContent = p.unidade ? p.unidade.centroCusto : '—';
+    $('an-modelos-bloco').classList.add('escondido');
+    $('an-form-bloco').classList.add('escondido');
+    $('an-confirmacao').classList.remove('escondido');
+    $('an-confirmacao').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    anCtx = null;
+  } catch (e) { alert(e.message); }
+  btn.disabled = false;
+  btn.textContent = txt;
+}
+
+/* ---------- meus pedidos + central ---------- */
+function anStatusClasse(s) {
+  return { 'Recebido': 'rec', 'Em pré-análise': 'pre', 'Aprovado': 'apr', 'Publicado': 'pub' }[s] || 'rec';
+}
+function anPipelineHtml(status) {
+  const idx = AN_FLUXO.indexOf(status);
+  return '<div class="pipeline">' + AN_FLUXO.map((s, i) =>
+    (i ? '<span class="seta">→</span>' : '') + '<span class="etapa' + (i === idx ? ' atual' : '') + '">' + esc(s) + '</span>'
+  ).join('') + '</div>';
+}
+function anPedidoDetalhe(p) {
+  let h = '<div style="max-width:520px;margin:10px auto;">' + anCriativo(anDadosDoPedido(p)) + '</div>';
+  if (p.temPng) h += '<p style="text-align:center;"><a href="/api/panel?action=verCriativoAnuncio&token=' + encodeURIComponent(token) + '&id=' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">🖼 Abrir a imagem final do criativo (PNG)</a></p>';
+  h += '<table class="resumo">'
+    + [['Salário', p.salario || '—'], ['Regime', p.regime], ['Horário', p.horario || '—'], ['Quantidade', String(p.quantidade || 1)],
+       ['WhatsApp', p.whatsapp || '—'], ['Endereço', p.endereco || '—'], ['Benefícios', p.beneficios || '—'], ['Descrição', p.descricao || '—']]
+      .map((l) => '<tr><td>' + esc(l[0]) + '</td><td>' + esc(l[1]) + '</td></tr>').join('') + '</table>';
+  if (p.sugestaoAjuste) h += '<div class="campo ajuste" style="margin-top:10px;"><label>✏️ Sugestão de ajuste do recrutador</label><p style="font-size:15px;">' + esc(p.sugestaoAjuste) + '</p></div>';
+  if (p.alertaRepeticao && p.alertaRepeticao.disparou) {
+    h += '<div class="alerta-rep"><div class="tit">⚠️ Este pedido repetiu modelo + vaga + região do pedido de ' + esc(p.alertaRepeticao.referencia.nome) + ' (' + anDataBr(p.alertaRepeticao.referencia.criadoEm) + ').</div>'
+      + '<p>' + (p.continuouMesmoAssim ? 'O recrutador viu o alerta e optou por continuar mesmo assim.' : 'O alerta foi registrado no envio.') + '</p></div>';
+  } else if (p.alertaRepeticao && p.alertaRepeticao.regiaoDiferente) {
+    h += '<div class="regiao-ok">🟢 Mesmo modelo e vaga já usados em outra região (' + esc(p.alertaRepeticao.referencia.regiaoRotulo || '') + ') — sem conflito.</div>';
+  }
+  if (p.statusHistorico && p.statusHistorico.length) {
+    h += '<p class="aviso">' + p.statusHistorico.map((s) => esc(s.status) + ' · ' + anDataBr(s.ts) + ' · por ' + esc(s.por)).join('<br>') + '</p>';
+  }
+  return h;
+}
+async function anGarantirCtx() {
+  // O detalhe do pedido remonta o criativo a partir dos dados + do
+  // modelo (requisitos, caixas, salário): sem o contexto carregado, o
+  // modelo não resolve. Quem abre "Meus pedidos" ou a central direto,
+  // sem passar pela aba de anunciar, carrega o contexto aqui.
+  if (!anCtx) anCtx = await api('anuncioContexto');
+}
+async function carregarMeusPedidos() {
+  const box = $('meus-pedidos-lista');
+  try {
+    await anGarantirCtx();
+    const r = await api('meusPedidosAnuncio');
+    if (!r.pedidos.length) { box.innerHTML = '<p class="aviso">Você ainda não enviou nenhum pedido. Monte o primeiro na aba <b>📣 Anunciar Vaga</b>.</p>'; return; }
+    box.innerHTML = r.pedidos.map((p) =>
+      '<div class="pedido"><div class="pedido-topo"><div><div class="pedido-vaga">' + esc(p.vaga) + '</div>'
+      + '<div class="pedido-meta">' + esc(p.modeloCodigo || 'Modelo livre') + ' · Unidade ' + esc(p.unidade ? p.unidade.nome : '') + ' (' + esc(p.unidade ? p.unidade.codigo : '') + ') · centro de custo ' + esc(p.unidade ? p.unidade.centroCusto : '') + ' · ' + anDataBr(p.criadoEm) + '</div></div>'
+      + '<span class="status ' + anStatusClasse(p.status) + '">' + esc(p.status) + '</span></div>'
+      + anPipelineHtml(p.status)
+      + '<p style="margin-top:8px;"><button class="btn" type="button" data-verpedido="' + esc(p.id) + '">👁 Ver criativo e detalhes</button> '
+      + (p.status === 'Recebido' ? '<button class="btn laranja" type="button" data-excluirpedido="' + esc(p.id) + '">🗑 Excluir pedido</button>' : '')
+      + '</p><div class="escondido" data-detalhe="' + esc(p.id) + '"></div></div>'
+    ).join('');
+    anLigarPedidos(box, r.pedidos, carregarMeusPedidos);
+  } catch (e) { box.innerHTML = '<p class="aviso">' + esc(e.message) + '</p>'; }
+}
+async function carregarCentral() {
+  const box = $('central-lista');
+  try {
+    await anGarantirCtx();
+    const r = await api('adminListarPedidosAnuncio');
+    const recebidos = r.pedidos.filter((p) => p.status === 'Recebido').length;
+    const cont = $('contador-central');
+    if (cont) cont.textContent = recebidos ? ' (' + recebidos + ' novo' + (recebidos > 1 ? 's' : '') + ')' : '';
+    if (!r.pedidos.length) { box.innerHTML = '<p class="aviso">Nenhum pedido de anúncio ainda. Quando um recrutador enviar, ele aparece aqui.</p>'; return; }
+    box.innerHTML = r.pedidos.map((p) => {
+      const idx = AN_FLUXO.indexOf(p.status);
+      const proximo = idx >= 0 && idx < AN_FLUXO.length - 1 ? AN_FLUXO[idx + 1] : null;
+      return '<div class="pedido"><div class="pedido-topo"><div><div class="pedido-vaga">' + esc(p.vaga) + '</div>'
+        + '<div class="pedido-meta">Pedido de <b>' + esc(p.nome) + '</b> · ' + esc(p.empresa) + ' · Unidade ' + esc(p.unidade ? p.unidade.nome : '') + ' (' + esc(p.unidade ? p.unidade.codigo : '') + ') · centro de custo ' + esc(p.unidade ? p.unidade.centroCusto : '') + ' · ' + anDataBr(p.criadoEm) + '</div></div>'
+        + '<span class="status ' + anStatusClasse(p.status) + '">' + esc(p.status) + '</span></div>'
+        + anPipelineHtml(p.status)
+        + '<p style="margin-top:8px;"><button class="btn" type="button" data-verpedido="' + esc(p.id) + '">👁 Ver criativo e detalhes</button> '
+        + (proximo ? '<button class="btn verde" type="button" data-avancar="' + esc(p.id) + '" data-proximo="' + esc(proximo) + '">➡ Avançar para ' + esc(proximo) + '</button>' : '<span class="aviso">✔ Fluxo concluído.</span>')
+        + ' <button class="btn laranja" type="button" data-excluirpedido="' + esc(p.id) + '">🗑 Excluir pedido</button></p>'
+        + '<div class="escondido" data-detalhe="' + esc(p.id) + '"></div></div>';
+    }).join('');
+    anLigarPedidos(box, r.pedidos, carregarCentral);
+    box.querySelectorAll('[data-avancar]').forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await api('adminAvancarStatusAnuncio', { id: b.dataset.avancar, status: b.dataset.proximo }); await carregarCentral(); }
+      catch (e) { alert(e.message); b.disabled = false; }
+    }));
+  } catch (e) { box.innerHTML = '<p class="aviso">' + esc(e.message) + '</p>'; }
+}
+function anLigarPedidos(box, pedidos, recarregar) {
+  box.querySelectorAll('[data-verpedido]').forEach((b) => b.addEventListener('click', () => {
+    const det = box.querySelector('[data-detalhe="' + b.dataset.verpedido + '"]');
+    const p = pedidos.find((x) => x.id === b.dataset.verpedido);
+    if (!det || !p) return;
+    if (det.classList.contains('escondido')) { det.innerHTML = anPedidoDetalhe(p); det.classList.remove('escondido'); b.textContent = '🙈 Esconder detalhes'; }
+    else { det.classList.add('escondido'); b.textContent = '👁 Ver criativo e detalhes'; }
+  }));
+  box.querySelectorAll('[data-excluirpedido]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm('Excluir este pedido de anúncio? Ele some da fila e da lista — não tem como desfazer.')) return;
+    b.disabled = true;
+    try { await api('excluirPedidoAnuncio', { id: b.dataset.excluirpedido }); anCtx = null; await recarregar(); }
+    catch (e) { alert(e.message); b.disabled = false; }
+  }));
+}
+
+/* ---------- ligações ---------- */
+document.addEventListener('click', (e) => {
+  if (!e.target.closest || !e.target.closest('.regime-dd')) {
+    document.querySelectorAll('.an-scope .regime-dd').forEach((dd) => dd.classList.remove('aberta'));
+  }
+  const esc2 = e.target.closest ? e.target.closest('[data-escolher]') : null;
+  if (esc2) {
+    anSelecionado = esc2.dataset.escolher;
+    anRepContinuar = false;
+    anAtualizar();
+  }
+  const abr = e.target.closest ? e.target.closest('[data-abrir]') : null;
+  if (abr) anAbrirModelo(abr.dataset.abrir);
+});
+$('an-btn-buscar').addEventListener('click', anBuscar);
+$('an-busca').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); anBuscar(); } });
+$('an-busca').addEventListener('input', () => { if (anSelecionado === 'livre') anAtualizar(); });
+$('an-unidade').addEventListener('change', () => anAplicarUnidade(true));
+['an-f-salario', 'an-f-horario', 'an-f-fone', 'an-f-qtd', 'an-f-endereco', 'an-f-descricao', 'an-f-beneficios'].forEach((id) => {
+  $(id).addEventListener('input', anAtualizar);
+});
+$('an-regime-btn').addEventListener('click', () => anToggleDd('an-regime-dd'));
+$('an-regime-lista').addEventListener('click', (e) => { const o = e.target.closest('[data-regime]'); if (o) anSetRegime(o.dataset.regime); });
+$('an-fundo-btn').addEventListener('click', () => anToggleDd('an-fundo-dd'));
+$('an-fundo-lista').addEventListener('click', (e) => { const o = e.target.closest('[data-fundo]'); if (o) anSetFundo(o.dataset.fundo); });
+$('an-fundocor-btn').addEventListener('click', () => anToggleDd('an-fundocor-dd'));
+$('an-fundocor-lista').addEventListener('click', (e) => { const o = e.target.closest('[data-fundocor]'); if (o) anSetFundoCor(o.dataset.fundocor); });
+$('an-fmt-feed').addEventListener('click', () => anFormato('feed'));
+$('an-fmt-vertical').addEventListener('click', () => anFormato('vertical'));
+$('an-enviar').addEventListener('click', anEnviar);
+$('an-conf-pedidos').addEventListener('click', () => { document.querySelector('button[data-aba="meuspedidos"]').click(); });
+$('an-conf-outra').addEventListener('click', () => {
+  $('an-confirmacao').classList.add('escondido');
+  $('an-busca').value = '';
+  $('an-busca').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('an-busca').focus();
+});
+</script>
+
 </body>
 </html>
