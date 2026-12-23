@@ -24,7 +24,7 @@
 //   os dois valem), CEP, cidade e UF.
 // - 🟢 VERDE = 7/7. 🟡 AMARELO = faltam 1–2 (lista quais).
 // - 🟠 ORIENTAR O CANDIDATO = faltam 3+ OU o texto traz dado sensível
-//   (CPF, RG ou endereço completo): é fila de orientação, NUNCA recusa.
+//   (CPF, RG ou endereço completo da casa): é fila de orientação, NUNCA recusa.
 // - 📷 FOTO (JPG/PNG) = aceita, cai em "foto — conferir à mão".
 // - ❔ ILEGÍVEL = "não consegui ler — conferir" (nunca vira "bagunçado").
 // - VERMELHO não existe na triagem: vermelho é SÓ o alerta do grupo.
@@ -134,6 +134,7 @@ async function kvSetJson(key, value, ttlS) {
 
 // ---------------------------------------------------------------- utilidades
 const now = () => new Date().toISOString();
+const agoraIso = now; // apelido usado pelo reprocessamento (Etapa 35)
 function semAcento(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
@@ -654,7 +655,13 @@ function pdfTextoConteudo(ctx, texto, recursos, profundidade, segs, estado) {
     else if (tok === 'cm' && nums.length >= 6) { estado.gx += nums[4]; estado.gy += nums[5]; }
     else if (tok === 'q') { estado.pilha.push([estado.gx, estado.gy]); }
     else if (tok === 'Q') { const p = estado.pilha.pop(); if (p) { estado.gx = p[0]; estado.gy = p[1]; } }
-    else if (tok === 'Tm' && nums.length >= 6) { estado.lx = nums[4]; estado.ly = nums[5]; }
+    else if (tok === 'Tm' && nums.length >= 6) {
+      estado.lx = nums[4]; estado.ly = nums[5];
+      // Sinal da direção vertical da página (contado também dentro
+      // dos Form XObjects — é lá que o Canva e afins põem o texto).
+      if (nums[3] < 0) estado.tmNeg = (estado.tmNeg || 0) + 1;
+      else if (nums[3] > 0) estado.tmPos = (estado.tmPos || 0) + 1;
+    }
     else if (tok === 'Td' || tok === 'TD') { if (nums.length >= 2) { estado.lx += nums[nums.length - 2]; estado.ly += nums[nums.length - 1]; } }
     else if (tok === 'T*') { estado.ly -= (estado.fs || 12) * 1.2; }
     else if (tok === 'Tj' || tok === "'" || tok === '"') { if (Buffer.isBuffer(ultimo)) mostra(ultimo); }
@@ -713,19 +720,14 @@ function extrairTextoPdfNovo(buf) {
     if (arrM) for (const rm of arrM[1].matchAll(/(\d+)\s+(\d+)\s+R/g)) { const co = ctx.objetos.get(`${Number(rm[1])} ${Number(rm[2])}`); if (co && co.stream) streams.push(co.stream); }
     if (pg.obj.stream) streams.push(pg.obj.stream);
     const segs = [];
-    for (const st of streams) pdfTextoConteudo(ctx, st.toString('latin1'), pg.rec, 0, segs, { gx: 0, gy: 0, lx: 0, ly: 0, fs: 12, pilha: [] });
+    const estadoPag = { gx: 0, gy: 0, lx: 0, ly: 0, fs: 12, pilha: [], tmNeg: 0, tmPos: 0 };
+    for (const st of streams) pdfTextoConteudo(ctx, st.toString('latin1'), pg.rec, 0, segs, estadoPag);
     // Direção vertical DESTA página: matrizes de texto com flip (d<0,
-    // ex.: impressão Pandapé) fazem o y crescer PARA BAIXO; sem flip
-    // (padrão PDF e impressões Catho) o y cresce para cima.
-    let tmNeg = 0;
-    let tmPos = 0;
-    for (const st of streams) {
-      for (const mm of st.toString('latin1').matchAll(/([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+Tm\b/g)) {
-        if (Number(mm[4]) < 0) tmNeg++;
-        else if (Number(mm[4]) > 0) tmPos++;
-      }
-    }
-    const dirY = tmNeg > tmPos ? 1 : -1;
+    // ex.: impressão Pandapé e PDFs do Canva) fazem o y crescer PARA
+    // BAIXO; sem flip (padrão PDF e impressões Catho) o y cresce
+    // para cima. Os sinais são contados pelo próprio interpretador,
+    // inclusive dentro dos Form XObjects.
+    const dirY = estadoPag.tmNeg > estadoPag.tmPos ? 1 : -1;
     const ordenados = [...segs].sort((a, b) => (dirY * (a.y - b.y)) || (a.x - b.x));
     const linhas = [];
     for (const s of ordenados) {
@@ -951,9 +953,31 @@ function analisarTexto(texto, nomeEsperado) {
   }
   if (cpfFormatado || cpfSolto) sensiveis.push('CPF');
   if (/\b\d{1,2}\.\d{3}\.\d{3}-[\dXx]\b/.test(original) || /\brg[:\s]*[\d.\-xX]{6,}/i.test(original)) sensiveis.push('RG');
-  const endereco = /(endereço|endereco)[:\s]+[^\n]{8,}/i.test(original)
-    || /\b(rua|avenida|av\.|travessa|alameda|estrada|rodovia)\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][^,\n]{2,50},?\s*(n[ºo.]?\s*)?\d+/i.test(original);
-  if (endereco) sensiveis.push('endereço completo');
+  // ENDEREÇO COMPLETO DA CASA (regra do Augusto, 23 dez 2026, 15:43):
+  // logradouro + número da residência NÃO é "currículo em ordem" — é
+  // item de ORIENTAÇÃO, como CPF/RG: o candidato deve deixar só
+  // cidade/UF e CEP (que CONTINUAM campos esperados — são os que a
+  // busca por proximidade usa). Sem número não é endereço completo:
+  // nome da rua sozinho, bairro ou o rótulo "Endereço:" sem número
+  // NÃO disparam o apontamento.
+  const numeroNaoEhAno = (texto, m) => {
+    const num = /\d{1,6}/.exec(m[0].slice(m[0].search(/\d/)));
+    if (!num) return true;
+    if (!/^(19|20)\d{2}$/.test(num[0])) return true;
+    const depois = texto.slice(m.index + m[0].length, m.index + m[0].length + 14);
+    return !/^\s*(a|até|-|–)\s*(19|20)\d{2}/.test(depois); // "Rua X, 2015 a 2019" é período, não número da casa
+  };
+  const testaEndereco = (re, texto = original) => { const m = re.exec(texto); return Boolean(m) && numeroNaoEhAno(texto, m); };
+  // O endereço rotulado costuma QUEBRAR de linha no meio ("Endereço:
+  // Rua X," numa linha, "Quadra 100, Bairro" na seguinte): os padrões
+  // com rótulo rodam também sobre a variante com a linha do rótulo
+  // colada na próxima.
+  const textoEnd = original.replace(/(endere[çc]o|logradouro)([:\s]+[^\n]*)\n\s*/gi, '$1$2 ');
+  const endereco = testaEndereco(/\b(rua|r\.|avenida|av\.|travessa|alameda|estrada|rodovia|pra[çc]a|largo|beco)\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][^,\n]{2,50},?\s*(n[ºo.]?\s*)?\d+/i)
+    || /\b(rua|r\.|avenida|av\.|travessa|alameda|estrada|rodovia|pra[çc]a|largo|beco)\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][^,\n]{2,50},\s*(quadra|qd\.?|lote|lt\.?)\s*\d+/i.test(textoEnd) // "Rua X, Quadra 100" também é endereço completo da casa
+    || testaEndereco(/(endere[çc]o|logradouro)[:\s]+[^\n]{2,80}?(,\s*(n[ºo°.]?\s*)?\d{1,6}\b|\bn[ºo°]\s*\d{1,6}\b|\s\d{1,6}\s*[-–/]|\s\d{1,6},)/i, textoEnd)
+    || /(endere[çc]o)[:\s]+[^\n]{2,80}\n\s*n[úu]mero[:\s]+\d{1,6}\b/i.test(original); // padrão Catho: "Endereço Rua X" + linha "Número 91"
+  if (endereco) sensiveis.push('endereço completo da casa — orientar a deixar só cidade/UF e CEP');
 
   const faltantes = Object.keys(campos).filter((k) => !campos[k]);
   return { campos, faltantes, sensiveis };
