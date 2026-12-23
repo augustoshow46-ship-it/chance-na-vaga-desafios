@@ -141,6 +141,47 @@
   .para-que-serve li{margin:5px 0;line-height:1.5}
   .alerta-celular{background:#fff7e0;border:2px solid #f0d48a;border-radius:14px;padding:16px;margin-top:14px}
 </style>
+
+  <style id="modelo-a-gpt-css">
+  /* ===== MODELO A (estudo GPT, 22 dez 2026) — CAMADA VISUAL =====
+     Só apresentação: paleta do estudo (#123D80 / #087E53 / #F4A72A /
+     #C62828 / fundos #FFFFFF e #EDF3F9), cantos arredondados e sombras
+     discretas. Nenhuma função, campo, trava ou comportamento muda. */
+  :root{
+    --azul:#123D80; --azul2:#123D80; --dourado:#F4A72A; --fundo:#EDF3F9;
+    --verde:#087E53; --vermelho:#C62828; --borda:#C8D6E8; --suave:#5B6B7C;
+  }
+  .cartao{ border-radius:18px; box-shadow:0 4px 14px rgba(18,61,128,.08); }
+  input{ border-radius:12px; }
+  button{ border-radius:14px; }
+  button.verde, button.dourado, .btn-comecar, .btn-notif, .cv-botao, a.botao-desafio{ box-shadow:0 4px 12px rgba(18,61,128,.14); }
+  .cv-botao{ color:#3A2703; }
+  .cv-opcao{ border-radius:14px; }
+  .cv-opcao.sel{ border-color:#087E53; background:#E5F5EE; }
+  .cv-opcao .cv-escolhido{ background:#087E53; }
+  .alerta-divergencia{ border-color:#C62828; }
+  @keyframes piscaDivergencia{ 0%,100%{ box-shadow:0 0 0 0 rgba(198,40,40,0);} 50%{ box-shadow:0 0 0 8px rgba(198,40,40,.45);} }
+  @keyframes comecarPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(8,126,83,0);} 50%{ box-shadow:0 0 0 7px rgba(8,126,83,.35);} }
+  @keyframes proximoPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(18,61,128,0);} 50%{ box-shadow:0 0 0 7px rgba(18,61,128,.30);} }
+  @keyframes micPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(198,40,40,0);} 50%{ box-shadow:0 0 0 6px rgba(198,40,40,.35);} }
+  .status{ background:#EDF3F9; border-color:#C8D6E8; }
+  .para-que-serve{ background:linear-gradient(135deg,#EDF3F9,#FFFFFF); }
+  .aviso-app .copiar-link{ background:#123D80; }
+  .maga-card{ box-shadow:0 4px 14px rgba(18,61,128,.08); }
+  </style>
+  <style id="modelo-a-estrutura-css">
+  /* ETAPA 29-CORREÇÃO: os Passos 1–4 do envio moram num cartão ÚNICO
+     verde, como na prévia aprovada do Modelo A. Os cartões internos
+     perdem a moldura própria e viram seções do cartão maior — ids,
+     campos e botões são os mesmos. */
+  #env-cartao-unico{ border:2px solid #087E53; border-radius:20px; padding:18px 16px; box-shadow:0 4px 14px rgba(8,126,83,.12); background:#fff; }
+  #env-cartao-unico > .cartao{ background:transparent; border:none; border-radius:0; box-shadow:none; padding:0; margin:0 0 10px; }
+  #env-cartao-unico > .cartao + .cartao{ border-top:1.5px dashed #C8D6E8; padding-top:16px; margin-top:16px; }
+  .env-cabecalho{ text-align:center; margin-bottom:6px; }
+  .env-titulo{ color:#087E53; font-size:22px; margin:0 0 4px; }
+  .env-sub{ color:var(--suave); font-size:14px; margin:0; }
+  #env-btn-concluir{ width:100%; border-radius:16px; box-shadow:0 6px 16px rgba(8,126,83,.30); }
+  </style>
 </head>
 <body>
 <header>
@@ -166,6 +207,11 @@
        e concluir. O Código Único do Participante NASCE na conclusão. Quem já tem código e quer acompanhar
        usa a tela de sempre (sem ?ir=enviar), que não muda. -->
   <section id="tela-envio" class="escondido">
+    <div class="cartao-envio" id="env-cartao-unico">
+      <div class="env-cabecalho">
+        <h2 class="env-titulo">🟢 Envie seu currículo gratuitamente</h2>
+        <p class="env-sub">Sem custo em nenhuma etapa — nem para enviar, nem para participar.</p>
+      </div>
     <div class="cartao" id="env-passo1">
       <h2>Passo 1 — Anexe seu currículo 📎</h2>
       <p class="muted">Pode ser <strong>foto</strong> ou <strong>arquivo</strong> (PDF, Word ou imagem, até 4 páginas ou 5 MB). Ele fica guardado aqui, no ponto — o envio só acontece no fim, quando você tocar em Enviar.</p>
@@ -303,6 +349,7 @@
       <div id="env-status-concluir" style="margin-top:10px"></div>
       <p style="margin-top:16px"><button id="env-btn-concluir" class="verde" type="button" style="font-size:19px;padding:16px 20px">✅ Enviar agora</button></p>
       <p class="muted pequeno">Um caminho só basta: enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp. Na sua primeira volta para acompanhar, a gente confirma que o celular é seu com um códigozinho por SMS — rapidinho, só daquela vez.</p>
+    </div>
     </div>
   </section>
 
