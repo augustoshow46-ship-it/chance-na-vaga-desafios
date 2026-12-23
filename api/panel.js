@@ -482,6 +482,68 @@
 //     Recrutador comum NÃO vê a quarentena: listarQuarentena e as
 //     decisões respondem 403 sem o desbloqueio, e a aba nem aparece
 //     na tela dele. Login, senhas, seed e acessos INTOCADOS.
+// 24) BOTÃO "📣 ANUNCIAR VAGA" — PEDIDOS DE ANÚNCIO PARA A CENTRAL
+//     (ideia do diretor de RH parceiro, aprovada pelo Augusto em
+//     23 dez 2026 de manhã e AUTORIZADA para inclusão no painel por
+//     ele às 12:23 do mesmo dia; prévia aprovada em
+//     hidden_files/previa-botao-anunciar-vaga-23dez/). Melhoria
+//     ESTRITAMENTE ADITIVA: login, senhas (principal e diretoria),
+//     seed, sessões, SMS e todas as ações existentes INTOCADOS.
+//     Desenho:
+//     - O recrutador monta o anúncio DENTRO do painel, a partir de
+//       MODELOS prontos da galeria (ANUNCIO_MODELOS, constantes
+//       abaixo — os 5 modelos-base no padrão visual dos criativos
+//       aprovados: título gigante, salário em destaque, requisitos ×
+//       benefícios, faixa de WhatsApp, selo com o código da vaga).
+//       A identidade do pedido sai do LOGIN (nome, empresa, CNPJ e
+//       centro de custo da identificação salva) — ele não digita
+//       nada disso. A UNIDADE sai do cadastro do grupo (as unidades
+//       das identificações do grupo, com código de 2 dígitos pela
+//       ordem do cadastro); endereço/WhatsApp da unidade são
+//       puxados do pedido mais recente daquela unidade (o cadastro
+//       de unidades não guarda endereço — nada é inventado: sem
+//       histórico, os campos abrem vazios para ele digitar).
+//     - ENVIAR NÃO É PUBLICAR: o pedido vai para a CENTRAL do
+//       Chance na Vaga com status "Recebido" e anda pelo fluxo
+//       Recebido → Em pré-análise → Aprovado → Publicado. Quem
+//       avança o status é SÓ o admin (a central), nas ações
+//       adminListarPedidosAnuncio/adminAvancarStatusAnuncio —
+//       recrutador NÃO tem ação de publicar, em hipótese nenhuma
+//       (regra de rota do Augusto, 23 dez 2026, 08:45). A aba
+//       "📣 Pedidos de anúncio" só aparece para o admin.
+//     - O pedido mora em panel:anuncio:<id>, com índices
+//       panel:anuncio:index (todos) e panel:anuncio:byuser:<userId>
+//       (do dono). O CRIATIVO FINAL vai anexo como imagem PNG
+//       renderizada no navegador do recrutador, em pedaços base64
+//       (panel:anuncio:img:<id>:<n>, no mesmo espírito dos arquivos
+//       de currículo) e sai pelo GET verCriativoAnuncio (sessão do
+//       painel; só o dono do pedido ou o admin). Sem PNG (navegador
+//       que não conseguiu renderizar), o pedido guarda os dados e a
+//       central remonta o criativo deles na própria aba.
+//     - HISTÓRICO E ALERTA DE REPETIÇÃO: o contexto da tela
+//       (anuncioContexto) devolve os usos recentes dos modelos no
+//       escopo do GRUPO do usuário (ou só os dele, sem grupo). A
+//       tela mostra a última publicação de cada modelo e, se o
+//       MESMO modelo for usado para a MESMA vaga na MESMA região
+//       (cidade/UF extraída do endereço), mostra o alerta da
+//       prévia — sem travar: ele pode usar outro modelo ou
+//       continuar mesmo assim (a escolha fica gravada no pedido
+//       para a pré-análise da central ver). Região diferente =
+//       selo verde, sem alerta. O servidor RECONFERE a repetição
+//       no envio e grava o retrato dela no pedido.
+//     - CUSTO: o pedido registra o centro de custo da unidade e o
+//       rótulo "Custo por publicação: a definir" — valor nenhum é
+//       inventado (o Augusto definiu que custo é outra história).
+//     - EXCLUIR PEDIDO (casa limpa da central): o dono exclui o
+//       próprio pedido enquanto ele está "Recebido" (enviou errado,
+//       desiste); o admin exclui qualquer um. A exclusão apaga o
+//       pedido, a imagem e os índices — é o caminho usado também
+//       para limpar pedidos de TESTE da verificação no ar.
+//     Ações novas (todas POST, depois dos portões de identificação
+//     e de recuperação, como as demais): anuncioContexto,
+//     criarPedidoAnuncio, meusPedidosAnuncio, excluirPedidoAnuncio,
+//     adminListarPedidosAnuncio, adminAvancarStatusAnuncio. GET
+//     novo: verCriativoAnuncio.
 // 20) CONSULTA PELO CELULAR E PELO NOME COMPLETO (pedido do Augusto
 //     em 22 dez 2026, 02:51; melhoria ESTRITAMENTE ADITIVA — login,
 //     senhas, seed, sessões e regras de acesso INTOCADOS): a consulta
@@ -544,6 +606,130 @@ const REGIMES_CONTRATACAO = [
   'Autônomo',     // CLT, art. 442-B (Lei nº 13.467/2017)
   'Diarista',     // trabalho eventual por diária (LC nº 150/2015, art. 1º)
 ];
+// ------------------------------------------------- anunciar vaga (item 24)
+// Fluxo do pedido de anúncio: a central anda um passo de cada vez,
+// nesta ordem — nada de pular etapa nem voltar (o histórico de cada
+// passo fica gravado no pedido, com data/hora e quem avançou).
+const ANUNCIO_STATUS_FLUXO = ['Recebido', 'Em pré-análise', 'Aprovado', 'Publicado'];
+const ANUNCIO_CUSTO_ROTULO = 'Custo por publicação: a definir';
+const ANUNCIO_FUNDOS = ['liso', 'escritorio', 'callcenter', 'recepcao'];
+const ANUNCIO_FUNDO_CORES = ['modelo', 'ba', 'pb'];
+// GALERIA DE MODELOS-BASE (item 24): os 5 modelos no padrão visual
+// aprovado (prévia v2 + os 3 criativos-teste do diretor de RH, todos
+// aprovados pelo Augusto em 23 dez 2026). O "exemplo" é o texto de
+// partida de cada modelo: abrir o modelo carrega cargo, salário,
+// horário, regime, descrição, requisitos e benefícios no editor —
+// endereço e WhatsApp NUNCA vêm do exemplo (vêm da unidade escolhida
+// ou da digitação do recrutador: número fictício de prévia não pode
+// vazar para um anúncio de verdade).
+const ANUNCIO_MODELOS = [
+  {
+    id: 'negociador', codigo: 'CDV0201', familia: 'azul', familiaRotulo: 'Azul/Amarelo',
+    cargo: 'Negociador(a) de Alta Performance',
+    areas: ['negociador', 'negociacao', 'vendas', 'vendedor', 'comercial', 'representante comercial', 'cobranca'],
+    exemplo: {
+      salario: 'R$ 3.800,00', salarioRotulo: 'Garantia fixa', salarioComp: '+ comissão sem teto',
+      horario: 'Segunda a sexta, horário comercial', regime: 'PJ', quantidade: 5,
+      descricao: 'Buscamos profissionais com perfil comercial, excelente comunicação, poder de negociação e foco em resultados para atuar com cobrança ativa e receptiva.',
+      requisitos: ['Maior de 18 anos', 'Boa comunicação', 'Perfil comercial e foco em resultados', 'Disponibilidade presencial'],
+      beneficios: 'Treinamento completo, premiações por metas, plano de carreira e vale-transporte',
+      beneficiosLista: ['Treinamento completo', 'Premiações por metas', 'Plano de carreira', 'Vale-transporte'],
+      boxes: [
+        { ic: '💰', rot: 'Garantia fixa', val: 'R$ 3.800' },
+        { ic: '📈', rot: 'Comissão de', val: '13% a 16%' },
+        { ic: '🏆', rot: 'Média de ganhos', val: '+ R$ 8.000' },
+      ],
+    },
+  },
+  {
+    id: 'agente-negociacoes', codigo: 'CDV0205', familia: 'azul', familiaRotulo: 'Azul/Amarelo',
+    cargo: 'Agente de Negociações',
+    areas: ['agente de negociacoes', 'negociacoes', 'atendente de negociacoes', 'teleatendimento', 'call center', 'operador de telemarketing', 'cobranca'],
+    exemplo: {
+      salario: 'R$ 3.800,00', salarioRotulo: 'Garantia fixa', salarioComp: 'contrato PJ',
+      horario: 'Segunda a sexta, horário comercial', regime: 'PJ', quantidade: 5,
+      descricao: 'Atendente de negociações: atendimento e negociação com clientes por telefone, com foco em acordos.',
+      requisitos: ['Maior de 18 anos', 'Boa comunicação', 'Facilidade com telefone e WhatsApp', 'Foco em resultados'],
+      beneficios: 'Treinamento completo, premiações por metas e vale-transporte',
+      beneficiosLista: ['Treinamento completo', 'Premiações por metas', 'Vale-transporte'],
+      boxes: [
+        { ic: '💰', rot: 'Garantia fixa', val: 'R$ 3.800' },
+        { ic: '🗓️', rot: 'Frequência', val: '5x por semana' },
+        { ic: '🎧', rot: 'Atuação', val: 'Teleatendimento' },
+      ],
+    },
+  },
+  {
+    id: 'recepcionista', codigo: 'VG0203', familia: 'petroleo', familiaRotulo: 'Verde-petróleo/Laranja',
+    cargo: 'Recepcionista',
+    areas: ['recepcionista', 'recepcao', 'atendimento ao publico'],
+    exemplo: {
+      salario: 'R$ 2.300,00', salarioRotulo: 'Salário', salarioComp: 'por mês · CLT',
+      horario: 'Segunda a sexta, horário comercial', regime: 'CLT', quantidade: 2,
+      descricao: 'Recepção e atendimento ao público, atendimento telefônico, agendamentos e apoio administrativo.',
+      requisitos: ['Ensino médio completo', 'Boa comunicação', 'Organização e pontualidade', 'Experiência com atendimento é um diferencial'],
+      beneficios: 'Vale-transporte, vale-refeição e convênio médico',
+      beneficiosLista: ['Vale-transporte', 'Vale-refeição', 'Convênio médico'],
+      boxes: [
+        { ic: '📅', rot: 'Jornada', val: '5×2' },
+        { ic: '🕘', rot: 'Horário', val: 'Comercial' },
+        { ic: '🏢', rot: 'Modalidade', val: 'Presencial' },
+      ],
+    },
+  },
+  {
+    id: 'auxiliar-administrativo', codigo: 'CDV0202', familia: 'limao', familiaRotulo: 'Preto/Verde-limão',
+    cargo: 'Auxiliar Administrativo',
+    areas: ['auxiliar administrativo', 'assistente administrativo', 'administrativo', 'escritorio', 'auxiliar de escritorio'],
+    exemplo: {
+      salario: 'R$ 2.200,00', salarioRotulo: 'Salário', salarioComp: 'por mês · CLT',
+      horario: 'Segunda a sexta, das 9h às 18h', regime: 'CLT', quantidade: 3,
+      descricao: 'Rotinas administrativas, atendimento ao público, organização de documentos e apoio à equipe do escritório.',
+      requisitos: ['Ensino médio completo', 'Pacote Office', 'Organização e atenção', 'Boa comunicação'],
+      beneficios: 'Vale-transporte, vale-refeição, convênio médico e plano de carreira',
+      beneficiosLista: ['Vale-transporte', 'Vale-refeição', 'Convênio médico', 'Plano de carreira'],
+      boxes: [
+        { ic: '🕘', rot: 'Horário', val: 'Seg a sex' },
+        { ic: '🧑‍🤝‍🧑', rot: 'Vagas abertas', val: '3 vagas' },
+        { ic: '🏢', rot: 'Modalidade', val: 'Presencial' },
+      ],
+    },
+  },
+  {
+    id: 'parceiro-home-office', codigo: 'CDV0204', familia: 'dourado', familiaRotulo: 'Azul/Dourado',
+    cargo: 'Parceiro Comercial Autônomo · Home Office',
+    areas: ['home office', 'parceiro comercial', 'autonomo', 'remoto', 'vendas online'],
+    exemplo: {
+      salario: '15%', salarioRotulo: 'Comissão de até', salarioComp: 'sobre vendas · bônus mensal de R$ 300 a R$ 500',
+      horario: 'Horários livres (home office)', regime: 'Autônomo', quantidade: 10,
+      descricao: 'Atuação independente na divulgação e comercialização dos produtos e serviços da plataforma — sem controle de jornada e sem exclusividade.',
+      requisitos: ['Celular próprio com internet', 'Boa comunicação verbal e escrita', 'Facilidade com WhatsApp', 'Organização e responsabilidade'],
+      beneficios: 'Comissão de até 15% sobre vendas, bônus mensal de R$ 300 a R$ 500, sem exclusividade e treinamento incluso',
+      beneficiosLista: ['Comissão de até 15% sobre vendas', 'Bônus mensal de R$ 300 a R$ 500', 'Sem exclusividade', 'Treinamento sobre os produtos'],
+      boxes: [
+        { ic: '💰', rot: 'Bônus mensal', val: 'R$ 300–500' },
+        { ic: '🎓', rot: 'Treinamento', val: 'Incluso' },
+        { ic: '⚡', rot: 'Início', val: 'Imediato' },
+      ],
+    },
+  },
+];
+function anuncioModelo(id) {
+  return ANUNCIO_MODELOS.find((m) => m.id === id) || null;
+}
+// Região de um endereço para o alerta de repetição (item 24): a
+// "Cidade/UF" do fim do texto ("... — Pinheiros, São Paulo/SP") vira
+// a chave comparável; sem esse formato, vale o texto inteiro
+// normalizado (a comparação continua honesta: só casa o que é igual).
+function anuncioRegiao(endereco) {
+  const bruto = String(endereco || '').trim();
+  const m = bruto.match(/([A-Za-zÀ-ÿ' ]+?)\s*\/\s*([A-Za-z]{2})\s*$/);
+  if (m) {
+    const cidade = m[1].split(',').pop().trim();
+    return { chave: textoChave(`${cidade}/${m[2]}`), rotulo: `${cidade}/${m[2].toUpperCase()}` };
+  }
+  return { chave: textoChave(bruto), rotulo: bruto };
+}
 // ------------------------------------------------- importação em massa (item 10)
 // DDDs válidos no Brasil (para recusar número malformado na importação).
 const DDDS_VALIDOS = new Set([
@@ -1485,6 +1671,126 @@ function resumoQuarentena(m) {
   };
 }
 
+// ------------------------------------------------- anunciar vaga (item 24): ajudantes
+// Identificador do pedido: legível no tempo (base36) + aleatório curto.
+function anuncioNovoId() {
+  return `anu-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+}
+async function getPedidoAnuncio(id) {
+  if (!/^anu-[a-z0-9]+-[a-z0-9]+$/.test(String(id || ''))) return null;
+  return kvGetJson(`panel:anuncio:${id}`, null);
+}
+async function savePedidoAnuncio(p) {
+  await kvSetJson(`panel:anuncio:${p.id}`, p);
+  await kvCmd(['SADD', 'panel:anuncio:index', p.id]);
+  await kvCmd(['SADD', `panel:anuncio:byuser:${p.userId}`, p.id]);
+}
+// Todos os pedidos (mais novos primeiro), com teto de leitura para a
+// tela nunca varrer a base inteira sem necessidade.
+async function listarPedidosAnuncio(limite = 200) {
+  const ids = await kvCmd(['SMEMBERS', 'panel:anuncio:index']);
+  const pedidos = [];
+  for (const id of ids || []) {
+    const p = await getPedidoAnuncio(id);
+    if (p) pedidos.push(p);
+  }
+  pedidos.sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
+  return pedidos.slice(0, limite);
+}
+// Escopo de visibilidade do histórico: o GRUPO do usuário (mesma raiz
+// de CNPJ); sem grupo válido, só os pedidos dele.
+function anuncioNoEscopo(p, user, groupId) {
+  if (!p) return false;
+  return groupId ? p.grupoRaiz === groupId : p.userId === user.id;
+}
+// Forma pública do pedido para as telas: sem os metadados internos da
+// imagem (a imagem em si sai pelo GET verCriativoAnuncio).
+function anuncioPublico(p) {
+  if (!p) return null;
+  const { png, ...resto } = p;
+  return { ...resto, temPng: Boolean(png && png.pecas > 0) };
+}
+// Unidades do grupo do usuário para a tela do anúncio: código de 2
+// dígitos pela ordem estável do cadastro (centro de custo, depois
+// nome). Endereço/WhatsApp e o último modelo usado vêm do pedido mais
+// recente DAQUELA unidade (o cadastro de unidades não guarda
+// endereço — sem histórico, os campos abrem vazios, nunca inventados).
+async function anuncioUnidades(user) {
+  const groupId = grupoDoUsuario(user);
+  let brutas = [];
+  if (groupId) {
+    const group = await getGroup(groupId);
+    brutas = (group.unidades || []).slice();
+  }
+  if (!brutas.length && user.ident) {
+    brutas = [{ cnpj: user.ident.cnpj, nomeFantasia: user.ident.nomeFantasia, centroCusto: user.ident.centroCusto }];
+  }
+  brutas.sort((a, b) => textoChave(`${a.centroCusto}|${a.nomeFantasia}`).localeCompare(textoChave(`${b.centroCusto}|${b.nomeFantasia}`)));
+  const unidades = brutas.map((u, i) => ({
+    codigo: String(i + 1).padStart(2, '0'),
+    chave: `${u.cnpj}|${u.centroCusto}`,
+    cnpj: u.cnpj, nome: u.nomeFantasia, centroCusto: u.centroCusto,
+    endereco: '', whatsapp: '', ultimoModeloId: null, ultimoModeloEm: null,
+  }));
+  if (unidades.length) {
+    const recentes = await listarPedidosAnuncio(300);
+    for (const p of recentes) {
+      if (!anuncioNoEscopo(p, user, groupId)) continue;
+      const un = unidades.find((u) => u.chave === p.unidadeChave);
+      if (!un) continue;
+      if (!un.ultimoModeloId) { un.ultimoModeloId = p.modeloId; un.ultimoModeloEm = p.criadoEm; }
+      if (!un.endereco && p.endereco) un.endereco = p.endereco;
+      if (!un.whatsapp && p.whatsapp) un.whatsapp = p.whatsapp;
+    }
+  }
+  return unidades;
+}
+// Usos recentes dos modelos no escopo do usuário (a tela monta o
+// histórico de cada modelo e o alerta de repetição a partir daqui; o
+// servidor RECONFERE no envio — ver criarPedidoAnuncio).
+async function anuncioUsosRecentes(user, groupId, limite = 40) {
+  const recentes = await listarPedidosAnuncio(300);
+  return recentes
+    .filter((p) => anuncioNoEscopo(p, user, groupId))
+    .slice(0, limite)
+    .map((p) => ({
+      id: p.id, modeloId: p.modeloId, modeloCodigo: p.modeloCodigo, vaga: p.vaga,
+      nome: p.nome, userId: p.userId, unidadeNome: p.unidade ? p.unidade.nome : '',
+      centroCusto: p.unidade ? p.unidade.centroCusto : '', regiaoChave: p.regiaoChave || '',
+      regiaoRotulo: p.regiaoRotulo || '', status: p.status, criadoEm: p.criadoEm,
+    }));
+}
+// PNG do criativo em pedaços base64 (a requisição da Vercel corta em
+// ~4,5 MB; cada pedaço fica bem abaixo disso no KV).
+const ANUNCIO_PNG_PEDACO = 350000;
+async function anuncioSalvarPng(id, base64) {
+  const limpo = String(base64 || '').replace(/\s/g, '');
+  const buf = Buffer.from(limpo, 'base64');
+  if (!buf.length || buf.length > 4 * 1024 * 1024) return null;
+  if (!(buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47)) return null;
+  const pecas = Math.ceil(limpo.length / ANUNCIO_PNG_PEDACO);
+  for (let i = 0; i < pecas; i++) {
+    await kvCmd(['SET', `panel:anuncio:img:${id}:${i}`, limpo.slice(i * ANUNCIO_PNG_PEDACO, (i + 1) * ANUNCIO_PNG_PEDACO)]);
+  }
+  return { pecas, bytes: buf.length };
+}
+async function anuncioLerPng(p) {
+  if (!p || !p.png || !p.png.pecas) return null;
+  let b64 = '';
+  for (let i = 0; i < p.png.pecas; i++) {
+    const pedaco = await kvCmd(['GET', `panel:anuncio:img:${p.id}:${i}`]);
+    if (pedaco == null) return null;
+    b64 += pedaco;
+  }
+  return Buffer.from(b64, 'base64');
+}
+async function anuncioApagarPng(p) {
+  if (!p || !p.png || !p.png.pecas) return;
+  for (let i = 0; i < p.png.pecas; i++) {
+    await kvCmd(['DEL', `panel:anuncio:img:${p.id}:${i}`]);
+  }
+}
+
 // ---------------------------------------------------------------- handler
 module.exports = async (req, res) => {
   const send = (status, obj) => {
@@ -1506,7 +1812,7 @@ module.exports = async (req, res) => {
       //   abrem em tela no navegador em vez de baixar.
       const q = new URL(req.url || '', 'http://local').searchParams;
       const acaoGet = q.get('action') || '';
-      const ACOES_GET = ['downloadCurriculo', 'downloadCurriculoImportado', 'verCurriculo', 'verCurriculoImportado', 'downloadDocumento', 'verDocumento'];
+      const ACOES_GET = ['downloadCurriculo', 'downloadCurriculoImportado', 'verCurriculo', 'verCurriculoImportado', 'downloadDocumento', 'verDocumento', 'verCriativoAnuncio'];
       if (!ACOES_GET.includes(acaoGet)) return send(405, { error: 'Use POST.' });
       const disposicao = acaoGet.startsWith('ver') ? 'inline' : 'attachment';
       const dlToken = q.get('token') || '';
@@ -1552,6 +1858,25 @@ module.exports = async (req, res) => {
         res.setHeader('Content-Disposition', `${disposicao}; filename="${nomeSeguroDoc}"`);
         res.setHeader('Content-Length', String(arqDoc.buffer.length));
         return res.end(arqDoc.buffer);
+      }
+      if (acaoGet === 'verCriativoAnuncio') {
+        // CRIATIVO DO PEDIDO DE ANÚNCIO (item 24): a imagem PNG final
+        // do anúncio, pelo id do pedido ("anu-..."). Mesma sessão dos
+        // currículos — e SÓ o dono do pedido ou o admin (a central)
+        // enxerga: criativo de outra empresa não abre por link solto.
+        const pedidoImg = await getPedidoAnuncio(q.get('id'));
+        if (!pedidoImg) return send(404, { error: 'Pedido não encontrado.' });
+        if (dlUser.role !== 'admin' && pedidoImg.userId !== dlUser.id) {
+          return send(403, { error: 'Este criativo pertence a outro pedido.' });
+        }
+        const bufImg = await anuncioLerPng(pedidoImg);
+        if (!bufImg) return send(404, { error: 'Este pedido não tem imagem anexada.' });
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Content-Disposition', `inline; filename="criativo-${pedidoImg.id}.png"`);
+        res.setHeader('Content-Length', String(bufImg.length));
+        res.setHeader('Cache-Control', 'private, no-store');
+        return res.end(bufImg);
       }
       const dlCodigo = codigoNumerico(q.get('codigo'));
       if (!dlCodigo) return send(400, { error: ERRO_CODIGO });
@@ -3429,6 +3754,178 @@ module.exports = async (req, res) => {
         await saveState(st);
         return send(200, { ok: true, userId: target.id, blocked: target.blocked });
       }
+      case 'anuncioContexto': {
+        // Item 24: tudo o que a tela "📣 Anunciar Vaga" precisa para
+        // abrir pronta — identidade do login, unidades do grupo (com
+        // endereço/WhatsApp/último modelo puxados do histórico),
+        // galeria de modelos e usos recentes (histórico + alerta de
+        // repetição são montados na tela a partir daqui).
+        const groupIdAn = grupoDoUsuario(user);
+        const unidadesAn = await anuncioUnidades(user);
+        const usosAn = await anuncioUsosRecentes(user, groupIdAn);
+        return send(200, {
+          ok: true,
+          eu: {
+            nome: user.ident.nome, empresa: user.ident.nomeFantasia,
+            cargo: user.ident.cargo, centroCusto: user.ident.centroCusto,
+          },
+          unidades: unidadesAn,
+          modelos: ANUNCIO_MODELOS.map((m) => ({
+            id: m.id, codigo: m.codigo, familia: m.familia, familiaRotulo: m.familiaRotulo,
+            cargo: m.cargo, areas: m.areas, exemplo: m.exemplo,
+          })),
+          usosRecentes: usosAn,
+          regimes: REGIMES_CONTRATACAO,
+          fundos: ANUNCIO_FUNDOS,
+          fundoCores: ANUNCIO_FUNDO_CORES,
+          custoRotulo: ANUNCIO_CUSTO_ROTULO,
+        });
+      }
+      case 'criarPedidoAnuncio': {
+        // Item 24: grava o PEDIDO de anúncio para a central. Enviar
+        // NÃO publica nada: o pedido nasce "Recebido" e só anda pela
+        // mão do admin. A repetição (mesmo modelo + mesma vaga +
+        // mesma região no escopo do grupo) é RECONFERIDA aqui e o
+        // retrato dela fica gravado no pedido.
+        const modeloLivre = String(body.modeloId || '') === 'livre';
+        const modeloAn = modeloLivre ? null : anuncioModelo(String(body.modeloId || ''));
+        if (!modeloLivre && !modeloAn) return send(400, { error: 'Escolha um modelo da galeria para montar o anúncio.' });
+        const vagaAn = String(body.vaga || '').trim().slice(0, 120);
+        if (vagaAn.length < 3) return send(400, { error: 'Diga qual é a vaga do anúncio (o cargo).' });
+        const regimeAn = String(body.regime || '');
+        if (!REGIMES_CONTRATACAO.includes(regimeAn)) return send(400, { error: 'Escolha o regime de contratação na lista.' });
+        const fundoAn = ANUNCIO_FUNDOS.includes(String(body.fundo || '')) ? String(body.fundo) : 'liso';
+        const fundoCorAn = ANUNCIO_FUNDO_CORES.includes(String(body.fundoCor || '')) ? String(body.fundoCor) : 'modelo';
+        const unidadesAn2 = await anuncioUnidades(user);
+        const unidadeAn = unidadesAn2.find((u) => u.codigo === String(body.unidadeCodigo || ''));
+        if (!unidadeAn) return send(400, { error: 'Escolha a unidade desta contratação.' });
+        let qtdAn = parseInt(body.quantidade, 10);
+        if (!Number.isFinite(qtdAn) || qtdAn < 1) qtdAn = 1;
+        if (qtdAn > 999) qtdAn = 999;
+        const enderecoAn = String(body.endereco || '').trim().slice(0, 200);
+        const regiaoAn = anuncioRegiao(enderecoAn);
+        // Reconferência da repetição no escopo do grupo (ou do dono).
+        const groupIdAn2 = grupoDoUsuario(user);
+        const recentesAn = await listarPedidosAnuncio(300);
+        const anteriorAn = recentesAn.find((p) => anuncioNoEscopo(p, user, groupIdAn2)
+          && p.modeloId === (modeloLivre ? 'livre' : modeloAn.id)
+          && textoChave(p.vaga || '') === textoChave(vagaAn));
+        let alertaAn = null;
+        if (anteriorAn) {
+          const mesmaRegiao = (anteriorAn.regiaoChave || '') === regiaoAn.chave && regiaoAn.chave !== '';
+          alertaAn = {
+            disparou: mesmaRegiao,
+            regiaoDiferente: !mesmaRegiao,
+            referencia: {
+              pedidoId: anteriorAn.id, nome: anteriorAn.nome, criadoEm: anteriorAn.criadoEm,
+              unidadeNome: anteriorAn.unidade ? anteriorAn.unidade.nome : '',
+              centroCusto: anteriorAn.unidade ? anteriorAn.unidade.centroCusto : '',
+              regiaoRotulo: anteriorAn.regiaoRotulo || '',
+            },
+          };
+        }
+        const idAn = anuncioNovoId();
+        let pngAn = null;
+        if (body.criativoPngBase64) {
+          pngAn = await anuncioSalvarPng(idAn, String(body.criativoPngBase64));
+          if (!pngAn) return send(400, { error: 'A imagem do criativo não foi aceita (envie um PNG de até 4 MB) — ou envie o pedido sem a imagem.' });
+        }
+        const pedidoAn = {
+          id: idAn, criadoEm: now(),
+          userId: user.id, nome: user.ident.nome, empresa: user.ident.nomeFantasia,
+          grupoRaiz: groupIdAn2,
+          unidadeChave: unidadeAn.chave,
+          unidade: { codigo: unidadeAn.codigo, nome: unidadeAn.nome, centroCusto: unidadeAn.centroCusto, cnpj: unidadeAn.cnpj },
+          modeloId: modeloLivre ? 'livre' : modeloAn.id,
+          modeloCodigo: modeloLivre ? '' : modeloAn.codigo,
+          familia: modeloLivre
+            ? (['azul', 'limao', 'petroleo', 'dourado'].includes(String(body.familia || '')) ? String(body.familia) : 'azul')
+            : modeloAn.familia,
+          vaga: vagaAn, regime: regimeAn,
+          salario: String(body.salario || '').trim().slice(0, 60),
+          beneficios: String(body.beneficios || '').trim().slice(0, 600),
+          horario: String(body.horario || '').trim().slice(0, 120),
+          descricao: String(body.descricao || '').trim().slice(0, 600),
+          whatsapp: String(body.whatsapp || '').trim().slice(0, 30),
+          endereco: enderecoAn, regiaoChave: regiaoAn.chave, regiaoRotulo: regiaoAn.rotulo,
+          quantidade: qtdAn, fundo: fundoAn, fundoCor: fundoCorAn,
+          sugestaoAjuste: String(body.sugestaoAjuste || '').trim().slice(0, 500),
+          alertaRepeticao: alertaAn,
+          continuouMesmoAssim: Boolean(body.continuouMesmoAssim) && Boolean(alertaAn && alertaAn.disparou),
+          status: 'Recebido',
+          statusHistorico: [{ status: 'Recebido', ts: now(), por: user.label }],
+          custo: ANUNCIO_CUSTO_ROTULO,
+          png: pngAn,
+        };
+        await savePedidoAnuncio(pedidoAn);
+        const stAn = await loadState();
+        await logActivity(stAn, `Pediu a publicação de um anúncio: ${vagaAn} (${pedidoAn.modeloCodigo || 'modelo livre'}) para a unidade ${unidadeAn.nome} — pedido ${idAn} recebido pela central.`);
+        await saveState(stAn);
+        return send(200, { ok: true, pedido: anuncioPublico(pedidoAn) });
+      }
+      case 'meusPedidosAnuncio': {
+        // Item 24: os pedidos DO usuário logado, mais novos primeiro.
+        const idsMeus = await kvCmd(['SMEMBERS', `panel:anuncio:byuser:${user.id}`]);
+        const meus = [];
+        for (const id of idsMeus || []) {
+          const p = await getPedidoAnuncio(id);
+          if (p) meus.push(p);
+        }
+        meus.sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
+        return send(200, { ok: true, pedidos: meus.slice(0, 100).map(anuncioPublico) });
+      }
+      case 'excluirPedidoAnuncio': {
+        // Item 24: o dono exclui o próprio pedido enquanto ele está
+        // "Recebido"; o admin (a central) exclui qualquer um. Apaga
+        // pedido, imagem e índices — nada fica para trás.
+        const alvoAn = await getPedidoAnuncio(String(body.id || ''));
+        if (!alvoAn) return send(404, { error: 'Pedido não encontrado.' });
+        const souAdminAn = user.role === 'admin';
+        if (!souAdminAn && alvoAn.userId !== user.id) return send(403, { error: 'Este pedido é de outro recrutador.' });
+        if (!souAdminAn && alvoAn.status !== 'Recebido') {
+          return send(400, { error: 'A central já começou a analisar este pedido — ele não pode mais ser excluído por aqui.' });
+        }
+        await anuncioApagarPng(alvoAn);
+        await kvCmd(['DEL', `panel:anuncio:${alvoAn.id}`]);
+        await kvCmd(['SREM', 'panel:anuncio:index', alvoAn.id]);
+        await kvCmd(['SREM', `panel:anuncio:byuser:${alvoAn.userId}`, alvoAn.id]);
+        const stAn2 = await loadState();
+        await logActivity(stAn2, `Excluiu o pedido de anúncio ${alvoAn.id} (${alvoAn.vaga})${souAdminAn && alvoAn.userId !== user.id ? `, de ${alvoAn.nome}` : ''}.`);
+        await saveState(stAn2);
+        return send(200, { ok: true, id: alvoAn.id });
+      }
+      case 'adminListarPedidosAnuncio': {
+        // Item 24: a fila da CENTRAL — só o admin enxerga todos os
+        // pedidos. Recrutador comum recebe 403 e a aba nem aparece
+        // na tela dele.
+        if (user.role !== 'admin') return send(403, { error: 'A fila de pedidos de anúncio é só da central (admin).' });
+        const todosAn = await listarPedidosAnuncio(200);
+        return send(200, { ok: true, pedidos: todosAn.map(anuncioPublico) });
+      }
+      case 'adminAvancarStatusAnuncio': {
+        // Item 24: a central anda o pedido UM passo por vez, na
+        // ordem do fluxo, gravando quando e por quem. Recrutador não
+        // avança status de pedido nenhum — publicar é ato da central.
+        if (user.role !== 'admin') return send(403, { error: 'Quem avança o status do anúncio é a central (admin).' });
+        const alvoSt = await getPedidoAnuncio(String(body.id || ''));
+        if (!alvoSt) return send(404, { error: 'Pedido não encontrado.' });
+        const idxSt = ANUNCIO_STATUS_FLUXO.indexOf(alvoSt.status);
+        const destinoSt = String(body.status || '');
+        const idxDestino = ANUNCIO_STATUS_FLUXO.indexOf(destinoSt);
+        if (idxDestino !== idxSt + 1) {
+          return send(400, { error: idxSt >= ANUNCIO_STATUS_FLUXO.length - 1
+            ? 'Este pedido já está Publicado — o fluxo terminou.'
+            : `O próximo passo deste pedido é "${ANUNCIO_STATUS_FLUXO[idxSt + 1]}".` });
+        }
+        alvoSt.status = destinoSt;
+        alvoSt.statusHistorico = Array.isArray(alvoSt.statusHistorico) ? alvoSt.statusHistorico : [];
+        alvoSt.statusHistorico.push({ status: destinoSt, ts: now(), por: user.label });
+        await savePedidoAnuncio(alvoSt);
+        const stAn3 = await loadState();
+        await logActivity(stAn3, `Central de publicação: o pedido ${alvoSt.id} (${alvoSt.vaga}, de ${alvoSt.nome}) avançou para "${destinoSt}".`);
+        await saveState(stAn3);
+        return send(200, { ok: true, pedido: anuncioPublico(alvoSt) });
+      }
       default:
         return send(400, { error: `Ação desconhecida: ${action}` });
     }
@@ -3449,6 +3946,9 @@ module.exports.processarLinhasImportacao = processarLinhasImportacao;
 module.exports.ALERTA_MOTIVOS = ALERTA_MOTIVOS;
 module.exports.ALERTA_MOTIVO_LABELS = ALERTA_MOTIVO_LABELS;
 module.exports.REGIMES_CONTRATACAO = REGIMES_CONTRATACAO;
+module.exports.ANUNCIO_MODELOS = ANUNCIO_MODELOS;
+module.exports.ANUNCIO_STATUS_FLUXO = ANUNCIO_STATUS_FLUXO;
+module.exports.anuncioRegiao = anuncioRegiao;
 module.exports.CATEGORIAS_DOCUMENTO = CATEGORIAS_DOCUMENTO;
 module.exports.nomeCombina = nomeCombina;
 module.exports.emailRecuperacaoValido = emailRecuperacaoValido;
