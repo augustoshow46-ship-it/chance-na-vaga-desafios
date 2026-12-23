@@ -967,7 +967,25 @@ const now = () => new Date().toISOString();
 const firstName = (nome) => String(nome || '').trim().split(/\s+/)[0] || '';
 function soDigitos(v) {
   let n = String(v || '').replace(/\D/g, '');
+  // FORMATOS QUE O POVO DIGITA (Augusto, 23 dez 2026): o MESMO número
+  // chega como 11952471612, 011952471612 (zero de tronco),
+  // 01511952471612 / 02111952471612 (0 + operadora + DDD),
+  // 5511952471612, 55011952471612 (55 + o tronco atrás), com máscara
+  // "+55 (11) 95247-1612" e até 005511952471612 (00 internacional).
+  // TODOS resolvem pro MESMO DDD+número (a MESMA função de
+  // api/participante.js — as duas cópias andam juntas). Regras:
+  //   1) o 00 internacional sai; 2) o 55 do Brasil sai quando sobra
+  //   na frente (>11 dígitos); 3) o 0 de tronco sai (0+DDD+número
+  //   com 11/12 dígitos, 0+operadora+DDD+número com 13/14);
+  //   4) número antigo de 10 dígitos (assinante 6-9) ganha o 9.
+  // Sem DDD (9 dígitos) NÃO casa: o DDD é obrigatório.
+  if (n.startsWith('00')) n = n.slice(2);
   if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+  if (n.startsWith('0')) {
+    if (n.length === 13 || n.length === 14) n = n.slice(3);
+    else if (n.length === 11 || n.length === 12) n = n.slice(1);
+  }
+  if (n.length === 10 && '6789'.includes(n[2])) n = `${n.slice(0, 2)}9${n.slice(2)}`;
   return n;
 }
 // Código do participante: SÓ dígitos, do primeiro ao último caractere.
