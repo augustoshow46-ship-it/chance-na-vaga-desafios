@@ -607,7 +607,59 @@
       }
 
     </style>
-  </head>
+  
+    <style id="modelo-a-gpt-css">
+      /* ===== MODELO A (estudo GPT, 22 dez 2026) — CAMADA VISUAL =====
+         Só apresentação: paleta do estudo (#123D80 / #087E53 / #F4A72A /
+         #C62828 / fundos #FFFFFF e #EDF3F9), cantos arredondados e sombras
+         discretas. Nenhuma função, campo, trava ou comportamento muda.
+         Escopo "light": o modo escuro desta página fica como já está. */
+      @media (prefers-color-scheme: light){
+        :root{
+          --bg:#EDF3F9; --bg2:#FFFFFF;
+          --ink:#1C2733; --ink-soft:#5B6B7C;
+          --line:#C8D6E8;
+          --blue:#123D80; --blue-dark:#123D80;
+          --teal:#087E53; --good:#087E53; --good-bg:#E5F5EE;
+          --orange:#F4A72A; --gold:#F4A72A;
+          --violet:#123D80;
+          --bad:#C62828; --bad-bg:#FDECEC;
+          --shadow:0 6px 18px rgba(18,61,128,.10);
+        }
+        body{
+          background:
+            radial-gradient(560px 300px at 110% -60px, rgba(244,167,42,.16), transparent 70%),
+            linear-gradient(180deg, var(--bg) 0%, var(--bg2) 130%);
+        }
+        .btn{ color:#3A2703; box-shadow:0 8px 20px rgba(244,167,42,.35); }
+        .btn.curriculo{ background:#087E53; color:#fff; box-shadow:0 8px 20px rgba(8,126,83,.30); }
+        .faixa-curriculo{ background:linear-gradient(180deg,#087E53,#087E53); border-color:#087E53; box-shadow:0 10px 24px rgba(8,126,83,.30); }
+        .faixa-curriculo .faixa-seta{ color:#087E53; }
+        .alerta-fold{ border-color:#C62828; background:#FDECEC; }
+        .alerta-fold .fold-head{ color:#C62828; }
+        .info-fold, .vaga-fold{ background:#EDF3F9; }
+        .chip .sal, .discover-info .sal-line{ color:#087E53; }
+        .area-info .area-cargos{ color:#087E53; border-color:#087E53; background:rgba(8,126,83,.10); }
+        .area-busca-msg{ background:rgba(244,167,42,.14); }
+        .caminho-nota{ border-color:#F4A72A; }
+        .maga-chave.ligada{ background:#087E53; border-color:#087E53; }
+        .maga-botoes button[data-acao="sim"]{ background:#087E53; border-color:#087E53; }
+        button.btn-mic.ouvindo{ background:#C62828; border-color:#C62828; }
+        .maga-fala.ouvindo-agora{ border-color:#C62828; box-shadow:0 0 0 3px rgba(198,40,40,.25); }
+        .jornada .passo.p1 b{ background:#087E53; }
+        .jornada .passo.p2 b{ background:#123D80; }
+        .jornada .passo.p3 b{ background:#F4A72A; color:#3A2703; }
+        .jornada .passo.p4{ background:#FDECEC; }
+        .jornada .passo.p4 b{ background:#C62828; }
+        @keyframes passoPulso{ 0%{ box-shadow:0 0 0 0 rgba(244,167,42,.55); } 22%{ box-shadow:0 0 0 7px rgba(244,167,42,0); } 100%{ box-shadow:0 0 0 0 rgba(244,167,42,0); } }
+        @keyframes passoAlertaPulso{ 0%{ box-shadow:0 0 0 0 rgba(198,40,40,.55); } 22%{ box-shadow:0 0 0 8px rgba(198,40,40,0); } 100%{ box-shadow:0 0 0 0 rgba(198,40,40,0); } }
+      }
+    </style>
+    <style id="modelo-a-estrutura-css">
+      /* ETAPA 29-CORREÇÃO: título da seção organizada (prévia Modelo A). */
+      .secao-organizada{ font-size:17px; margin:20px 2px 10px; color:var(--blue,#123D80); }
+    </style>
+</head>
   <body>
     <div id="confetti" aria-hidden="true"></div>
     <main class="wrap">
@@ -627,6 +679,12 @@
           <a class="passo p3" href="#cardInicio"><b>3</b><span class="passo-txt">Fazer o desafio — simular entrevista</span></a><span class="seta" aria-hidden="true">›</span>
           <a class="passo p4" id="passoAlerta" href="#alertaBox"><b>4</b><span class="passo-txt">⚠️ Alerta: dicas importantes</span></a>
         </nav>
+        <a class="faixa-curriculo" href="/participante/?ir=enviar">
+          <span class="faixa-ico" aria-hidden="true">📎</span>
+          <span class="faixa-txt"><strong>Envie seu currículo por aqui</strong><small>Você anexa (foto ou arquivo), escolhe o destino e envia — com o resultado do Desafio junto, se quiser. Seu Código Único nasce na hora.</small></span>
+          <span class="faixa-seta">Abrir ›</span>
+        </a>
+
         <div class="card" id="cardInicio">        <div class="card" id="cardInicio">
           <h2>📋 Fazer o desafio — simular entrevista</h2>
           <p class="sim-destaque" style="background:#eef4ff;border:2px solid #0b3d91;border-radius:12px;padding:10px 12px;font-weight:800;line-height:1.5;margin:0 0 10px">🎯 <strong>Simulação de entrevista</strong> — treino de conhecimento que <strong>gera pontuação</strong>.</p>
@@ -661,12 +719,7 @@
           </div>
         </div>
 
-        <a class="faixa-curriculo" href="/participante/?ir=enviar">
-          <span class="faixa-ico" aria-hidden="true">📎</span>
-          <span class="faixa-txt"><strong>Envie seu currículo por aqui</strong><small>Você anexa (foto ou arquivo), escolhe o destino e envia — com o resultado do Desafio junto, se quiser. Seu Código Único nasce na hora.</small></span>
-          <span class="faixa-seta">Abrir ›</span>
-        </a>
-
+        <h3 class="secao-organizada">Tudo o mais, organizado — toque para abrir:</h3>
         <!-- TELA ÚNICA (22 dez, modo preguiçoso): as explicações que
              ficavam abertas no topo moram neste colchete fechado, DEPOIS
              da faixa de envio — na cara fica só o caminho. -->
