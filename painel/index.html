@@ -2356,7 +2356,7 @@ $('btn-editar-ident').addEventListener('click', () => {
   atualizarCamposRecuperacao();
   mostrarTela('tela-ident');
 });
-if (token) { abrirPainel().catch(() => mostrarTela('tela-login')); }
+if (token) { abrirPainel().catch((e) => { mostrarTela('tela-login'); erro($('login-erro'), e && e.message ? e.message : ''); }); }
 </script>
 
   <script id="modelo-a-gpt-menu">
