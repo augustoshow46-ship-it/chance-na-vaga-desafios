@@ -1903,7 +1903,7 @@ module.exports = async (req, res) => {
     }
 
     // --- rotas de administração do sistema (seed/sync), protegidas pela PANEL_API_KEY
-    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos') {
+    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos' || action === 'reprocessarCurriculos') {
       const key = req.headers['x-panel-key'] || '';
       const expected = process.env.PANEL_API_KEY || '';
       if (!expected) return send(503, { error: 'PANEL_API_KEY não configurada na Vercel.' });
@@ -1919,6 +1919,50 @@ module.exports = async (req, res) => {
         return send(200, { ok: true, ...r });
       }
 
+      // REPROCESSAMENTO DA LEITURA (Etapa 35, 23 dez 2026): relê o
+      // arquivo guardado de cada currículo com o extrator novo e
+      // atualiza triagem/dados/textoBusca — o conserto da leitura dos
+      // PDFs antigos (Catho/Pandapé/TMK) aplicado à base já guardada,
+      // sem tocar em arquivo, código, dono ou histórico. Em fatias
+      // (limit/offset) para caber no tempo da função; dryRun só mede.
+      if (action === 'reprocessarCurriculos') {
+        const colecao = body.colecao === 'recebidos' ? 'recebidos' : 'importados';
+        const idsBody = Array.isArray(body.ids) && body.ids.length ? body.ids.map(String) : null;
+        let ids;
+        if (colecao === 'importados') {
+          const metas = await curriculo.listarMetasImportados();
+          ids = idsBody || metas.map((mm) => String(mm.id));
+        } else {
+          const metas = await curriculo.listarMetasCurriculos();
+          ids = idsBody || metas.map((mm) => String(mm.codigo));
+        }
+        const limite = Math.min(Math.max(Number(body.limit) || 15, 1), 40);
+        const offset = Math.max(Number(body.offset) || 0, 0);
+        const fatia = ids.slice(offset, offset + limite);
+        const itens = [];
+        for (const id of fatia) {
+          const arq = colecao === 'importados'
+            ? await curriculo.lerArquivoCurriculoImportado(id)
+            : await curriculo.lerArquivoCurriculo(id);
+          if (!arq) { itens.push({ id, ok: false, erro: 'sem-arquivo' }); continue; }
+          const antes = arq.meta || {};
+          const r = curriculo.triarCurriculoCompleto(arq.buffer, { nomeArquivo: antes.nomeArquivo || '' });
+          if (!r.ok) { itens.push({ id, codigo: antes.codigo || '', ok: false, erro: r.erro }); continue; }
+          if (!body.dryRun) {
+            if (colecao === 'importados') await curriculo.atualizarExtracaoImportado(id, r);
+            else await curriculo.atualizarExtracaoRecebido(id, r);
+          }
+          itens.push({
+            id, codigo: antes.codigo || '', ok: true,
+            nomeAntes: (antes.dados && antes.dados.nome) || '', nomeDepois: r.dados.nome || '',
+            celular: r.dados.celular || '', email: r.dados.email || '',
+            cidade: r.dados.cidade || '', uf: r.dados.uf || '', cep: r.dados.cep || '',
+            statusAntes: antes.triagem ? antes.triagem.status : '', statusDepois: r.triagem.status,
+            faltantes: r.triagem.faltantes || [],
+          });
+        }
+        return send(200, { ok: true, colecao, total: ids.length, offset, processados: fatia.length, restantes: Math.max(0, ids.length - offset - fatia.length), itens });
+      }
       if (action === 'semearRegistroExcluidos') {
         // SEMEADURA DO REGISTRO DE EXCLUÍDOS (item 23): as exclusões
         // de importados feitas ANTES da trava existir (a LIMPEZA de
