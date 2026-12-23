@@ -253,7 +253,7 @@ function textoDeContentStream(s) {
   }
   return pedacos.join(' ');
 }
-function extrairTextoPdf(buf) {
+function extrairTextoPdfLegado(buf) {
   const latin = buf.toString('latin1');
   const partes = [];
   const re = /stream\r?\n/g;
@@ -274,6 +274,517 @@ function extrairTextoPdf(buf) {
     partes.push(textoDeContentStream(latin));
   }
   return partes.join('\n');
+}
+
+// ---------------------------------------------------------------- PDF — LEITURA NOVA (Etapa 35, 23 dez 2026)
+// O extrator antigo (hoje "legado", acima) coletava as strings de TODOS
+// os streams do arquivo — inclusive os programas de fonte embutidos — e
+// NÃO decodificava as fontes Type0/Identity-H: nos PDFs de impressão do
+// Chrome/PDFium (Catho 2021, Pandapé, TMK) o resultado era ~150 mil
+// caracteres de lixo binário, sem nenhuma palavra real. Consequência:
+// textoBusca inútil, nenhum campo extraído (o celular "sumia"), nome
+// vindo do nome do arquivo e triagem 🟠 em todo mundo.
+// A leitura nova é um mini-interpretador de PDF (só zlib, sem deps):
+//   1. separa os objetos indiretos e decodifica os streams (Flate);
+//   2. monta o decodificador de cada fonte: mapa ToUnicode (bfchar/
+//      bfrange) nas Type0/Identity-H; WinAnsi + Differences nas simples;
+//   3. anda a árvore de páginas (com herança de /Resources) e interpreta
+//      os content streams (Tf/Tj/TJ/Td/Tm/Do de Form XObject), guardando
+//      cada trecho com a sua POSIÇÃO (x, y);
+//   4. remonta o texto por página na ordem visual: agrupa por linha,
+//      ordena as linhas pela direção vertical da página (matrizes com
+//      flip d<0 ⇒ y cresce para baixo) e os trechos por x, inserindo
+//      espaço SÓ quando o salto horizontal é muito maior que o avanço
+//      típico de um caractere naquela linha (nunca no meio da palavra).
+// O U+00AD (soft hyphen, que essas impressões usam no lugar do hífen —
+// "11­953377062", "08370­425") vira '-' já no trecho decodificado:
+// é a normalização que destrava telefone e CEP nesses arquivos.
+// Se a leitura nova não achar texto (PDF exótico), cai no legado.
+const PDF_WINANSI_EXTRA = { 0x80: '€', 0x82: '‚', 0x83: 'ƒ', 0x84: '„', 0x85: '…', 0x86: '†', 0x87: '‡', 0x88: 'ˆ', 0x89: '‰', 0x8A: 'Š', 0x8B: '‹', 0x8C: 'Œ', 0x8E: 'Ž', 0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x95: '•', 0x96: '–', 0x97: '—', 0x98: '˜', 0x99: '™', 0x9A: 'š', 0x9B: '›', 0x9C: 'œ', 0x9E: 'ž', 0x9F: 'Ÿ' };
+const PDF_GLIFOS = { space: ' ', hyphen: '-', minus: '-', period: '.', comma: ',', colon: ':', semicolon: ';', slash: '/', backslash: '\\', parenleft: '(', parenright: ')', bracketleft: '[', bracketright: ']', braceleft: '{', braceright: '}', ampersand: '&', asterisk: '*', plus: '+', equal: '=', less: '<', greater: '>', question: '?', exclam: '!', at: '@', numbersign: '#', dollar: '$', percent: '%', quotesingle: "'", quotedbl: '"', quoteleft: '‘', quoteright: '’', quotedblleft: '“', quotedblright: '”', endash: '–', emdash: '—', bullet: '•', ellipsis: '…', fi: 'fi', fl: 'fl', ffi: 'ffi', ffl: 'ffl', ff: 'ff', underscore: '_', bar: '|', degree: '°', plusminus: '±', multiply: '×', divide: '÷', copyright: '©', registered: '®', trademark: '™', ordmasculine: 'º', ordfeminine: 'ª', guillemotleft: '«', guillemotright: '»', Euro: '€', cent: '¢', currency: '¤', yen: '¥', pound: '£', section: '§', paragraph: '¶', dagger: '†', daggerdbl: '‡', perthousand: '‰', mu: 'µ', periodcentered: '·', cedilla: '¸', acute: '´', dieresis: '¨', macron: '¯', breve: '˘', ring: '˚', ogonek: '˛', tilde: '~', circumflex: '^', grave: '`', zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', Aacute: 'Á', aacute: 'á', Eacute: 'É', eacute: 'é', Iacute: 'Í', iacute: 'í', Oacute: 'Ó', oacute: 'ó', Uacute: 'Ú', uacute: 'ú', Acircumflex: 'Â', acircumflex: 'â', Ecircumflex: 'Ê', ecircumflex: 'ê', Ocircumflex: 'Ô', ocircumflex: 'ô', Atilde: 'Ã', atilde: 'ã', Otilde: 'Õ', otilde: 'õ', Agrave: 'À', agrave: 'à', Ccedilla: 'Ç', ccedilla: 'ç', Uuml: 'Ü', uuml: 'ü', Ntilde: 'Ñ', ntilde: 'ñ', ugrave: 'ù' };
+for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz') PDF_GLIFOS[ch] = ch;
+function pdfUnicodeDoGlifo(nome) {
+  if (PDF_GLIFOS[nome]) return PDF_GLIFOS[nome];
+  const m = /^(?:uni|u)([0-9A-Fa-f]{4,6})$/.exec(nome);
+  if (m) { const cp = parseInt(m[1], 16); if (cp > 0 && cp <= 0x10FFFF) return String.fromCodePoint(cp); }
+  return '';
+}
+function pdfRefDe(dict, chave) {
+  const m = new RegExp(`/${chave}\\s+(\\d+)\\s+(\\d+)\\s+R`).exec(dict);
+  return m ? `${Number(m[1])} ${Number(m[2])}` : null;
+}
+function pdfNomeDe(dict, chave) {
+  const m = new RegExp(`/${chave}\\s*\\/([^\\s/<>()\\[\\]{}%]+)`).exec(dict);
+  return m ? m[1] : null;
+}
+function pdfBlocoDe(dict, chave) {
+  const i = dict.search(new RegExp(`/${chave}(?![A-Za-z])`));
+  if (i < 0) return null;
+  const j = dict.indexOf('<<', i);
+  if (j < 0) return null;
+  let prof = 0;
+  for (let k = j; k + 1 < dict.length; k++) {
+    if (dict[k] === '<' && dict[k + 1] === '<') { prof++; k++; }
+    else if (dict[k] === '>' && dict[k + 1] === '>') { prof--; k++; if (prof === 0) return dict.slice(j, k + 1); }
+  }
+  return null;
+}
+function pdfMapaRefs(bloco) {
+  const mapa = new Map();
+  if (!bloco) return mapa;
+  const re = /\/([^\s/<>()\[\]{}%]+)\s+(\d+)\s+(\d+)\s+R/g;
+  let m;
+  while ((m = re.exec(bloco))) mapa.set(m[1], `${Number(m[2])} ${Number(m[3])}`);
+  return mapa;
+}
+function pdfDecodificarStream(dictHead, bruto) {
+  const temFlate = /FlateDecode/.test(dictHead) || pdfNomeDe(dictHead, 'Filter') === 'Fl';
+  if (temFlate) {
+    for (const cand of [bruto, bruto.subarray(0, Math.max(0, bruto.length - 1)), bruto.subarray(0, Math.max(0, bruto.length - 2))]) {
+      try { return zlib.inflateSync(cand); } catch { /* tenta o próximo corte */ }
+    }
+    return null;
+  }
+  if (/\/Filter/.test(dictHead)) return null; // DCT/JBIG2 etc.: não é texto
+  return bruto;
+}
+function pdfObjetos(buf) {
+  const latin = buf.toString('latin1');
+  const objetos = new Map();
+  const re = /(\d+)\s+(\d+)\s+obj(?![0-9a-zA-Z])/g;
+  let m;
+  while ((m = re.exec(latin))) {
+    const chave = `${Number(m[1])} ${Number(m[2])}`;
+    const ini = m.index + m[0].length;
+    const fim = latin.indexOf('endobj', ini);
+    if (fim < 0) continue;
+    const corpo = latin.slice(ini, fim);
+    let dict = corpo;
+    let stream = null;
+    const sm = /\bstream(\r\n|\r|\n)/.exec(corpo);
+    if (sm) {
+      const dadosIni = sm.index + sm[0].length;
+      const dadosFim = corpo.lastIndexOf('endstream');
+      if (dadosFim >= dadosIni) {
+        stream = pdfDecodificarStream(corpo.slice(0, sm.index), Buffer.from(corpo.slice(dadosIni, dadosFim), 'latin1'));
+        dict = corpo.slice(0, sm.index);
+      }
+    }
+    objetos.set(chave, { dict, stream });
+  }
+  return objetos;
+}
+function pdfMapaToUnicode(streamBuf) {
+  const s = streamBuf.toString('latin1');
+  const mapa = new Map();
+  const tams = new Set();
+  const dstStr = (hex) => {
+    const bytes = [];
+    for (let i = 0; i + 1 < hex.length; i += 2) bytes.push(parseInt(hex.slice(i, i + 2), 16));
+    if (bytes.length >= 2 && bytes.length % 2 === 0) {
+      let out = '';
+      for (let i = 0; i < bytes.length; i += 2) out += String.fromCharCode((bytes[i] << 8) | bytes[i + 1]);
+      return out;
+    }
+    return bytes.map((b) => String.fromCharCode(b)).join('');
+  };
+  let mb;
+  const reChar = /beginbfchar([\s\S]*?)endbfchar/g;
+  while ((mb = reChar.exec(s))) {
+    for (const p of mb[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+      mapa.set(parseInt(p[1], 16), dstStr(p[2]));
+      tams.add(p[1].length / 2);
+    }
+  }
+  const reRange = /beginbfrange([\s\S]*?)endbfrange/g;
+  while ((mb = reRange.exec(s))) {
+    const corpo = mb[1];
+    for (const ma of corpo.matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([^\]]*)\]/g)) {
+      const lo = parseInt(ma[1], 16);
+      tams.add(ma[1].length / 2);
+      [...ma[3].matchAll(/<([0-9A-Fa-f]+)>/g)].forEach((x, i) => mapa.set(lo + i, dstStr(x[1])));
+    }
+    const semArr = corpo.replace(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[[^\]]*\]/g, ' ');
+    for (const ma of semArr.matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+      const lo = parseInt(ma[1], 16);
+      const hi = parseInt(ma[2], 16);
+      tams.add(ma[1].length / 2);
+      const base = dstStr(ma[3]);
+      for (let c = lo; c <= hi && c - lo <= 20000; c++) {
+        mapa.set(c, c === lo ? base : base.slice(0, -1) + String.fromCharCode(base.charCodeAt(base.length - 1) + (c - lo)));
+      }
+    }
+  }
+  if (!tams.size) tams.add(2);
+  return { mapa, tams: [...tams].sort((a, b) => b - a) };
+}
+// Larguras REAIS dos glifos (array /W das fontes CID, /Widths das
+// simples, em milésimos de em): é com elas que a remontagem sabe onde
+// cada trecho TERMINA de verdade — sem elas, qualquer estimativa de
+// "avanço médio" cola rótulo no valor ou parte palavra no meio.
+function pdfMapaLarguras(dictFonte, ctx) {
+  let dictW = dictFonte;
+  const descRef = /\/DescendantFonts\s*\[\s*(\d+)\s+(\d+)\s+R/.exec(dictFonte);
+  if (descRef) {
+    const dObj = ctx.objetos.get(`${Number(descRef[1])} ${Number(descRef[2])}`);
+    if (dObj) dictW = dObj.dict;
+  }
+  const dwM = /\/DW\s+(\d+(?:\.\d+)?)/.exec(dictW);
+  const padrao = dwM ? Number(dwM[1]) : 1000;
+  const mapa = new Map();
+  const wi = dictW.indexOf('/W');
+  if (wi >= 0) {
+    const abre = dictW.indexOf('[', wi);
+    if (abre >= 0) {
+      let prof = 0;
+      let fim = -1;
+      for (let k = abre; k < dictW.length; k++) {
+        if (dictW[k] === '[') prof++;
+        else if (dictW[k] === ']') { prof--; if (prof === 0) { fim = k; break; } }
+      }
+      if (fim > abre) {
+        const toks = dictW.slice(abre + 1, fim).match(/\[|\]|-?\d+(?:\.\d+)?/g) || [];
+        let p = 0;
+        while (p < toks.length) {
+          if (toks[p] === '[' || toks[p] === ']') { p++; continue; }
+          const c0 = Number(toks[p]);
+          if (toks[p + 1] === '[') {
+            let q = p + 2;
+            let cid = c0;
+            while (q < toks.length && toks[q] !== ']') { mapa.set(cid, Number(toks[q])); cid++; q++; }
+            p = q + 1;
+          } else if (p + 2 < toks.length && toks[p + 1] !== '[' && toks[p + 2] !== '[') {
+            const c1 = Number(toks[p + 1]);
+            const w = Number(toks[p + 2]);
+            for (let cid = c0; cid <= c1 && cid - c0 <= 40000; cid++) mapa.set(cid, w);
+            p += 3;
+          } else p++;
+        }
+      }
+    }
+  }
+  let widthsSimples = null;
+  let firstChar = 0;
+  const wm = /\/Widths\s*\[([\d\s.]+)\]/.exec(dictFonte);
+  if (wm) {
+    widthsSimples = wm[1].trim().split(/\s+/).map(Number);
+    const fc = /\/FirstChar\s+(\d+)/.exec(dictFonte);
+    firstChar = fc ? Number(fc[1]) : 0;
+  }
+  return { mapa, padrao, widthsSimples, firstChar };
+}
+function pdfDecodificadorFonte(ctx, chaveFonte) {
+  if (ctx.fontes.has(chaveFonte)) return ctx.fontes.get(chaveFonte);
+  let fonte = { texto: (bytes) => bytes.toString('latin1'), largura: null };
+  const obj = ctx.objetos.get(chaveFonte);
+  if (obj) {
+    const larg = pdfMapaLarguras(obj.dict, ctx);
+    const tuRef = pdfRefDe(obj.dict, 'ToUnicode');
+    const tuObj = tuRef ? ctx.objetos.get(tuRef) : null;
+    if (tuObj && tuObj.stream) {
+      const { mapa, tams } = pdfMapaToUnicode(tuObj.stream);
+      const codigosDe = (bytes) => {
+        const cods = [];
+        let i = 0;
+        while (i < bytes.length) {
+          let ok = false;
+          for (const tam of tams) {
+            if (i + tam > bytes.length) continue;
+            let cod = 0;
+            for (let k = 0; k < tam; k++) cod = (cod << 8) | bytes[i + k];
+            if (mapa.has(cod)) { cods.push(cod); i += tam; ok = true; break; }
+          }
+          if (!ok) i += 1;
+        }
+        return cods;
+      };
+      fonte = {
+        texto: (bytes) => codigosDe(bytes).map((c) => mapa.get(c)).join(''),
+        largura: (bytes, fs) => codigosDe(bytes).reduce((s, c) => s + ((larg.mapa.get(c) != null ? larg.mapa.get(c) : larg.padrao) / 1000) * fs, 0),
+      };
+    } else if (pdfNomeDe(obj.dict, 'Subtype') === 'Type0') {
+      // Identity-H sem ToUnicode: melhor esforço — código de 2 bytes
+      // tratado como o próprio caractere (geradores que embutem o
+      // Unicode no CID).
+      const codigosDe = (bytes) => {
+        const cods = [];
+        for (let i = 0; i + 1 < bytes.length; i += 2) cods.push((bytes[i] << 8) | bytes[i + 1]);
+        return cods;
+      };
+      fonte = {
+        texto: (bytes) => codigosDe(bytes).map((c) => String.fromCharCode(c)).join(''),
+        largura: (bytes, fs) => codigosDe(bytes).reduce((s, c) => s + ((larg.mapa.get(c) != null ? larg.mapa.get(c) : larg.padrao) / 1000) * fs, 0),
+      };
+    } else {
+      const tabela = new Array(256);
+      for (let b = 0; b < 256; b++) tabela[b] = b < 0x80 ? String.fromCharCode(b) : (PDF_WINANSI_EXTRA[b] || String.fromCharCode(b));
+      const dif = /\/Differences\s*\[([\s\S]*?)\]/.exec(obj.dict);
+      if (dif) {
+        let cod = 0;
+        for (const tok of dif[1].match(/\/[^\s/\[\]]+|\d+/g) || []) {
+          if (tok.startsWith('/')) { const u = pdfUnicodeDoGlifo(tok.slice(1)); if (u) tabela[cod] = u; cod++; }
+          else cod = Number(tok);
+        }
+      }
+      fonte = {
+        texto: (bytes) => { let out = ''; for (const b of bytes) out += tabela[b]; return out; },
+        largura: larg.widthsSimples
+          ? (bytes, fs) => { let s = 0; for (const b of bytes) { const w = larg.widthsSimples[b - larg.firstChar]; s += ((w != null ? w : larg.padrao) / 1000) * fs; } return s; }
+          : null,
+      };
+    }
+  }
+  ctx.fontes.set(chaveFonte, fonte);
+  return fonte;
+}
+function pdfRecursos(ctx, dict) {
+  let resDict = null;
+  const ref = pdfRefDe(dict, 'Resources');
+  if (ref) { const o = ctx.objetos.get(ref); if (o) resDict = o.dict; }
+  if (!resDict) resDict = pdfBlocoDe(dict, 'Resources');
+  const fontes = new Map();
+  const xobjs = new Map();
+  if (resDict) {
+    const fRef = pdfRefDe(resDict, 'Font');
+    const fBloco = fRef ? (ctx.objetos.get(fRef) || {}).dict : pdfBlocoDe(resDict, 'Font');
+    for (const [k, v] of pdfMapaRefs(fBloco)) fontes.set(k, v);
+    const xRef = pdfRefDe(resDict, 'XObject');
+    const xBloco = xRef ? (ctx.objetos.get(xRef) || {}).dict : pdfBlocoDe(resDict, 'XObject');
+    for (const [k, v] of pdfMapaRefs(xBloco)) xobjs.set(k, v);
+  }
+  return { fontes, xobjs };
+}
+function pdfJuntarRecursos(pai, filho) {
+  if (!pai) return filho;
+  const fontes = new Map(pai.fontes);
+  for (const [k, v] of filho.fontes) fontes.set(k, v);
+  const xobjs = new Map(pai.xobjs);
+  for (const [k, v] of filho.xobjs) xobjs.set(k, v);
+  return { fontes, xobjs };
+}
+const PDF_DELIM = new Set([' ', '\t', '\r', '\n', '\f', '\0', '(', ')', '<', '>', '[', ']', '{', '}', '/', '%']);
+function pdfTextoConteudo(ctx, texto, recursos, profundidade, segs, estado) {
+  let fonteAtual = null;
+  const pilha = [];
+  const mostra = (bytes) => {
+    if (fonteAtual && bytes && bytes.length) {
+      const fs = estado.fs || 12;
+      segs.push({
+        x: estado.gx + estado.lx, y: estado.gy + estado.ly,
+        s: fonteAtual.texto(bytes).replace(/\u00AD/g, '-'), fs,
+        w: fonteAtual.largura ? fonteAtual.largura(bytes, fs) : null,
+      });
+    }
+  };
+  let i = 0;
+  const n = texto.length;
+  while (i < n) {
+    const c = texto[i];
+    if (c === '%') { while (i < n && texto[i] !== '\n') i++; continue; }
+    if (c === ' ' || c === '\t' || c === '\r' || c === '\n' || c === '\f' || c === '\0') { i++; continue; }
+    if (c === '(') {
+      let prof = 1;
+      let j = i + 1;
+      const bytes = [];
+      while (j < n && prof > 0) {
+        const ch = texto[j];
+        if (ch === '\\') {
+          const nx = texto[j + 1];
+          if (nx === 'n') { bytes.push(10); j += 2; }
+          else if (nx === 'r') { bytes.push(13); j += 2; }
+          else if (nx === 't') { bytes.push(9); j += 2; }
+          else if (nx === 'b') { bytes.push(8); j += 2; }
+          else if (nx === 'f') { bytes.push(12); j += 2; }
+          else if (nx >= '0' && nx <= '7') { let o = ''; let k = j + 1; while (k < n && o.length < 3 && texto[k] >= '0' && texto[k] <= '7') { o += texto[k]; k++; } bytes.push(parseInt(o, 8)); j = k; }
+          else if (nx === '\n') { j += 2; }
+          else if (nx === '\r') { j += 2; if (texto[j] === '\n') j++; }
+          else if (nx !== undefined) { bytes.push(nx.charCodeAt(0)); j += 2; }
+          else { j += 1; }
+        } else if (ch === '(') { prof++; bytes.push(40); j++; }
+        else if (ch === ')') { prof--; if (prof > 0) bytes.push(41); j++; }
+        else { bytes.push(ch.charCodeAt(0) & 0xff); j++; }
+      }
+      pilha.push(Buffer.from(bytes));
+      i = j;
+      continue;
+    }
+    if (c === '<' && texto[i + 1] !== '<') {
+      let j = i + 1;
+      let hex = '';
+      while (j < n && texto[j] !== '>') { if (!/\s/.test(texto[j])) hex += texto[j]; j++; }
+      if (hex.length % 2) hex += '0';
+      const bytes = [];
+      for (let k = 0; k + 1 < hex.length; k += 2) bytes.push(parseInt(hex.slice(k, k + 2), 16));
+      pilha.push(Buffer.from(bytes));
+      i = j + 1;
+      continue;
+    }
+    if (c === '<' && texto[i + 1] === '<') { pilha.push('<<'); i += 2; continue; }
+    if (c === '>' && texto[i + 1] === '>') { pilha.push('>>'); i += 2; continue; }
+    if (c === '[') { pilha.push('['); i++; continue; }
+    if (c === ']') {
+      const arr = [];
+      while (pilha.length && pilha[pilha.length - 1] !== '[') arr.unshift(pilha.pop());
+      pilha.pop();
+      pilha.push(arr);
+      i++;
+      continue;
+    }
+    if (c === '/') {
+      let j = i + 1;
+      while (j < n && !PDF_DELIM.has(texto[j])) j++;
+      pilha.push({ nome: texto.slice(i + 1, j) });
+      i = j;
+      continue;
+    }
+    let j = i;
+    while (j < n && !PDF_DELIM.has(texto[j])) j++;
+    const tok = texto.slice(i, j);
+    i = j;
+    if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(tok)) { pilha.push(Number(tok)); continue; }
+    const ops = pilha.splice(0, pilha.length);
+    const nums = ops.filter((o) => typeof o === 'number');
+    const ultimo = ops[ops.length - 1];
+    const nomeOp = ops.find((o) => o && typeof o === 'object' && !Buffer.isBuffer(o) && !Array.isArray(o) && o.nome);
+    if (tok === 'Tf') {
+      const chave = nomeOp ? recursos.fontes.get(nomeOp.nome) : null;
+      if (chave) fonteAtual = pdfDecodificadorFonte(ctx, chave);
+      if (nums.length) estado.fs = nums[nums.length - 1];
+    } else if (tok === 'BT') { estado.lx = 0; estado.ly = 0; }
+    else if (tok === 'cm' && nums.length >= 6) { estado.gx += nums[4]; estado.gy += nums[5]; }
+    else if (tok === 'q') { estado.pilha.push([estado.gx, estado.gy]); }
+    else if (tok === 'Q') { const p = estado.pilha.pop(); if (p) { estado.gx = p[0]; estado.gy = p[1]; } }
+    else if (tok === 'Tm' && nums.length >= 6) { estado.lx = nums[4]; estado.ly = nums[5]; }
+    else if (tok === 'Td' || tok === 'TD') { if (nums.length >= 2) { estado.lx += nums[nums.length - 2]; estado.ly += nums[nums.length - 1]; } }
+    else if (tok === 'T*') { estado.ly -= (estado.fs || 12) * 1.2; }
+    else if (tok === 'Tj' || tok === "'" || tok === '"') { if (Buffer.isBuffer(ultimo)) mostra(ultimo); }
+    else if (tok === 'TJ') {
+      if (Array.isArray(ultimo)) {
+        let espaco = false;
+        for (const el of ultimo) {
+          if (Buffer.isBuffer(el)) {
+            if (espaco && segs.length && !/\s$/.test(segs[segs.length - 1].s)) segs[segs.length - 1].s += ' ';
+            espaco = false;
+            mostra(el);
+          } else if (typeof el === 'number' && el <= -250) espaco = true;
+        }
+      }
+    } else if (tok === 'Do' && profundidade < 12) {
+      const chave = nomeOp ? recursos.xobjs.get(nomeOp.nome) : null;
+      const xo = chave ? ctx.objetos.get(chave) : null;
+      if (xo && xo.stream && pdfNomeDe(xo.dict, 'Subtype') === 'Form') {
+        const recForm = pdfJuntarRecursos(recursos, pdfRecursos(ctx, xo.dict));
+        const salvo = { gx: estado.gx, gy: estado.gy, lx: estado.lx, ly: estado.ly };
+        pdfTextoConteudo(ctx, xo.stream.toString('latin1'), recForm, profundidade + 1, segs, estado);
+        estado.gx = salvo.gx; estado.gy = salvo.gy; estado.lx = salvo.lx; estado.ly = salvo.ly;
+      }
+    }
+  }
+  return segs;
+}
+function extrairTextoPdfNovo(buf) {
+  const ctx = { objetos: pdfObjetos(buf), fontes: new Map() };
+  if (!ctx.objetos.size) return '';
+  let catalogo = null;
+  for (const o of ctx.objetos.values()) if (/\/Type\s*\/Catalog(?![A-Za-z])/.test(o.dict)) { catalogo = o; break; }
+  const paginas = [];
+  const visitar = (chave, recPai, prof) => {
+    if (prof > 40) return;
+    const o = ctx.objetos.get(chave);
+    if (!o) return;
+    const rec = pdfJuntarRecursos(recPai, pdfRecursos(ctx, o.dict));
+    if (/\/Type\s*\/Page(?![A-Za-z])/.test(o.dict)) { paginas.push({ obj: o, rec }); return; }
+    const kb = /\/Kids\s*\[([\s\S]*?)\]/.exec(o.dict);
+    if (kb) for (const km of kb[1].matchAll(/(\d+)\s+(\d+)\s+R/g)) visitar(`${Number(km[1])} ${Number(km[2])}`, rec, prof + 1);
+  };
+  if (catalogo) {
+    const pagesRef = pdfRefDe(catalogo.dict, 'Pages');
+    if (pagesRef) visitar(pagesRef, null, 0);
+  }
+  if (!paginas.length) {
+    for (const o of ctx.objetos.values()) if (/\/Type\s*\/Page(?![A-Za-z])/.test(o.dict)) paginas.push({ obj: o, rec: pdfRecursos(ctx, o.dict) });
+  }
+  const partes = [];
+  for (const pg of paginas) {
+    const streams = [];
+    const cRef = pdfRefDe(pg.obj.dict, 'Contents');
+    if (cRef) { const co = ctx.objetos.get(cRef); if (co && co.stream) streams.push(co.stream); }
+    const arrM = /\/Contents\s*\[([\s\S]*?)\]/.exec(pg.obj.dict);
+    if (arrM) for (const rm of arrM[1].matchAll(/(\d+)\s+(\d+)\s+R/g)) { const co = ctx.objetos.get(`${Number(rm[1])} ${Number(rm[2])}`); if (co && co.stream) streams.push(co.stream); }
+    if (pg.obj.stream) streams.push(pg.obj.stream);
+    const segs = [];
+    for (const st of streams) pdfTextoConteudo(ctx, st.toString('latin1'), pg.rec, 0, segs, { gx: 0, gy: 0, lx: 0, ly: 0, fs: 12, pilha: [] });
+    // Direção vertical DESTA página: matrizes de texto com flip (d<0,
+    // ex.: impressão Pandapé) fazem o y crescer PARA BAIXO; sem flip
+    // (padrão PDF e impressões Catho) o y cresce para cima.
+    let tmNeg = 0;
+    let tmPos = 0;
+    for (const st of streams) {
+      for (const mm of st.toString('latin1').matchAll(/([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+Tm\b/g)) {
+        if (Number(mm[4]) < 0) tmNeg++;
+        else if (Number(mm[4]) > 0) tmPos++;
+      }
+    }
+    const dirY = tmNeg > tmPos ? 1 : -1;
+    const ordenados = [...segs].sort((a, b) => (dirY * (a.y - b.y)) || (a.x - b.x));
+    const linhas = [];
+    for (const s of ordenados) {
+      const ult = linhas[linhas.length - 1];
+      if (ult && Math.abs(ult.y - s.y) <= 3) { ult.itens.push(s); ult.y = s.y; }
+      else linhas.push({ y: s.y, itens: [s] });
+    }
+    const linhasTxt = linhas.map((L) => {
+      const itens = L.itens.sort((a, b) => a.x - b.x);
+      // Passo típico entre segmentos desta linha (avanço de 1
+      // caractere): o espaço sintético só entra quando o salto é MUITO
+      // maior que o avanço esperado do segmento anterior — nunca no
+      // meio de uma palavra.
+      const passos = [];
+      for (let k = 1; k < itens.length; k++) {
+        const d = itens[k].x - itens[k - 1].x;
+        if (d > 0) passos.push(d / Math.max(1, itens[k - 1].s.length));
+      }
+      passos.sort((a, b) => a - b);
+      const passo = passos.length ? passos[Math.floor(passos.length / 2)] : 0;
+      let out = '';
+      let ant = null;
+      for (const s of itens) {
+        if (ant) {
+          const medido = passos.length >= 2 && passo > 0;
+          const base = medido ? passo : (ant.fs || 12) * 0.5;
+          let insere;
+          if (ant.w != null) {
+            // Largura REAL do trecho anterior: o espaço só entra se o
+            // vão depois do fim de verdade do trecho é folga de
+            // palavra/coluna (nunca no meio de uma palavra).
+            insere = (s.x - (ant.x + ant.w)) > Math.max(1.5, (ant.fs || 12) * 0.2);
+          } else {
+            const extra = (s.x - ant.x) - base * Math.max(1, ant.s.length);
+            insere = extra > (medido ? base * 0.85 : 2.5);
+          }
+          if (insere && out && !/[\s\-\u2013\u2014(]$/.test(out) && !/^[\s\-\u2013\u2014).,;:%]/.test(s.s)) out += ' ';
+        }
+        out += s.s;
+        ant = s;
+      }
+      return out.replace(/\s+$/, '');
+    });
+    partes.push(linhasTxt.join('\n'));
+  }
+  return partes.join('\n');
+}
+function extrairTextoPdf(buf) {
+  let texto = '';
+  try { texto = extrairTextoPdfNovo(buf); } catch { texto = ''; }
+  if (!texto || texto.replace(/\s/g, '').length < 30) {
+    try { texto = extrairTextoPdfLegado(buf); } catch { texto = texto || ''; }
+  }
+  // Normalização (Etapa 35): o soft hyphen U+00AD vira hífen comum em
+  // TODO texto lido de PDF — é ele que escondia telefone/CEP das
+  // regexes de extração (que aceitam espaço, ponto e hífen comum).
+  // O espaço inseparável U+00A0 (que os mapas de fonte dessas
+  // impressões usam como espaço) vira espaço comum.
+  return String(texto || '').replace(/\u00AD/g, '-').replace(/\u00A0/g, ' ');
 }
 
 // ---------------------------------------------------------------- DOC (OLE)
@@ -555,7 +1066,11 @@ function extrairDados(texto, nomeArquivo) {
   // texto (o nome costuma abrir o currículo), pulando um eventual título
   // "Currículo/Curriculum Vitae". Sem texto (foto), vale o nome do arquivo.
   const inicio = original.replace(/^\s+/, '').replace(/^(curr[ií]culo|curriculum\s+vitae)\b[:\s-]*/i, '');
-  const mNome = inicio.slice(0, 300).match(/^([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+(?:de|da|do|das|dos)\s+|\s+)[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+){0,2})/);
+  // Etapa 35: conectores (de/da/do/das/dos/e) valem em QUALQUER posição
+  // do nome ("Alexandre Alves do Vale", "Maria dos Santos") — a forma
+  // antiga truncava no segundo sobrenome. Os espaços são horizontais
+  // ([^\S\n]): o nome nunca atravessa a quebra de linha.
+  const mNome = inicio.slice(0, 300).match(/^([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:[^\S\n]+(?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+|de|da|do|das|dos|e)){1,5})/);
   if (mNome) dados.nome = mNome[1].trim();
   if (!dados.nome) dados.nome = nomeDoNomeArquivo(nomeArquivo);
   return dados;
@@ -682,6 +1197,37 @@ async function atualizarDadosCurriculo(codigo, dados) {
   meta.dados = dados || {};
   await kvSetJson(COLECAO_RECEBIDOS.meta(codigo), meta);
   return meta;
+}
+// REPROCESSAMENTO (Etapa 35): relê o arquivo GUARDADO com a leitura
+// nova e atualiza triagem/dados/textoBusca da meta — sem tocar no
+// arquivo, no código, no dono nem em quem importou. No importado,
+// mantém o índice por celular em dia (tira o antigo, põe o novo).
+async function atualizarExtracaoImportado(id, extracao) {
+  const meta = await lerMetaDaColecao(COLECAO_IMPORTADOS, id);
+  if (!meta) return null;
+  const celAntigo = meta.dados && meta.dados.celular;
+  const nova = {
+    ...meta,
+    tipo: extracao.tipo || meta.tipo,
+    paginas: extracao.paginas != null ? extracao.paginas : meta.paginas,
+    tamanhoBytes: extracao.tamanhoBytes || meta.tamanhoBytes,
+    triagem: extracao.triagem,
+    dados: extracao.dados,
+    textoBusca: extracao.textoBusca,
+    reprocessadoEm: agoraIso(),
+  };
+  await kvSetJson(COLECAO_IMPORTADOS.meta(id), nova);
+  const celNovo = extracao.dados && extracao.dados.celular;
+  if (celAntigo && celAntigo !== celNovo) await kvCmd(['SREM', `panel:cvimp:bycel:${celAntigo}`, String(id)]);
+  if (celNovo) await kvCmd(['SADD', `panel:cvimp:bycel:${celNovo}`, String(id)]);
+  return nova;
+}
+async function atualizarExtracaoRecebido(codigo, extracao) {
+  const meta = await lerMetaDaColecao(COLECAO_RECEBIDOS, codigo);
+  if (!meta) return null;
+  const nova = { ...meta, triagem: extracao.triagem, dados: extracao.dados, reprocessadoEm: agoraIso() };
+  await kvSetJson(COLECAO_RECEBIDOS.meta(codigo), nova);
+  return nova;
 }
 // Nota INTERNA da conferência do celular (inversão da rota, 22 dez
 // 2026): quando o participante valida o celular no acompanhar, a Área
@@ -1116,7 +1662,7 @@ module.exports = {
   celularValidoDeTexto, celularesValidosDeTexto,
   salvarCurriculo, lerMetaCurriculo, lerArquivoCurriculo, apagarCurriculo,
   listarMetasCurriculos, contadoresDeMetas, resumoPublico,
-  atualizarDadosCurriculo, registrarConferenciaCurriculo, textoCompletoCurriculo, textoCompletoCurriculoImportado,
+  atualizarDadosCurriculo, atualizarExtracaoImportado, atualizarExtracaoRecebido, registrarConferenciaCurriculo, textoCompletoCurriculo, textoCompletoCurriculoImportado,
   salvarCurriculoImportado, lerMetaCurriculoImportado, lerArquivoCurriculoImportado,
   apagarCurriculoImportado, listarMetasImportados, listarIdsImportadosPorCelular,
   buscarImportadoPorCodigo,
