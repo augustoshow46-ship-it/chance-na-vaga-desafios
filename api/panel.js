@@ -1616,6 +1616,54 @@ async function registrarCodigo(codigo, origem) {
 // alerta/observações de TODOS os grupos, entradas importadas daquele
 // celular e as menções ao código nas pastas/notas/históricos de cada
 // recrutador. panel:code:<codigo> NÃO é apagado (impede reemissão).
+// ===== ETAPA 40 — PENDENTES DE VALIDAÇÃO (lado do painel) =====
+// O motor do pendente mora em api/participante.js (é lá que o envio
+// acontece); aqui ficam as peças que o painel precisa: ler/apagar o
+// registro pendente, varrer os expirados ao listar e limpar o
+// pendente dentro da exclusão definitiva do painel. As chaves são as
+// mesmas (panel:pendente:<codigo>, panel:pend:bycel:<celular>,
+// panel:pend:index, coleção de pendentes de _curriculo.js).
+async function lerPendentePainel(codigo) {
+  if (!codigo) return null;
+  return kvGetJson(`panel:pendente:${codigo}`, null);
+}
+async function apagarPendentePainel(codigo) {
+  const pend = await lerPendentePainel(codigo);
+  await curriculo.apagarCurriculoPendente(codigo);
+  await kvCmd(['DEL', `panel:pendente:${codigo}`]);
+  await kvCmd(['SREM', 'panel:pend:index', String(codigo)]);
+  if (pend && pend.celular) {
+    const cel = soDigitos(pend.celular);
+    const dono = await kvCmd(['GET', `panel:pend:bycel:${cel}`]);
+    if (dono === String(codigo)) await kvCmd(['DEL', `panel:pend:bycel:${cel}`]);
+  }
+  if (pend && pend.tokenDecisao) await kvCmd(['DEL', `panel:pendtoken:${pend.tokenDecisao}`]);
+  return pend;
+}
+async function contarPendenteStatsPainel(campo) {
+  const chave = `panel:pendstats:${dataHoraSP().slice(0, 10)}`;
+  const atual = (await kvGetJson(chave, null)) || { recebidos: 0, barrados: 0, corrigidos: 0, desistencias: 0, expirados: 0 };
+  atual[campo] = (atual[campo] || 0) + 1;
+  await kvSetJson(chave, atual, 40 * 24 * 3600);
+  return atual;
+}
+async function varrerPendentesExpiradosPainel() {
+  const codigos = await kvCmd(['SMEMBERS', 'panel:pend:index']);
+  let expirados = 0;
+  for (const codigo of codigos) {
+    const pend = await lerPendentePainel(codigo);
+    if (!pend) { await kvCmd(['SREM', 'panel:pend:index', String(codigo)]); continue; }
+    if (Date.parse(pend.expiraEm || '') <= Date.now()) {
+      const p = await kvGetJson(`panel:participant:${codigo}`, null);
+      if (p) await apagarPendentePainel(codigo);
+      else await excluirParticipanteDefinitivo({ codigo: pend.codigo, celular: pend.celular, nome: pend.nome }, 'pendente-expirado-sem-correcao');
+      await contarPendenteStatsPainel('expirados');
+      expirados++;
+    }
+  }
+  return expirados;
+}
+
 async function excluirParticipanteDefinitivo(p, motivo) {
   const codigo = String(p.codigo);
   const celular = soDigitos(p.celular);
@@ -1633,6 +1681,17 @@ async function excluirParticipanteDefinitivo(p, motivo) {
   await kvCmd(['SREM', 'panel:participants:index', codigo]);
 
   if (await curriculo.apagarCurriculo(codigo)) resumo.curriculoApagado = true;
+
+  // ETAPA 40: o PENDENTE de validação deste código (e o deste
+  // celular, se estiver sob outro código) também morre na exclusão
+  // definitiva do painel — registro + arquivo pendente.
+  if (await apagarPendentePainel(codigo)) resumo.pendenteApagado = true;
+  if (celular) {
+    const donoPend = await kvCmd(['GET', `panel:pend:bycel:${celular}`]);
+    if (donoPend && String(donoPend) !== codigo) {
+      if (await apagarPendentePainel(String(donoPend))) resumo.pendenteApagado = true;
+    }
+  }
 
   // DOCUMENTOS DA CONTRATAÇÃO (item 18): a exclusão definitiva apaga
   // também os documentos guardados na aba "📄 Contratos para Assinar"
@@ -1904,7 +1963,7 @@ module.exports = async (req, res) => {
       //   abrem em tela no navegador em vez de baixar.
       const q = new URL(req.url || '', 'http://local').searchParams;
       const acaoGet = q.get('action') || '';
-      const ACOES_GET = ['downloadCurriculo', 'downloadCurriculoImportado', 'verCurriculo', 'verCurriculoImportado', 'downloadDocumento', 'verDocumento', 'verCriativoAnuncio'];
+      const ACOES_GET = ['downloadCurriculo', 'downloadCurriculoImportado', 'verCurriculo', 'verCurriculoImportado', 'downloadDocumento', 'verDocumento', 'verCriativoAnuncio', 'verCurriculoPendente', 'downloadCurriculoPendente'];
       if (!ACOES_GET.includes(acaoGet)) return send(405, { error: 'Use POST.' });
       const disposicao = acaoGet.startsWith('ver') ? 'inline' : 'attachment';
       const dlToken = q.get('token') || '';
@@ -1975,6 +2034,24 @@ module.exports = async (req, res) => {
         res.setHeader('Cache-Control', 'private, no-store');
         return res.end(bufImg);
       }
+      if (acaoGet === 'verCurriculoPendente' || acaoGet === 'downloadCurriculoPendente') {
+        // ETAPA 40: o arquivo PENDENTE (currículo barrado pela
+        // varredura, ainda não recepcionado) — abre pelo código do
+        // pendente, com a mesma sessão dos outros arquivos. Sem
+        // pendente aberto naquele código, 404.
+        const pendCodigo = codigoNumerico(q.get('codigo'));
+        if (!pendCodigo) return send(400, { error: ERRO_CODIGO });
+        const pendReg = await lerPendentePainel(pendCodigo);
+        if (!pendReg) return send(404, { error: 'Nenhum currículo pendente neste código.' });
+        const arqPend = await curriculo.lerArquivoCurriculoPendente(pendCodigo);
+        if (!arqPend) return send(404, { error: 'Arquivo pendente não encontrado.' });
+        const nomeSeguroPend = String(arqPend.meta.nomeArquivo || `curriculo-pendente-${pendCodigo}`).replace(/[^\w.\- ]+/g, '_');
+        res.statusCode = 200;
+        res.setHeader('Content-Type', curriculo.MIME[arqPend.meta.tipo] || 'application/octet-stream');
+        res.setHeader('Content-Disposition', `${disposicao}; filename="${nomeSeguroPend}"`);
+        res.setHeader('Content-Length', String(arqPend.buffer.length));
+        return res.end(arqPend.buffer);
+      }
       const dlCodigo = codigoNumerico(q.get('codigo'));
       if (!dlCodigo) return send(400, { error: ERRO_CODIGO });
       if (await isTombstoned(dlCodigo)) return send(404, { error: 'Participante não encontrado.' });
@@ -2000,13 +2077,26 @@ module.exports = async (req, res) => {
     }
 
     // --- rotas de administração do sistema (seed/sync), protegidas pela PANEL_API_KEY
-    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos' || action === 'reprocessarCurriculos') {
+    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos' || action === 'reprocessarCurriculos' || action === 'estatisticasPendentes') {
       const key = req.headers['x-panel-key'] || '';
       const expected = process.env.PANEL_API_KEY || '';
       if (!expected) return send(503, { error: 'PANEL_API_KEY não configurada na Vercel.' });
       const a = Buffer.from(String(key));
       const b = Buffer.from(expected);
       if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return send(401, { error: 'Chave inválida.' });
+
+      if (action === 'estatisticasPendentes') {
+        // ETAPA 40: os contadores do dia da varredura que não
+        // recepciona — é daqui que o relatório das 22:35 lê (chave
+        // de API, sem sessão de painel). body.dia ('AAAA-MM-DD') é
+        // opcional; sem ele, vale hoje em São Paulo. A varredura de
+        // expirados roda antes, pra conta fechar com a pasta.
+        await varrerPendentesExpiradosPainel();
+        const diaPed = /^\d{4}-\d{2}-\d{2}$/.test(String(body.dia || '')) ? String(body.dia) : dataHoraSP().slice(0, 10);
+        const stats = (await kvGetJson(`panel:pendstats:${diaPed}`, null)) || { recebidos: 0, barrados: 0, corrigidos: 0, desistencias: 0, expirados: 0 };
+        const pendentesAgora = (await kvCmd(['SMEMBERS', 'panel:pend:index'])).length;
+        return send(200, { ok: true, dia: diaPed, ...stats, pendentesAgora });
+      }
 
       if (action === 'backfillHashImportados') {
         // BACKFILL da trava de repetidos (item 15): popula o índice de
@@ -2055,7 +2145,7 @@ module.exports = async (req, res) => {
             celular: r.dados.celular || '', email: r.dados.email || '',
             cidade: r.dados.cidade || '', uf: r.dados.uf || '', cep: r.dados.cep || '',
             statusAntes: antes.triagem ? antes.triagem.status : '', statusDepois: r.triagem.status,
-            faltantes: r.triagem.faltantes || [],
+            faltantes: r.triagem.faltantes || [], sensiveis: r.triagem.sensiveis || [],
           });
         }
         return send(200, { ok: true, colecao, total: ids.length, offset, processados: fatia.length, restantes: Math.max(0, ids.length - offset - fatia.length), itens });
@@ -3950,6 +4040,45 @@ module.exports = async (req, res) => {
         const itens = metas.map(resumoQuarentena);
         return send(200, { ok: true, itens, total: itens.length });
       }
+      case 'listPendentes': {
+        // ETAPA 40 — PASTA "⏳ Aguardando o candidato" (nome dado
+        // pelo Augusto em 23 dez 2026, 20:39 — quem tem que agir é o
+        // candidato): os currículos
+        // que a varredura NÃO recepcionou (dado pessoal em excesso),
+        // aguardando a correção do candidato. Visível a TODO
+        // recrutador logado (não é poder de diretoria): é fila de
+        // trabalho, não decisão. Cada item traz nome, celular,
+        // código, os MOTIVOS do barramento e o prazo restante; o
+        // arquivo pendente abre pelo cartão (ver/download GET). O
+        // pendente NÃO aparece em nenhuma outra lista do painel.
+        await varrerPendentesExpiradosPainel();
+        const codigosPend = await kvCmd(['SMEMBERS', 'panel:pend:index']);
+        const metasPend = await curriculo.listarMetasPendentes();
+        const metaPorCodigo = {};
+        for (const m of metasPend) metaPorCodigo[String(m.codigo)] = m;
+        const itensPend = [];
+        for (const codigoP of codigosPend) {
+          const pend = await lerPendentePainel(codigoP);
+          if (!pend) continue;
+          const metaP = metaPorCodigo[String(codigoP)] || {};
+          const destinosP = pend.destinos || {};
+          itensPend.push({
+            codigo: pend.codigo, nome: pend.nome || '', celular: pend.celular || '',
+            motivos: pend.motivos || [],
+            criadoEm: pend.criadoEm || '', atualizadoEm: pend.atualizadoEm || '',
+            expiraEm: pend.expiraEm || '',
+            restanteHoras: Math.max(0, Math.round(((Date.parse(pend.expiraEm || '') - Date.now()) / 3600000) * 10) / 10),
+            nomeArquivo: pend.nomeArquivo || metaP.nomeArquivo || '',
+            tipoArquivo: metaP.tipo || '',
+            destinoVaga: destinosP.vaga ? String(destinosP.vaga.texto || '') : '',
+            destinoBanco: Boolean(destinosP.banco),
+            participanteExiste: Boolean(pend.participanteExiste),
+            tentativasCorrecao: pend.tentativasCorrecao || 0,
+          });
+        }
+        itensPend.sort((a, b) => String(a.expiraEm).localeCompare(String(b.expiraEm)));
+        return send(200, { ok: true, itens: itensPend, total: itensPend.length });
+      }
       case 'readmitirQuarentena': {
         // READMISSÃO (item 23): a diretoria autoriza o retorno de UM
         // item da quarentena e ele entra na base NORMALMENTE:
@@ -4257,3 +4386,4 @@ module.exports.CV_IMPORT_POR_ENVIO_MAX = CV_IMPORT_POR_ENVIO_MAX;
 module.exports.normalizarCep = normalizarCep;
 module.exports.distanciaKm = distanciaKm;
 module.exports.coordenadasDoCep = coordenadasDoCep;
+
