@@ -78,6 +78,15 @@
   .cep-camadas button.ativa{background:var(--azul);color:#fff}
   .participante.destacado{outline:3px solid var(--dourado);background:#fff6d8}
   .cv-texto{white-space:pre-wrap;word-break:break-word;background:#f7f8fa;border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:13px;line-height:1.45;max-height:320px;overflow:auto;text-align:left}
+  /* ETAPA 40 — VISUAL da pasta "⏳ Aguardando o candidato" (pedido
+     do Augusto, 23 dez 20:41): a aba se DESTACA em ÂMBAR — atenção/
+     espera, sem cara de punição (o vermelho #C62828 é só da pasta
+     grave 🔴 Candidatos em Alerta). O contador é um SELO (pill) com
+     o nº de pendentes; com gente dentro, o selo fica âmbar forte. */
+  #aba-pendentes-btn{border:2px solid #F4A72A;background:#FFF7E0;color:#8a5a00;font-weight:700}
+  #contador-pend{display:inline-block;min-width:24px;padding:1px 8px;border-radius:999px;background:#FDEBC8;color:#8a5a00;font-weight:800;text-align:center}
+  #contador-pend:empty{display:none}
+  #contador-pend.tem-gente{background:#F4A72A;color:#3d2c00}
   @media (max-width:560px){ header h1{font-size:22px} }
 </style>
 
@@ -521,6 +530,7 @@
       <button data-aba="importados">📥 Importados <span id="contador-imp"></span></button>
       <button data-aba="alertas" id="aba-alertas-btn" class="escondido">🔴 Candidatos em Alerta <span id="contador-alertas"></span></button>
       <button data-aba="quarentena" id="aba-quarentena-btn" class="escondido">🚧 Quarentena <span id="contador-quar"></span></button>
+      <button data-aba="pendentes" id="aba-pendentes-btn">⏳ Aguardando o candidato <span id="contador-pend"></span></button>
       <button data-aba="soparticiparam">🧑 Só participaram <span id="contador-so"></span></button>
       <button data-aba="pastas">🗂️ Minhas pastas</button>
       <button data-aba="dialogo">📝 O que eu fiz</button>
@@ -689,6 +699,15 @@
         <h2>🚧 Quarentena — retorno de excluídos</h2>
         <p class="muted">Quem foi <strong>excluído definitivamente</strong> e tentou voltar — por uma <strong>importação</strong> ou por um <strong>envio novo</strong> — <strong>não entra sozinho</strong>: fica esperando aqui. Só a <strong>diretoria</strong> decide, com a segunda senha: <strong>autorizar o retorno</strong> (entra na base normalmente) ou <strong>manter excluído</strong> (a exclusão continua valendo — e, se tentar de novo, volta para esta lista). Recrutador comum nem vê esta aba.</p>
         <div id="quar-lista"></div>
+      </div>
+    </div>
+
+    <!-- PENDENTES DE VALIDAÇÃO (Etapa 40) -->
+    <div id="aba-pendentes" class="escondido">
+      <div class="cartao">
+        <h2>⏳ Aguardando o candidato — currículos NÃO recepcionados</h2>
+        <p class="muted">A varredura de segurança <strong>não recepcionou</strong> estes currículos: eles têm <strong>dado pessoal em excesso</strong> (endereço completo da casa, número de documento pessoal ou nome do pai/mãe). O currículo fica <strong>pendente</strong>: o candidato foi avisado na hora, com os motivos e o prazo, e corrige ele mesmo pela Área do Participante — o currículo corrigido <strong>substitui</strong> o pendente e é recepcionado. <strong>Ninguém precisa fazer nada aqui</strong>: passou do prazo sem corrigir, o pendente é apagado sozinho. Estes nomes <strong>não</strong> estão nas listas de currículos recepcionados.</p>
+        <div id="pend-lista"></div>
       </div>
     </div>
 
@@ -1003,6 +1022,10 @@ async function abrirPainel() {
   const temGrupoAlertas = me.role === 'admin' || (me.ident && String(me.ident.cnpj || '').replace(/\D/g, '').length === 14);
   $('aba-alertas-btn').classList.toggle('escondido', !temGrupoAlertas);
   if (temGrupoAlertas) { carregarAlertas().catch(() => {}); }
+  // Pasta ⏳ Aguardando o candidato (Etapa 40): visível a todo
+  // recrutador logado; o carregamento aqui alimenta o SELO da aba
+  // (o número aparece mesmo sem abrir a pasta).
+  carregarPendentes().catch(() => {});
   await carregarLista();
 }
 
@@ -2445,6 +2468,36 @@ async function quarManter(id) {
   } catch (e) { alert(e.message); }
 }
 
+// ETAPA 40 — PASTA DOS PENDENTES: lista quem a varredura barrou,
+// com o MOTIVO de cada um e o prazo restante. Abrir o arquivo é
+// pelos links ver/baixar do próprio item (GET com a sessão).
+async function carregarPendentes() {
+  const r = await api('listPendentes', {});
+  // Selo (pill) da aba: só o NÚMERO, âmbar forte quando tem gente
+  // aguardando (visual da Etapa 40, pedido do Augusto 23 dez 20:41).
+  const seloPend = $('contador-pend');
+  seloPend.textContent = r.total ? String(r.total) : '';
+  seloPend.classList.toggle('tem-gente', r.total > 0);
+  if (!r.itens.length) {
+    $('pend-lista').innerHTML = '<p class="muted">Nenhum currículo pendente agora. Quando a varredura barrar um envio por dado pessoal em excesso, ele aparece aqui — e some sozinho quando o candidato corrigir, desistir ou o prazo vencer.</p>';
+    return;
+  }
+  $('pend-lista').innerHTML = r.itens.map((m) => {
+    const destinos = [m.destinoVaga ? `vaga: ${esc(m.destinoVaga)}` : '', m.destinoBanco ? 'Banco de Oportunidades' : ''].filter(Boolean).join(' · ');
+    const prazo = m.expiraEm ? `corrigir até ${esc(quarData(m.expiraEm))} (faltam ~${esc(m.restanteHoras)}h)` : '';
+    const linksPend = linksArquivoCv('verCurriculoPendente', 'downloadCurriculoPendente', 'codigo', m.codigo);
+    return `<div class="pasta">
+      <div><strong>${esc(m.nome || '(nome não identificado)')}</strong> — código <strong>${esc(m.codigo)}</strong>${m.celular ? ` · celular ${esc(m.celular)}` : ''}</div>
+      <div>⛔ <strong>Motivo:</strong> ${esc((m.motivos || []).join(' · '))}</div>
+      <div class="muted">${m.nomeArquivo ? `arquivo: ${esc(m.nomeArquivo)} · ` : ''}${m.criadoEm ? `barrado em ${esc(quarData(m.criadoEm))} · ` : ''}${esc(prazo)}${destinos ? ` · destino: ${destinos}` : ''}${m.participanteExiste ? ' · (a pessoa já tem cadastro recepcionado — só este envio ficou pendente)' : ''}${m.tentativasCorrecao ? ` · correções tentadas: ${esc(m.tentativasCorrecao)}` : ''}</div>
+      <p style="margin:8px 0 0">
+        <a class="baixar" target="_blank" rel="noopener" href="${linksPend.ver}">👁️ Ver currículo pendente</a>
+        <a class="baixar" target="_blank" rel="noopener" href="${linksPend.baixar}">⬇️ Baixar</a>
+      </p>
+    </div>`;
+  }).join('');
+}
+
 // Só os botões de ABA de verdade (data-aba): os botões de filtro das
 // pastas de currículos/importados também vivem em contêineres .abas e
 // NÃO podem disparar a troca de aba (têm handler próprio).
@@ -2452,9 +2505,10 @@ document.querySelectorAll('button[data-aba]').forEach((b) => {
   b.addEventListener('click', async () => {
     document.querySelectorAll('button[data-aba]').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
-    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'quarentena', 'anunciar', 'meuspedidos', 'central', 'alertas']) $('aba-' + a).classList.add('escondido');
+    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'quarentena', 'anunciar', 'meuspedidos', 'central', 'alertas', 'pendentes']) $('aba-' + a).classList.add('escondido');
     $('aba-' + b.dataset.aba).classList.remove('escondido');
     if (b.dataset.aba === 'anunciar') await carregarAnunciar();
+    if (b.dataset.aba === 'pendentes') await carregarPendentes();
     if (b.dataset.aba === 'alertas') await carregarAlertas();
     if (b.dataset.aba === 'meuspedidos') await carregarMeusPedidos();
     if (b.dataset.aba === 'central') await carregarCentral();
