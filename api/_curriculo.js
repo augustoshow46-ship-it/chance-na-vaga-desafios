@@ -1112,8 +1112,39 @@ function analisarTexto(texto, nomeEsperado) {
     || /(endere[çc]o)[:\s]+[^\n]{2,80}\n\s*n[úu]mero[:\s]+\d{1,6}\b/i.test(original); // padrão Catho: "Endereço Rua X" + linha "Número 91"
   if (endereco) sensiveis.push('endereço completo da casa — orientar a deixar só cidade/UF e CEP');
 
+  // FILIAÇÃO (Etapa 40, ordem do Augusto em 23 dez 2026): nome do
+  // pai ou da mãe PREENCHIDO no currículo é dado pessoal em excesso.
+  // NÃO entra em `sensiveis` (a triagem de quem já foi recepcionado
+  // continua exatamente igual) — é campo próprio, usado pelo
+  // BARRAMENTO do envio (motivosExcessoPessoais). Só dispara com o
+  // rótulo ("Filiação:", "Pai:", "Mãe:", "Nome do pai:") seguido de
+  // um nome de verdade (nome + sobrenome): "mãe" solta no texto
+  // ("sou mãe de dois filhos") NÃO dispara.
+  const nomeProprio = '(?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+|[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,})';
+  const filiacao = new RegExp(`\\b(filia[çc][aã]o|pai|m[ãa]e)\\s*[:\\-]\\s*${nomeProprio}(?:\\s+(?:d[aeo]s?\\s+)?${nomeProprio}){1,4}`, 'i').test(original)
+    || /\bnome\s+d[oa]\s+(pai|m[ãa]e)\s*[:\-]\s*\S+/i.test(original);
+
   const faltantes = Object.keys(campos).filter((k) => !campos[k]);
-  return { campos, faltantes, sensiveis, nascimentoForma: nasc.forma };
+  return { campos, faltantes, sensiveis, nascimentoForma: nasc.forma, filiacao };
+}
+
+// ETAPA 40 — MOTIVOS DE BARRAMENTO NO ENVIO (dado pessoal em
+// excesso, desenho do Augusto de 23 dez 2026, 18:12–18:38): recebe o
+// resultado de analisarTexto OU a triagem guardada (os dois têm
+// `sensiveis` e `filiacao`) e devolve os motivos na linguagem
+// simples do candidato. SÓ três famílias barram: (a) endereço
+// completo da casa; (b) número de documento pessoal (CPF, RG, nº da
+// CNH, nº do PIS, nº de cartão, dados bancários); (c) nome do
+// pai/mãe. O TELEFONE nunca é motivo (ordem dele: o celular só se
+// confere no segundo acesso, o acompanhar).
+function motivosExcessoPessoais(analiseOuTriagem) {
+  const a = analiseOuTriagem || {};
+  const sens = a.sensiveis || [];
+  const motivos = [];
+  if (sens.some((s) => /endere[çc]o completo/i.test(String(s)))) motivos.push('endereço completo da sua casa');
+  if (sens.some((s) => /^(CPF|RG|PIS|CNH)$/i.test(String(s)) || /cart[ãa]o/i.test(String(s)) || /banc[áa]rios/i.test(String(s)))) motivos.push('número de documento pessoal');
+  if (a.filiacao) motivos.push('nome do pai/mãe');
+  return motivos;
 }
 
 // Extração de texto por tipo de arquivo (usada pela triagem e, para os
@@ -1144,12 +1175,12 @@ function triarCurriculo(buf, { nomeArquivo = '', nomeEsperado = '' } = {}) {
 
   const base = { tipo, paginas, tamanhoBytes: buf.length };
   if (tipo === 'jpg' || tipo === 'png') {
-    return { ok: true, ...base, triagem: { status: 'foto', rotulo: ROTULOS_STATUS.foto, faltantes: [], sensiveis: [], campos: null } };
+    return { ok: true, ...base, triagem: { status: 'foto', rotulo: ROTULOS_STATUS.foto, faltantes: [], sensiveis: [], campos: null, filiacao: false } };
   }
   let texto = '';
   try { texto = extrairTextoDoArquivo(buf, tipo); } catch { texto = ''; }
   if (!texto || texto.replace(/\s/g, '').length < 30) {
-    return { ok: true, ...base, triagem: { status: 'nao-lido', rotulo: ROTULOS_STATUS['nao-lido'], faltantes: [], sensiveis: [], campos: null } };
+    return { ok: true, ...base, triagem: { status: 'nao-lido', rotulo: ROTULOS_STATUS['nao-lido'], faltantes: [], sensiveis: [], campos: null, filiacao: false } };
   }
   const a = analisarTexto(texto, nomeEsperado);
   let status;
@@ -1165,6 +1196,7 @@ function triarCurriculo(buf, { nomeArquivo = '', nomeEsperado = '' } = {}) {
       faltantesChaves: a.faltantes,
       sensiveis: a.sensiveis, campos: a.campos,
       nascimentoForma: a.nascimentoForma || null,
+      filiacao: Boolean(a.filiacao),
     },
   };
 }
@@ -1278,6 +1310,18 @@ const COLECAO_QUARENTENA = {
   file: (id, n) => `panel:quarfile:${id}:${n}`,
   index: 'panel:quar:index',
   campoId: 'id',
+};
+// PENDENTES DE VALIDAÇÃO (Etapa 40): o arquivo do currículo que a
+// varredura NÃO recepcionou (dado pessoal em excesso) fica guardado
+// NESTA coleção, separado da base de recepcionados, só até o
+// candidato corrigir, desistir ou o prazo vencer — aí é apagado.
+// Nada daqui aparece em busca, pasta ou lista de recepcionados: só
+// na pasta "⏳ Aguardando o candidato" do painel.
+const COLECAO_PENDENTES = {
+  meta: (id) => `panel:cvpendmeta:${id}`,
+  file: (id, n) => `panel:cvpendfile:${id}:${n}`,
+  index: 'panel:cvpend:index',
+  campoId: 'codigo',
 };
 async function salvarNaColecao(col, id, buf, meta) {
   const anterior = await kvGetJson(col.meta(id), null);
@@ -1592,6 +1636,23 @@ async function buscarQuarentenaPorHash(hash) {
   if (!id) return null;
   return lerMetaDaColecao(COLECAO_QUARENTENA, id);
 }
+// --- coleção PENDENTES (Etapa 40): arquivo barrado aguardando
+// correção do candidato — ver COLECAO_PENDENTES acima.
+async function salvarCurriculoPendente(codigo, buf, meta) {
+  return salvarNaColecao(COLECAO_PENDENTES, codigo, buf, meta);
+}
+async function lerMetaCurriculoPendente(codigo) {
+  return lerMetaDaColecao(COLECAO_PENDENTES, codigo);
+}
+async function lerArquivoCurriculoPendente(codigo) {
+  return lerArquivoDaColecao(COLECAO_PENDENTES, codigo);
+}
+async function apagarCurriculoPendente(codigo) {
+  return apagarDaColecao(COLECAO_PENDENTES, codigo);
+}
+async function listarMetasPendentes() {
+  return listarMetasDaColecao(COLECAO_PENDENTES);
+}
 function contadoresDeMetas(metas) {
   const c = { recebidos: metas.length, varridos: 0, verdes: 0, amarelos: 0, orientar: 0, fotos: 0, naoLidos: 0, banco: 0 };
   for (const m of metas) {
@@ -1827,6 +1888,9 @@ module.exports = {
   hashDoConteudo, buscarImportadoPorHash, garantirIndiceHashImportados,
   salvarQuarentena, lerMetaQuarentena, lerArquivoQuarentena,
   apagarQuarentena, listarMetasQuarentena, buscarQuarentenaPorHash,
+  motivosExcessoPessoais,
+  salvarCurriculoPendente, lerMetaCurriculoPendente, lerArquivoCurriculoPendente,
+  apagarCurriculoPendente, listarMetasPendentes,
   contadoresDeImportados, resumoImportado,
   registrarVisualizacaoImportado, resumoImportadoComVistas,
   validarDocumento, salvarDocumentoContratacao, lerMetaDocumento,
