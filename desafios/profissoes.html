@@ -659,6 +659,31 @@
       /* ETAPA 29-CORREÇÃO: título da seção organizada (prévia Modelo A). */
       .secao-organizada{ font-size:17px; margin:20px 2px 10px; color:var(--blue,#123D80); }
     </style>
+    <style id="oportunidades-destaque-css">
+      /* ETAPA 42: seção "Oportunidades de Hoje" — prévia aprovada pelo Augusto em 24 dez 2026. */
+      .od-secao{ background:linear-gradient(180deg,#fff4e0 0%,#fff9ef 55%,#ffffff 100%); border:3px solid #ffb020; border-radius:20px; padding:20px 14px 16px; margin:18px 0 14px; }
+      .od-titulo{ margin:0; text-align:center; font-size:1.5rem; font-weight:900; line-height:1.15; color:#e63312; text-shadow:0 1px 0 #ffe1b3; }
+      .od-atualizado{ margin:6px 0 14px; text-align:center; font-size:.95rem; font-weight:800; color:#8a4b00; }
+      .od-aviso{ background:#fff; border:3px solid #e63312; border-radius:14px; padding:12px 14px; margin:0 0 16px; font-size:1rem; font-weight:800; line-height:1.5; color:#7a1400; }
+      .od-vaga{ background:#fff; border:2px solid #f0e3c8; border-radius:18px; padding:16px 14px 14px; margin-bottom:14px; box-shadow:0 4px 14px rgba(160,100,0,.10); }
+      .od-selo{ display:inline-block; color:#fff; font-size:.78rem; font-weight:900; letter-spacing:.05em; padding:6px 12px; border-radius:999px; margin-bottom:10px; }
+      .od-selo-azul{ background:#1450c8; }
+      .od-selo-verde{ background:#0f9d58; }
+      .od-selo-roxo{ background:#7b2dbe; }
+      .od-vaga h3{ margin:0 0 6px; font-size:1.18rem; font-weight:900; line-height:1.25; }
+      .od-resumo{ margin:0 0 10px; font-size:.98rem; font-weight:700; color:#4a5468; line-height:1.45; }
+      .od-detalhes{ list-style:none; margin:0 0 14px; padding:0; display:grid; gap:6px; }
+      .od-detalhes li{ font-size:.95rem; font-weight:800; color:#1c2434; display:flex; gap:8px; align-items:baseline; }
+      .od-rotulo{ color:#e63312; font-weight:900; white-space:nowrap; }
+      .od-btn{ display:flex; align-items:center; justify-content:center; gap:8px; min-height:56px; padding:14px 16px; border-radius:14px; background:linear-gradient(180deg,#ff8a2a,#f06400); color:#fff; font-size:1.08rem; font-weight:900; text-decoration:none; text-align:center; box-shadow:0 4px 0 #b34a00, 0 8px 18px rgba(240,100,0,.30); }
+      .od-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 #b34a00; }
+      .od-rodape{ margin:4px 2px 0; font-size:.82rem; font-weight:700; line-height:1.5; color:#7a6a4d; text-align:center; }
+      .od-transicao{ background:#1450c8; color:#fff; text-align:center; padding:16px; border-radius:16px; margin:0 0 6px; }
+      .od-transicao p{ margin:0; font-size:1.1rem; font-weight:900; line-height:1.35; }
+      .od-seta{ display:block; font-size:1.4rem; margin-top:2px; animation:odBounce 1.4s ease-in-out infinite; }
+      @keyframes odBounce{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(6px); } }
+      @media (prefers-reduced-motion: reduce){ .od-seta{ animation:none; } }
+    </style>
 </head>
   <body>
     <div id="confetti" aria-hidden="true"></div>
@@ -670,6 +695,52 @@
           <span class="hero-badge">Desafio das Profissões</span>
           <h1>O quanto você sabe sobre <span class="hl">currículo</span>, <span class="hl2">entrevista</span> e as profissões do futuro?</h1>
           <div style="margin:12px auto 0;max-width:640px;background:linear-gradient(180deg,#0aa47a,#07795a);color:#fff;font-weight:900;font-size:1.22rem;line-height:1.35;border-radius:14px;padding:13px 16px;border:2px solid #065f46;box-shadow:0 8px 20px rgba(7,121,90,.3)">📎 Envie o seu currículo e <strong>acompanhe o andamento</strong> direto no celular, aqui na ferramenta — com comodidade e <strong>sem custo</strong>. Envie para uma entrevista, coloque no <strong>Banco de Oportunidades</strong> e consulte outras oportunidades do mercado.</div>
+        </div>
+
+        <!-- ============ OPORTUNIDADES DE HOJE (ETAPA 42) ============ -->
+        <section class="od-secao" id="oportunidadesHoje" aria-label="Oportunidades de hoje">
+          <h2 class="od-titulo">🔥 OPORTUNIDADES DE HOJE</h2>
+          <p class="od-atualizado">Atualizado hoje de manhã — confira e se candidate direto com a empresa</p>
+          <p class="od-aviso">⚠️ Estas vagas NÃO são do Chance na Vaga. São vagas do mercado, divulgadas como apoio: ao tocar no botão, você vai direto pro site oficial da empresa. A responsabilidade pela vaga é da empresa anunciante.</p>
+
+          <article class="od-vaga">
+            <span class="od-selo od-selo-azul">CATE — PREFEITURA DE SÃO PAULO</span>
+            <h3>+500 vagas de Auxiliar de Logística</h3>
+            <p class="od-resumo">Salário de R$ 2.317 + benefícios. Ensino fundamental, sem experiência. No total, são +1.000 vagas abertas na capital nesta semana.</p>
+            <ul class="od-detalhes">
+              <li><span class="od-rotulo">📍 Cidade:</span> São Paulo/SP</li>
+              <li><span class="od-rotulo">🗓️ Seleção presencial:</span> dias 28 e 29/12, das 9h às 16h, no CEU Perus</li>
+            </ul>
+            <a class="od-btn" href="https://www.prefeitura.sp.gov.br/w/cate-oferece-mais-de-1.000-vagas-de-emprego-na-capital-durante-a-semana-do-natal" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+          </article>
+
+          <article class="od-vaga">
+            <span class="od-selo od-selo-verde">GUARDA MUNICIPAL DE CAMPINAS</span>
+            <h3>100 vagas — concurso público</h3>
+            <p class="od-resumo">Salário de R$ 3.796,61 + cartão alimentação de R$ 2.150,12. Inscrições pela Vunesp.</p>
+            <ul class="od-detalhes">
+              <li><span class="od-rotulo">📍 Cidade:</span> Campinas/SP</li>
+              <li><span class="od-rotulo">🗓️ Prazo:</span> inscrições até 08/01/2027</li>
+            </ul>
+            <a class="od-btn" href="https://www.vunesp.com.br/PCAM2602" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+          </article>
+
+          <article class="od-vaga">
+            <span class="od-selo od-selo-roxo">SUZANO MAIS EMPREGO</span>
+            <h3>411 vagas abertas em várias áreas</h3>
+            <p class="od-resumo">Vagas na plataforma oficial da Prefeitura de Suzano. Consulte as áreas abertas e candidate-se pelo site oficial.</p>
+            <ul class="od-detalhes">
+              <li><span class="od-rotulo">📍 Cidade:</span> Suzano/SP</li>
+            </ul>
+            <a class="od-btn" href="https://www.suzanomaisemprego.com.br" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+          </article>
+
+          <p class="od-rodape">Oportunidades do mercado divulgadas como apoio. A responsabilidade pelas vagas é das empresas anunciantes.</p>
+        </section>
+        <div class="od-transicao">
+          <p>Viu uma vaga e quer se candidatar?<br />Envie seu currículo por aqui
+            <span class="od-seta" aria-hidden="true">👇</span>
+          </p>
         </div>
 
         <p class="jornada-dica">👆 Clique numa das opções:</p>
