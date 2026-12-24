@@ -492,6 +492,218 @@ async function metaComExtracaoAtualizada(codigo, meta) {
   } catch { return meta; }
 }
 
+// ============================================================ ETAPA 40
+// VARREDURA QUE NÃO RECEPCIONA → PASTA DE PENDENTES (desenho do
+// Augusto, 23 dez 2026, 18:12–18:38; implantação autorizada por ele
+// às 20:07: "Implanta o teste desse jeito").
+// No concluirEnvio, a varredura do currículo anexado procura SÓ dado
+// pessoal em EXCESSO: (a) endereço completo da casa (logradouro +
+// número); (b) número de documento pessoal (CPF, RG, nº da CNH, nº
+// do PIS, nº de cartão/conta); (c) nome do pai ou da mãe preenchido.
+// Achou excesso → o currículo NÃO é recepcionado: nasce um registro
+// PENDENTE (panel:pendente:<codigo> + arquivo na coleção de
+// pendentes de _curriculo.js), com os motivos em linguagem simples,
+// o Código Único gerado e mostrado gigante, e o prazo de correção.
+// O TELEFONE NÃO é motivo de barramento (ordem dele: o celular só se
+// confere no SEGUNDO acesso — conferirAntesDoCodigo + conferência
+// pós-validação, que seguem intactos). O participante pendente NÃO
+// entra no índice de participantes: nas listas do painel ele só
+// aparece na pasta "⏳ Aguardando o candidato".
+// Prazo: 48h por padrão, constante configurável PENDENTE_PRAZO_HORAS
+// (teto de 72h). Sem clique em nenhuma das duas opções da tela
+// (concordar/desistir), vale o pendente até o prazo — escolha de
+// implementação registrada na Etapa 40 do log.
+// EXPIRAÇÃO: preguiçosa, nos acessos do candidato (conferir,
+// concluir, consultar) e na listagem do painel — vencido o prazo,
+// apaga arquivo + registro pelo caminho definitivo (lápide mínima,
+// código nunca reemitido) e conta em `expirados`.
+// CONTADORES DO DIA (fuso de São Paulo) em panel:pendstats:<dia>:
+// recebidos · barrados · corrigidos · desistencias · expirados — o
+// relatório das 22:35 lê pela ação estatisticasPendentes do painel.
+const PENDENTE_PRAZO_H = Math.min(72, Number(process.env.PENDENTE_PRAZO_HORAS) > 0 ? Number(process.env.PENDENTE_PRAZO_HORAS) : 48);
+const chavePendente = (codigo) => `panel:pendente:${codigo}`;
+const chavePendenteCel = (cel) => `panel:pend:bycel:${cel}`;
+const chavePendenteToken = (t) => `panel:pendtoken:${t}`;
+
+async function lerPendente(codigo) {
+  if (!codigo) return null;
+  return kvGetJson(chavePendente(codigo), null);
+}
+async function lerPendentePorCelular(cel) {
+  const cod = await kvCmd(['GET', chavePendenteCel(soDigitos(cel))]);
+  if (!cod) return null;
+  const pend = await lerPendente(cod);
+  if (!pend || !celularBate(pend.celular, cel)) return null;
+  return pend;
+}
+async function gravarPendente(pend) {
+  await kvSetJson(chavePendente(pend.codigo), pend);
+  await kvCmd(['SADD', 'panel:pend:index', String(pend.codigo)]);
+  if (pend.celular) await kvCmd(['SET', chavePendenteCel(soDigitos(pend.celular)), String(pend.codigo)]);
+  return pend;
+}
+async function apagarPendenteCompleto(codigo) {
+  const pend = await lerPendente(codigo);
+  await curriculo.apagarCurriculoPendente(codigo);
+  await kvCmd(['DEL', chavePendente(codigo)]);
+  await kvCmd(['SREM', 'panel:pend:index', String(codigo)]);
+  if (pend && pend.celular) {
+    const dono = await kvCmd(['GET', chavePendenteCel(soDigitos(pend.celular))]);
+    if (dono === String(codigo)) await kvCmd(['DEL', chavePendenteCel(soDigitos(pend.celular))]);
+  }
+  if (pend && pend.tokenDecisao) await kvCmd(['DEL', chavePendenteToken(pend.tokenDecisao)]);
+  return pend;
+}
+function recortePendentePublico(pend) {
+  if (!pend) return null;
+  return {
+    pendente: true, codigo: pend.codigo, motivos: pend.motivos || [],
+    criadoEm: pend.criadoEm || '', expiraEm: pend.expiraEm || '',
+    prazoHoras: PENDENTE_PRAZO_H, nomeArquivo: pend.nomeArquivo || '',
+  };
+}
+async function contarPendenteStats(campo) {
+  const chave = `panel:pendstats:${diaSP()}`;
+  const atual = (await kvGetJson(chave, null)) || { recebidos: 0, barrados: 0, corrigidos: 0, desistencias: 0, expirados: 0 };
+  atual[campo] = (atual[campo] || 0) + 1;
+  await kvSetJson(chave, atual, 40 * 24 * 3600);
+  return atual;
+}
+async function expirarPendente(pend) {
+  // Quem JÁ é participante recepcionado perde só o pendente (o
+  // cadastro e o currículo recepcionado ficam). Quem SÓ tem o
+  // pendente sai pelo caminho definitivo: lápide mínima, código
+  // nunca reemitido — o mesmo destino da desistência.
+  const p = await getParticipant(pend.codigo);
+  if (p) await apagarPendenteCompleto(pend.codigo);
+  else await excluirDefinitivo({ codigo: pend.codigo, celular: pend.celular, nome: pend.nome });
+  await contarPendenteStats('expirados');
+}
+async function varrerPendentesExpirados() {
+  const codigos = await kvCmd(['SMEMBERS', 'panel:pend:index']);
+  let expirados = 0;
+  for (const codigo of codigos) {
+    const pend = await lerPendente(codigo);
+    if (!pend) { await kvCmd(['SREM', 'panel:pend:index', String(codigo)]); continue; }
+    if (Date.parse(pend.expiraEm || '') <= Date.now()) { await expirarPendente(pend); expirados++; }
+  }
+  return expirados;
+}
+
+// RECEPCIONAR A CORREÇÃO (Etapa 40): o participante pendente voltou
+// pela Área com um currículo LIMPO — agora sim ele é recepcionado:
+// nasce (ou se completa) o registro de participante, o arquivo
+// corrigido vira o currículo oficial, o arquivo pendente é apagado
+// e os direitos do Desafio nascem AQUI (os tokens guardados no
+// pendente são consumidos neste momento, com a trava de sempre:
+// até 2 por nível, vale a melhor pontuação). Devolve a meta do
+// currículo recepcionado.
+async function recepcionarCorrecaoPendente(pend, buf, r, caminhoInfo, celSessao) {
+  const codigo = String(pend.codigo);
+  const destinos = pend.destinos || {};
+  const destVaga = destinos.vaga || null;
+  const destBanco = destinos.banco || null;
+  const vagaTexto = destVaga ? String(destVaga.texto || '') : '';
+  const areaVaga = destVaga ? String(destVaga.area || '') : '';
+  const origemVaga = destVaga ? String(destVaga.origem || '') : '';
+  const areaBanco = destBanco ? String(destBanco.area || '') : '';
+
+  // Tokens de resultado guardados no pendente: consumo único, agora.
+  let resultadoAnexado = null;
+  let usoTentativas = null;
+  const tokens = Array.isArray(pend.resultadoTokens) ? pend.resultadoTokens : [];
+  if (pend.anexarResultado !== false && tokens.length) {
+    const validos = [];
+    for (const t of tokens) {
+      const reg = await kvGetJson(`panel:resultado:${t}`, null);
+      if (reg) validos.push({ token: t, resultado: reg });
+      await kvCmd(['DEL', `panel:resultado:${t}`]);
+    }
+    if (validos.length) {
+      const porNivel = { facil: 0, medio: 0, desafiador: 0, outro: 0 };
+      for (const x of validos) porNivel[nivelTentativaDe(x.resultado)]++;
+      if (!Object.values(porNivel).some((n) => n > 2)) {
+        const maior = Math.max(...validos.map((x) => Number(x.resultado.pontuacao) || 0));
+        const escolhido = validos.find((x) => (Number(x.resultado.pontuacao) || 0) === maior);
+        resultadoAnexado = escolhido.resultado;
+        usoTentativas = {
+          facil: porNivel.facil, medio: porNivel.medio, desafiador: porNivel.desafiador,
+          outro: porNivel.outro,
+          total: porNivel.facil + porNivel.medio + porNivel.desafiador,
+        };
+      }
+    }
+  }
+
+  const existente = await getParticipant(codigo);
+  const dataHora = dataHoraBR();
+  const p = existente ? { ...existente } : {
+    codigo, nome: '', celular: celSessao, desafio: 'Desafio das Profissões',
+    area: '', vaga: '', data_hora: '', pontuacao: '', acertos: '',
+    questoes_respondidas: '', total_questoes: '', nivel: '', detalhe: '',
+    origem: 'ferramenta', salvou_pontuacao: '',
+  };
+  p.codigo = codigo;
+  p.nome = pend.nome || p.nome;
+  p.celular = celSessao;
+  p.celularValidado = true;
+  p.celularValidadoEm = now();
+  p.data_hora = dataHora;
+  if (!p.origem) p.origem = 'ferramenta';
+  if (destVaga) p.vaga = vagaTexto;
+  else if (destBanco && !String(p.vaga || '').trim()) p.vaga = 'Banco de Oportunidades';
+  if (resultadoAnexado) {
+    p.desafio = resultadoAnexado.desafio || p.desafio || 'Desafio das Profissões';
+    if (!destBanco && resultadoAnexado.area) p.area = resultadoAnexado.area;
+    p.pontuacao = resultadoAnexado.pontuacao;
+    p.acertos = resultadoAnexado.acertos;
+    p.questoes_respondidas = resultadoAnexado.questoes_respondidas;
+    p.total_questoes = resultadoAnexado.total_questoes;
+    p.nivel = resultadoAnexado.nivel || '';
+    p.detalhe = resultadoAnexado.detalhe || '';
+    p.salvou_pontuacao = 'sim';
+    if (usoTentativas) p.tentativasUso = usoTentativas;
+  }
+  if (destBanco) p.area = areaBanco;
+  else if (destVaga) p.area = areaVaga;
+  await kvSetJson(`panel:participant:${codigo}`, p);
+  await kvCmd(['SADD', 'panel:participants:index', codigo]);
+  await kvCmd(['SET', `panel:bycel:${celSessao}`, codigo]);
+  await kvCmd(['SET', `panel:code:${codigo}`, JSON.stringify({ issuedAt: now(), origem: 'envio-ferramenta' }), 'NX']);
+  if (resultadoAnexado) {
+    const hist = await kvGetJson(`panel:participations:${codigo}`, []);
+    const entrada = {
+      desafio: resultadoAnexado.desafio || 'Desafio das Profissões',
+      area: resultadoAnexado.area || '', vaga: destVaga ? vagaTexto : '',
+      data_hora: dataHora, pontuacao: resultadoAnexado.pontuacao,
+      acertos: resultadoAnexado.acertos,
+      questoes_respondidas: resultadoAnexado.questoes_respondidas,
+      total_questoes: resultadoAnexado.total_questoes,
+      nivel: resultadoAnexado.nivel || '', detalhe: resultadoAnexado.detalhe || '',
+      tentativasUso: usoTentativas || null,
+    };
+    const chaveEntrada = `${entrada.data_hora}|${entrada.desafio}|${entrada.pontuacao}`;
+    if (!hist.some((e) => `${e.data_hora}|${e.desafio}|${e.pontuacao}` === chaveEntrada)) {
+      hist.push(entrada);
+      await kvSetJson(`panel:participations:${codigo}`, hist);
+    }
+  }
+  const caminhos = [];
+  if (destVaga) caminhos.push('vaga');
+  if (destBanco) caminhos.push('banco');
+  const meta = await curriculo.salvarCurriculo(codigo, buf, {
+    nomeArquivo: caminhoInfo.nomeArquivo, tipo: r.tipo,
+    tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
+    enviadoEm: now(), enviadoPor: 'participante',
+    caminho: destVaga ? 'vaga' : 'banco', caminhos,
+    vagaTexto, areaInteresse: destBanco ? areaBanco : areaVaga, areaVaga, origemVaga,
+    triagem: r.triagem, dados: r.dados || {},
+  });
+  await apagarPendenteCompleto(codigo);
+  await contarPendenteStats('corrigidos');
+  return meta;
+}
+
 // ------------------------------------------- preferência de avisos (opt-in)
 // Botão "🔔 Ativar notificações" (Augusto, 22 dez 2026, 08:14): a
 // preferência fica gravada por participante em panel:pref:<codigo> —
@@ -579,6 +791,17 @@ async function excluirDefinitivo(p, stagedTokenExtra) {
   // Contratos para Assinar" para este participante — mesmo desenho do
   // caminho do painel (excluirParticipanteDefinitivo).
   resumo.documentosApagados = await curriculo.apagarDocumentosDoParticipante(codigo);
+
+  // 2b3) ETAPA 40: o PENDENTE de validação deste código (e o deste
+  // celular, se estiver sob outro código) também morre na exclusão
+  // definitiva — registro + arquivo pendente, sem cópia órfã.
+  if (await apagarPendenteCompleto(codigo)) resumo.pendenteApagado = true;
+  if (celular) {
+    const pendCel = await lerPendentePorCelular(celular);
+    if (pendCel && String(pendCel.codigo) !== codigo) {
+      if (await apagarPendenteCompleto(pendCel.codigo)) resumo.pendenteApagado = true;
+    }
+  }
 
   // 2c) FLUXO NOVO (22 dez 2026): os currículos ESTAGIADOS daquele
   // celular (anexo temporário ainda não concluído) também morrem na
@@ -794,6 +1017,22 @@ module.exports = async (req, res) => {
       if (await isTombstoned(codigo, cel)) {
         return send(200, { ok: true, veredito: 'nao-encontrado' });
       }
+      // ETAPA 40: pendente de validação — a conferência da volta roda
+      // sobre o ARQUIVO PENDENTE (o currículo ainda não recepcionado),
+      // com os mesmos vereditos e a mesma neutralidade (sem posse
+      // provada, nenhum número do currículo aparece). A varredura de
+      // expirados roda junto: pendente vencido some antes da resposta.
+      await varrerPendentesExpirados();
+      const pendConf = await lerPendentePorCelular(cel);
+      if (pendConf && String(pendConf.codigo) === codigo) {
+        const metaPend = await curriculo.lerMetaCurriculoPendente(codigo);
+        if (!metaPend) return send(200, { ok: true, veredito: 'incerto', motivo: 'sem-curriculo' });
+        const confP = conferenciaCelular({ tipo: metaPend.tipo, triagem: metaPend.triagem, dados: metaPend.dados }, cel);
+        if (confP.estado === 'bate') return send(200, { ok: true, veredito: 'bate' });
+        if (confP.estado === 'divergente') return send(200, { ok: true, veredito: 'divergente' });
+        if (confP.estado === 'divergente-simples') return send(200, { ok: true, veredito: 'divergente-simples' });
+        return send(200, { ok: true, veredito: 'incerto', motivo: 'leitura-incerta' });
+      }
       const p = await getParticipant(codigo);
       if (!p || !celularBate(p.celular, cel)) {
         return send(200, { ok: true, veredito: 'nao-encontrado' });
@@ -949,6 +1188,35 @@ module.exports = async (req, res) => {
     const sessToken = String(body.token || '');
     const sessao = sessToken ? await kvGetJson(`part:session:${sessToken}`, null) : null;
     if (!sessao && action !== 'concluirEnvio') {
+      // ETAPA 40: as decisões da tela do PENDENTE (concordar /
+      // desistir / ver o status) usam o token de decisão emitido no
+      // barramento (256 bits, só no navegador da pessoa, validade =
+      // prazo do pendente) — mesmo desenho do notifToken da tela
+      // final. Sem clique em nenhuma opção, o pendente vale até o
+      // prazo (escolha de implementação registrada na Etapa 40).
+      if ((action === 'concordarPendente' || action === 'desistirPendente' || action === 'statusPendente') && body.tokenDecisao) {
+        const reg = await kvGetJson(chavePendenteToken(String(body.tokenDecisao)), null);
+        const pend = reg ? await lerPendente(reg.codigo) : null;
+        if (!reg || !pend || Number(reg.expira || 0) < Date.now()) {
+          return send(401, { error: 'Este botão venceu. Entre em "Acompanhar minha candidatura" para ver o seu currículo pendente.' });
+        }
+        if (action === 'statusPendente') {
+          return send(200, { ok: true, pendente: recortePendentePublico(pend) });
+        }
+        if (action === 'concordarPendente') {
+          pend.concordouEm = now();
+          await gravarPendente(pend);
+          return send(200, { ok: true, pendente: recortePendentePublico(pend) });
+        }
+        // desistirPendente: apaga TUDO na hora. Quem já é
+        // participante recepcionado perde só o pendente; quem só tem
+        // o pendente sai pelo caminho definitivo (lápide mínima).
+        const pExiste = await getParticipant(pend.codigo);
+        if (pExiste) await apagarPendenteCompleto(pend.codigo);
+        else await excluirDefinitivo({ codigo: pend.codigo, celular: pend.celular, nome: pend.nome });
+        await contarPendenteStats('desistencias');
+        return send(200, { ok: true, desistiu: true });
+      }
       // ÚNICA exceção além do concluirEnvio: o botão de notificações
       // da tela final do envio, com o token de uso único emitido na
       // conclusão (vale 2h, só grava a preferência de avisos).
@@ -1051,32 +1319,20 @@ module.exports = async (req, res) => {
           return send(400, { error: 'Falta escolher a sua área — para o Banco de Oportunidades, sem ela o envio não completa.' });
         }
       }
-      // CONFERÊNCIA JÁ NO ENVIO (Augusto, 22 dez 2026, 08:36 — refino
-      // da Etapa 21, VALE JUNTO com a conferência da volta, que fica):
-      // o concluir compara o celular do envio com o número lido de
-      // dentro do currículo anexado (a pré-varredura do estágio).
-      // Divergência CERTA (leitura completa de PDF/Word) → o envio
-      // NÃO conclui: 409 com o recorte público (nome do arquivo + 4
-      // últimos dígitos do número lido) pra tela mostrar o alerta
-      // vermelho piscando e a pessoa corrigir — digitando o número
-      // certo ou trocando o currículo. NESTE PONTO NADA FOI GRAVADO:
-      // nenhum código emitido, nenhum token de resultado consumido,
-      // nenhuma trava mexida, o anexo continua estagiado. Leitura
-      // incerta/foto → NÃO bloqueia e NÃO alerta (trava de certeza
-      // preservada): o envio segue e a conferência da volta continua
-      // valendo. Divergência SIMPLES (só o DDD difere ou falta)
-      // também NÃO bloqueia aqui: é correção simples, tratada com
-      // calma na volta, como desenhado às 08:04.
-      const confEnvio = conferenciaCelular(staged.meta, celSessao);
-      if (confEnvio.estado === 'divergente') {
-        return send(409, {
-          error: 'ATENÇÃO: o celular que você cadastrou não é o mesmo que está no seu currículo. Confira o número dentro do currículo anexado e corrija o celular — ou anexe o currículo certo. O envio ainda não foi concluído.',
-          divergenciaCelular: true,
-          nomeArquivo: staged.meta.nomeArquivo || '',
-          finalNumero: confEnvio.finais[0] || '',
-          finais: confEnvio.finais,
-        });
-      }
+      // ETAPA 40 (Augusto, 23 dez 2026, 18:12–18:38; implantação
+      // autorizada às 20:07) — MUDANÇA DE COMPORTAMENTO, LOGADA:
+      // a conferência de celular NÃO mora mais no envio. Até a
+      // Etapa 39, divergência CERTA de celular barrava o
+      // concluirEnvio com 409 (desenho da Etapa 23). Pela ordem nova
+      // dele, o TELEFONE não é conferido no envio — só no SEGUNDO
+      // acesso (conferirAntesDoCodigo + conferência pós-validação,
+      // que seguem intactos). Quem pode barrar no envio, agora, é
+      // SÓ o dado pessoal em EXCESSO — e o barramento acontece no
+      // bloco da Etapa 40, logo depois da busca do participante
+      // existente: endereço completo da casa, número de documento
+      // pessoal ou nome do pai/mãe → o currículo NÃO é recepcionado
+      // e nasce o registro PENDENTE.
+      const motivosExcesso = curriculo.motivosExcessoPessoais(staged.meta.triagem);
       // Nome: o digitado no Passo 3; sem ele, o extraído do currículo
       // na pré-varredura; sem nenhum dos dois, o envio não completa.
       // NOME COMPLETO OBRIGATÓRIO (Augusto + Fábio, 22 dez 2026,
@@ -1126,6 +1382,66 @@ module.exports = async (req, res) => {
         const s = String(t || '');
         if (tokenAleatorioOk(s) && !tokensApresentados.includes(s)) tokensApresentados.push(s);
       }
+
+      // ===== ETAPA 40 — O BARRAMENTO (dado pessoal em excesso) =====
+      // A varredura do anexo achou excesso: o currículo NÃO é
+      // recepcionado. Nasce o PENDENTE: registro próprio (fora do
+      // índice de participantes), arquivo guardado na coleção de
+      // pendentes, motivos em linguagem simples, prazo de correção e
+      // o Código Único GERADO e devolvido pra tela mostrar gigante —
+      // o mesmo código que a pessoa vai usar na volta. Os tokens de
+      // resultado NÃO são consumidos aqui: ficam guardados no
+      // registro pendente e o direito do Desafio só nasce quando o
+      // currículo corrigido for recepcionado. Quem já é participante
+      // recepcionado mantém o cadastro e o currículo atual intactos —
+      // só o arquivo novo fica pendente.
+      if (motivosExcesso.length) {
+        let codigoPend = existente ? String(existente.codigo) : '';
+        let pendAnterior = null;
+        if (!codigoPend) {
+          pendAnterior = await lerPendentePorCelular(celSessao);
+          if (pendAnterior) codigoPend = String(pendAnterior.codigo);
+        }
+        if (!codigoPend) {
+          codigoPend = await emitirCodigoUnico();
+          if (!codigoPend) return send(503, { error: 'Não consegui gerar seu código agora. Tente concluir de novo em instantes — seu currículo continua anexado.' });
+        }
+        const tokenDecisao = crypto.randomBytes(32).toString('hex');
+        const expiraPend = Date.now() + PENDENTE_PRAZO_H * 3600 * 1000;
+        const pend = {
+          codigo: codigoPend, nome, celular: celSessao,
+          celularValidado: envioValidado,
+          motivos: motivosExcesso,
+          nomeArquivo: staged.meta.nomeArquivo || '',
+          criadoEm: (pendAnterior && pendAnterior.criadoEm) || now(),
+          atualizadoEm: now(),
+          expiraEm: new Date(expiraPend).toISOString(),
+          destinos: {
+            vaga: destVaga ? { texto: vagaTexto, origem: origemVaga, area: areaVaga } : null,
+            banco: destBanco ? { area: areaBanco } : null,
+          },
+          resultadoTokens: tokensApresentados,
+          anexarResultado: body.anexarResultado !== false,
+          tokenDecisao,
+          participanteExiste: Boolean(existente),
+        };
+        await curriculo.salvarCurriculoPendente(codigoPend, staged.buffer, {
+          nomeArquivo: staged.meta.nomeArquivo, tipo: staged.meta.tipo,
+          tamanhoBytes: staged.meta.tamanhoBytes, paginas: staged.meta.paginas,
+          enviadoEm: now(), enviadoPor: 'participante',
+          triagem: staged.meta.triagem, dados: staged.meta.dados || {},
+        });
+        await gravarPendente(pend);
+        await kvSetJson(chavePendenteToken(tokenDecisao), { codigo: codigoPend, celular: celSessao, expira: expiraPend }, Math.ceil(PENDENTE_PRAZO_H * 3600) + 3600);
+        await apagarEstagiado(stagedToken);
+        await contarPendenteStats('barrados');
+        return send(200, {
+          ok: true, pendente: true, codigo: codigoPend, primeiroNome: firstName(nome),
+          motivos: motivosExcesso, prazoHoras: PENDENTE_PRAZO_H, expiraEm: pend.expiraEm,
+          tokenDecisao, celularValidado: envioValidado,
+        });
+      }
+
       const querAnexar = body.anexarResultado !== false && tokensApresentados.length > 0;
       const resultadosValidos = [];
       for (const t of tokensApresentados) {
@@ -1267,6 +1583,15 @@ module.exports = async (req, res) => {
       // desligar os avisos DESTE código por até 2h com ele — e só isso.
       const notifToken = crypto.randomBytes(32).toString('hex');
       await kvSetJson(`panel:notiftoken:${notifToken}`, { codigo, expira: Date.now() + 2 * 3600 * 1000 }, 2 * 3600);
+      // ETAPA 40: envio limpo de quem tinha um pendente aberto (a
+      // pessoa corrigiu e enviou de novo pelo caminho do envio): o
+      // pendente fecha como CORRIGIDO e sai da pasta. E o dia conta
+      // o recebimento (contador do relatório das 22:35).
+      if (await lerPendente(codigo)) {
+        await apagarPendenteCompleto(codigo);
+        await contarPendenteStats('corrigidos');
+      }
+      await contarPendenteStats('recebidos');
       return send(200, {
         ok: true, codigo, primeiroNome: firstName(nome),
         curriculo: curriculo.resumoPublico(metaCv),
@@ -1296,8 +1621,96 @@ module.exports = async (req, res) => {
     const codigo = codigoNumerico(codigoBruto);
     if (codigoBruto && !codigo) return send(400, { error: ERRO_CODIGO });
     const p = codigo ? await getParticipant(codigo) : null;
+    let pendAtual = null;
     if (!p || !celularBate(p.celular, celSessao)) {
-      return send(404, { error: ERRO_NEUTRO });
+      // ETAPA 40: o participante PENDENTE puro (currículo barrado,
+      // ainda não recepcionado) NÃO está no índice de participantes —
+      // mas a Área dele funciona com a sessão validada: ele vê a
+      // pastinha vermelha, corrige o currículo e pode desistir. Só as
+      // ações da Área do pendente passam por aqui; todo o resto segue
+      // o 404 neutro de sempre. Pendente vencido expira antes.
+      await varrerPendentesExpirados();
+      pendAtual = codigo ? await lerPendente(codigo) : null;
+      if (!pendAtual || !celularBate(pendAtual.celular, celSessao)
+        || !['consultar', 'enviarCurriculo', 'desistirPendente'].includes(action)) {
+        return send(404, { error: ERRO_NEUTRO });
+      }
+    }
+
+    // ---- ÁREA DO PARTICIPANTE PENDENTE (Etapa 40) ----
+    if (pendAtual) {
+      if (action === 'consultar') {
+        return send(200, {
+          ok: true,
+          primeiroNome: firstName(pendAtual.nome),
+          codigo,
+          status: { chave: 'pendente', rotulo: 'Currículo pendente de correção' },
+          visualizacoes: [],
+          mensagem: { recebida: false, quantidade: 0 },
+          participacoes: [],
+          avisosCelular: false,
+          curriculo: null,
+          alertaCelular: null,
+          pendente: recortePendentePublico(pendAtual),
+        });
+      }
+      if (action === 'desistirPendente') {
+        await excluirDefinitivo({ codigo, celular: pendAtual.celular, nome: pendAtual.nome });
+        await contarPendenteStats('desistencias');
+        await kvCmd(['DEL', `part:session:${sessToken}`]);
+        return send(200, { ok: true, desistiu: true });
+      }
+      // enviarCurriculo do pendente = a CORREÇÃO: o arquivo novo é
+      // varrido de novo. Limpo → recepciona (recepcionarCorrecao-
+      // Pendente). Ainda com excesso → continua pendente, com os
+      // motivos atualizados, o arquivo novo guardado e o prazo
+      // RENOVADO (48h a partir de agora).
+      const caminhoPend = String(body.caminho || 'vaga');
+      if (!['vaga', 'banco'].includes(caminhoPend)) {
+        return send(400, { error: 'Escolha o caminho: uma vaga ou o Banco de Oportunidades.' });
+      }
+      const nomeArquivoPend = String(body.nomeArquivo || 'curriculo').slice(0, 120);
+      const b64Pend = String(body.arquivoBase64 || '').replace(/^data:[^,]*,/, '').replace(/\s/g, '');
+      if (!b64Pend) return send(400, { error: 'Nenhum arquivo chegou. Tente anexar de novo.' });
+      let bufPend;
+      try { bufPend = Buffer.from(b64Pend, 'base64'); } catch { bufPend = Buffer.alloc(0); }
+      if (!bufPend.length) return send(400, { error: 'O arquivo chegou vazio. Tente de novo.' });
+      if (bufPend.length > curriculo.MAX_BYTES) {
+        return send(400, { error: 'Arquivo maior que 5 MB. Envie um currículo menor — ou mande este pelo WhatsApp (11) 2450-7806, com seu nome e código.' });
+      }
+      const rPend = curriculo.triarCurriculoCompleto(bufPend, { nomeArquivo: nomeArquivoPend, nomeEsperado: pendAtual.nome || '' });
+      if (!rPend.ok) {
+        if (rPend.erro === 'paginas') {
+          return send(400, { error: `Este arquivo tem ${rPend.paginas} páginas — o limite aqui é ${curriculo.MAX_PAGINAS} páginas. Envie um currículo mais enxuto, ou mande este pelo WhatsApp (11) 2450-7806, com seu nome e código.` });
+        }
+        return send(400, { error: 'Formato não aceito aqui. Envie PDF, Word (DOC ou DOCX) ou uma foto do currículo (JPG ou PNG) — ou mande pelo WhatsApp (11) 2450-7806, com seu nome e código.' });
+      }
+      const motivosPend = curriculo.motivosExcessoPessoais(rPend.triagem);
+      if (motivosPend.length) {
+        const expiraNova = Date.now() + PENDENTE_PRAZO_H * 3600 * 1000;
+        pendAtual.motivos = motivosPend;
+        pendAtual.nomeArquivo = nomeArquivoPend;
+        pendAtual.atualizadoEm = now();
+        pendAtual.expiraEm = new Date(expiraNova).toISOString();
+        pendAtual.tentativasCorrecao = (pendAtual.tentativasCorrecao || 0) + 1;
+        await curriculo.salvarCurriculoPendente(codigo, bufPend, {
+          nomeArquivo: nomeArquivoPend, tipo: rPend.tipo,
+          tamanhoBytes: rPend.tamanhoBytes, paginas: rPend.paginas,
+          enviadoEm: now(), enviadoPor: 'participante',
+          triagem: rPend.triagem, dados: rPend.dados || {},
+        });
+        await gravarPendente(pendAtual);
+        if (pendAtual.tokenDecisao) {
+          await kvSetJson(chavePendenteToken(pendAtual.tokenDecisao), { codigo, celular: celSessao, expira: expiraNova }, Math.ceil(PENDENTE_PRAZO_H * 3600) + 3600);
+        }
+        return send(200, { ok: true, aindaPendente: true, pendente: recortePendentePublico(pendAtual) });
+      }
+      const metaRecep = await recepcionarCorrecaoPendente(pendAtual, bufPend, rPend, { nomeArquivo: nomeArquivoPend }, celSessao);
+      const { alerta: alertaCelularRecep } = await registrarConferencia(codigo, metaRecep, celSessao);
+      return send(200, {
+        ok: true, corrigidoRecepcionado: true,
+        curriculo: curriculo.resumoPublico(metaRecep), alertaCelular: alertaCelularRecep,
+      });
     }
     // A VALIDAÇÃO ACONTECE AQUI (inversão da rota): quem chegou a este
     // ponto provou a posse do celular por SMS nesta visita. Se o
@@ -1356,6 +1769,9 @@ module.exports = async (req, res) => {
           avisosCelular: Boolean(pref && pref.avisos_celular),
           curriculo: curriculo.resumoPublico(metaCv),
           alertaCelular,
+          // ETAPA 40: pendente aberto deste participante (um envio
+          // novo foi barrado) — a Área mostra a pastinha vermelha.
+          pendente: recortePendentePublico(await lerPendente(codigo)),
         });
       }
       case 'salvarAvisos': {
@@ -1407,6 +1823,38 @@ module.exports = async (req, res) => {
           }
           return send(400, { error: 'Formato não aceito aqui. Envie PDF, Word (DOC ou DOCX) ou uma foto do currículo (JPG ou PNG) — ou mande pelo WhatsApp (11) 2450-7806, com seu nome e código.' });
         }
+        // ETAPA 40: quem tem um PENDENTE aberto e reenvia pela Área
+        // está CORRIGINDO o pendente — o arquivo novo é varrido de
+        // novo: ainda com excesso, ele vira o novo arquivo pendente
+        // (o currículo recepcionado atual NÃO é trocado), os motivos
+        // se atualizam e o prazo RENOVA; limpo, o envio segue o
+        // caminho normal aqui embaixo e o pendente fecha corrigido.
+        const pendExistente = await lerPendente(codigo);
+        if (pendExistente) {
+          const motivosReenvio = curriculo.motivosExcessoPessoais(r.triagem);
+          if (motivosReenvio.length) {
+            const expiraNova = Date.now() + PENDENTE_PRAZO_H * 3600 * 1000;
+            pendExistente.motivos = motivosReenvio;
+            pendExistente.nomeArquivo = nomeArquivo;
+            pendExistente.atualizadoEm = now();
+            pendExistente.expiraEm = new Date(expiraNova).toISOString();
+            pendExistente.tentativasCorrecao = (pendExistente.tentativasCorrecao || 0) + 1;
+            await curriculo.salvarCurriculoPendente(codigo, buf, {
+              nomeArquivo, tipo: r.tipo, tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
+              enviadoEm: now(), enviadoPor: 'participante',
+              triagem: r.triagem, dados: r.dados || {},
+            });
+            await gravarPendente(pendExistente);
+            if (pendExistente.tokenDecisao) {
+              await kvSetJson(chavePendenteToken(pendExistente.tokenDecisao), { codigo, celular: celSessao, expira: expiraNova }, Math.ceil(PENDENTE_PRAZO_H * 3600) + 3600);
+            }
+            const metaAtual = await curriculo.lerMetaCurriculo(codigo);
+            return send(200, {
+              ok: true, aindaPendente: true, pendente: recortePendentePublico(pendExistente),
+              curriculo: curriculo.resumoPublico(metaAtual),
+            });
+          }
+        }
         const meta = await curriculo.salvarCurriculo(codigo, buf, {
           nomeArquivo, tipo: r.tipo, tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
           enviadoEm: now(), enviadoPor: 'participante',
@@ -1418,7 +1866,23 @@ module.exports = async (req, res) => {
         // novo sobre ele; corrigiu, o aviso some (a resposta já traz o
         // alerta recalculado e a nota interna é regravada).
         const { alerta: alertaCelular } = await registrarConferencia(codigo, meta, celSessao);
-        return send(200, { ok: true, curriculo: curriculo.resumoPublico(meta), alertaCelular });
+        // ETAPA 40: correção limpa de quem tinha pendente — o
+        // pendente fecha como CORRIGIDO e sai da pasta do painel.
+        if (pendExistente) {
+          await apagarPendenteCompleto(codigo);
+          await contarPendenteStats('corrigidos');
+        }
+        return send(200, { ok: true, curriculo: curriculo.resumoPublico(meta), alertaCelular, pendente: recortePendentePublico(await lerPendente(codigo)) });
+      }
+      case 'desistirPendente': {
+        // ETAPA 40: participante JÁ recepcionado que desiste do
+        // PENDENTE aberto (um envio novo foi barrado) — apaga só o
+        // pendente; o cadastro e o currículo recepcionado ficam.
+        const pendDes = await lerPendente(codigo);
+        if (!pendDes) return send(404, { error: 'Nenhum currículo pendente neste código.' });
+        await apagarPendenteCompleto(codigo);
+        await contarPendenteStats('desistencias');
+        return send(200, { ok: true, desistiu: true, soPendente: true });
       }
       case 'excluirMeusDados': {
         if (body.confirmar !== true) {
@@ -1446,4 +1910,8 @@ module.exports.STAGE_TTL_S = STAGE_TTL_S;
 module.exports.RESULT_TTL_S = RESULT_TTL_S;
 module.exports.ORIGENS_VAGA = ORIGENS_VAGA;
 module.exports.resumoEstagiado = resumoEstagiado;
+// ETAPA 40 (só para a bateria de testes): acesso às peças do pendente.
+module.exports.PENDENTE_PRAZO_H = PENDENTE_PRAZO_H;
+module.exports.lerPendente = lerPendente;
+module.exports.varrerPendentesExpirados = varrerPendentesExpirados;
 
