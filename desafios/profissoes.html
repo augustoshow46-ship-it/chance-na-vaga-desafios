@@ -683,6 +683,21 @@
       .od-seta{ display:block; font-size:1.4rem; margin-top:2px; animation:odBounce 1.4s ease-in-out infinite; }
       @keyframes odBounce{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(6px); } }
       @media (prefers-reduced-motion: reduce){ .od-seta{ animation:none; } }
+      /* ETAPA 44: colchete das outras oportunidades (Prévia v2 aprovada). */
+      .od-mais{ margin:0 0 14px; }
+      .od-mais-btn{ display:flex; align-items:center; justify-content:center; gap:8px; min-height:58px; padding:12px 14px; margin:0; border-radius:14px; background:linear-gradient(180deg,#1450c8,#0d3a94); color:#fff; font-size:1.02rem; font-weight:900; line-height:1.3; text-align:center; cursor:pointer; box-shadow:0 4px 0 #082a6b, 0 8px 18px rgba(13,58,148,.30); list-style:none; }
+      .od-mais-btn::-webkit-details-marker{ display:none; }
+      .od-pisca{ animation:odPisca 1.15s ease-in-out infinite; }
+      @keyframes odPisca{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+      .od-mais-seta{ font-size:1.5rem; line-height:1; transition:transform .25s ease; }
+      details.od-mais[open ] .od-mais-seta{ transform:rotate(180deg); }
+      .od-mais-corpo{ padding-top:14px; }
+      .od-vaga-chance{ background:linear-gradient(180deg,#1450c8,#0d3a94); border-color:#0d3a94; }
+      .od-vaga-chance h3{ color:#fff; }
+      .od-vaga-chance .od-resumo{ color:#dceaff; }
+      .od-btn-claro{ background:#ffffff; color:#0d3a94; box-shadow:0 4px 0 rgba(0,40,110,.45), 0 8px 18px rgba(13,58,148,.35); }
+      .od-btn-claro:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,40,110,.45); }
+      @media (prefers-reduced-motion: reduce){ .od-pisca{ animation:none; } .od-mais-seta{ transition:none; } }
     </style>
 </head>
   <body>
@@ -697,7 +712,7 @@
           <div style="margin:12px auto 0;max-width:640px;background:linear-gradient(180deg,#0aa47a,#07795a);color:#fff;font-weight:900;font-size:1.22rem;line-height:1.35;border-radius:14px;padding:13px 16px;border:2px solid #065f46;box-shadow:0 8px 20px rgba(7,121,90,.3)">📎 Envie o seu currículo e <strong>acompanhe o andamento</strong> direto no celular, aqui na ferramenta — com comodidade e <strong>sem custo</strong>. Envie para uma entrevista, coloque no <strong>Banco de Oportunidades</strong> e consulte outras oportunidades do mercado.</div>
         </div>
 
-        <!-- ============ OPORTUNIDADES DE HOJE (ETAPA 42) ============ -->
+        <!-- ============ OPORTUNIDADES DE HOJE (ETAPA 44 — PRÉVIA V2) ============ -->
         <section class="od-secao" id="oportunidadesHoje" aria-label="Oportunidades de hoje">
           <h2 class="od-titulo">🔥 OPORTUNIDADES DE HOJE</h2>
           <p class="od-atualizado">Atualizado hoje de manhã — confira e se candidate direto com a empresa</p>
@@ -725,6 +740,10 @@
             <a class="od-btn" href="https://www.vunesp.com.br/PCAM2602" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
           </article>
 
+          <details class="od-mais">
+            <summary class="od-mais-btn"><span class="od-pisca">👇 VEJA AS OUTRAS OPORTUNIDADES POR TODO O BRASIL</span><span class="od-mais-seta" aria-hidden="true">▾</span></summary>
+            <div class="od-mais-corpo">
+
           <article class="od-vaga">
             <span class="od-selo od-selo-roxo">SUZANO MAIS EMPREGO</span>
             <h3>411 vagas abertas em várias áreas</h3>
@@ -734,6 +753,70 @@
             </ul>
             <a class="od-btn" href="https://suzanomaisemprego.com.br" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
           </article>
+
+          <article class="od-vaga">
+            <span class="od-selo od-selo-azul">COREN-SP — ENFERMAGEM DE SÃO PAULO</span>
+            <h3>280 oportunidades — concurso público</h3>
+            <p class="od-resumo">76 vagas imediatas + cadastro de reserva, níveis médio e superior. Salários de até R$ 10.692. Inscrições pelo Instituto Quadrix.</p>
+            <ul class="od-detalhes">
+              <li><span>📍 São Paulo/SP e interior</span></li>
+              <li><span>🗓️ Inscrições até 11/01/2027</span></li>
+            </ul>
+            <a class="od-btn" href="https://quadrix.org.br/informacoes/3075/" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+          </article>
+
+          <article class="od-vaga">
+            <span class="od-selo od-selo-verde">PREFEITURA DE OSASCO</span>
+            <h3>107 vagas — concurso público</h3>
+            <p class="od-resumo">11 cargos, níveis fundamental, médio, técnico e superior. Salários de R$ 1.770,15 a R$ 8.856,70. Inscrições pela Vunesp.</p>
+            <ul class="od-detalhes">
+              <li><span>📍 Osasco/SP</span></li>
+              <li><span>🗓️ Inscrições até 18/01/2027</span></li>
+            </ul>
+            <a class="od-btn" href="https://www.vunesp.com.br/PMOS2605" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+          </article>
+
+          <article class="od-vaga">
+            <span class="od-selo od-selo-roxo">POLÍCIA PENAL DE PERNAMBUCO</span>
+            <h3>700 vagas de Policial Penal — concurso público</h3>
+            <p class="od-resumo">Salário de R$ 5.667,92. Nível superior. Inscrições pelo Cebraspe.</p>
+            <ul class="od-detalhes">
+              <li><span>📍 Pernambuco</span></li>
+              <li><span>🗓️ Inscrições até 04/01/2027</span></li>
+            </ul>
+            <a class="od-btn" href="https://www.cebraspe.org.br/concursos/SEAP_PE_26" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+          </article>
+
+          <article class="od-vaga">
+            <span class="od-selo od-selo-azul">DEFENSORIA PÚBLICA DO AMAZONAS</span>
+            <h3>5 vagas imediatas + cadastro de reserva — concurso público</h3>
+            <p class="od-resumo">Cargos de nível médio e superior, salários de R$ 4.713,02 a R$ 8.006,38. Inscrições pela FCC (procure o concurso da Defensoria do Amazonas no site da banca).</p>
+            <ul class="od-detalhes">
+              <li><span>📍 Amazonas</span></li>
+              <li><span>🗓️ Inscrições até 04/01/2027</span></li>
+            </ul>
+            <a class="od-btn" href="https://www.concursosfcc.com.br" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+          </article>
+
+          <article class="od-vaga">
+            <span class="od-selo od-selo-verde">DEFENSORIA PÚBLICA DA PARAÍBA</span>
+            <h3>20 vagas imediatas + cadastro de reserva — concurso público</h3>
+            <p class="od-resumo">Técnico e analista, salários de R$ 4.042,50 a R$ 5.197,50. Inscrições pela FCC (procure o concurso da Defensoria da Paraíba no site da banca).</p>
+            <ul class="od-detalhes">
+              <li><span>📍 João Pessoa/PB</span></li>
+              <li><span>🗓️ Inscrições até 04/01/2027</span></li>
+            </ul>
+            <a class="od-btn" href="https://www.concursosfcc.com.br" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+          </article>
+
+          <article class="od-vaga od-vaga-chance">
+            <h3>🔎 Pesquise vagas grátis no Chance na Vaga</h3>
+            <p class="od-resumo">No nosso site, você pesquisa vagas e se candidata sem pagar nada — e a pré-análise do seu currículo também é grátis.</p>
+            <a class="od-btn od-btn-claro" href="https://www.chancenavaga.com.br" target="_blank" rel="noopener">👉 Pesquisar vagas grátis</a>
+          </article>
+
+            </div>
+          </details>
 
           <p class="od-rodape">Oportunidades do mercado divulgadas como apoio. A responsabilidade pelas vagas é das empresas anunciantes.</p>
         </section>
