@@ -326,7 +326,8 @@
         <input id="env-celular" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 99999-0000" />
         <div id="env-erro-tel"></div>
         <div style="background:#fdecec;border:1px solid #e5a3a3;border-radius:12px;padding:12px 14px;margin-top:12px;line-height:1.55">
-          <p style="margin:0 0 8px">⚠️ <strong>Confira bem:</strong> cadastre aqui o <strong>MESMO número que está no seu currículo</strong> — é por ele que as empresas falam com você. Se o número de dentro do currículo estiver diferente do cadastrado, a gente te avisa <strong>aqui mesmo, na hora do envio</strong>, pra você corrigir antes de concluir — e confere de novo quando você voltar para acompanhar. Nada se perde.</p>
+          <p style="margin:0 0 8px">⚠️ <strong>Confira bem:</strong> cadastre aqui o <strong>MESMO número que está no seu currículo</strong> — é por ele que as empresas falam com você. Aproveite e confira se o celular do seu currículo está atualizado: quando você voltar para acompanhar, a gente confere o número com calma e te avisa se estiver diferente. Nada se perde.</p>
+          <p style="margin:0 0 8px">⚠️ <strong>Olhe seu currículo antes de enviar:</strong> se ele tiver o <strong>endereço completo da sua casa</strong> (rua e número) ou <strong>número de documento pessoal</strong> (RG, CPF, PIS), ele <strong>NÃO vai ser recepcionado</strong> — fica <strong>pendente de correção</strong>, pra sua segurança. É dado pessoal em excesso, não é recomendado deixar no currículo. Tire esses dados e envie de novo: aí ele é recepcionado na hora.</p>
           <div class="interruptor" style="margin:0">
             <input type="checkbox" id="env-confere-celular" />
             <label for="env-confere-celular" style="margin:0;font-weight:600">Confira: o celular que você está cadastrando é o MESMO que está no seu currículo.</label>
@@ -383,6 +384,30 @@
       </div>
       <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:var(--azul2)">👉 Acompanhar minha candidatura</a></p>
       <p class="muted pequeno" style="margin-top:10px">Você NÃO precisa avisar no WhatsApp — sua participação já está completa.</p>
+    </div>
+  </section>
+
+  <!-- ENVIO BARRADO PELA VARREDURA — PENDENTE DE CORREÇÃO (Etapa 40) -->
+  <section id="tela-pendente" class="escondido">
+    <div class="cartao" style="text-align:center;border:3px solid #d33">
+      <h2 style="color:#b3261e">⚠️ Seu currículo NÃO foi recepcionado — ficou pendente de correção</h2>
+      <p style="line-height:1.55">A nossa varredura de segurança encontrou <strong>dado pessoal em excesso</strong> no currículo que você anexou. Por segurança, a gente <strong>não recepciona</strong> currículo assim — ele fica guardado como <strong>pendente</strong>, só pra você corrigir, e <strong>nenhuma empresa vê</strong> ele desse jeito.</p>
+      <p style="margin:10px 0 2px;font-weight:700;color:var(--azul)">SEU CÓDIGO ÚNICO DO PARTICIPANTE</p>
+      <div id="pendente-codigo" style="font-size:clamp(46px,15vw,78px);font-weight:900;color:var(--azul);letter-spacing:3px;line-height:1.1;background:#eef4ff;border:3px solid var(--azul2);border-radius:16px;padding:12px 6px;margin:6px 0 4px">—</div>
+      <p style="font-size:19px;font-weight:800;margin:10px 0 6px">✍️ Anote esse número, guarde esse número — esse número é seu.</p>
+      <div style="text-align:left;background:#fdecec;border:1px solid #e5a3a3;border-radius:12px;padding:12px 14px;line-height:1.55">
+        <p style="margin:0 0 6px"><strong>O que precisa corrigir no seu currículo:</strong></p>
+        <ul id="pendente-motivos" style="margin:0;padding-left:20px"></ul>
+        <p style="margin:8px 0 0">Tire isso do currículo e envie ele de novo: aí ele é <strong>recepcionado na hora</strong>. Aproveite e confira se o <strong>celular do seu currículo está atualizado</strong>.</p>
+      </div>
+      <p id="pendente-prazo" style="line-height:1.55;margin-top:12px"></p>
+      <p style="line-height:1.55"><strong>Como corrigir:</strong> entre em <strong>Acompanhar minha candidatura</strong> com o seu <strong>celular</strong> e esse <strong>código</strong> — a gente manda o <strong>Código de Validação de Acesso</strong> por SMS, você digita e envia o currículo corrigido. Ele <strong>substitui</strong> o pendente.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px">
+        <button id="btn-pend-concordar" class="verde" type="button" style="font-size:17px;padding:14px 18px">Concordo — manter pendente pra eu corrigir</button>
+        <button id="btn-pend-desistir" class="cinza" type="button" style="font-size:17px;padding:14px 18px">Não concordo, desisto</button>
+      </div>
+      <div id="pendente-msg" style="margin-top:10px"></div>
+      <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:var(--azul2)">👉 Acompanhar minha candidatura</a></p>
     </div>
   </section>
 
@@ -513,6 +538,7 @@
       <p class="muted">Este é o andamento do seu currículo nas empresas parceiras:</p>
       <div class="status" id="status">Em análise</div>
       <div id="bloco-alerta-celular"></div>
+      <div id="bloco-pendente"></div>
       <div id="bloco-mensagem"></div>
       <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <button id="btn-atualizar" class="cinza" type="button" style="padding:8px 14px;font-size:14px">🔄 Atualizar agora</button>
@@ -983,6 +1009,7 @@
       </div>`).join('');
     pintarNotificacoes(Boolean(r.avisosCelular));
     atualizarAlertaCelular(r.alertaCelular);
+    atualizarBlocoPendente(r.pendente || null);
     mostrarCvAtual(r.curriculo);
     $('tela-consulta').classList.add('escondido');
     $('tela-resultado').classList.remove('escondido');
@@ -1095,10 +1122,28 @@
         caminho, vagaTexto: $('cv-vaga').value.trim(), areaInteresse: $('cv-area').value.trim(),
         nomeArquivo: file.name, arquivoBase64: String(dataUrl).split(',')[1] || '',
       });
+      // ETAPA 40: o reenvio era a CORREÇÃO de um pendente.
+      if (r.aindaPendente) {
+        // Ainda tem dado pessoal em excesso: continua pendente, com
+        // os motivos atualizados e o prazo renovado — a pastinha
+        // vermelha se redesenha e o aviso é claro.
+        atualizarBlocoPendente(r.pendente);
+        erro($('cv-msg'), `⚠️ Este currículo <strong>ainda tem dado pessoal em excesso</strong> (${(r.pendente.motivos || []).join(', ')}) — ele <strong>continua pendente</strong>, não foi recepcionado. Tire isso do currículo e envie de novo.`);
+        $('bloco-pendente').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (r.corrigidoRecepcionado) {
+        atualizarBlocoPendente(null);
+        mostrarCvAtual(r.curriculo);
+        if ('alertaCelular' in r) atualizarAlertaCelular(r.alertaCelular);
+        okMsg($('cv-msg'), '✅ <strong>Agora sim: seu currículo foi recepcionado!</strong> O pendente saiu e este currículo corrigido é o que vale. Você NÃO precisa avisar no WhatsApp.');
+        return;
+      }
       mostrarCvAtual(r.curriculo);
       // Reenvio corrigido: a conferência roda de novo sobre o arquivo
       // novo — se o número agora bate, o alerta ATENÇÃO some da tela.
       if ('alertaCelular' in r) atualizarAlertaCelular(r.alertaCelular);
+      if ('pendente' in r) atualizarBlocoPendente(r.pendente);
       const cv = r.curriculo || {};
       // Caminhos ALTERNATIVOS (decisão do Augusto, 21 dez 2026, 21:13):
       // quem enviou o currículo pela ferramenta fica COMPLETO — toda
@@ -1435,6 +1480,12 @@
     // e o celular digitado são conferidos no clique de concluir
     // (concluirEnvioNovo). A validação por SMS mora no acompanhar.
     $('env-btn-concluir').addEventListener('click', concluirEnvioNovo);
+    // ETAPA 40: as duas opções da tela do pendente.
+    $('btn-pend-concordar').addEventListener('click', () => decisaoPendente('concordarPendente'));
+    $('btn-pend-desistir').addEventListener('click', () => {
+      if (!confirm('Desistir apaga TUDO na hora: o cadastro pendente e o currículo. Não ficamos com nada seu. Confirma?')) return;
+      decisaoPendente('desistirPendente');
+    });
     // Retomada da visita: currículo estagiado e/ou sessão viva.
     (async () => {
       const st = ssGet('anm_staged_token');
@@ -1511,6 +1562,91 @@
     } catch (err) { erro(msg, err.message); }
   }
 
+  // ---- ETAPA 40: TELA DO PENDENTE + PASTINHA VERMELHA DA ÁREA ----
+  // O envio barrado mostra esta tela: código gigante, motivos em
+  // linguagem simples, prazo e as DUAS opções. O token de decisão
+  // fica no sessionStorage deste aparelho (a pessoa decide na hora).
+  let pendenteAtual = null;
+  function mostrarTelaPendente(r) {
+    pendenteAtual = r;
+    try {
+      sessionStorage.setItem('anm_pend_token', r.tokenDecisao || '');
+      sessionStorage.setItem('anm_pend_codigo', r.codigo || '');
+    } catch (e) { /* sem storage: as opções valem nesta tela */ }
+    $('pendente-codigo').textContent = r.codigo || '—';
+    $('pendente-motivos').innerHTML = (r.motivos || []).map((m) => `<li>${esc(m)}</li>`).join('');
+    const ate = r.expiraEm ? new Date(r.expiraEm).toLocaleString('pt-BR') : '';
+    $('pendente-prazo').innerHTML = `⏰ Você tem <strong>${esc(String(r.prazoHoras || 48))} horas</strong> para corrigir${ate ? ` (até <strong>${esc(ate)}</strong>` : ''}. Passou do prazo sem corrigir, o pendente é apagado sozinho — é só enviar de novo depois.`;
+    $('pendente-msg').innerHTML = '';
+    $('tela-envio').classList.add('escondido');
+    $('tela-pendente').classList.remove('escondido');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  async function decisaoPendente(acao) {
+    const tok = (pendenteAtual && pendenteAtual.tokenDecisao) || (function () { try { return sessionStorage.getItem('anm_pend_token'); } catch (e) { return ''; } })();
+    const msg = $('pendente-msg');
+    if (!tok) { erro(msg, 'Não encontrei a sua decisão aqui. Entre em "Acompanhar minha candidatura" para ver o seu currículo pendente.'); return; }
+    try {
+      const r = await api(acao, { tokenDecisao: tok });
+      if (acao === 'concordarPendente') {
+        okMsg(msg, '✅ Pronto: seu currículo fica <strong>pendente</strong> guardado, só pra você corrigir. Nenhuma empresa vê ele assim. Quando corrigir, é só voltar em <strong>Acompanhar minha candidatura</strong> e enviar o currículo novo.');
+        $('btn-pend-concordar').disabled = true;
+        $('btn-pend-desistir').disabled = true;
+      } else if (r.desistiu) {
+        document.querySelector('#tela-pendente .cartao').innerHTML = '<h2>✅ Pronto: apagamos tudo.</h2><p style="line-height:1.55">Você desistiu do envio pendente: <strong>não ficamos com nada seu</strong> — nem o cadastro, nem o currículo. Se um dia quiser participar, é só enviar de novo, do começo.</p>';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } catch (e) { erro(msg, e.message); }
+  }
+  // A pastinha vermelha da Área: aparece quando a consulta devolve
+  // um pendente aberto. O botão leva direto ao cartão de envio (o
+  // reenvio substitui o pendente); o "Sim" do texto é o próprio
+  // envio do arquivo corrigido, como o Augusto ditou.
+  function atualizarBlocoPendente(pend) {
+    const bloco = $('bloco-pendente');
+    if (!bloco) return;
+    if (!pend) { bloco.innerHTML = ''; return; }
+    const ate = pend.expiraEm ? new Date(pend.expiraEm).toLocaleString('pt-BR') : '';
+    bloco.innerHTML = `<div style="background:#fdecec;border:2px solid #d33;border-radius:14px;padding:14px 16px;margin-top:14px;line-height:1.55">
+      <strong style="color:#b3261e;font-size:17px">🔴 Currículo pendente — ele NÃO foi recepcionado</strong>
+      <p style="margin:8px 0">A varredura de segurança encontrou <strong>dado pessoal em excesso</strong> neste currículo:</p>
+      <ul style="margin:0;padding-left:20px">${(pend.motivos || []).map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      <p style="margin:8px 0">Ele está guardado como pendente e <strong>nenhuma empresa vê</strong> ele assim.${ate ? ` Prazo para corrigir: até <strong>${esc(ate)}</strong>.` : ''}</p>
+      <p style="margin:8px 0"><strong>Currículo pendente — clique aqui para enviar seu currículo novamente, que será substituído pelo pendente. Você concorda?</strong></p>
+      <p style="margin:10px 0 0;display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="verde" id="btn-pend-corrigir">Sim, enviar agora</button>
+        <button type="button" class="cinza" id="btn-pend-desistir-area">Não — desistir e apagar tudo</button>
+      </p>
+      <div id="pendente-area-msg" style="margin-top:8px"></div>
+    </div>`;
+    const bSim = $('btn-pend-corrigir');
+    if (bSim) bSim.addEventListener('click', () => {
+      const alvo = $('cartao-curriculo');
+      alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      alvo.classList.add('destaque-cv');
+      setTimeout(() => alvo.classList.remove('destaque-cv'), 2800);
+      okMsg($('cv-msg'), 'É só anexar o currículo <strong>corrigido</strong> aqui: ele substitui o pendente e é recepcionado na hora.');
+    });
+    const bNao = $('btn-pend-desistir-area');
+    if (bNao) bNao.addEventListener('click', async () => {
+      const msg = $('pendente-area-msg');
+      if (!confirm('Desistir apaga TUDO na hora: o pendente e o arquivo. Não ficamos com nada seu. Confirma?')) return;
+      try {
+        const r = await api('desistirPendente', { token: sessao.token, codigo: sessao.codigo });
+        if (r.desistiu && r.soPendente) {
+          // Só o pendente foi apagado: o cadastro e o currículo
+          // recepcionado continuam valendo normalmente.
+          atualizarBlocoPendente(null);
+          okMsg(msg, '✅ Pronto: o currículo pendente foi apagado. Seu cadastro e o currículo que já estava recepcionado continuam valendo normalmente.');
+        } else if (r.desistiu) {
+          pararAtualizacaoAutomatica();
+          document.querySelector('#tela-resultado').innerHTML = '<div class="cartao" style="text-align:center"><h2>✅ Pronto: apagamos tudo.</h2><p style="line-height:1.55">Você desistiu: <strong>não ficamos com nada seu</strong> — nem o cadastro, nem o currículo pendente. Se um dia quiser participar, é só enviar de novo, do começo.</p></div>';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } catch (e) { erro(msg, e.message); }
+    });
+  }
+
   async function concluirEnvioNovo() {
     erro($('env-erro-concluir'), ''); erro($('env-erro-dest'), ''); erro($('env-erro-tel'), '');
     esconderAlertaDivergencia();
@@ -1566,6 +1702,18 @@
         // sem ele, a pessoa é avisada aqui (e vê o código no
         // Acompanhar) em vez de encarar um "—" vazio.
         throw new Error('O envio foi recebido, mas não consegui mostrar seu código agora. Toque em "Acompanhar minha candidatura" e recupere pelo seu celular — seu código está lá.');
+      }
+      if (r.pendente) {
+        // ETAPA 40: a varredura NÃO recepcionou (dado pessoal em
+        // excesso) — quem assume a tela é o aviso do pendente, com o
+        // código gigante, os motivos, o prazo e as duas opções.
+        ssDel('anm_staged_token'); ssDel('anm_resultados');
+        envio.stagedToken = '';
+        btn.disabled = false;
+        btn.textContent = textoBtn;
+        $('env-status-concluir').innerHTML = '';
+        mostrarTelaPendente(r);
+        return;
       }
       // Envio feito: limpa o estado temporário desta visita.
       ssDel('anm_staged_token'); ssDel('anm_resultados');
