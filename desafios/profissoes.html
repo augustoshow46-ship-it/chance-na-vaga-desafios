@@ -3896,6 +3896,25 @@
 })();
 </script>
 
+<script>
+// CENTRAL DIGITAL — FASE 1: quem chega pelo LINK EXCLUSIVO de uma
+// vaga (?vaga=<id>) tem o vínculo repassado para a tela de envio:
+// o id fica na sessão e entra em todos os caminhos /participante/
+// desta página, para a vaga e a empresa nascerem amarradas ao
+// envio — sem o candidato digitar empresa nenhuma.
+(function () {
+  try {
+    var id = new URLSearchParams(window.location.search).get('vaga') || '';
+    if (!id) id = sessionStorage.getItem('anm_vaga_link') || '';
+    if (!id) return;
+    sessionStorage.setItem('anm_vaga_link', id);
+    document.querySelectorAll('a[href^="/participante/"]').forEach(function (a) {
+      var href = a.getAttribute('href');
+      if (href.indexOf('vaga=') === -1) a.setAttribute('href', href + (href.indexOf('?') === -1 ? '?' : '&') + 'vaga=' + encodeURIComponent(id));
+    });
+  } catch (e) { /* sem repasse: o fluxo normal segue */ }
+})();
+</script>
 </body>
 </html>
 
