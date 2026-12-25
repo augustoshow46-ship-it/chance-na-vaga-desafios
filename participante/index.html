@@ -1291,6 +1291,18 @@
   }
   // CENTRAL DIGITAL — FASE 1: 📋 Copiar meu código (tela final).
   const btnCopiarCodigo = $('btn-copiar-codigo');
+  // CENTRAL DIGITAL — FASE 3: o clique no botão 🟢 conta como
+  // CLIQUE no indicador da vaga (clique não é mensagem entregue —
+  // a régua honesta do desenho). Fire-and-forget: nunca trava.
+  const btnWhatsContar = $('btn-whats-enviado');
+  if (btnWhatsContar) btnWhatsContar.addEventListener('click', () => {
+    try {
+      fetch('/api/participante', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ action: 'registrarCliqueWhats', vagaLinkId: envio.vagaLinkId || '' }),
+      }).catch(() => {});
+    } catch {}
+  });
   if (btnCopiarCodigo) btnCopiarCodigo.addEventListener('click', async () => {
     const msg = $('copiar-codigo-msg');
     const codigo = (sessao.codigo || $('enviado-codigo').textContent || '').trim();
