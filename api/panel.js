@@ -1887,6 +1887,7 @@ function vagaLinkPublico(l) {
     modalidade: l.modalidade || 'A', whatsapp: l.whatsapp || '',
     emailEntrega: l.emailEntrega || '', ativo: l.ativo !== false,
     recrutadores: Array.isArray(l.recrutadores) ? l.recrutadores : [],
+    cnpj: l.cnpj || '', periodoDe: l.periodoDe || '', periodoAte: l.periodoAte || '',
     criadoEm: l.criadoEm || '', criadoPor: l.criadoPor || '',
     atualizadoEm: l.atualizadoEm || '',
   };
@@ -2052,11 +2053,19 @@ async function listarEntregas(limite = 100) {
 }
 function entregaPublica(e) {
   if (!e) return null;
+  let status = e.status || 'Solicitada';
+  if (status === 'Pronta' && e.linkExpiraEm && Date.parse(e.linkExpiraEm) <= Date.now()) status = 'Expirada';
   return {
     id: e.id, criadoEm: e.criadoEm || '', solicitadoPor: e.solicitadoPor || '',
     vagaLinkId: e.vagaLinkId || '', vagaTexto: e.vagaTexto || '', empresaNome: e.empresaNome || '',
-    total: Array.isArray(e.codigos) ? e.codigos.length : 0, status: e.status || 'Solicitada',
+    total: Array.isArray(e.codigos) ? e.codigos.length : 0, status,
+    linkExpiraEm: e.linkExpiraEm || '', entregueEm: e.entregueEm || '',
+    downloads: e.downloads || 0, emailEntrega: e.emailEntrega || '',
   };
+}
+const ENTREGA_LINK_BASE = 'https://desafios.chancenavaga.com.br/api/panel';
+function urlEntrega(e) {
+  return e && e.linkToken ? `${ENTREGA_LINK_BASE}?action=baixarEntrega&token=${e.linkToken}` : '';
 }
 // Escopo de visibilidade do histórico: o GRUPO do usuário (mesma raiz
 // de CNPJ); sem grupo válido, só os pedidos dele.
@@ -2173,6 +2182,53 @@ module.exports = async (req, res) => {
       //   abrem em tela no navegador em vez de baixar.
       const q = new URL(req.url || '', 'http://local').searchParams;
       const acaoGet = q.get('action') || '';
+      if (acaoGet === 'baixarEntrega') {
+        // CENTRAL DIGITAL — FASE 3: a ENTREGA ORGANIZADA sai por um
+        // LINK SEGURO (token aleatório de 192 bits, validade de 7
+        // dias) — sem login: o token é a credencial da empresa
+        // autorizada. O download baixa o MESMO ZIP do lote
+        // (currículos + índice) e REGISTRA a entrega: status vira
+        // Entregue, com data e contador de downloads.
+        const tokEnt = String(q.get('token') || '');
+        const acesso = /^[a-f0-9]{48}$/.test(tokEnt) ? await kvGetJson(`panel:entregaacesso:${tokEnt}`, null) : null;
+        if (!acesso) return send(404, { error: 'Link de entrega não encontrado.' });
+        if (Date.parse(acesso.expiraEm || '') <= Date.now()) return send(410, { error: 'Este link de entrega venceu. Peça um link novo para a central do Chance na Vaga.' });
+        const entrega = await getEntrega(acesso.entregaId);
+        if (!entrega) return send(404, { error: 'Entrega não encontrada.' });
+        const entradasEnt = [];
+        const linhasEnt = [CABECALHO_INDICE];
+        for (const cod of entrega.codigos || []) {
+          if (await isTombstoned(cod)) continue;
+          const pE = await getParticipant(cod);
+          if (!pE) continue;
+          const arqE = await curriculo.lerArquivoCurriculo(cod);
+          if (!arqE) continue;
+          const cartaoE = await cartaoVaga(null, pE);
+          const extE = (String(arqE.meta.nomeArquivo || '').match(/\.(\w{3,4})$/) || [])[1] || arqE.meta.tipo || 'pdf';
+          entradasEnt.push({ nome: `curriculos/${cod}-${slugArquivo(pE.nome)}.${extE}`, buffer: arqE.buffer });
+          linhasEnt.push(linhaIndiceCsv(cartaoE));
+        }
+        if (!entradasEnt.length) return send(404, { error: 'Nenhum currículo disponível nesta entrega.' });
+        const leiaMeEnt = [
+          'ENTREGA ORGANIZADA — Chance na Vaga / Central Digital',
+          entrega.vagaTexto ? `Vaga: ${entrega.vagaTexto}${entrega.empresaNome ? ` — ${entrega.empresaNome}` : ''}` : '',
+          `Gerada pela central em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.`,
+          `Currículos neste pacote: ${entradasEnt.length}.`,
+          'O arquivo indice.csv traz nome, Código Único e situação de cada candidato.',
+          'Guarde este pacote com cuidado: ele tem currículos de candidatos (dado pessoal, LGPD).',
+        ].filter(Boolean).join('\n');
+        entradasEnt.unshift({ nome: 'LEIA-ME.txt', buffer: Buffer.from(leiaMeEnt, 'utf8') });
+        entradasEnt.splice(1, 0, { nome: 'indice.csv', buffer: Buffer.from('\uFEFF' + linhasEnt.join('\r\n'), 'utf8') });
+        const zipEnt = montarZip(entradasEnt);
+        entrega.downloads = (entrega.downloads || 0) + 1;
+        if (entrega.status !== 'Entregue') { entrega.status = 'Entregue'; entrega.entregueEm = now(); }
+        await kvSetJson(`panel:entrega:${entrega.id}`, entrega);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', `attachment; filename="entrega-curriculos-${entrega.id}.zip"`);
+        res.setHeader('Content-Length', String(zipEnt.length));
+        return res.end(zipEnt);
+      }
       const ACOES_GET = ['downloadCurriculo', 'downloadCurriculoImportado', 'verCurriculo', 'verCurriculoImportado', 'downloadDocumento', 'verDocumento', 'verCriativoAnuncio', 'verCurriculoPendente', 'downloadCurriculoPendente', 'baixarLote'];
       if (!ACOES_GET.includes(acaoGet)) return send(405, { error: 'Use POST.' });
       const disposicao = acaoGet.startsWith('ver') ? 'inline' : 'attachment';
@@ -2280,6 +2336,7 @@ module.exports = async (req, res) => {
           if (!pL || !(await podeVerParticipante(dlUser, pL))) { pulados++; continue; }
           const arqL = await curriculo.lerArquivoCurriculo(cod);
           if (!arqL) { pulados++; continue; }
+          await kvCmd(['INCR', `panel:baixados:${pL.vagaLinkId || 'semlink'}`]);
           const cartaoL = await cartaoVaga(dlUser, pL);
           const extL = (String(arqL.meta.nomeArquivo || '').match(/\.(\w{3,4})$/) || [])[1] || arqL.meta.tipo || 'pdf';
           entradas.push({ nome: `curriculos/${cod}-${slugArquivo(pL.nome)}.${extL}`, buffer: arqL.buffer });
@@ -4655,6 +4712,13 @@ module.exports = async (req, res) => {
           recrutadores: Array.isArray(body.recrutadores)
             ? body.recrutadores.map((u) => String(u || '').trim()).filter(Boolean).slice(0, 50)
             : (existenteVl && Array.isArray(existenteVl.recrutadores) ? existenteVl.recrutadores : []),
+          // CENTRAL DIGITAL — FASE 3: CNPJ da empresa e o PERÍODO
+          // de acesso da configuração (o período é registro da
+          // contratação; a separação ativa é a lista de
+          // recrutadores). Editar sem mandar preserva o que havia.
+          cnpj: body.cnpj !== undefined ? String(body.cnpj || '').trim().slice(0, 20) : (existenteVl ? (existenteVl.cnpj || '') : ''),
+          periodoDe: body.periodoDe !== undefined ? String(body.periodoDe || '').slice(0, 10) : (existenteVl ? (existenteVl.periodoDe || '') : ''),
+          periodoAte: body.periodoAte !== undefined ? String(body.periodoAte || '').slice(0, 10) : (existenteVl ? (existenteVl.periodoAte || '') : ''),
           ativo: body.ativo === undefined ? true : Boolean(body.ativo),
           criadoEm: existenteVl ? (existenteVl.criadoEm || now()) : now(),
           criadoPor: existenteVl ? (existenteVl.criadoPor || user.id) : user.id,
@@ -4793,6 +4857,74 @@ module.exports = async (req, res) => {
         const todasEnt = await listarEntregas(100);
         const visiveisEnt = user.role === 'admin' ? todasEnt : todasEnt.filter((e) => e.solicitadoPor === user.id);
         return send(200, { ok: true, entregas: visiveisEnt.map(entregaPublica) });
+      }
+      case 'executarEntrega': {
+        // CENTRAL DIGITAL — FASE 3: a central EXECUTA a entrega
+        // solicitada: gera o LINK SEGURO (7 dias) e marca a entrega
+        // como Pronta, com o e-mail autorizado da empresa (o do
+        // cadastro da vaga) registrado no pedido. Só admin: entregar
+        // currículo de candidato é ato da central.
+        if (user.role !== 'admin') return send(403, { error: 'Quem executa a entrega organizada é a central (admin).' });
+        const entrega = await getEntrega(String(body.id || ''));
+        if (!entrega) return send(404, { error: 'Solicitação de entrega não encontrada.' });
+        if (entrega.status === 'Entregue') return send(400, { error: 'Esta entrega já foi baixada pela empresa (status Entregue).' });
+        const linkEnt2 = entrega.vagaLinkId ? await getVagaLinkReg(entrega.vagaLinkId) : null;
+        const tokenEnt = crypto.randomBytes(24).toString('hex');
+        const expiraEnt = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
+        await kvSetJson(`panel:entregaacesso:${tokenEnt}`, { entregaId: entrega.id, criadoEm: now(), expiraEm: expiraEnt, criadoPor: user.id }, 7 * 24 * 3600 + 3600);
+        entrega.status = 'Pronta';
+        entrega.linkToken = tokenEnt;
+        entrega.linkExpiraEm = expiraEnt;
+        entrega.emailEntrega = linkEnt2 ? (linkEnt2.emailEntrega || '') : (entrega.emailEntrega || '');
+        await kvSetJson(`panel:entrega:${entrega.id}`, entrega);
+        const stExe = await loadState();
+        await logActivity(stExe, `Executou a entrega organizada ${entrega.id} (${(entrega.codigos || []).length} currículo(s)${entrega.vagaTexto ? `, vaga "${entrega.vagaTexto}"` : ''}) — link seguro válido até ${expiraEnt.slice(0, 10)}.`);
+        await saveState(stExe);
+        return send(200, { ok: true, entrega: entregaPublica(entrega), url: urlEntrega(entrega) });
+      }
+      case 'indicadoresVaga': {
+        // CENTRAL DIGITAL — FASE 3: os indicadores da vaga com a
+        // régua honesta do desenho: recebidos × candidatos ÚNICOS
+        // (celular repetido NÃO conta de novo), cliques no botão de
+        // WhatsApp (clique NÃO é mensagem entregue), consultados,
+        // selecionados, currículos baixados em lote e as entregas.
+        // Mensagens confirmadas: null — só existiriam com a
+        // integração de WhatsApp confirmando; sem ela, não se
+        // inventa número.
+        const idInd = String(body.vagaLinkId || '').toLowerCase();
+        let linkInd = null;
+        if (idInd) {
+          linkInd = await getVagaLinkReg(idInd);
+          if (!linkInd) return send(404, { error: 'Vaga não encontrada.' });
+          if (!(await vagaVisivelPara(user, linkInd))) return send(404, { error: 'Vaga não encontrada.' });
+        }
+        const psInd = await participantesDaVaga(idInd);
+        const celularesInd = new Set();
+        let novosInd = 0, emAnaliseInd = 0, selecionadosInd = 0, visiveisInd = 0;
+        for (const p of psInd) {
+          if (!(await podeVerParticipante(user, p))) continue;
+          visiveisInd++;
+          if (p.celular) celularesInd.add(p.celular);
+          const sitInd = situacaoParticipante(await getCross(p.codigo));
+          if (sitInd === 'novo') novosInd++;
+          else if (sitInd === 'em-analise') emAnaliseInd++;
+          else selecionadosInd++;
+        }
+        const chaveInd = idInd || 'semlink';
+        const cliquesInd = Number(await kvCmd(['GET', `panel:cliques:${chaveInd}`]) || 0);
+        const baixadosInd = Number(await kvCmd(['GET', `panel:baixados:${chaveInd}`]) || 0);
+        const entregasInd = (await listarEntregas(200)).filter((e) => (e.vagaLinkId || '') === idInd);
+        return send(200, {
+          ok: true, vagaLinkId: idInd,
+          recebidos: visiveisInd, candidatosUnicos: celularesInd.size,
+          novos: novosInd, emAnalise: emAnaliseInd, selecionados: selecionadosInd,
+          consultados: emAnaliseInd + selecionadosInd,
+          cliquesWhats: cliquesInd, curriculosBaixados: baixadosInd,
+          entregasSolicitadas: entregasInd.length,
+          entregasProntas: entregasInd.filter((e) => entregaPublica(e).status === 'Pronta').length,
+          entregasEntregues: entregasInd.filter((e) => e.status === 'Entregue').length,
+          mensagensConfirmadas: null,
+        });
       }
       default:
         return send(400, { error: `Ação desconhecida: ${action}` });
