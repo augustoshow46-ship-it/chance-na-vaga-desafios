@@ -76,6 +76,81 @@ const STAGE_PEDACO = 300 * 1024; // bruto por pedaço (~400 KB em base64)
 // Lista fechada do seletor "Onde você viu essa vaga?" (Passo 3).
 const ORIGENS_VAGA = ['chancenavaga.com.br', 'LinkedIn', 'Indeed', 'InfoJobs', 'Catho', 'Vagas.com', 'Gupy', 'Trampos.co', 'Empregos.com.br', 'BNE', 'SINE', 'Google', 'Anúncio na internet', 'Rede social', 'Indicação', 'Não lembro'];
 
+// ================================================================
+// CENTRAL DIGITAL — FASE 1 (25 dez 2026, desenho combinado aprovado
+// pelo Augusto às 19:19 e implantação autorizada às 19:21):
+// (a) RECEBE TUDO, ALERTA DEPOIS — revê a Etapa 40: o envio NÃO
+//     barra mais por dado pessoal em excesso. O currículo é
+//     recepcionado, o Código Único nasce e os direitos do Desafio
+//     nascem na recepção. O excesso vira o registro interno
+//     p.excessoDados (a triagem já marcava o selo orientar no
+//     painel) e o ALERTA AMIGÁVEL aparece só no SEGUNDO acesso
+//     (consultar), com Trocar o arquivo ou Deixar como está.
+//     A máquina de PENDENTES da Etapa 40 fica como LEGADO: nenhum
+//     pendente novo nasce; quem já tinha um aberto segue o caminho
+//     de sempre (correção/desistência/expiração intactos).
+// (b) TELA FINAL COMBINADA — a resposta do concluirEnvio passa a
+//     trazer nome, vaga/destino e o botão de WhatsApp com a
+//     mensagem JÁ PREENCHIDA (primeiro nome + Código Único + vaga;
+//     Banco: destino + área). Pontuação NUNCA entra na mensagem.
+// (c) LINK EXCLUSIVO POR VAGA/EMPRESA — registro em
+//     panel:vagalink:<id> (criado pelo painel, ações vagaLink* de
+//     api/panel.js). Quem entra pelo link já cai com a vaga e a
+//     empresa amarradas: o servidor usa o texto da vaga do link e
+//     a mensagem da tela final sai com o nome da vaga — sem código
+//     novo para o candidato (o Código Único continua sendo O
+//     código dele; decisão registrada no desenho combinado).
+const WHATS_OFICIAL_DIGITOS = '551124507806'; // (11) 2450-7806 — canal oficial Chance na Vaga/LA Brasil
+const chaveVagaLink = (id) => `panel:vagalink:${id}`;
+function vagaLinkIdValido(id) {
+  return /^[a-z0-9][a-z0-9-]{2,40}$/.test(String(id || '').toLowerCase());
+}
+async function lerVagaLink(id) {
+  const limpo = String(id || '').toLowerCase();
+  if (!vagaLinkIdValido(limpo)) return null;
+  const l = await kvGetJson(chaveVagaLink(limpo), null);
+  if (!l || l.ativo === false) return null;
+  return { ...l, id: limpo };
+}
+function digitosInternacional(tel) {
+  const d = soDigitos(tel);
+  if (!d) return '';
+  return d.startsWith('55') ? d : `55${d}`;
+}
+// Monta o botão 🟢 da tela final. Modalidade A (administrada pela
+// LA Brasil) NÃO tem botão — o telefone da empresa não é divulgado.
+// Modalidade B: número da EMPRESA (o do link; sem número no link,
+// cai no oficial). Modalidade C e envios sem link: número oficial.
+// A mensagem segue o modelo do desenho: saudação, PRIMEIRO nome,
+// Código Único e a vaga — ou, no Banco, o destino e a área.
+function montarWhatsFinal({ link, codigo, nome, destVaga, vagaTexto, destBanco, areaBanco }) {
+  if (link && String(link.modalidade || 'A').toUpperCase() === 'A') return null;
+  let numero = WHATS_OFICIAL_DIGITOS;
+  if (link && String(link.modalidade || '').toUpperCase() === 'B' && link.whatsapp) {
+    numero = digitosInternacional(link.whatsapp) || WHATS_OFICIAL_DIGITOS;
+  }
+  const linhas = [
+    'Olá! Enviei meu currículo pelo Desafio das Profissões.',
+    `Nome: ${firstName(nome)}`,
+    `Código Único: ${codigo}`,
+  ];
+  if (destVaga) linhas.push(`Vaga: ${vagaTexto}`);
+  if (destBanco) {
+    linhas.push('Destino: Banco de Oportunidades');
+    if (areaBanco) linhas.push(`Área de interesse: ${areaBanco}`);
+  }
+  const texto = linhas.join('\n');
+  return { numero, texto, url: `https://wa.me/${numero}?text=${encodeURIComponent(texto)}` };
+}
+// O alerta amigável do segundo acesso: só existe enquanto o
+// currículo atual tiver excesso E a pessoa não tiver dispensado
+// ESTE alerta (trocar o arquivo por outro com excesso rearma).
+function alertaExcessoDe(p) {
+  if (!p || !p.excessoDados || !Array.isArray(p.excessoDados.motivos) || !p.excessoDados.motivos.length) return null;
+  if (p.excessoDados.dispensadoEm) return null;
+  return { motivos: p.excessoDados.motivos };
+}
+
 // ---------------------------------------------------------------- KV adapter
 // (mesmo padrão do panel.js; em teste local o mapa é compartilhado via globalThis)
 const localKv = globalThis.__panelLocalKv || (globalThis.__panelLocalKv = new Map());
@@ -906,6 +981,22 @@ module.exports = async (req, res) => {
       return send(200, { ok: true, kv: kvOk, confirmacaoConfigurada: Boolean(process.env.CONFIRM_WEBHOOK_URL) });
     }
 
+    // CENTRAL DIGITAL — FASE 1: resolve o LINK EXCLUSIVO da vaga
+    // para a página montar o Passo 2 já amarrado (vaga + empresa).
+    // Devolve só o que a tela pode mostrar: NUNCA o WhatsApp da
+    // empresa (ele só aparece no botão da tela final, depois do
+    // envio concluído) e nada de dado de candidato.
+    if (action === 'resolverVagaLink') {
+      const link = await lerVagaLink(String(body.vagaLinkId || body.linkId || ''));
+      if (!link) return send(404, { error: 'Link de vaga não encontrado ou encerrado.' });
+      return send(200, {
+        ok: true, vagaLinkId: link.id,
+        vagaTexto: link.vagaTexto || '', empresaNome: link.empresaNome || '',
+        modalidade: String(link.modalidade || 'A').toUpperCase(),
+        temWhats: String(link.modalidade || 'A').toUpperCase() !== 'A',
+      });
+    }
+
     // --- passo 1 da confirmação: gerar e ENVIAR o código ao celular
     if (action === 'solicitarConfirmacao') {
       const cel = soDigitos(body.celular);
@@ -1285,6 +1376,9 @@ module.exports = async (req, res) => {
       if (!staged) {
         return send(400, { error: 'Seu currículo anexado venceu ou não foi encontrado. Volte ao Passo 1 e anexe de novo para concluir.' });
       }
+      // CENTRAL DIGITAL — FASE 1: o link exclusivo resolve a
+      // vaga/empresa no servidor (o candidato não digita empresa).
+      const vagaLink = await lerVagaLink(String(body.vagaLinkId || ''));
       const destinos = (body.destinos && typeof body.destinos === 'object') ? body.destinos : {};
       const destVaga = (destinos.vaga && typeof destinos.vaga === 'object') ? destinos.vaga : null;
       const destBanco = (destinos.banco && typeof destinos.banco === 'object') ? destinos.banco : null;
@@ -1296,6 +1390,7 @@ module.exports = async (req, res) => {
       let areaVaga = '';
       if (destVaga) {
         vagaTexto = String(destVaga.texto || '').trim().slice(0, 120);
+        if (vagaLink && vagaLink.vagaTexto) vagaTexto = String(vagaLink.vagaTexto).trim().slice(0, 120);
         if (!vagaTexto) return send(400, { error: 'Para o destino "vaga", escreva o nome da vaga que você quer.' });
         origemVaga = String(destVaga.origem || '').trim().slice(0, 40);
         if (origemVaga && !ORIGENS_VAGA.includes(origemVaga)) {
@@ -1326,12 +1421,11 @@ module.exports = async (req, res) => {
       // concluirEnvio com 409 (desenho da Etapa 23). Pela ordem nova
       // dele, o TELEFONE não é conferido no envio — só no SEGUNDO
       // acesso (conferirAntesDoCodigo + conferência pós-validação,
-      // que seguem intactos). Quem pode barrar no envio, agora, é
-      // SÓ o dado pessoal em EXCESSO — e o barramento acontece no
-      // bloco da Etapa 40, logo depois da busca do participante
-      // existente: endereço completo da casa, número de documento
-      // pessoal ou nome do pai/mãe → o currículo NÃO é recepcionado
-      // e nasce o registro PENDENTE.
+      // que seguem intactos). O dado pessoal em EXCESSO não barra
+      // mais NADA (Central Digital — Fase 1, 25 dez 2026, revendo a
+      // Etapa 40): ele é só COLETADO aqui (motivosExcesso) e vira o
+      // registro interno p.excessoDados + o alerta amigável do
+      // segundo acesso.
       const motivosExcesso = curriculo.motivosExcessoPessoais(staged.meta.triagem);
       // Nome: o digitado no Passo 3; sem ele, o extraído do currículo
       // na pré-varredura; sem nenhum dos dois, o envio não completa.
@@ -1383,64 +1477,16 @@ module.exports = async (req, res) => {
         if (tokenAleatorioOk(s) && !tokensApresentados.includes(s)) tokensApresentados.push(s);
       }
 
-      // ===== ETAPA 40 — O BARRAMENTO (dado pessoal em excesso) =====
-      // A varredura do anexo achou excesso: o currículo NÃO é
-      // recepcionado. Nasce o PENDENTE: registro próprio (fora do
-      // índice de participantes), arquivo guardado na coleção de
-      // pendentes, motivos em linguagem simples, prazo de correção e
-      // o Código Único GERADO e devolvido pra tela mostrar gigante —
-      // o mesmo código que a pessoa vai usar na volta. Os tokens de
-      // resultado NÃO são consumidos aqui: ficam guardados no
-      // registro pendente e o direito do Desafio só nasce quando o
-      // currículo corrigido for recepcionado. Quem já é participante
-      // recepcionado mantém o cadastro e o currículo atual intactos —
-      // só o arquivo novo fica pendente.
-      if (motivosExcesso.length) {
-        let codigoPend = existente ? String(existente.codigo) : '';
-        let pendAnterior = null;
-        if (!codigoPend) {
-          pendAnterior = await lerPendentePorCelular(celSessao);
-          if (pendAnterior) codigoPend = String(pendAnterior.codigo);
-        }
-        if (!codigoPend) {
-          codigoPend = await emitirCodigoUnico();
-          if (!codigoPend) return send(503, { error: 'Não consegui gerar seu código agora. Tente concluir de novo em instantes — seu currículo continua anexado.' });
-        }
-        const tokenDecisao = crypto.randomBytes(32).toString('hex');
-        const expiraPend = Date.now() + PENDENTE_PRAZO_H * 3600 * 1000;
-        const pend = {
-          codigo: codigoPend, nome, celular: celSessao,
-          celularValidado: envioValidado,
-          motivos: motivosExcesso,
-          nomeArquivo: staged.meta.nomeArquivo || '',
-          criadoEm: (pendAnterior && pendAnterior.criadoEm) || now(),
-          atualizadoEm: now(),
-          expiraEm: new Date(expiraPend).toISOString(),
-          destinos: {
-            vaga: destVaga ? { texto: vagaTexto, origem: origemVaga, area: areaVaga } : null,
-            banco: destBanco ? { area: areaBanco } : null,
-          },
-          resultadoTokens: tokensApresentados,
-          anexarResultado: body.anexarResultado !== false,
-          tokenDecisao,
-          participanteExiste: Boolean(existente),
-        };
-        await curriculo.salvarCurriculoPendente(codigoPend, staged.buffer, {
-          nomeArquivo: staged.meta.nomeArquivo, tipo: staged.meta.tipo,
-          tamanhoBytes: staged.meta.tamanhoBytes, paginas: staged.meta.paginas,
-          enviadoEm: now(), enviadoPor: 'participante',
-          triagem: staged.meta.triagem, dados: staged.meta.dados || {},
-        });
-        await gravarPendente(pend);
-        await kvSetJson(chavePendenteToken(tokenDecisao), { codigo: codigoPend, celular: celSessao, expira: expiraPend }, Math.ceil(PENDENTE_PRAZO_H * 3600) + 3600);
-        await apagarEstagiado(stagedToken);
-        await contarPendenteStats('barrados');
-        return send(200, {
-          ok: true, pendente: true, codigo: codigoPend, primeiroNome: firstName(nome),
-          motivos: motivosExcesso, prazoHoras: PENDENTE_PRAZO_H, expiraEm: pend.expiraEm,
-          tokenDecisao, celularValidado: envioValidado,
-        });
-      }
+      // ===== CENTRAL DIGITAL — FASE 1: RECEBE TUDO (revê a Etapa 40) =====
+      // Achou excesso? NÃO barra mais: o envio segue o caminho normal
+      // daqui pra baixo — o currículo é recepcionado, o código nasce e
+      // os direitos do Desafio nascem NESTA recepção (os tokens são
+      // consumidos logo adiante, como num envio limpo). O excesso é
+      // gravado no registro do participante (p.excessoDados, logo
+      // abaixo) e vira o alerta amigável do SEGUNDO acesso. Nenhum
+      // pendente novo nasce neste caminho — a pasta "⏳ Aguardando o
+      // candidato" deixa de receber barrados (os pendentes antigos,
+      // se existirem, seguem o fluxo legado deles).
 
       const querAnexar = body.anexarResultado !== false && tokensApresentados.length > 0;
       const resultadosValidos = [];
@@ -1534,6 +1580,20 @@ module.exports = async (req, res) => {
       // foi digitada livre, fora da lista.
       if (destBanco) p.area = areaBanco;
       else if (destVaga) p.area = areaVaga;
+      // CENTRAL DIGITAL — FASE 1: vínculo do link exclusivo gravado
+      // no registro (é ele que a visão por empresa/vaga da Fase 2
+      // usa) e o excesso de dados pessoais como registro interno —
+      // some sozinho quando um envio novo vem limpo.
+      if (vagaLink) {
+        p.vagaLinkId = vagaLink.id;
+        p.empresaNome = vagaLink.empresaNome || '';
+        p.modalidade = String(vagaLink.modalidade || 'A').toUpperCase();
+      }
+      if (motivosExcesso.length) {
+        p.excessoDados = { motivos: motivosExcesso, desde: now(), dispensadoEm: '' };
+      } else if (p.excessoDados) {
+        delete p.excessoDados;
+      }
       await kvSetJson(`panel:participant:${codigo}`, p);
       await kvCmd(['SADD', 'panel:participants:index', codigo]);
       await kvCmd(['SET', `panel:bycel:${celSessao}`, codigo]);
@@ -1571,6 +1631,7 @@ module.exports = async (req, res) => {
         enviadoEm: now(), enviadoPor: 'participante',
         caminho: caminhoPrincipal, caminhos,
         vagaTexto, areaInteresse: destBanco ? areaBanco : areaVaga, areaVaga, origemVaga,
+        vagaLinkId: vagaLink ? vagaLink.id : '', empresaNome: vagaLink ? (vagaLink.empresaNome || '') : '',
         triagem: staged.meta.triagem, dados: staged.meta.dados || {},
       });
       await apagarEstagiado(stagedToken);
@@ -1594,6 +1655,9 @@ module.exports = async (req, res) => {
       await contarPendenteStats('recebidos');
       return send(200, {
         ok: true, codigo, primeiroNome: firstName(nome),
+        nomeCompleto: nome, vagaTexto: destVaga ? vagaTexto : '',
+        empresaNome: vagaLink ? (vagaLink.empresaNome || '') : '',
+        whats: montarWhatsFinal({ link: vagaLink, codigo, nome, destVaga: Boolean(destVaga), vagaTexto, destBanco: Boolean(destBanco), areaBanco }),
         curriculo: curriculo.resumoPublico(metaCv),
         resultadoAnexado: Boolean(resultadoAnexado),
         avisoTentativas,
@@ -1769,9 +1833,14 @@ module.exports = async (req, res) => {
           avisosCelular: Boolean(pref && pref.avisos_celular),
           curriculo: curriculo.resumoPublico(metaCv),
           alertaCelular,
-          // ETAPA 40: pendente aberto deste participante (um envio
-          // novo foi barrado) — a Área mostra a pastinha vermelha.
+          // ETAPA 40 (legado): pendente aberto deste participante —
+          // a Área mostra a pastinha vermelha.
           pendente: recortePendentePublico(await lerPendente(codigo)),
+          // CENTRAL DIGITAL — FASE 1: o alerta amigável do excesso
+          // (recebe tudo, alerta depois) — cartão âmbar calmo, sem
+          // travar nada; some ao trocar por um currículo limpo ou
+          // ao dispensar.
+          alertaExcesso: alertaExcessoDe(p),
         });
       }
       case 'salvarAvisos': {
@@ -1861,6 +1930,14 @@ module.exports = async (req, res) => {
           caminho, vagaTexto, areaInteresse, triagem: r.triagem,
           dados: r.dados || {},
         });
+        // CENTRAL DIGITAL — FASE 1: a troca recalcula o excesso no
+        // arquivo novo — limpo, o alerta apaga; com excesso, o
+        // alerta se atualiza (e se rearma, mesmo se um alerta
+        // anterior tinha sido dispensado).
+        const motivosNovos = curriculo.motivosExcessoPessoais(r.triagem);
+        if (motivosNovos.length) p.excessoDados = { motivos: motivosNovos, desde: now(), dispensadoEm: '' };
+        else if (p.excessoDados) delete p.excessoDados;
+        await kvSetJson(`panel:participant:${codigo}`, p);
         // Reenvio — inclusive o CORRIGIDO, pelo aviso da conferência:
         // o arquivo novo SUBSTITUI o guardado e a conferência roda de
         // novo sobre ele; corrigiu, o aviso some (a resposta já traz o
@@ -1872,7 +1949,7 @@ module.exports = async (req, res) => {
           await apagarPendenteCompleto(codigo);
           await contarPendenteStats('corrigidos');
         }
-        return send(200, { ok: true, curriculo: curriculo.resumoPublico(meta), alertaCelular, pendente: recortePendentePublico(await lerPendente(codigo)) });
+        return send(200, { ok: true, curriculo: curriculo.resumoPublico(meta), alertaCelular, alertaExcesso: alertaExcessoDe(p), pendente: recortePendentePublico(await lerPendente(codigo)) });
       }
       case 'desistirPendente': {
         // ETAPA 40: participante JÁ recepcionado que desiste do
@@ -1883,6 +1960,16 @@ module.exports = async (req, res) => {
         await apagarPendenteCompleto(codigo);
         await contarPendenteStats('desistencias');
         return send(200, { ok: true, desistiu: true, soPendente: true });
+      }
+      case 'dispensarAlertaExcesso': {
+        // CENTRAL DIGITAL — FASE 1: "Deixar como está" — dispensa o
+        // alerta DESTE currículo. Um arquivo novo com excesso rearma
+        // o alerta (a troca recalcula e zera a dispensa).
+        if (p.excessoDados) {
+          p.excessoDados = { ...p.excessoDados, dispensadoEm: now() };
+          await kvSetJson(`panel:participant:${codigo}`, p);
+        }
+        return send(200, { ok: true, alertaExcesso: null });
       }
       case 'excluirMeusDados': {
         if (body.confirmar !== true) {
@@ -1913,5 +2000,9 @@ module.exports.resumoEstagiado = resumoEstagiado;
 // ETAPA 40 (só para a bateria de testes): acesso às peças do pendente.
 module.exports.PENDENTE_PRAZO_H = PENDENTE_PRAZO_H;
 module.exports.lerPendente = lerPendente;
+module.exports.gravarPendente = gravarPendente;
+module.exports.apagarPendenteCompleto = apagarPendenteCompleto;
+module.exports.montarWhatsFinal = montarWhatsFinal;
+module.exports.lerVagaLink = lerVagaLink;
 module.exports.varrerPendentesExpirados = varrerPendentesExpirados;
 
