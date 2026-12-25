@@ -901,6 +901,7 @@
         <label for="ev-vagas">Vaga</label>
         <select id="ev-vagas"></select>
         <div id="ev-contadores" style="margin:12px 0"></div>
+        <div id="ev-indicadores" style="margin:0 0 6px"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0">
           <div><label for="ev-f-codigo">Código</label><input id="ev-f-codigo" inputmode="numeric" placeholder="Ex.: 1234" style="width:130px" /></div>
           <div><label for="ev-f-de">Recebido de</label><input id="ev-f-de" type="date" /></div>
@@ -929,6 +930,37 @@
         <div id="ev-msg"></div>
         <h3 style="margin-top:22px">✉️ Entregas organizadas solicitadas</h3>
         <div id="ev-entregas"><p class="muted">Nenhuma solicitação por aqui ainda.</p></div>
+        <div id="ev-admin-links" class="escondido">
+          <h3 style="margin-top:26px">🔗 Links exclusivos das vagas (só a central)</h3>
+          <p class="muted">Cada vaga anunciada ganha o seu <strong>link exclusivo</strong>: o candidato entra por ele e o currículo já nasce amarrado à vaga e à empresa — sem digitar nome de empresa nenhuma. A <strong>modalidade</strong> decide o caminho: <strong>A</strong> = a LA Brasil recepciona no número oficial e a empresa não expõe telefone; <strong>B</strong> = a empresa divulga o próprio WhatsApp e recebe nome + código; <strong>C</strong> = entrega em pacote organizado, por link seguro ou e-mail. Com <strong>recrutadores autorizados</strong> marcados, SÓ eles enxergam os candidatos daquela vaga — nem pelo código outra empresa abre.</p>
+          <input type="hidden" id="ev-l-id" value="" />
+          <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+            <div><label for="ev-l-vaga">Nome da vaga *</label><input id="ev-l-vaga" placeholder="Ex.: Auxiliar de Estoque" /></div>
+            <div><label for="ev-l-empresa">Empresa *</label><input id="ev-l-empresa" placeholder="Ex.: Transportadora Exemplo LTDA" /></div>
+            <div><label for="ev-l-cnpj">CNPJ da empresa</label><input id="ev-l-cnpj" placeholder="00.000.000/0001-00" /></div>
+            <div><label for="ev-l-modalidade">Modalidade</label>
+              <select id="ev-l-modalidade">
+                <option value="A">A — Central LA Brasil (telefone oficial)</option>
+                <option value="B">B — WhatsApp da empresa no anúncio</option>
+                <option value="C">C — Entrega em pacote organizado</option>
+              </select>
+            </div>
+            <div><label for="ev-l-whats">WhatsApp da empresa (modalidade B)</label><input id="ev-l-whats" placeholder="(11) 90000-0000" /></div>
+            <div><label for="ev-l-email">E-mail autorizado pra entrega</label><input id="ev-l-email" placeholder="rh@empresa.com.br" /></div>
+            <div><label for="ev-l-de">Período de acesso — de</label><input id="ev-l-de" type="date" /></div>
+            <div><label for="ev-l-ate">até</label><input id="ev-l-ate" type="date" /></div>
+          </div>
+          <div style="margin-top:10px"><label for="ev-l-recrutadores">Recrutadores autorizados desta vaga (se marcar alguém, SÓ eles veem os candidatos dela)</label>
+            <select id="ev-l-recrutadores" multiple size="4" style="width:100%"></select>
+          </div>
+          <p style="margin-top:10px"><label style="font-weight:600"><input type="checkbox" id="ev-l-ativo" checked /> Link ativo</label></p>
+          <p style="display:flex;gap:10px;flex-wrap:wrap">
+            <button id="ev-l-salvar" type="button" class="verde">💾 Salvar o link da vaga</button>
+            <button id="ev-l-novo" type="button" class="cinza">➕ Novo link (limpar o formulário)</button>
+          </p>
+          <div id="ev-l-msg"></div>
+          <div id="ev-l-lista" style="margin-top:12px"></div>
+        </div>
       </div>
     </div>
 
@@ -2557,6 +2589,7 @@ async function carregarEmpresas() {
     if (atual && vagas.some((v) => v.vagaLinkId === atual)) sel.value = atual;
     await evCarregarParticipantes();
     await evCarregarEntregas();
+    await evCarregarLinks();
   } catch (e) { erro($('ev-msg'), e.message); }
 }
 async function evCarregarParticipantes() {
@@ -2572,6 +2605,10 @@ async function evCarregarParticipantes() {
     evParticipantesAtual = r.participantes || [];
     $('ev-todos').checked = false;
     const v = r.vaga || {};
+    try {
+      const ind = await api('indicadoresVaga', { vagaLinkId });
+      $('ev-indicadores').innerHTML = `<p class="muted" style="margin:0">📊 <strong>Indicadores:</strong> candidatos únicos: <strong>${esc(ind.candidatosUnicos)}</strong> (celular repetido não conta de novo) · cliques no botão de WhatsApp: <strong>${esc(ind.cliquesWhats)}</strong> <em>(clique não é mensagem entregue — mensagem confirmada, só com a integração ligada)</em> · currículos baixados em lote: <strong>${esc(ind.curriculosBaixados)}</strong> · entregas: <strong>${esc(ind.entregasSolicitadas)}</strong> solicitada(s), <strong>${esc(ind.entregasEntregues)}</strong> entregue(s).</p>`;
+    } catch { $('ev-indicadores').innerHTML = ''; }
     const resumo = evResumoPorVaga[vagaLinkId] || {};
     $('ev-contadores').innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap">
       <span class="tag">📥 Recebidos: <strong>${esc(resumo.recebidos || 0)}</strong></span>
@@ -2596,6 +2633,8 @@ async function evCarregarParticipantes() {
 function evCodigosSelecionados() {
   return [...document.querySelectorAll('.ev-check:checked')].map((c) => c.dataset.codigo);
 }
+let evSouAdmin = false;
+const evUrlsEntrega = {};
 async function evCarregarEntregas() {
   try {
     const r = await api('listarEntregas', {});
@@ -2603,9 +2642,12 @@ async function evCarregarEntregas() {
       $('ev-entregas').innerHTML = '<p class="muted">Nenhuma solicitação por aqui ainda.</p>';
       return;
     }
+    r.entregas.forEach((e) => { if (evUrlsEntrega[e.id]) e.url = evUrlsEntrega[e.id]; });
     $('ev-entregas').innerHTML = r.entregas.map((e) => `<div class="pasta">
-      <div><strong>${esc(e.total)} currículo(s)</strong> — ${esc(e.status)}</div>
-      <div class="muted">${e.vagaTexto ? `vaga: ${esc(e.vagaTexto)}${e.empresaNome ? ` (${esc(e.empresaNome)})` : ''} · ` : ''}pedido ${esc(e.id)} · ${esc((e.criadoEm || '').slice(0, 10))}</div>
+      <div><strong>${esc(e.total)} currículo(s)</strong> — ${esc(e.status)}${e.entregueEm ? ` · entregue em ${esc(e.entregueEm.slice(0, 10))} (${esc(e.downloads)} download(s))` : ''}</div>
+      <div class="muted">${e.vagaTexto ? `vaga: ${esc(e.vagaTexto)}${e.empresaNome ? ` (${esc(e.empresaNome)})` : ''} · ` : ''}pedido ${esc(e.id)} · ${esc((e.criadoEm || '').slice(0, 10))}${e.emailEntrega ? ` · e-mail autorizado: ${esc(e.emailEntrega)}` : ''}${e.linkExpiraEm ? ` · link válido até ${esc(e.linkExpiraEm.slice(0, 10))}` : ''}</div>
+      ${evSouAdmin && e.status === 'Solicitada' ? `<p style="margin:8px 0 0"><button type="button" class="verde ev-exec-entrega" data-id="${esc(e.id)}">▶️ Preparar a entrega (gerar o link seguro)</button></p>` : ''}
+      ${evSouAdmin && e.url ? `<p style="margin:8px 0 0"><label>Link seguro da entrega (mande SÓ pra empresa, pelo canal autorizado):</label><input readonly value="${esc(e.url)}" style="width:100%" /></p>` : ''}
     </div>`).join('');
   } catch (e) { /* a lista de entregas é complemento: sem ela, a aba segue */ }
 }
@@ -2639,6 +2681,108 @@ $('ev-btn-exportar').addEventListener('click', async () => {
     okMsg($('ev-msg'), `📋 Lista exportada com ${r.total} nome(s) — nome, código e situação (sem telefone e sem documento).`);
   } catch (e) { erro($('ev-msg'), e.message); }
 });
+// ===== CENTRAL DIGITAL — FASE 3: links exclusivos (admin) =====
+async function evCarregarLinks() {
+  try {
+    const ru = await api('adminListUsers', {});
+    evSouAdmin = true;
+    $('ev-admin-links').classList.remove('escondido');
+    const selR = $('ev-l-recrutadores');
+    const marcados = [...selR.selectedOptions].map((o) => o.value);
+    selR.innerHTML = (ru.users || []).filter((u) => u.role !== 'admin').map((u) => `<option value="${esc(u.id)}">${esc(u.label)} (${esc(u.id)})</option>`).join('');
+    marcados.forEach((id) => { const op = [...selR.options].find((o) => o.value === id); if (op) op.selected = true; });
+  } catch { evSouAdmin = false; return; }
+  try {
+    const r = await api('vagaLinkListar', {});
+    const links = r.links || [];
+    $('ev-l-lista').innerHTML = links.length ? links.map((l) => `<div class="pasta">
+      <div><strong>${esc(l.vagaTexto)}</strong>${l.empresaNome ? ` — ${esc(l.empresaNome)}` : ''} · Modalidade <strong>${esc(l.modalidade)}</strong>${l.ativo ? '' : ' · ⛔ desativado'}</div>
+      <div class="muted">link: <strong>desafios.chancenavaga.com.br/desafios/profissoes.html?vaga=${esc(l.id)}</strong>${l.cnpj ? ` · CNPJ ${esc(l.cnpj)}` : ''}${l.recrutadores && l.recrutadores.length ? ` · só veem: ${esc(l.recrutadores.join(', '))}` : ' · sem restrição de recrutador'}${l.periodoDe || l.periodoAte ? ` · período ${esc(l.periodoDe || '…')} a ${esc(l.periodoAte || '…')}` : ''}</div>
+      <p style="margin:8px 0 0;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="cinza ev-l-editar" data-id="${esc(l.id)}">✏️ Editar</button>
+        <button type="button" class="cinza ev-l-copiar" data-url="https://desafios.chancenavaga.com.br/desafios/profissoes.html?vaga=${esc(l.id)}">📋 Copiar o link</button>
+        <button type="button" class="perigo ev-l-excluir" data-id="${esc(l.id)}">🗑️ Excluir</button>
+      </p>
+    </div>`).join('') : '<p class="muted">Nenhum link exclusivo criado ainda. Crie o primeiro no formulário acima.</p>';
+    evLinksCache = links;
+  } catch (e) { erro($('ev-l-msg'), e.message); }
+}
+let evLinksCache = [];
+$('ev-l-salvar').addEventListener('click', async () => {
+  try {
+    const r = await api('vagaLinkSalvar', {
+      id: $('ev-l-id').value || undefined,
+      vagaTexto: $('ev-l-vaga').value.trim(),
+      empresaNome: $('ev-l-empresa').value.trim(),
+      cnpj: $('ev-l-cnpj').value.trim(),
+      modalidade: $('ev-l-modalidade').value,
+      whatsapp: $('ev-l-whats').value.trim(),
+      emailEntrega: $('ev-l-email').value.trim(),
+      recrutadores: [...$('ev-l-recrutadores').selectedOptions].map((o) => o.value),
+      periodoDe: $('ev-l-de').value || '',
+      periodoAte: $('ev-l-ate').value || '',
+      ativo: $('ev-l-ativo').checked,
+    });
+    $('ev-l-id').value = r.link.id;
+    okMsg($('ev-l-msg'), `💾 Link salvo! Endereço da vaga: desafios.chancenavaga.com.br/desafios/profissoes.html?vaga=${r.link.id} — é ESTE link que vai no anúncio.`);
+    await evCarregarLinks();
+    await carregarEmpresas();
+  } catch (e) { erro($('ev-l-msg'), e.message); }
+});
+$('ev-l-novo').addEventListener('click', () => {
+  ['ev-l-id', 'ev-l-vaga', 'ev-l-empresa', 'ev-l-cnpj', 'ev-l-whats', 'ev-l-email', 'ev-l-de', 'ev-l-ate'].forEach((id) => { $(id).value = ''; });
+  $('ev-l-modalidade').value = 'A';
+  $('ev-l-ativo').checked = true;
+  [...$('ev-l-recrutadores').options].forEach((o) => { o.selected = false; });
+  $('ev-l-msg').innerHTML = '';
+});
+$('ev-l-lista').addEventListener('click', async (ev) => {
+  const btnEd = ev.target.closest('.ev-l-editar');
+  const btnCp = ev.target.closest('.ev-l-copiar');
+  const btnEx = ev.target.closest('.ev-l-excluir');
+  if (btnCp) {
+    try { await navigator.clipboard.writeText(btnCp.dataset.url); okMsg($('ev-l-msg'), '📋 Link copiado!'); }
+    catch { erro($('ev-l-msg'), 'Não consegui copiar sozinho — copie o endereço da lista.'); }
+    return;
+  }
+  if (btnEd) {
+    const l = evLinksCache.find((x) => x.id === btnEd.dataset.id);
+    if (!l) return;
+    $('ev-l-id').value = l.id;
+    $('ev-l-vaga').value = l.vagaTexto || '';
+    $('ev-l-empresa').value = l.empresaNome || '';
+    $('ev-l-cnpj').value = l.cnpj || '';
+    $('ev-l-modalidade').value = l.modalidade || 'A';
+    $('ev-l-whats').value = l.whatsapp || '';
+    $('ev-l-email').value = l.emailEntrega || '';
+    $('ev-l-de').value = l.periodoDe || '';
+    $('ev-l-ate').value = l.periodoAte || '';
+    $('ev-l-ativo').checked = l.ativo !== false;
+    [...$('ev-l-recrutadores').options].forEach((o) => { o.selected = (l.recrutadores || []).includes(o.value); });
+    okMsg($('ev-l-msg'), `✏️ Editando o link da vaga "${l.vagaTexto}". Ajuste e toque em Salvar.`);
+    window.scrollTo({ top: $('ev-admin-links').offsetTop - 20, behavior: 'smooth' });
+    return;
+  }
+  if (btnEx) {
+    try {
+      await api('vagaLinkExcluir', { id: btnEx.dataset.id });
+      okMsg($('ev-l-msg'), '🗑️ Link excluído. Os currículos já recebidos por ele continuam na base.');
+      await evCarregarLinks();
+      await carregarEmpresas();
+    } catch (e) { erro($('ev-l-msg'), e.message); }
+  }
+});
+$('ev-entregas').addEventListener('click', async (ev) => {
+  const btn = ev.target.closest('.ev-exec-entrega');
+  if (!btn) return;
+  try {
+    const r = await api('executarEntrega', { id: btn.dataset.id });
+    evUrlsEntrega[r.entrega.id] = r.url;
+    okMsg($('ev-msg'), `✉️ Entrega pronta! O link seguro (vale 7 dias) está no cartão do pedido, logo abaixo — mande SÓ pra empresa, pelo canal autorizado${r.entrega.emailEntrega ? ` (e-mail autorizado: ${r.entrega.emailEntrega})` : ''}.`);
+    await evCarregarEntregas();
+  } catch (e) { erro($('ev-msg'), e.message); }
+});
+
 $('ev-btn-entrega').addEventListener('click', async () => {
   try {
     const sel = evCodigosSelecionados();
