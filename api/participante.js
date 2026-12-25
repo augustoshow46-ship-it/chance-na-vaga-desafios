@@ -997,6 +997,21 @@ module.exports = async (req, res) => {
       });
     }
 
+    // CENTRAL DIGITAL — FASE 3: o clique no botão 🟢 de WhatsApp da
+    // tela final. Conta o CLIQUE (por vaga do link; sem link, na
+    // chave 'semlink') — clique NÃO é mensagem entregue: quem mede
+    // mensagem é a integração, e o indicador mostra isso com
+    // honestidade. Fire-and-forget da página: nunca trava a tela.
+    if (action === 'registrarCliqueWhats') {
+      if (await limitePorIp(req, 'clique-whats', 60, 3600)) {
+        return send(429, { error: 'Muitos cliques em pouco tempo.' });
+      }
+      const linkClique = await lerVagaLink(String(body.vagaLinkId || ''));
+      const chaveClique = linkClique ? linkClique.id : 'semlink';
+      await kvCmd(['INCR', `panel:cliques:${chaveClique}`]);
+      return send(200, { ok: true });
+    }
+
     // --- passo 1 da confirmação: gerar e ENVIAR o código ao celular
     if (action === 'solicitarConfirmacao') {
       const cel = soDigitos(body.celular);
