@@ -699,6 +699,52 @@
       .od-btn-claro:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,40,110,.45); }
       @media (prefers-reduced-motion: reduce){ .od-pisca{ animation:none; } .od-mais-seta{ transition:none; } }
     </style>
+    <style id="nova-tela-inicial-css">
+      /* ETAPA 49 — NOVA TELA INICIAL (prévia aprovada pelo Augusto em
+         25 dez 2026): identidade no topo, botão gigante de envio,
+         atalhos em cartões 2 por linha, oportunidades resumidas e
+         expansíveis e o botão da Maga. Só apresentação: cores da
+         prévia (#142D52 / #087C43 / #0642AD / #D96C00 / #B3261E)
+         sobre os cartões e textos das variáveis da página. */
+      .ni-topo{ text-align:center; padding:10px 0 2px; }
+      .ni-marca{ margin:0; font-family:"Sora","Nunito",sans-serif; font-size:2rem; font-weight:900; letter-spacing:.02em; line-height:1.1; color:var(--ink); }
+      .ni-marca span{ color:#087C43; }
+      .ni-frase{ margin:6px 0 0; font-size:1.12rem; font-weight:600; color:var(--ink-soft); }
+      .ni-envio{ background:var(--card); border:2px solid #087C43; border-radius:16px; padding:14px; margin-top:14px; box-shadow:var(--shadow); text-align:center; }
+      .ni-btn-envio{ display:flex; align-items:center; justify-content:center; min-height:64px; border-radius:12px; background:#087C43; color:#fff; font-size:1.3rem; font-weight:800; line-height:1.25; padding:14px 16px; text-decoration:none; }
+      .ni-btn-envio:active{ background:#066335; }
+      .ni-linha-apoio{ margin:10px 0 0; font-size:1rem; }
+      .ni-nota{ margin:10px 0 0; font-size:.92rem; color:var(--ink-soft); background:var(--bg); border-radius:10px; padding:9px 11px; line-height:1.45; }
+      .ni-nota strong{ color:#087C43; }
+      .ni-grade{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+      .ni-cartao{ display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-height:96px; border:1px solid var(--line); border-top:6px solid #0642AD; border-radius:14px; background:var(--card); box-shadow:var(--shadow); padding:13px 14px; font-size:1.02rem; font-weight:700; color:var(--ink); line-height:1.3; text-decoration:none; }
+      .ni-cartao.ni-verde{ border-top-color:#087C43; }
+      .ni-icone{ font-size:1.5rem; line-height:1; }
+      .ni-cartao:active{ transform:scale(.98); }
+      .ni-btn-alerta{ display:flex; align-items:center; gap:9px; min-height:56px; margin-top:10px; border:2px solid #B3261E; border-radius:14px; background:var(--bad-bg); color:#B3261E; font-size:1.05rem; font-weight:800; padding:11px 14px; text-decoration:none; }
+      .ni-maga{ display:flex; align-items:center; gap:11px; width:100%; min-height:60px; margin:0 0 14px; border:2px solid #0642AD; border-radius:14px; background:var(--card); box-shadow:var(--shadow); padding:11px 14px; text-align:left; font-family:inherit; color:var(--ink); cursor:pointer; }
+      .ni-maga-balao{ font-size:1.6rem; line-height:1; flex:0 0 auto; }
+      .ni-maga-nome{ display:block; font-size:1.05rem; font-weight:800; color:#0642AD; }
+      .ni-maga-fala{ display:block; font-size:.92rem; color:var(--ink-soft); }
+      .ni-painel-maga{ margin:-4px 0 14px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:13px 14px; box-shadow:var(--shadow); font-size:.95rem; line-height:1.5; }
+      .ni-painel-maga p{ margin:0 0 8px; }
+      .ni-painel-maga p:last-child{ margin-bottom:0; }
+      @media (prefers-color-scheme: dark){
+        .ni-btn-alerta{ color:#FF9D94; }
+        .ni-maga-nome{ color:#8FB4F0; }
+        .ni-nota strong{ color:#4ADE80; }
+      }
+      /* Oportunidades resumidas (ETAPA 49): chips + detalhes expansíveis. */
+      .od-chips{ display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none; }
+      .od-chips li{ background:#EDF2F6; border-radius:999px; padding:5px 11px; font-size:.88rem; font-weight:700; color:#1C2B3A; }
+      .od-chips li.od-chip-sal{ background:#FDF1E3; color:#B35A00; font-weight:800; }
+      .od-btn-detalhes{ display:flex; align-items:center; justify-content:space-between; width:100%; min-height:44px; margin-top:10px; border:2px solid #D96C00; border-radius:10px; background:transparent; color:#D96C00; font-size:1rem; font-weight:800; font-family:inherit; padding:8px 13px; cursor:pointer; }
+      .od-detalhes-seta{ transition:transform .2s ease; }
+      .od-btn-detalhes[aria-expanded="true"] .od-detalhes-seta{ transform:rotate(180deg); }
+      .od-detalhe{ margin-top:12px; border-top:1px dashed #C9D6E0; padding-top:12px; }
+      .od-detalhe[hidden]{ display:none; }
+      @media (prefers-reduced-motion: reduce){ .od-detalhes-seta{ transition:none; } .ni-cartao:active{ transform:none; } }
+    </style>
 </head>
   <body>
     <div id="confetti" aria-hidden="true"></div>
@@ -706,11 +752,25 @@
 
       <!-- ============ TELA INICIAL ============ -->
       <section id="screen-setup">
-        <div class="hero">
-          <span class="hero-badge">Desafio das Profissões</span>
-          <h1>O quanto você sabe sobre <span class="hl">currículo</span>, <span class="hl2">entrevista</span> e as profissões do futuro?</h1>
-          <div style="margin:12px auto 0;max-width:640px;background:linear-gradient(180deg,#0aa47a,#07795a);color:#fff;font-weight:900;font-size:1.22rem;line-height:1.35;border-radius:14px;padding:13px 16px;border:2px solid #065f46;box-shadow:0 8px 20px rgba(7,121,90,.3)">📎 Envie o seu currículo e <strong>acompanhe o andamento</strong> direto no celular, aqui na ferramenta — com comodidade e <strong>sem custo</strong>. Envie para uma entrevista, coloque no <strong>Banco de Oportunidades</strong> e consulte outras oportunidades do mercado.</div>
+        <!-- ============ NOVA TELA INICIAL (ETAPA 49 — prévia aprovada em 25 dez 2026) ============ -->
+        <header class="ni-topo">
+          <p class="ni-marca">CHANCE <span>NA VAGA</span></p>
+          <p class="ni-frase">Sua próxima oportunidade começa aqui!</p>
+        </header>
+
+        <div class="ni-envio">
+          <a class="ni-btn-envio" href="/participante/?ir=enviar">📄 Envie seu currículo gratuitamente</a>
+          <p class="ni-linha-apoio">Participe das oportunidades de emprego.</p>
+          <p class="ni-nota">✅ O envio é <strong>grátis</strong> e <strong>não depende do Desafio</strong>: você envia o currículo direto. Se quiser, depois pode participar do Desafio das Profissões — é opcional.</p>
         </div>
+
+        <nav class="ni-grade" aria-label="Atalhos rápidos">
+          <a class="ni-cartao" href="/participante/?ir=acompanhar"><span class="ni-icone" aria-hidden="true">🔵</span>Acompanhar minha candidatura</a>
+          <a class="ni-cartao" href="#oportunidadesHoje"><span class="ni-icone" aria-hidden="true">🔵</span>Consultar vagas de emprego</a>
+          <a class="ni-cartao ni-verde" href="#cardInicio"><span class="ni-icone" aria-hidden="true">🟢</span>Desafio das Profissões</a>
+          <a class="ni-cartao ni-verde" href="#cardInicio" id="niCartaoSim"><span class="ni-icone" aria-hidden="true">🟢</span>Simulação de entrevista</a>
+        </nav>
+        <a class="ni-btn-alerta" href="#alertaBox"><span aria-hidden="true">⚠️</span> Alerta: dicas importantes</a>
 
         <!-- ============ OPORTUNIDADES DE HOJE (ETAPA 44 — PRÉVIA V2) ============ -->
         <section class="od-secao" id="oportunidadesHoje" aria-label="Oportunidades de hoje">
@@ -721,23 +781,40 @@
           <article class="od-vaga">
             <span class="od-selo od-selo-azul">CATE — PREFEITURA DE SÃO PAULO</span>
             <h3>+500 vagas de Auxiliar de Logística</h3>
+            <ul class="od-chips">
+              <li class="od-chip-sal">💰 R$ 2.317 + benefícios</li>
+              <li>📍 São Paulo — SP</li>
+              <li>🗓️ Seleção presencial: 28 e 29/12</li>
+            </ul>
+            <button type="button" class="od-btn-detalhes" data-od-alvo="od-det-cate" aria-expanded="false" aria-controls="od-det-cate">Ver detalhes <span class="od-detalhes-seta" aria-hidden="true">▾</span></button>
+            <div class="od-detalhe" id="od-det-cate" hidden>
             <p class="od-resumo">Salário de R$ 2.317 + benefícios. Ensino fundamental, sem experiência. No total, são +1.000 vagas abertas na capital nesta semana.</p>
             <ul class="od-detalhes">
               <li><span class="od-rotulo">📍 Cidade:</span> São Paulo/SP</li>
               <li><span class="od-rotulo">🗓️ Seleção presencial:</span> dias 28 e 29/12, das 9h às 16h, no CEU Perus</li>
             </ul>
             <a class="od-btn" href="https://www.prefeitura.sp.gov.br/w/cate-oferece-mais-de-1.000-vagas-de-emprego-na-capital-durante-a-semana-do-natal" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+            </div>
           </article>
 
           <article class="od-vaga">
             <span class="od-selo od-selo-verde">GUARDA MUNICIPAL DE CAMPINAS</span>
             <h3>100 vagas — concurso público</h3>
+            <ul class="od-chips">
+              <li>100 vagas</li>
+              <li>📍 Campinas — SP</li>
+              <li class="od-chip-sal">💰 R$ 3.796,61 + alimentação de R$ 2.150,12</li>
+              <li>🗓️ Inscrições até 08/01/2027</li>
+            </ul>
+            <button type="button" class="od-btn-detalhes" data-od-alvo="od-det-guarda" aria-expanded="false" aria-controls="od-det-guarda">Ver detalhes <span class="od-detalhes-seta" aria-hidden="true">▾</span></button>
+            <div class="od-detalhe" id="od-det-guarda" hidden>
             <p class="od-resumo">Salário de R$ 3.796,61 + cartão alimentação de R$ 2.150,12. Inscrições pela Vunesp.</p>
             <ul class="od-detalhes">
               <li><span class="od-rotulo">📍 Cidade:</span> Campinas/SP</li>
               <li><span class="od-rotulo">🗓️ Prazo:</span> inscrições até 08/01/2027</li>
             </ul>
             <a class="od-btn" href="https://www.vunesp.com.br/PCAM2602" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+            </div>
           </article>
 
           <details class="od-mais">
@@ -747,66 +824,118 @@
           <article class="od-vaga">
             <span class="od-selo od-selo-roxo">SUZANO MAIS EMPREGO</span>
             <h3>411 vagas abertas em várias áreas</h3>
+            <ul class="od-chips">
+              <li>411 vagas</li>
+              <li>📍 Suzano — SP</li>
+            </ul>
+            <button type="button" class="od-btn-detalhes" data-od-alvo="od-det-suzano" aria-expanded="false" aria-controls="od-det-suzano">Ver detalhes <span class="od-detalhes-seta" aria-hidden="true">▾</span></button>
+            <div class="od-detalhe" id="od-det-suzano" hidden>
             <p class="od-resumo">Vagas na plataforma oficial da Prefeitura de Suzano. Consulte as áreas abertas e candidate-se pelo site oficial.</p>
             <ul class="od-detalhes">
               <li><span class="od-rotulo">📍 Cidade:</span> Suzano/SP</li>
             </ul>
             <a class="od-btn" href="https://suzanomaisemprego.com.br" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+            </div>
           </article>
 
           <article class="od-vaga">
             <span class="od-selo od-selo-azul">COREN-SP — ENFERMAGEM DE SÃO PAULO</span>
             <h3>280 oportunidades — concurso público</h3>
+            <ul class="od-chips">
+              <li>280 oportunidades</li>
+              <li>📍 São Paulo/SP e interior</li>
+              <li class="od-chip-sal">💰 Até R$ 10.692</li>
+              <li>🗓️ Inscrições até 11/01/2027</li>
+            </ul>
+            <button type="button" class="od-btn-detalhes" data-od-alvo="od-det-coren" aria-expanded="false" aria-controls="od-det-coren">Ver detalhes <span class="od-detalhes-seta" aria-hidden="true">▾</span></button>
+            <div class="od-detalhe" id="od-det-coren" hidden>
             <p class="od-resumo">76 vagas imediatas + cadastro de reserva, níveis médio e superior. Salários de até R$ 10.692. Inscrições pelo Instituto Quadrix.</p>
             <ul class="od-detalhes">
               <li><span>📍 São Paulo/SP e interior</span></li>
               <li><span>🗓️ Inscrições até 11/01/2027</span></li>
             </ul>
             <a class="od-btn" href="https://quadrix.org.br/informacoes/3075/" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+            </div>
           </article>
 
           <article class="od-vaga">
             <span class="od-selo od-selo-verde">PREFEITURA DE OSASCO</span>
             <h3>107 vagas — concurso público</h3>
+            <ul class="od-chips">
+              <li>107 vagas</li>
+              <li>📍 Osasco — SP</li>
+              <li class="od-chip-sal">💰 R$ 1.770,15 a R$ 8.856,70</li>
+              <li>🗓️ Inscrições até 18/01/2027</li>
+            </ul>
+            <button type="button" class="od-btn-detalhes" data-od-alvo="od-det-osasco" aria-expanded="false" aria-controls="od-det-osasco">Ver detalhes <span class="od-detalhes-seta" aria-hidden="true">▾</span></button>
+            <div class="od-detalhe" id="od-det-osasco" hidden>
             <p class="od-resumo">11 cargos, níveis fundamental, médio, técnico e superior. Salários de R$ 1.770,15 a R$ 8.856,70. Inscrições pela Vunesp.</p>
             <ul class="od-detalhes">
               <li><span>📍 Osasco/SP</span></li>
               <li><span>🗓️ Inscrições até 18/01/2027</span></li>
             </ul>
             <a class="od-btn" href="https://www.vunesp.com.br/PMOS2605" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+            </div>
           </article>
 
           <article class="od-vaga">
             <span class="od-selo od-selo-roxo">POLÍCIA PENAL DE PERNAMBUCO</span>
             <h3>700 vagas de Policial Penal — concurso público</h3>
+            <ul class="od-chips">
+              <li>700 vagas</li>
+              <li>📍 Pernambuco</li>
+              <li class="od-chip-sal">💰 R$ 5.667,92</li>
+              <li>🗓️ Inscrições até 04/01/2027</li>
+            </ul>
+            <button type="button" class="od-btn-detalhes" data-od-alvo="od-det-polpenal" aria-expanded="false" aria-controls="od-det-polpenal">Ver detalhes <span class="od-detalhes-seta" aria-hidden="true">▾</span></button>
+            <div class="od-detalhe" id="od-det-polpenal" hidden>
             <p class="od-resumo">Salário de R$ 5.667,92. Nível superior. Inscrições pelo Cebraspe.</p>
             <ul class="od-detalhes">
               <li><span>📍 Pernambuco</span></li>
               <li><span>🗓️ Inscrições até 04/01/2027</span></li>
             </ul>
             <a class="od-btn" href="https://www.cebraspe.org.br/concursos/SEAP_PE_26" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+            </div>
           </article>
 
           <article class="od-vaga">
             <span class="od-selo od-selo-azul">DEFENSORIA PÚBLICA DO AMAZONAS</span>
             <h3>5 vagas imediatas + cadastro de reserva — concurso público</h3>
+            <ul class="od-chips">
+              <li>5 vagas + cadastro de reserva</li>
+              <li>📍 Amazonas</li>
+              <li class="od-chip-sal">💰 R$ 4.713,02 a R$ 8.006,38</li>
+              <li>🗓️ Inscrições até 04/01/2027</li>
+            </ul>
+            <button type="button" class="od-btn-detalhes" data-od-alvo="od-det-defam" aria-expanded="false" aria-controls="od-det-defam">Ver detalhes <span class="od-detalhes-seta" aria-hidden="true">▾</span></button>
+            <div class="od-detalhe" id="od-det-defam" hidden>
             <p class="od-resumo">Cargos de nível médio e superior, salários de R$ 4.713,02 a R$ 8.006,38. Inscrições pela FCC (procure o concurso da Defensoria do Amazonas no site da banca).</p>
             <ul class="od-detalhes">
               <li><span>📍 Amazonas</span></li>
               <li><span>🗓️ Inscrições até 04/01/2027</span></li>
             </ul>
             <a class="od-btn" href="https://www.concursosfcc.com.br" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+            </div>
           </article>
 
           <article class="od-vaga">
             <span class="od-selo od-selo-verde">DEFENSORIA PÚBLICA DA PARAÍBA</span>
             <h3>20 vagas imediatas + cadastro de reserva — concurso público</h3>
+            <ul class="od-chips">
+              <li>20 vagas + cadastro de reserva</li>
+              <li>📍 João Pessoa — PB</li>
+              <li class="od-chip-sal">💰 R$ 4.042,50 a R$ 5.197,50</li>
+              <li>🗓️ Inscrições até 04/01/2027</li>
+            </ul>
+            <button type="button" class="od-btn-detalhes" data-od-alvo="od-det-defpb" aria-expanded="false" aria-controls="od-det-defpb">Ver detalhes <span class="od-detalhes-seta" aria-hidden="true">▾</span></button>
+            <div class="od-detalhe" id="od-det-defpb" hidden>
             <p class="od-resumo">Técnico e analista, salários de R$ 4.042,50 a R$ 5.197,50. Inscrições pela FCC (procure o concurso da Defensoria da Paraíba no site da banca).</p>
             <ul class="od-detalhes">
               <li><span>📍 João Pessoa/PB</span></li>
               <li><span>🗓️ Inscrições até 04/01/2027</span></li>
             </ul>
             <a class="od-btn" href="https://www.concursosfcc.com.br" target="_blank" rel="noopener">👉 Ver a vaga e se candidatar</a>
+            </div>
           </article>
 
           <article class="od-vaga od-vaga-chance">
@@ -820,6 +949,20 @@
 
           <p class="od-rodape">Oportunidades do mercado divulgadas como apoio. A responsabilidade pelas vagas é das empresas anunciantes.</p>
         </section>
+        <button type="button" class="ni-maga" id="niBtnMaga" aria-expanded="false" aria-controls="niPainelMaga">
+          <span class="ni-maga-balao" aria-hidden="true">💬</span>
+          <span><span class="ni-maga-nome">Pergunte para a Maga</span><span class="ni-maga-fala">Precisa de ajuda? Estou aqui!</span></span>
+        </button>
+        <div class="ni-painel-maga" id="niPainelMaga" hidden>
+          <p>👋 A <strong>Maga</strong> vai ajudar você com dúvidas sobre envio de currículo, acompanhamento da candidatura, Desafio das Profissões e simulação de entrevista.</p>
+          <p>O atendimento da Maga está <strong>chegando</strong> — ele entra numa próxima etapa. Por enquanto, use os atalhos aqui de cima: <strong>enviar o currículo</strong>, <strong>acompanhar minha candidatura</strong> e o <strong>alerta de dicas importantes</strong>.</p>
+        </div>
+        <div class="hero">
+          <span class="hero-badge">Desafio das Profissões</span>
+          <h1>O quanto você sabe sobre <span class="hl">currículo</span>, <span class="hl2">entrevista</span> e as profissões do futuro?</h1>
+          <div style="margin:12px auto 0;max-width:640px;background:linear-gradient(180deg,#0aa47a,#07795a);color:#fff;font-weight:900;font-size:1.22rem;line-height:1.35;border-radius:14px;padding:13px 16px;border:2px solid #065f46;box-shadow:0 8px 20px rgba(7,121,90,.3)">📎 Envie o seu currículo e <strong>acompanhe o andamento</strong> direto no celular, aqui na ferramenta — com comodidade e <strong>sem custo</strong>. Envie para uma entrevista, coloque no <strong>Banco de Oportunidades</strong> e consulte outras oportunidades do mercado.</div>
+        </div>
+
         <div class="od-transicao">
           <p>Viu uma vaga e quer se candidatar?<br />Envie seu currículo por aqui
             <span class="od-seta" aria-hidden="true">👇</span>
@@ -3913,6 +4056,43 @@
       if (href.indexOf('vaga=') === -1) a.setAttribute('href', href + (href.indexOf('?') === -1 ? '?' : '&') + 'vaga=' + encodeURIComponent(id));
     });
   } catch (e) { /* sem repasse: o fluxo normal segue */ }
+})();
+</script>
+
+<script id="nova-tela-inicial-js">
+// ETAPA 49 — NOVA TELA INICIAL: abre/fecha os detalhes das
+// oportunidades e o painel da Maga; o cartão da Simulação abre o
+// colchete do simulador que já existe. Só apresentação.
+(function () {
+  document.querySelectorAll('[data-od-alvo]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var painel = document.getElementById(btn.getAttribute('data-od-alvo'));
+      if (!painel) return;
+      var aberto = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!aberto));
+      painel.hidden = aberto;
+      btn.firstChild.textContent = aberto ? 'Ver detalhes ' : 'Fechar detalhes ';
+    });
+  });
+  var btnMaga = document.getElementById('niBtnMaga');
+  var painelMaga = document.getElementById('niPainelMaga');
+  if (btnMaga && painelMaga) {
+    btnMaga.addEventListener('click', function () {
+      var aberto = btnMaga.getAttribute('aria-expanded') === 'true';
+      btnMaga.setAttribute('aria-expanded', String(!aberto));
+      painelMaga.hidden = aberto;
+    });
+  }
+  var cartaoSim = document.getElementById('niCartaoSim');
+  if (cartaoSim) {
+    cartaoSim.addEventListener('click', function () {
+      var btnSim = document.getElementById('btnFoldSim');
+      if (btnSim && btnSim.getAttribute('aria-expanded') !== 'true') {
+        btnSim.click();
+        setTimeout(function () { btnSim.scrollIntoView({ block: 'start' }); }, 60);
+      }
+    });
+  }
 })();
 </script>
 </body>
