@@ -233,6 +233,7 @@
 
     <div class="cartao" id="env-passo2">
       <h2>Passo 2 — Finalidade: para onde vai o seu currículo? 🎯</h2>
+      <div id="env-vaga-link-info" class="escondido" style="background:#eef4ff;border:2px solid var(--azul2);border-radius:12px;padding:12px 14px;margin:0 0 12px;line-height:1.55"></div>
       <label for="env-nome">Seu nome completo — igualzinho ao do currículo</label>
       <input id="env-nome" autocomplete="name" maxlength="120" placeholder="Seu nome completo" />
       <p class="muted pequeno"><strong>Obrigatório, com nome e sobrenome</strong> — é por esse nome que as empresas encontram você.</p>
@@ -327,7 +328,7 @@
         <div id="env-erro-tel"></div>
         <div style="background:#fdecec;border:1px solid #e5a3a3;border-radius:12px;padding:12px 14px;margin-top:12px;line-height:1.55">
           <p style="margin:0 0 8px">⚠️ <strong>Confira bem:</strong> cadastre aqui o <strong>MESMO número que está no seu currículo</strong> — é por ele que as empresas falam com você. Aproveite e confira se o celular do seu currículo está atualizado: quando você voltar para acompanhar, a gente confere o número com calma e te avisa se estiver diferente. Nada se perde.</p>
-          <p style="margin:0 0 8px">⚠️ <strong>Olhe seu currículo antes de enviar:</strong> se ele tiver o <strong>endereço completo da sua casa</strong> (rua e número) ou <strong>número de documento pessoal</strong> (RG, CPF, PIS), ele <strong>NÃO vai ser recepcionado</strong> — fica <strong>pendente de correção</strong>, pra sua segurança. É dado pessoal em excesso, não é recomendado deixar no currículo. Tire esses dados e envie de novo: aí ele é recepcionado na hora.</p>
+          <p style="margin:0 0 8px">⚠️ <strong>Olhe seu currículo antes de enviar:</strong> ele <strong>vai ser recepcionado do jeito que estiver</strong> — nada trava o seu envio. Mas fica o conselho: <strong>endereço completo da sua casa</strong> (rua e número) e <strong>número de documento pessoal</strong> (RG, CPF, PIS) são dados pessoais em excesso — <strong>não é recomendado</strong> deixar no currículo, porque isso pode não ajudar você. Se o seu tiver, quando você voltar para acompanhar, a gente te lembra com calma — e você decide: trocar o arquivo ou deixar como está. O seu currículo continua valendo dos dois jeitos.</p>
           <div class="interruptor" style="margin:0">
             <input type="checkbox" id="env-confere-celular" />
             <label for="env-confere-celular" style="margin:0;font-weight:600">Confira: o celular que você está cadastrando é o MESMO que está no seu currículo.</label>
@@ -363,7 +364,16 @@
       <div id="enviado-codigo" style="font-size:clamp(46px,15vw,78px);font-weight:900;color:var(--azul);letter-spacing:3px;line-height:1.1;background:#eef4ff;border:3px solid var(--azul2);border-radius:16px;padding:12px 6px;margin:6px 0 4px">—</div>
       <p style="font-size:19px;font-weight:800;margin:10px 0 6px">✍️ Anote esse número, guarde esse número — esse número é seu.</p>
       <p style="line-height:1.55">Ele é <strong>só seu</strong> e é <strong>sempre o mesmo</strong>. Para entrar de novo é simples: você digita <strong>esse código</strong> e o <strong>seu celular</strong> — aí a gente manda o <strong>Código de Validação de Acesso</strong> por SMS, você digita ele e entra na sua área. Sem essa validação, ninguém acessa as suas informações, nem com o código: é a sua segurança.</p>
+      <div id="enviado-vinculo"></div>
       <div id="enviado-detalhes"></div>
+      <div id="enviado-whats-wrap" class="escondido" style="margin-top:14px;text-align:left">
+        <a id="btn-whats-enviado" class="botao-desafio" style="background:#1d9e57;display:block;text-align:center" href="#" target="_blank" rel="noopener">🟢 Avisar pelo WhatsApp — a mensagem já vai preenchida</a>
+        <p class="muted pequeno" style="margin:6px 0 0">É só tocar e enviar: a mensagem já leva o seu <strong>primeiro nome</strong>, o seu <strong>Código Único</strong> e a <strong>vaga</strong>. Nada de anexar o currículo de novo.</p>
+      </div>
+      <p style="margin-top:12px;text-align:left">
+        <button id="btn-copiar-codigo" class="cinza" type="button">📋 Copiar meu código</button>
+        <span id="copiar-codigo-msg" class="muted pequeno" style="margin-left:8px"></span>
+      </p>
       <div id="enviado-validacao" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:12px 14px;margin-top:12px;text-align:left;line-height:1.55">📱 <strong>Falta só um detalhe:</strong> na sua primeira volta para acompanhar, a gente confirma que o celular é seu com um <strong>Código de Validação de Acesso</strong> por SMS. É rapidinho — e é isso que protege as suas informações.</div>
       <div class="para-que-serve">
         <h3>🔑 Para que serve o seu código</h3>
@@ -383,7 +393,7 @@
         <div id="notif-enviado-msg"></div>
       </div>
       <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:var(--azul2)">👉 Acompanhar minha candidatura</a></p>
-      <p class="muted pequeno" style="margin-top:10px">Você NÃO precisa avisar no WhatsApp — sua participação já está completa.</p>
+      <p class="muted pequeno" id="enviado-rodape-whats" style="margin-top:10px">Você NÃO precisa avisar no WhatsApp — sua participação já está completa.</p>
     </div>
   </section>
 
@@ -539,6 +549,7 @@
       <div class="status" id="status">Em análise</div>
       <div id="bloco-alerta-celular"></div>
       <div id="bloco-pendente"></div>
+      <div id="bloco-alerta-excesso"></div>
       <div id="bloco-mensagem"></div>
       <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <button id="btn-atualizar" class="cinza" type="button" style="padding:8px 14px;font-size:14px">🔄 Atualizar agora</button>
@@ -719,6 +730,33 @@
   // a Área se enquadra para o ENVIO (bloco de destaque no topo + rolagem até
   // o anexo quando o código de participação dá certo). Sem o parâmetro — ou
   // com ?ir=acompanhar — a página fica exatamente como sempre foi.
+  // CENTRAL DIGITAL — FASE 1: o LINK EXCLUSIVO da vaga chega como
+  // ?vaga=<id> (a página do Desafio repassa o parâmetro). Resolvido
+  // no servidor: a vaga vem preenchida e marcada, e o id acompanha
+  // o envio para o vínculo nascer no servidor — o candidato não
+  // digita empresa nenhuma. Sem link válido, o fluxo é o de sempre.
+  async function prepararVagaLink() {
+    const params = new URLSearchParams(window.location.search);
+    let id = params.get('vaga') || '';
+    if (!id) { try { id = sessionStorage.getItem('anm_vaga_link') || ''; } catch (e) { id = ''; } }
+    if (!id) return;
+    try {
+      const r = await api('resolverVagaLink', { vagaLinkId: id });
+      if (!r || !r.ok) return;
+      envio.vagaLinkId = r.vagaLinkId;
+      try { sessionStorage.setItem('anm_vaga_link', r.vagaLinkId); } catch (e) { /* sem sessão: segue */ }
+      const info = $('env-vaga-link-info');
+      if (info) {
+        info.innerHTML = `🎯 <strong>Você veio pelo anúncio desta vaga:</strong><br>💼 <strong>${esc(r.vagaTexto || '')}</strong>${r.empresaNome ? `<br>🏢 ${esc(r.empresaNome)}` : ''}<br><span class="muted pequeno">O destino "vaga" já está marcado com ela — é só anexar o currículo e concluir.</span>`;
+        info.classList.remove('escondido');
+      }
+      if (r.vagaTexto) {
+        $('env-vaga').value = r.vagaTexto;
+        const cb = $('env-dest-vaga');
+        if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event('change')); }
+      }
+    } catch (e) { /* link inválido/encerrado: fluxo normal, sem travar nada */ }
+  }
   const veioEnviar = new URLSearchParams(window.location.search).get('ir') === 'enviar';
   if (veioEnviar) {
     $('bloco-veio-enviar').classList.remove('escondido');
@@ -737,6 +775,7 @@
     // sempre, sem ?ir=enviar.
     $('tela-consulta').classList.add('escondido');
     $('tela-envio').classList.remove('escondido');
+    prepararVagaLink();
   }
 
   // ---- Desenho da prévia aprovada (22 dez 2026): colchetes que abrem,
@@ -1010,6 +1049,7 @@
     pintarNotificacoes(Boolean(r.avisosCelular));
     atualizarAlertaCelular(r.alertaCelular);
     atualizarBlocoPendente(r.pendente || null);
+    atualizarAlertaExcesso(r.alertaExcesso || null);
     mostrarCvAtual(r.curriculo);
     $('tela-consulta').classList.add('escondido');
     $('tela-resultado').classList.remove('escondido');
@@ -1249,6 +1289,21 @@
       if (e.precisaConfirmar && origem !== 'enviado') { sessaoExpirou(); } else { erro(msgEl, e.message); }
     }
   }
+  // CENTRAL DIGITAL — FASE 1: 📋 Copiar meu código (tela final).
+  const btnCopiarCodigo = $('btn-copiar-codigo');
+  if (btnCopiarCodigo) btnCopiarCodigo.addEventListener('click', async () => {
+    const msg = $('copiar-codigo-msg');
+    const codigo = (sessao.codigo || $('enviado-codigo').textContent || '').trim();
+    if (!codigo || codigo === '—') { if (msg) msg.textContent = ''; return; }
+    try {
+      await navigator.clipboard.writeText(codigo);
+      if (msg) msg.textContent = '✅ Código copiado!';
+    } catch (e) {
+      // Sem clipboard (permissão/contexto): seleciona pelo campo —
+      // o código gigante continua visível para anotar.
+      if (msg) msg.textContent = 'Anote o código grande aqui em cima — ele é seu.';
+    }
+  });
   const btnNotifEnviado = $('btn-notif-enviado');
   if (btnNotifEnviado) btnNotifEnviado.addEventListener('click', () => alternarNotificacoes('enviado'));
   const btnNotifArea = $('btn-notif-area');
@@ -1306,7 +1361,7 @@
   //   anm_resultados     -> até 6 tokens de resultado deste envio
   //                         (2 por nível: Fácil, Médio, Desafiador)
   const AREAS_ENVIO = ['Acabamentista Gráfico','Acompanhante de Idosos','Açougueiro','Acupunturista','Adestrador','Administração','Administrador de Banco de Dados (DBA)','Administrador de Redes','Advogado','Agente Comunitário de Saúde','Agente de Aeroporto','Agente de Cargas','Agente de Cobrança','Agente de Combate a Endemias','Agente de Rampa','Agente de Segurança','Agente de Trânsito','Agente de Viagens','Agente Funerário','Agrimensor','Agro e Campo','Ajudante de Carga e Descarga','Ajudante de Cozinha','Ajudante de Entrega','Ajudante de Motorista','Ajudante de Pedreiro','Ajudante de Produção','Ajustador Mecânico','Alfaiate','Alinhador e Balanceador','Almoxarife','Almoxarife de Obras','Analista Administrativo','Analista Comercial','Analista Contábil','Analista de Atendimento ao Cliente','Analista de Automação','Analista de Banco de Dados','Analista de Benefícios','Analista de Business Intelligence (BI)','Analista de Cargos e Salários','Analista de Cobrança','Analista de Comércio Exterior','Analista de Controladoria','Analista de Crédito','Analista de Dados','Analista de Departamento Pessoal','Analista de Experiência do Cliente (CX)','Analista de Folha de Pagamento','Analista de Governança de TI','Analista de Infraestrutura','Analista de Investimentos','Analista de Laboratório','Analista de Licitação','Analista de Logística','Analista de Marketing','Analista de Mídia','Analista de PCP','Analista de Planejamento','Analista de Processos','Analista de Qualidade','Analista de Recrutamento e Seleção','Analista de Redes','Analista de RH','Analista de Risco','Analista de Segurança da Informação','Analista de Service Desk','Analista de Sistemas','Analista de Sucesso do Cliente (CS)','Analista de Suporte','Analista de Telecomunicações','Analista de Tesouraria','Analista de Testes / QA','Analista de Transporte','Analista de Treinamento','Analista Financeiro','Analista Fiscal','Analista Tributário','Animador de Festas','Animador Infantil','Apicultor','Apontador de Obras','Apontador de Produção','Apresentador','Árbitro','Armador','Arquiteto','Arquiteto de Software','Arquiteto de Soluções','Arquivista','Ascensorista','Assador','Assessor de Imprensa','Assessor de Investimentos','Assistente Administrativo','Assistente Comercial','Assistente Contábil','Assistente de Atendimento','Assistente de Cobrança','Assistente de Comércio Exterior','Assistente de Compras','Assistente de Departamento Pessoal','Assistente de Diretoria','Assistente de Licitação','Assistente de Logística','Assistente de Marketing','Assistente de RH','Assistente de Vendas','Assistente Financeiro','Assistente Fiscal','Assistente Jurídico','Assistente Social','Atendente Bancário','Atendente Comercial','Atendente de Bilheteria','Atendente de Chat e E-mail','Atendente de E-commerce','Atendente de Farmácia','Atendente de Gráfica','Atendente de Hospital','Atendente de Lanchonete','Atendente de Loja / Repositor','Atendente de Ouvidoria','Atendente de Padaria','Atendente de Parque','Atendente de Pet Shop','Atendente de SAC','Atendente de Telemarketing','Atendimento e Call Center','Auditor Externo','Auditor Interno','Auditor Noturno','Auxiliar Administrativo','Auxiliar Contábil','Auxiliar de Almoxarifado','Auxiliar de Bar','Auxiliar de Berçário','Auxiliar de Biblioteca','Auxiliar de Cabeleireiro','Auxiliar de Centro Cirúrgico','Auxiliar de Classe','Auxiliar de Cozinha','Auxiliar de Educação Infantil','Auxiliar de Enfermagem','Auxiliar de Escritório','Auxiliar de Estoque','Auxiliar de Eventos','Auxiliar de Farmácia','Auxiliar de Faturamento','Auxiliar de Laboratório','Auxiliar de Lavanderia','Auxiliar de Limpeza','Auxiliar de Logística','Auxiliar de Necropsia','Auxiliar de Padaria','Auxiliar de Pizzaiolo','Auxiliar de Produção','Auxiliar de Saúde Bucal','Auxiliar de Secretaria Escolar','Auxiliar de Serviços Gerais','Auxiliar de Veterinário','Auxiliar Financeiro','Auxiliar Jurídico','Avaliador de Imóveis','Aviação e Aeroportos','Avicultor','Azulejista','Babá','Balconista','Banhista de Pet','Barbeiro','Barista','Barman / Bartender','Beleza e Estética','Bibliotecário','Biomédico','Body Piercer','Bombeiro Civil','Bombeiro Industrial','Bordadeira','Borracheiro','Brigadista','Cabeleireiro','Caixa Bancário','Calceteiro','Caldeireiro','Camareira','Carpinteiro','Carpinteiro de Formas','Carregador','Carteiro','Caseiro','Catador de Recicláveis','CEO / Direção Executiva','Cerimonialista','Chapeiro','Chaveiro','Chefe de Cabine','Chefe de Cozinha','Churrasqueiro','Cientista de Dados','Cinegrafista / Operador de Câmera','Classificador de Grãos','Cobrador de Ônibus','Cobrança e Negociação','Coletor de Lixo / Gari','Colorista','Comissário de Bordo','Comprador','Compras e Suprimentos','Concierge','Condomínio e Zeladoria','Condutor de Ambulância','Confeiteiro','Conferente de Cargas','Conferente de Mercadorias','Construção Civil','Consultor Comercial','Consultor de Beleza','Consultor de Moda','Consultor de Vendas','Consultor de Viagens','Contabilidade','Contador','Contas a Pagar','Contas a Receber','Controlador de Acesso','Controlador de Estoque','Controlador de Tráfego Aéreo','Controller','Coordenador Administrativo','Coordenador de Logística','Coordenador de TI','Coordenador de Transporte','Coordenador de Vendas','Coordenador Pedagógico','Copeira','Copywriter','Corretor de Imóveis','Corretor de Seguros','Cortador de Tecidos','Costura e Confecção','Costureira','Coveiro','Cozinha e Alimentação','Cozinheira Doméstica','Cozinheiro','Cozinheiro Industrial','Cuidador de Crianças','Cuidador de Idosos','Cuidador de Pessoas com Deficiência','Cumim','Dados e Big Data','Dedetizador','Demonstrador de Produtos','Dentista','Departamento Pessoal','Depiladora','Desenhista / Cadista','Desenvolvedor / Programador','Desenvolvedor Back-End','Desenvolvedor de Games','Desenvolvedor Front-End','Desenvolvedor Full Stack','Desenvolvedor Mobile','Designer de Games','Designer de Sobrancelhas','Designer Gráfico','Designer UX/UI','Desossador','Despachante','Despachante Aduaneiro','Despachante Operacional de Voo','Detetive Particular','DevOps','Diarista','Digitador(a) / Digitação','Diretor Escolar','Doula','Editor de Vídeo','Educação e Ensino','Eletricista','Eletricista de Autos','Eletricista de Manutenção','Eletricista de Rede','Eletricista Industrial','Eletricista Predial','Eletromecânico','Embalador','Empacotador','Empregada Doméstica','Encadernador','Encanador','Encarregado Administrativo','Encarregado de Condomínio','Encarregado de Fazenda','Encarregado de Limpeza','Encarregado de Obras','Encarregado de Produção','Energia e Climatização','Enfermeiro','Enfermeiro do Trabalho','Engenheiro Agrônomo','Engenheiro Ambiental','Engenheiro Civil','Engenheiro de Alimentos','Engenheiro de Dados','Engenheiro de Machine Learning','Engenheiro de Minas','Engenheiro de Produção','Engenheiro de Segurança do Trabalho','Engenheiro de Software','Engenheiro de Telecomunicações','Engenheiro Eletricista','Engenheiro Mecânico','Engenheiro Químico','Entregador','Entregador de Aplicativo','Especialista em Cloud','Estampador','Esteticista','Estilista','Estoquista','Eventos e Fotografia','Executivo de Contas','Executivo de Vendas','Expedidor','Extensionista de Cílios','Farmacêutico','Farmácia e Drogaria','Faturista','Faxineiro','Ferramenteiro','Financeiro','Fiscal de Caixa','Fiscal de Loja','Fiscal de Obras','Fiscal de Piso','Fiscal de Prevenção de Perdas','Fiscal de Transporte','Fisioterapeuta','Flebotomista','Fonoaudiólogo','Forneiro','Fotógrafo','Frentista','Fresador','Funileiro','Garçom','Gerente Administrativo','Gerente Comercial','Gerente de Agência Bancária','Gerente de Hotel','Gerente de Logística','Gerente de Loja','Gerente de Marketing','Gerente de Operações','Gerente de Produto (Product Manager)','Gerente de Restaurante','Gerente de TI','Gerente de Vendas','Gerente Industrial','Gesseiro','Gestor de Tráfego','Governanta de Hotel','Governanta Residencial','Guia de Turismo','Headhunter / Recrutador','Home Office','Hostess','Hotelaria e Hospedagem','Ilustrador','Imobiliário','Impermeabilizador','Impressor Gráfico','Inseminador','Inspetor de Alunos','Inspetor de Qualidade','Instalador de Ar-Condicionado','Instalador de Energia Solar','Instalador de Fibra Óptica','Instalador de Redes','Instalador de Som Automotivo','Instrumentador Cirúrgico','Instrumentista','Instrutor de Academia','Instrutor de Artes Marciais','Instrutor de Autoescola','Instrutor de Dança','Instrutor de Natação','Instrutor de Pilates','Instrutor de Treinamento','Instrutor de Voo','Instrutor de Yoga','Inteligência Artificial','Internet','Intérprete de Libras','Inventariante','Irrigador','Jardinagem e Paisagismo','Jardineiro','Jatista','Joalheiro','Jornalismo','Jornalista','Lancheiro','Lavador de Veículos','Leiturista','Líder de Produção','Líder Técnico / Tech Lead','Limpador de Vidros','Locutor','Logística e Estoque','Magarefe','Maitre','Manicure / Pedicure','Manobrista','Manutenção e Reparos','Maqueiro','Maquiador','Marceneiro','Massoterapeuta','Matrizeiro','Mecânica e Oficina','Mecânico de Aeronaves','Mecânico de Automóveis','Mecânico de Bicicletas','Mecânico de Manutenção','Mecânico de Motos','Mecânico Industrial','Médico','Mensageiro','Mensageiro de Hotel','Merendeira','Mestre de Obras','Metrologista','Micropigmentador','Modelista','Moderador de Conteúdo','Monitor de Brinquedos','Monitor de Parque','Monitor de Piscina','Monitor de Qualidade (Call Center)','Monitor de Transporte Escolar','Monitor Escolar','Montador','Montador de Drywall','Montador de Móveis','Motion Designer','Motoboy / Entregador','Motorista Carreteiro','Motorista de Aplicativo','Motorista de Caminhão','Motorista de Diretoria','Motorista de Guincho','Motorista de Ônibus','Motorista de Transporte Escolar','Motorista de Van','Motorista e Entregas','Motorista Entregador','Motorista Particular','Nail Designer','Negociador de Dívidas','Nutricionista','Office Boy / Contínuo','Operador de Atendimento','Operador de Atrações','Operador de Áudio','Operador de Betoneira','Operador de Caixa','Operador de Caldeira','Operador de Central de Alarmes','Operador de Chat','Operador de CNC','Operador de Cobrança','Operador de Colheitadeira','Operador de Empilhadeira','Operador de Extrusora','Operador de Grua','Operador de Injetora','Operador de Loja','Operador de Máquinas','Operador de Monitoramento / CFTV','Operador de NOC','Operador de Ponte Rolante','Operador de Prensa','Operador de Processos Químicos','Operador de Produção','Operador de Pulverizador','Operador de Retenção','Operador de Retroescavadeira','Operador de Secador de Grãos','Operador de Sonda','Operador de Telemarketing','Operador de Torno','Operador de Transpalete','Operador de Triagem','Operador de Turismo','Óptico','Orçamentista','Ordenhador','Orientador Educacional','Ourives','Padeiro','Paralegal','Passadeira','Passeador de Cães','Pavimentador','Peão','Pedagogo','Pedreiro','Pedreiro de Acabamento','Peixeiro','Pentester','Perito Contábil','Perito Judicial','Personal Trainer','Pescador','Pesquisador','Pet e Veterinária','Pet Sitter','Piloto de Avião','Piloto de Helicóptero','Pintor de Automóveis','Pintor de Fachadas','Pintor de Obras','Pintor Eletrostático','Pintor Industrial','Piscicultor','Piscineiro','Pizzaiolo','Podador de Árvores','Podólogo','Polidor de Veículos','Porteiro','Pré-Vendas (SDR)','Preparador Físico','Primeiro Emprego','Produção / Indústria','Produtor Cultural','Produtor de Conteúdo','Produtor Executivo','Professor Bilíngue','Professor de Educação Especial','Professor de Educação Física','Professor de Educação Infantil','Professor de Ensino Fundamental','Professor de Ensino Médio','Professor de Idiomas','Professor Universitário','Programador de Produção','Projetista','Promotor de Degustação','Promotor de Eventos','Promotor de Vendas','Protético Dentário','Psicólogo','Psicólogo Organizacional','Psicopedagogo','Recepção','Recepcionista de Academia','Recepcionista de Clínica','Recepcionista de Hotel','Recreador','Recuperador de Crédito','Recursos Humanos','Redator','Relações Públicas','Relojoeiro','Repórter','Repositor de Mercadorias','Representante Comercial','Representante de Vendas','Restaurante e Bar','Retificador','Revisor de Confecção','Revisor de Textos','Rondista','Roteirizador','Salgadeiro','Salva-Vidas','Sapateiro','Saúde','Scrum Master','Secretária Executiva','Secretário Escolar','Secretário(a)','Segurança','Segurança da Informação','Segurança de Eventos','Separador de Mercadorias','Serigrafista','Serralheiro','Servente de Obras','Sinaleiro','Síndico Profissional','Social Media','Socorrista','Soldador','Sommelier','Sondador','Suinocultor','Supermercado e Atacado','Supervisor Administrativo','Supervisor Comercial','Supervisor de Atendimento','Supervisor de Call Center','Supervisor de Limpeza','Supervisor de Logística','Supervisor de Produção','Supervisor de Segurança','Supervisor de Telemarketing','Supervisor de Vendas','Supervisor Escolar','Suporte Técnico / TI','Sushiman','Tanatopraxista','Tatuador','Taxista','Tecelão','Técnico Agrícola','Técnico de Eletrodomésticos','Técnico de Enfermagem','Técnico de Farmácia','Técnico de Fibra Óptica','Técnico de Imobilização Ortopédica','Técnico de Informática','Técnico de Laboratório','Técnico de Manutenção de Aeronaves','Técnico de Qualidade','Técnico de Redes','Técnico de Som','Técnico de Suporte','Técnico em Agropecuária','Técnico em Celulares','Técnico em Edificações','Técnico em Eletrônica','Técnico em Energia Solar','Técnico em Manutenção','Técnico em Meio Ambiente','Técnico em Mineração','Técnico em Óptica','Técnico em Radiologia','Técnico em Refrigeração','Técnico em Saúde Bucal','Técnico em Segurança do Trabalho','Técnico em Telecomunicações','Telefonista','Televendas','Telhadista','Terapeuta Ocupacional','Tesouraria','Topógrafo','Torneiro Mecânico','Tosador','Trabalhador Rural','Trabalho Doméstico','Tradutor / Intérprete','Transporte Coletivo','Tratador de Animais','Tratador de Gado','Tratorista','Treinador Esportivo','Turismo','Tutor EAD','Vaqueiro','Varredor','Vendas','Vendedor de Veículos','Vendedor Externo','Vendedor Interno','Vendedor Pracista','Veterinário','Vidraceiro','Vigia','Vigilante','Vigilante de Escolta','Vigilante de Transporte de Valores','Vigilante Patrimonial','Visual Merchandiser','Vitrinista','Web Designer','Zelador','Zootecnista','Geral / Outra área'];
-  const envio = { stagedToken: '', confirmado: false };
+  const envio = { stagedToken: '', confirmado: false, vagaLinkId: '' };
   function ssGet(k) {
     try { const v = localStorage.getItem(k); if (v) return v; } catch (e) {}
     try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; }
@@ -1598,6 +1653,44 @@
       }
     } catch (e) { erro(msg, e.message); }
   }
+  // CENTRAL DIGITAL — FASE 1: o cartão ÂMBAR calmo do "recebe tudo,
+  // alerta depois". O currículo está recepcionado e valendo — o
+  // cartão só lembra que ele tem dado pessoal em excesso, o que pode
+  // não ajudar. Trocar leva ao cartão do currículo (a troca substitui
+  // e recalcula); Deixar dispensa ESTE alerta (um arquivo novo com
+  // excesso rearma).
+  function atualizarAlertaExcesso(alerta) {
+    const bloco = $('bloco-alerta-excesso');
+    if (!bloco) return;
+    if (!alerta || !Array.isArray(alerta.motivos) || !alerta.motivos.length) { bloco.innerHTML = ''; return; }
+    bloco.innerHTML = `<div style="background:#fff7e0;border:2px solid #e9a01b;border-radius:14px;padding:14px 16px;margin-top:14px;line-height:1.55">
+      <strong style="color:#8a5a00;font-size:17px">🟡 Um lembrete sobre o seu currículo</strong>
+      <p style="margin:8px 0">Ele <strong>foi recepcionado e está valendo</strong> — nada travou. Só que a gente reparou que ele tem <strong>dado pessoal em excesso</strong>:</p>
+      <ul style="margin:0;padding-left:20px">${alerta.motivos.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      <p style="margin:8px 0">Isso <strong>pode não ajudar você</strong>: o recomendado é o currículo não ter esses dados. Se quiser, troque o arquivo por um sem eles — ou deixe como está, a decisão é sua.</p>
+      <p style="margin:10px 0 0;display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="verde" id="btn-excesso-trocar">📎 Trocar meu currículo</button>
+        <button type="button" class="cinza" id="btn-excesso-deixar">Deixar como está</button>
+      </p>
+      <div id="alerta-excesso-msg" style="margin-top:8px"></div>
+    </div>`;
+    const bTrocar = $('btn-excesso-trocar');
+    if (bTrocar) bTrocar.addEventListener('click', () => {
+      const alvo = $('cartao-curriculo');
+      alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      alvo.classList.add('destaque-cv');
+      setTimeout(() => alvo.classList.remove('destaque-cv'), 2800);
+      okMsg($('cv-msg'), 'É só anexar o currículo <strong>sem os dados em excesso</strong> aqui: ele substitui o atual na hora.');
+    });
+    const bDeixar = $('btn-excesso-deixar');
+    if (bDeixar) bDeixar.addEventListener('click', async () => {
+      const msg = $('alerta-excesso-msg');
+      try {
+        await api('dispensarAlertaExcesso', { token: sessao.token, codigo: sessao.codigo });
+        atualizarAlertaExcesso(null);
+      } catch (e) { erro(msg, e.message); }
+    });
+  }
   // A pastinha vermelha da Área: aparece quando a consulta devolve
   // um pendente aberto. O botão leva direto ao cartão de envio (o
   // reenvio substitui o pendente); o "Sim" do texto é o próprio
@@ -1693,6 +1786,7 @@
         token: sessao.token || '', stagedToken: envio.stagedToken,
         celular: $('env-celular').value.trim(),
         nome: $('env-nome').value.trim(), destinos,
+        vagaLinkId: envio.vagaLinkId || '',
         anexarResultado: anexar,
         resultadoTokens: anexar ? tokens : [],
         resultadoToken: anexar ? tokens[tokens.length - 1] : '',
@@ -1727,6 +1821,25 @@
       let extra = r.resultadoAnexado ? ' Seu resultado do Desafio foi junto do currículo. 🏅' : '';
       if (r.avisoTentativas === 'limite-tentativas') extra += ' (Vale o limite de 2 participações por nível neste envio — este foi só com o currículo.)';
       $('enviado-detalhes').innerHTML = `<div class="ok">Destino: <strong>${esc(partes.join(' e '))}</strong>.${esc(extra)}</div>`;
+      // CENTRAL DIGITAL — FASE 1: a tela final combinada mostra o
+      // VÍNCULO (nome + vaga/empresa) e, quando a modalidade usa
+      // WhatsApp, o botão verde com a mensagem já preenchida
+      // (primeiro nome + código + vaga — ou destino/área no Banco).
+      const vinc = [];
+      if (r.nomeCompleto) vinc.push(`<div>👤 <strong>${esc(r.nomeCompleto)}</strong></div>`);
+      if (r.vagaTexto) vinc.push(`<div>💼 Vaga: <strong>${esc(r.vagaTexto)}</strong>${r.empresaNome ? ` — ${esc(r.empresaNome)}` : ''}</div>`);
+      $('enviado-vinculo').innerHTML = vinc.length
+        ? `<div style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:12px 14px;margin-top:12px;text-align:left;line-height:1.6">${vinc.join('')}</div>`
+        : '';
+      const wrapWhats = $('enviado-whats-wrap');
+      if (r.whats && r.whats.url) {
+        $('btn-whats-enviado').href = r.whats.url;
+        wrapWhats.classList.remove('escondido');
+        $('enviado-rodape-whats').textContent = 'Quer avisar? Toque no botão verde aqui em cima: a mensagem já vai preenchida — é só enviar. Sem o aviso, sua participação também já está completa.';
+      } else {
+        wrapWhats.classList.add('escondido');
+        $('enviado-rodape-whats').textContent = 'Você NÃO precisa avisar no WhatsApp — sua participação já está completa.';
+      }
       // Botão de notificações da tela final: o token de uso único da
       // conclusão autoriza ligar/desligar os avisos deste código.
       envio.notifToken = r.notifToken || '';
