@@ -1848,6 +1848,48 @@ async function listarPedidosAnuncio(limite = 200) {
   pedidos.sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
   return pedidos.slice(0, limite);
 }
+
+// ----------------------------------------------------------------
+// CENTRAL DIGITAL — FASE 1 (25 dez 2026): LINK EXCLUSIVO por
+// vaga/empresa. O registro vive em panel:vagalink:<id> (+ índice
+// panel:vagalink:index) e é lido pelo lado do candidato
+// (api/participante.js, lerVagaLink) para amarrar o envio à vaga e
+// à empresa e montar a tela final. Nesta fase só a CENTRAL (admin)
+// cria/edita/exclui links, pelas ações vagaLink* abaixo; a tela de
+// configuração das modalidades A/B/C é a Fase 3. O id é a parte da
+// URL (?vaga=<id>) — curto, sem dado pessoal, sem segredo.
+const VAGALINK_MODALIDADES = ['A', 'B', 'C'];
+function vagaLinkIdOk(id) {
+  return /^[a-z0-9][a-z0-9-]{2,40}$/.test(String(id || ''));
+}
+function vagaLinkSlug(texto) {
+  return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+}
+async function getVagaLinkReg(id) {
+  if (!vagaLinkIdOk(id)) return null;
+  return kvGetJson(`panel:vagalink:${String(id).toLowerCase()}`, null);
+}
+async function listarVagaLinks() {
+  const ids = (await kvCmd(['SMEMBERS', 'panel:vagalink:index'])) || [];
+  const out = [];
+  for (const id of ids) {
+    const l = await getVagaLinkReg(id);
+    if (l) out.push(l);
+  }
+  out.sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
+  return out;
+}
+function vagaLinkPublico(l) {
+  if (!l) return null;
+  return {
+    id: l.id, vagaTexto: l.vagaTexto || '', empresaNome: l.empresaNome || '',
+    modalidade: l.modalidade || 'A', whatsapp: l.whatsapp || '',
+    emailEntrega: l.emailEntrega || '', ativo: l.ativo !== false,
+    criadoEm: l.criadoEm || '', criadoPor: l.criadoPor || '',
+    atualizadoEm: l.atualizadoEm || '',
+  };
+}
 // Escopo de visibilidade do histórico: o GRUPO do usuário (mesma raiz
 // de CNPJ); sem grupo válido, só os pedidos dele.
 function anuncioNoEscopo(p, user, groupId) {
@@ -4345,6 +4387,64 @@ module.exports = async (req, res) => {
         await logActivity(stAn3, `Central de publicação: o pedido ${alvoSt.id} (${alvoSt.vaga}, de ${alvoSt.nome}) avançou para "${destinoSt}".`);
         await saveState(stAn3);
         return send(200, { ok: true, pedido: anuncioPublico(alvoSt) });
+      }
+      case 'vagaLinkSalvar': {
+        // CENTRAL DIGITAL — FASE 1: a central cria/edita o LINK
+        // EXCLUSIVO de uma vaga/empresa. Só admin: o link amarra
+        // envios reais a uma empresa, então não é ato de recrutador.
+        if (user.role !== 'admin') return send(403, { error: 'Quem cria o link exclusivo da vaga é a central (admin).' });
+        const vagaVl = String(body.vagaTexto || '').trim().slice(0, 120);
+        if (vagaVl.length < 3) return send(400, { error: 'Diga qual é a vaga do link (o cargo).' });
+        const empresaVl = String(body.empresaNome || '').trim().slice(0, 120);
+        if (empresaVl.length < 2) return send(400, { error: 'Diga o nome da empresa do link.' });
+        const modalidadeVl = String(body.modalidade || 'A').toUpperCase();
+        if (!VAGALINK_MODALIDADES.includes(modalidadeVl)) return send(400, { error: 'Modalidade inválida: use A, B ou C.' });
+        let idVl = String(body.id || '').toLowerCase().trim();
+        if (idVl && !vagaLinkIdOk(idVl)) return send(400, { error: 'O código do link só pode ter letras minúsculas, números e hífen (3 a 41 caracteres).' });
+        const existenteVl = idVl ? await getVagaLinkReg(idVl) : null;
+        if (!idVl) {
+          const baseVl = vagaLinkSlug(`${vagaVl}-${empresaVl}`) || 'vaga';
+          idVl = baseVl;
+          let tentVl = 0;
+          while (await getVagaLinkReg(idVl)) {
+            tentVl += 1;
+            idVl = `${baseVl.slice(0, 34)}-${tentVl}`;
+            if (tentVl > 50) return send(500, { error: 'Não consegui gerar um código único para o link.' });
+          }
+        }
+        const regVl = {
+          id: idVl, vagaTexto: vagaVl, empresaNome: empresaVl,
+          modalidade: modalidadeVl,
+          whatsapp: String(body.whatsapp || '').trim().slice(0, 30),
+          emailEntrega: String(body.emailEntrega || '').trim().slice(0, 160),
+          ativo: body.ativo === undefined ? true : Boolean(body.ativo),
+          criadoEm: existenteVl ? (existenteVl.criadoEm || now()) : now(),
+          criadoPor: existenteVl ? (existenteVl.criadoPor || user.id) : user.id,
+          atualizadoEm: now(),
+        };
+        await kvSetJson(`panel:vagalink:${idVl}`, regVl);
+        await kvCmd(['SADD', 'panel:vagalink:index', idVl]);
+        const stVl = await loadState();
+        await logActivity(stVl, `${existenteVl ? 'Editou' : 'Criou'} o link exclusivo da vaga "${vagaVl}" (${empresaVl}, modalidade ${modalidadeVl}) — código ${idVl}.`);
+        await saveState(stVl);
+        return send(200, { ok: true, link: vagaLinkPublico(regVl), url: `https://desafios.chancenavaga.com.br/desafios/profissoes.html?vaga=${idVl}` });
+      }
+      case 'vagaLinkListar': {
+        if (user.role !== 'admin') return send(403, { error: 'A lista de links exclusivos é só da central (admin).' });
+        const linksVl = await listarVagaLinks();
+        return send(200, { ok: true, links: linksVl.map(vagaLinkPublico) });
+      }
+      case 'vagaLinkExcluir': {
+        if (user.role !== 'admin') return send(403, { error: 'Quem exclui o link exclusivo da vaga é a central (admin).' });
+        const idVl2 = String(body.id || '').toLowerCase().trim();
+        const alvoVl = await getVagaLinkReg(idVl2);
+        if (!alvoVl) return send(404, { error: 'Link não encontrado.' });
+        await kvCmd(['DEL', `panel:vagalink:${idVl2}`]);
+        await kvCmd(['SREM', 'panel:vagalink:index', idVl2]);
+        const stVl2 = await loadState();
+        await logActivity(stVl2, `Excluiu o link exclusivo da vaga "${alvoVl.vagaTexto}" (${alvoVl.empresaNome}) — código ${idVl2}.`);
+        await saveState(stVl2);
+        return send(200, { ok: true, id: idVl2 });
       }
       default:
         return send(400, { error: `Ação desconhecida: ${action}` });
