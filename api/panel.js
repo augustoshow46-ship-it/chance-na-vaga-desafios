@@ -1886,8 +1886,176 @@ function vagaLinkPublico(l) {
     id: l.id, vagaTexto: l.vagaTexto || '', empresaNome: l.empresaNome || '',
     modalidade: l.modalidade || 'A', whatsapp: l.whatsapp || '',
     emailEntrega: l.emailEntrega || '', ativo: l.ativo !== false,
+    recrutadores: Array.isArray(l.recrutadores) ? l.recrutadores : [],
     criadoEm: l.criadoEm || '', criadoPor: l.criadoPor || '',
     atualizadoEm: l.atualizadoEm || '',
+  };
+}
+
+// ----------------------------------------------------------------
+// CENTRAL DIGITAL — FASE 2 (25 dez 2026): visão por EMPRESA/VAGA +
+// separação por empresa validada NO SERVIDOR.
+// Situação do participante, derivada do que já existe (sem campo
+// novo): selecionado = convite pra entrevista (pasta entrevista),
+// reserva ou contratação no cruzamento; em análise = o cartão já
+// foi aberto por alguém (consultations); novo = ninguém abriu.
+const SITUACOES_VAGA = {
+  novo: 'Novo',
+  'em-analise': 'Em análise',
+  selecionado: 'Selecionado para entrevista',
+};
+function situacaoParticipante(cross) {
+  const c = cross || {};
+  if ((Array.isArray(c.invites) && c.invites.length) || c.reservation || c.hiring) return 'selecionado';
+  if (Array.isArray(c.consultations) && c.consultations.length) return 'em-analise';
+  return 'novo';
+}
+// A régua da separação: admin vê tudo; participante SEM link segue
+// as regras de sempre; link SEM lista de recrutadores também. Com
+// lista, só os autorizados (e o admin) enxergam o participante —
+// em TODA superfície (busca, lista, abertura, download, lote,
+// exportação). Saber o código NÃO abre o currículo de outra
+// empresa: quem não pode ver recebe o mesmo 404 de quem não existe.
+async function podeVerParticipante(user, p) {
+  if (!user || user.role === 'admin') return true;
+  if (!p || !p.vagaLinkId) return true;
+  const link = await getVagaLinkReg(p.vagaLinkId);
+  if (!link) return true;
+  const autorizados = Array.isArray(link.recrutadores) ? link.recrutadores : [];
+  if (!autorizados.length) return true;
+  return autorizados.includes(user.id);
+}
+async function vagaVisivelPara(user, link) {
+  if (!user || user.role === 'admin') return true;
+  if (!link) return true;
+  const autorizados = Array.isArray(link.recrutadores) ? link.recrutadores : [];
+  return !autorizados.length || autorizados.includes(user.id);
+}
+// Participantes de uma vaga (vagaLinkId '' = envios sem link).
+async function participantesDaVaga(vagaLinkId) {
+  const codigos = await kvCmd(['SMEMBERS', 'panel:participants:index']);
+  const out = [];
+  for (const codigo of codigos || []) {
+    if (await isTombstoned(codigo)) continue;
+    const p = await getParticipant(codigo);
+    if (!p) continue;
+    if ((p.vagaLinkId || '') === (vagaLinkId || '')) out.push(p);
+  }
+  out.sort((a, b) => Number(b.codigo) - Number(a.codigo));
+  return out;
+}
+function dataIsoDe(valor) {
+  const s = String(valor || '');
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return '';
+}
+async function cartaoVaga(user, p) {
+  const cross = await getCross(p.codigo);
+  const sit = situacaoParticipante(cross);
+  const meta = await curriculo.lerMetaCurriculo(p.codigo);
+  return {
+    codigo: p.codigo, nome: p.nome || '', area: p.area || '', vaga: p.vaga || '',
+    situacao: sit, situacaoRotulo: SITUACOES_VAGA[sit],
+    recebidoEm: dataIsoDe(meta ? meta.guardadoEm : '') || dataIsoDe(p.data_hora),
+    temCurriculo: Boolean(meta),
+  };
+}
+async function contadoresDaVaga(user, vagaLinkId) {
+  const ps = await participantesDaVaga(vagaLinkId);
+  const cont = { recebidos: 0, novos: 0, emAnalise: 0, selecionados: 0 };
+  for (const p of ps) {
+    if (!(await podeVerParticipante(user, p))) continue;
+    cont.recebidos++;
+    const sit = situacaoParticipante(await getCross(p.codigo));
+    if (sit === 'novo') cont.novos++;
+    else if (sit === 'em-analise') cont.emAnalise++;
+    else cont.selecionados++;
+  }
+  return cont;
+}
+// --- LOTE ORGANIZADO: ZIP mínimo (store/deflate) com os currículos
+// + a lista-índice. Sem dependência nova: zlib do Node e CRC32
+// próprio (tabela), o mesmo formato que o Windows/WhatsApp abrem.
+const CRC_TABELA = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABELA[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function montarZip(entradas) {
+  const zlib = require('node:zlib');
+  const locais = [];
+  const centrais = [];
+  let offset = 0;
+  for (const e of entradas) {
+    const nomeBuf = Buffer.from(e.nome, 'utf8');
+    const comp = zlib.deflateRawSync(e.buffer);
+    const crc = crc32(e.buffer);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6); local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(crc, 14); local.writeUInt32LE(comp.length, 18); local.writeUInt32LE(e.buffer.length, 22);
+    local.writeUInt16LE(nomeBuf.length, 26);
+    locais.push(local, nomeBuf, comp);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6); central.writeUInt16LE(0x0800, 8); central.writeUInt16LE(8, 10);
+    central.writeUInt32LE(crc, 16); central.writeUInt32LE(comp.length, 20); central.writeUInt32LE(e.buffer.length, 24);
+    central.writeUInt16LE(nomeBuf.length, 28); central.writeUInt32LE(offset, 42);
+    centrais.push(central, nomeBuf);
+    offset += 30 + nomeBuf.length + comp.length;
+  }
+  const cd = Buffer.concat(centrais);
+  const fim = Buffer.alloc(22);
+  fim.writeUInt32LE(0x06054b50, 0);
+  fim.writeUInt16LE(entradas.length, 8); fim.writeUInt16LE(entradas.length, 10);
+  fim.writeUInt32LE(cd.length, 12); fim.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locais, cd, fim]);
+}
+function slugArquivo(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'curriculo';
+}
+function csvCampo(v) {
+  const s = String(v == null ? '' : v);
+  return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function linhaIndiceCsv(cartao) {
+  return [cartao.nome, cartao.codigo, cartao.situacaoRotulo, cartao.vaga, cartao.area, cartao.recebidoEm].map(csvCampo).join(';');
+}
+const CABECALHO_INDICE = 'Nome;Código Único;Situação;Vaga;Área;Recebido em';
+// --- ENTREGA ORGANIZADA (solicitação; a execução é a Fase 3) ---
+function entregaNovoId() {
+  return `ent-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+}
+async function getEntrega(id) {
+  if (!/^ent-[a-z0-9]+-[a-z0-9]+$/.test(String(id || ''))) return null;
+  return kvGetJson(`panel:entrega:${id}`, null);
+}
+async function listarEntregas(limite = 100) {
+  const ids = (await kvCmd(['SMEMBERS', 'panel:entrega:index'])) || [];
+  const out = [];
+  for (const id of ids) {
+    const e = await getEntrega(id);
+    if (e) out.push(e);
+  }
+  out.sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
+  return out.slice(0, limite);
+}
+function entregaPublica(e) {
+  if (!e) return null;
+  return {
+    id: e.id, criadoEm: e.criadoEm || '', solicitadoPor: e.solicitadoPor || '',
+    vagaLinkId: e.vagaLinkId || '', vagaTexto: e.vagaTexto || '', empresaNome: e.empresaNome || '',
+    total: Array.isArray(e.codigos) ? e.codigos.length : 0, status: e.status || 'Solicitada',
   };
 }
 // Escopo de visibilidade do histórico: o GRUPO do usuário (mesma raiz
@@ -2005,7 +2173,7 @@ module.exports = async (req, res) => {
       //   abrem em tela no navegador em vez de baixar.
       const q = new URL(req.url || '', 'http://local').searchParams;
       const acaoGet = q.get('action') || '';
-      const ACOES_GET = ['downloadCurriculo', 'downloadCurriculoImportado', 'verCurriculo', 'verCurriculoImportado', 'downloadDocumento', 'verDocumento', 'verCriativoAnuncio', 'verCurriculoPendente', 'downloadCurriculoPendente'];
+      const ACOES_GET = ['downloadCurriculo', 'downloadCurriculoImportado', 'verCurriculo', 'verCurriculoImportado', 'downloadDocumento', 'verDocumento', 'verCriativoAnuncio', 'verCurriculoPendente', 'downloadCurriculoPendente', 'baixarLote'];
       if (!ACOES_GET.includes(acaoGet)) return send(405, { error: 'Use POST.' });
       const disposicao = acaoGet.startsWith('ver') ? 'inline' : 'attachment';
       const dlToken = q.get('token') || '';
@@ -2094,9 +2262,62 @@ module.exports = async (req, res) => {
         res.setHeader('Content-Length', String(arqPend.buffer.length));
         return res.end(arqPend.buffer);
       }
+      if (acaoGet === 'baixarLote') {
+        // CENTRAL DIGITAL — FASE 2: o LOTE ORGANIZADO da visão por
+        // empresa/vaga — UM arquivo ZIP com os currículos pedidos +
+        // a lista-índice (nome + Código Único + situação). A
+        // separação por empresa vale aqui igual: código de link
+        // restrito a outro recrutador é PULADO em silêncio (e
+        // contado no LEIA-ME), nunca incluído.
+        const codigosLote = String(q.get('codigos') || '').split(',').map((c) => codigoNumerico(c)).filter(Boolean).slice(0, 200);
+        if (!codigosLote.length) return send(400, { error: 'Nenhum código válido no pedido do lote.' });
+        const entradas = [];
+        const linhas = [CABECALHO_INDICE];
+        let pulados = 0;
+        for (const cod of codigosLote) {
+          if (await isTombstoned(cod)) { pulados++; continue; }
+          const pL = await getParticipant(cod);
+          if (!pL || !(await podeVerParticipante(dlUser, pL))) { pulados++; continue; }
+          const arqL = await curriculo.lerArquivoCurriculo(cod);
+          if (!arqL) { pulados++; continue; }
+          const cartaoL = await cartaoVaga(dlUser, pL);
+          const extL = (String(arqL.meta.nomeArquivo || '').match(/\.(\w{3,4})$/) || [])[1] || arqL.meta.tipo || 'pdf';
+          entradas.push({ nome: `curriculos/${cod}-${slugArquivo(pL.nome)}.${extL}`, buffer: arqL.buffer });
+          linhas.push(linhaIndiceCsv(cartaoL));
+        }
+        if (!entradas.length) return send(404, { error: 'Nenhum currículo disponível neste lote.' });
+        const leiaMe = [
+          'LOTE ORGANIZADO — Chance na Vaga / Central Digital',
+          `Gerado em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} por ${dlUser.label || dlUser.id}.`,
+          `Currículos neste pacote: ${entradas.length}.`,
+          pulados ? `Códigos pedidos e NÃO incluídos (sem currículo, inexistentes ou de outra empresa): ${pulados}.` : '',
+          'O arquivo indice.csv traz nome, Código Único e situação de cada candidato deste lote.',
+        ].filter(Boolean).join('\n');
+        entradas.unshift({ nome: 'LEIA-ME.txt', buffer: Buffer.from(leiaMe, 'utf8') });
+        entradas.splice(1, 0, { nome: 'indice.csv', buffer: Buffer.from('\uFEFF' + linhas.join('\r\n'), 'utf8') });
+        const zip = montarZip(entradas);
+        // O GET não tem o loadState/logActivity do escopo POST:
+        // grava a atividade direto no estado do usuário, no mesmo
+        // formato ({ts, text}, teto de 200).
+        const stLote = await kvGetJson(`panel:state:${dlUser.id}`, { folders: {}, notes: {}, activity: [] });
+        stLote.activity = Array.isArray(stLote.activity) ? stLote.activity : [];
+        stLote.activity.unshift({ ts: now(), text: `Baixou um lote organizado com ${entradas.length - 2} currículo(s) (${codigosLote.length} código(s) pedidos${pulados ? `, ${pulados} de fora` : ''}).` });
+        stLote.activity = stLote.activity.slice(0, 200);
+        await kvSetJson(`panel:state:${dlUser.id}`, stLote);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', `attachment; filename="lote-curriculos-${new Date().toISOString().slice(0, 10)}.zip"`);
+        res.setHeader('Content-Length', String(zip.length));
+        return res.end(zip);
+      }
       const dlCodigo = codigoNumerico(q.get('codigo'));
       if (!dlCodigo) return send(400, { error: ERRO_CODIGO });
       if (await isTombstoned(dlCodigo)) return send(404, { error: 'Participante não encontrado.' });
+      // CENTRAL DIGITAL — FASE 2: separação por empresa também no
+      // arquivo — participante de link restrito a outros
+      // recrutadores responde o mesmo 404 de quem não existe.
+      const pDl = await getParticipant(dlCodigo);
+      if (pDl && !(await podeVerParticipante(dlUser, pDl))) return send(404, { error: 'Participante não encontrado.' });
       const arq = await curriculo.lerArquivoCurriculo(dlCodigo);
       if (!arq) return send(404, { error: 'Este participante ainda não enviou currículo pela ferramenta.' });
       const nomeSeguro = String(arq.meta.nomeArquivo || `curriculo-${dlCodigo}`).replace(/[^\w.\- ]+/g, '_');
@@ -2615,6 +2836,7 @@ module.exports = async (req, res) => {
         for (const meta of metas) {
           if (await isTombstoned(meta.codigo)) continue;
           const p = await getParticipant(meta.codigo);
+          if (p && !(await podeVerParticipante(user, p))) continue;
           const r = curriculo.resumoPublico(meta);
           r.nome = p ? (p.nome || '') : '';
           r.celular = p ? (p.celular || '') : '';
@@ -2957,7 +3179,7 @@ module.exports = async (req, res) => {
         for (const codigo of codigos) {
           if (await isTombstoned(codigo)) continue; // a exclusão sempre vence
           const p = await getParticipant(codigo);
-          if (p) {
+          if (p && await podeVerParticipante(user, p)) {
             const card = cardResumo(p);
             const cvMetaLista = await curriculo.lerMetaCurriculo(codigo);
             if (cvMetaLista && cvMetaLista.triagem) {
@@ -3037,6 +3259,13 @@ module.exports = async (req, res) => {
         }
         const p = await getParticipant(codigo);
         if (!p) {
+          if (importadoConsulta) return send(200, { ok: true, participant: null, curriculoImportado: importadoConsulta, groupAlertImportado });
+          return send(404, { error: 'Nenhum participante com esse código.' });
+        }
+        // CENTRAL DIGITAL — FASE 2: separação por empresa — o
+        // participante de um link restrito a outros recrutadores é
+        // invisível aqui também (mesmo 404, sem registrar vista).
+        if (!(await podeVerParticipante(user, p))) {
           if (importadoConsulta) return send(200, { ok: true, participant: null, curriculoImportado: importadoConsulta, groupAlertImportado });
           return send(404, { error: 'Nenhum participante com esse código.' });
         }
@@ -3152,7 +3381,9 @@ module.exports = async (req, res) => {
         if (cel.length !== 10 && cel.length !== 11) {
           return send(400, { error: 'Digite o celular com DDD (10 ou 11 números).' });
         }
-        const parts = await participantesPorCelular(cel);
+        const partsTodos = await participantesPorCelular(cel);
+        const parts = [];
+        for (const p of partsTodos) if (await podeVerParticipante(user, p)) parts.push(p);
         const imps = await importadosPorCelular(cel);
         if (!parts.length && !imps.length) {
           return send(404, { error: 'Nenhum participante ou currículo importado com esse celular.' });
@@ -3178,7 +3409,7 @@ module.exports = async (req, res) => {
         for (const codigo of codigosNome) {
           if (await isTombstoned(codigo)) continue; // a exclusão sempre vence
           const p = await getParticipant(codigo);
-          if (p && nomeCombina(p.nome, buscaNome)) achadosP.push(p);
+          if (p && nomeCombina(p.nome, buscaNome) && await podeVerParticipante(user, p)) achadosP.push(p);
         }
         const achadosI = [];
         for (const meta of await curriculo.listarMetasImportados()) {
@@ -4417,6 +4648,13 @@ module.exports = async (req, res) => {
           modalidade: modalidadeVl,
           whatsapp: String(body.whatsapp || '').trim().slice(0, 30),
           emailEntrega: String(body.emailEntrega || '').trim().slice(0, 160),
+          // CENTRAL DIGITAL — FASE 2: os recrutadores AUTORIZADOS
+          // desta vaga (ids de usuário do painel). Lista vazia =
+          // sem restrição (valem as regras de sempre); com lista,
+          // a separação por empresa vale no servidor inteiro.
+          recrutadores: Array.isArray(body.recrutadores)
+            ? body.recrutadores.map((u) => String(u || '').trim()).filter(Boolean).slice(0, 50)
+            : (existenteVl && Array.isArray(existenteVl.recrutadores) ? existenteVl.recrutadores : []),
           ativo: body.ativo === undefined ? true : Boolean(body.ativo),
           criadoEm: existenteVl ? (existenteVl.criadoEm || now()) : now(),
           criadoPor: existenteVl ? (existenteVl.criadoPor || user.id) : user.id,
@@ -4445,6 +4683,116 @@ module.exports = async (req, res) => {
         await logActivity(stVl2, `Excluiu o link exclusivo da vaga "${alvoVl.vagaTexto}" (${alvoVl.empresaNome}) — código ${idVl2}.`);
         await saveState(stVl2);
         return send(200, { ok: true, id: idVl2 });
+      }
+      case 'empresasVagasResumo': {
+        // CENTRAL DIGITAL — FASE 2: a visão por EMPRESA/VAGA —
+        // uma linha por link exclusivo (com os contadores da vaga)
+        // + a linha dos envios sem link. Vaga restrita a outros
+        // recrutadores nem aparece no resumo de quem não pode ver.
+        const linksResumo = await listarVagaLinks();
+        const vagas = [];
+        for (const l of linksResumo) {
+          if (!(await vagaVisivelPara(user, l))) continue;
+          const cont = await contadoresDaVaga(user, l.id);
+          vagas.push({
+            vagaLinkId: l.id, vagaTexto: l.vagaTexto || '', empresaNome: l.empresaNome || '',
+            modalidade: l.modalidade || 'A', ativo: l.ativo !== false, ...cont,
+          });
+        }
+        const semLink = await contadoresDaVaga(user, '');
+        return send(200, { ok: true, vagas, semLink: { vagaLinkId: '', vagaTexto: 'Envios sem link exclusivo', empresaNome: '', modalidade: '', ...semLink } });
+      }
+      case 'vagaParticipantes': {
+        // CENTRAL DIGITAL — FASE 2: a lista COMPLETA de uma vaga,
+        // com filtros (código, período, situação). Vaga restrita a
+        // outros recrutadores responde o 404 neutro de sempre.
+        const idVaga = String(body.vagaLinkId || '').toLowerCase();
+        let linkVp = null;
+        if (idVaga) {
+          linkVp = await getVagaLinkReg(idVaga);
+          if (!linkVp) return send(404, { error: 'Vaga não encontrada.' });
+          if (!(await vagaVisivelPara(user, linkVp))) return send(404, { error: 'Vaga não encontrada.' });
+        }
+        const fCodigo = codigoNumerico(body.codigo || '');
+        const fDe = dataIsoDe(body.de || '');
+        const fAte = dataIsoDe(body.ate || '');
+        const fSit = ['novo', 'em-analise', 'selecionado'].includes(String(body.situacao || '')) ? String(body.situacao) : '';
+        const ps = await participantesDaVaga(idVaga);
+        const cartoes = [];
+        for (const p of ps) {
+          if (!(await podeVerParticipante(user, p))) continue;
+          const c = await cartaoVaga(user, p);
+          if (fCodigo && !String(c.codigo).includes(fCodigo)) continue;
+          if (fDe && (!c.recebidoEm || c.recebidoEm < fDe)) continue;
+          if (fAte && (!c.recebidoEm || c.recebidoEm > fAte)) continue;
+          if (fSit && c.situacao !== fSit) continue;
+          cartoes.push(c);
+        }
+        return send(200, {
+          ok: true,
+          vaga: linkVp ? { vagaLinkId: linkVp.id, vagaTexto: linkVp.vagaTexto || '', empresaNome: linkVp.empresaNome || '', modalidade: linkVp.modalidade || 'A' } : { vagaLinkId: '', vagaTexto: 'Envios sem link exclusivo', empresaNome: '', modalidade: '' },
+          total: cartoes.length, participantes: cartoes.slice(0, 500),
+        });
+      }
+      case 'exportarListaVaga': {
+        // CENTRAL DIGITAL — FASE 2: a lista da vaga (ou dos códigos
+        // escolhidos) em CSV — nome, Código Único e situação. SEM
+        // telefone, SEM documento: é lista de trabalho, não cadastro.
+        const idExp = String(body.vagaLinkId || '').toLowerCase();
+        let codigosExp = Array.isArray(body.codigos) ? body.codigos.map((c) => codigoNumerico(c)).filter(Boolean).slice(0, 500) : null;
+        if (!codigosExp) {
+          if (idExp) {
+            const linkExp = await getVagaLinkReg(idExp);
+            if (!linkExp || !(await vagaVisivelPara(user, linkExp))) return send(404, { error: 'Vaga não encontrada.' });
+          }
+          codigosExp = (await participantesDaVaga(idExp)).map((p) => p.codigo);
+        }
+        const linhas = [CABECALHO_INDICE];
+        for (const cod of codigosExp) {
+          if (await isTombstoned(cod)) continue;
+          const pE = await getParticipant(cod);
+          if (!pE || !(await podeVerParticipante(user, pE))) continue;
+          linhas.push(linhaIndiceCsv(await cartaoVaga(user, pE)));
+        }
+        return send(200, { ok: true, csv: '\uFEFF' + linhas.join('\r\n'), total: linhas.length - 1 });
+      }
+      case 'solicitarEntrega': {
+        // CENTRAL DIGITAL — FASE 2: o pedido da ENTREGA ORGANIZADA
+        // (o pacote por link seguro/e-mail é executado na Fase 3).
+        // Só entram códigos que quem pede pode ver E que têm
+        // currículo guardado.
+        const codigosEnt = Array.isArray(body.codigos) ? body.codigos.map((c) => codigoNumerico(c)).filter(Boolean).slice(0, 500) : [];
+        if (!codigosEnt.length) return send(400, { error: 'Escolha pelo menos um candidato para a entrega.' });
+        const validosEnt = [];
+        for (const cod of codigosEnt) {
+          if (await isTombstoned(cod)) continue;
+          const pEnt = await getParticipant(cod);
+          if (!pEnt || !(await podeVerParticipante(user, pEnt))) continue;
+          const metaEnt = await curriculo.lerMetaCurriculo(cod);
+          if (metaEnt) validosEnt.push(cod);
+        }
+        if (!validosEnt.length) return send(400, { error: 'Nenhum dos escolhidos tem currículo guardado para entregar.' });
+        const idVagaEnt = String(body.vagaLinkId || '').toLowerCase();
+        const linkEnt = idVagaEnt ? await getVagaLinkReg(idVagaEnt) : null;
+        const entrega = {
+          id: entregaNovoId(), criadoEm: now(), solicitadoPor: user.id,
+          vagaLinkId: linkEnt ? linkEnt.id : '', vagaTexto: linkEnt ? (linkEnt.vagaTexto || '') : '',
+          empresaNome: linkEnt ? (linkEnt.empresaNome || '') : '',
+          codigos: validosEnt, status: 'Solicitada',
+        };
+        await kvSetJson(`panel:entrega:${entrega.id}`, entrega);
+        await kvCmd(['SADD', 'panel:entrega:index', entrega.id]);
+        const stEnt = await loadState();
+        await logActivity(stEnt, `Solicitou a entrega organizada de ${validosEnt.length} currículo(s)${entrega.vagaTexto ? ` da vaga "${entrega.vagaTexto}"` : ''} — pedido ${entrega.id}.`);
+        await saveState(stEnt);
+        return send(200, { ok: true, entrega: entregaPublica(entrega) });
+      }
+      case 'listarEntregas': {
+        // CENTRAL DIGITAL — FASE 2: admin vê todas as solicitações;
+        // recrutador, só as dele.
+        const todasEnt = await listarEntregas(100);
+        const visiveisEnt = user.role === 'admin' ? todasEnt : todasEnt.filter((e) => e.solicitadoPor === user.id);
+        return send(200, { ok: true, entregas: visiveisEnt.map(entregaPublica) });
       }
       default:
         return send(400, { error: `Ação desconhecida: ${action}` });
