@@ -536,6 +536,7 @@
       <button data-aba="dialogo">📝 O que eu fiz</button>
       <button data-aba="admin" id="aba-admin" class="escondido">🛡️ Admin</button>
       <button data-aba="central" id="aba-central-btn" class="escondido">📣 Pedidos de anúncio <span id="contador-central"></span></button>
+      <button data-aba="empresas" id="aba-empresas-btn">🏢 Empresas e Vagas</button>
     </div>
 
     <!-- CONSULTA -->
@@ -889,6 +890,45 @@
           <p class="aviso">Fila da central: todos os pedidos dos recrutadores, com o criativo, a sugestão de ajuste de cada um e o botão para andar o status um passo de cada vez. Publicar é ato da central — o recrutador nunca publica direto.</p>
           <div id="central-lista"><p class="aviso">Carregando…</p></div>
         </section>
+      </div>
+    </div>
+
+    <!-- EMPRESAS E VAGAS (Central Digital — Fase 2) -->
+    <div id="aba-empresas" class="escondido">
+      <div class="cartao">
+        <h2>🏢 Empresas e Vagas — quem se candidatou, organizado</h2>
+        <p class="muted">Escolha a vaga: a lista traz <strong>todo mundo que enviou o currículo pra ela</strong>, com a situação de cada um. Dá pra filtrar, selecionar vários de uma vez, baixar um <strong>pacote único organizado</strong> (um arquivo só, com a lista-índice) e exportar a lista. Vaga restrita a uma equipe só aparece pra quem é dela — nem pelo código outra empresa abre o currículo.</p>
+        <label for="ev-vagas">Vaga</label>
+        <select id="ev-vagas"></select>
+        <div id="ev-contadores" style="margin:12px 0"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0">
+          <div><label for="ev-f-codigo">Código</label><input id="ev-f-codigo" inputmode="numeric" placeholder="Ex.: 1234" style="width:130px" /></div>
+          <div><label for="ev-f-de">Recebido de</label><input id="ev-f-de" type="date" /></div>
+          <div><label for="ev-f-ate">até</label><input id="ev-f-ate" type="date" /></div>
+          <div><label for="ev-f-situacao">Situação</label>
+            <select id="ev-f-situacao">
+              <option value="">Todas</option>
+              <option value="novo">Novo</option>
+              <option value="em-analise">Em análise</option>
+              <option value="selecionado">Selecionado para entrevista</option>
+            </select>
+          </div>
+          <button id="ev-btn-filtrar" type="button">🔎 Filtrar</button>
+        </div>
+        <p style="margin:10px 0 4px">
+          <label style="font-weight:600"><input type="checkbox" id="ev-todos" /> Selecionar todos da lista</label>
+        </p>
+        <div id="ev-lista"><p class="muted">Escolha uma vaga pra ver os candidatos.</p></div>
+        <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button id="ev-btn-abrir" type="button">🔵 Abrir currículo</button>
+          <button id="ev-btn-baixar-sel" type="button" class="verde">🟢 Baixar selecionados</button>
+          <button id="ev-btn-lote" type="button" class="verde">📦 Baixar lote organizado (a vaga inteira)</button>
+          <button id="ev-btn-exportar" type="button" class="cinza">📋 Exportar lista</button>
+          <button id="ev-btn-entrega" type="button" class="cinza">✉️ Solicitar entrega organizada</button>
+        </p>
+        <div id="ev-msg"></div>
+        <h3 style="margin-top:22px">✉️ Entregas organizadas solicitadas</h3>
+        <div id="ev-entregas"><p class="muted">Nenhuma solicitação por aqui ainda.</p></div>
       </div>
     </div>
 
@@ -2498,6 +2538,118 @@ async function carregarPendentes() {
   }).join('');
 }
 
+// ===== CENTRAL DIGITAL — FASE 2: a aba Empresas e Vagas =====
+let evParticipantesAtual = [];
+let evResumoPorVaga = {};
+function evUrlGet(acao, params) {
+  const qs = new URLSearchParams({ action: acao, token, ...params });
+  return `${API}?${qs.toString()}`;
+}
+async function carregarEmpresas() {
+  try {
+    const r = await api('empresasVagasResumo', {});
+    const vagas = [...(r.vagas || []), r.semLink].filter(Boolean);
+    evResumoPorVaga = {};
+    vagas.forEach((v) => { evResumoPorVaga[v.vagaLinkId] = v; });
+    const sel = $('ev-vagas');
+    const atual = sel.value;
+    sel.innerHTML = vagas.map((v) => `<option value="${esc(v.vagaLinkId)}">${esc(v.vagaTexto)}${v.empresaNome ? ` — ${esc(v.empresaNome)}` : ''} (${esc(v.recebidos)} recebido(s))</option>`).join('');
+    if (atual && vagas.some((v) => v.vagaLinkId === atual)) sel.value = atual;
+    await evCarregarParticipantes();
+    await evCarregarEntregas();
+  } catch (e) { erro($('ev-msg'), e.message); }
+}
+async function evCarregarParticipantes() {
+  const vagaLinkId = $('ev-vagas').value || '';
+  try {
+    const r = await api('vagaParticipantes', {
+      vagaLinkId,
+      codigo: $('ev-f-codigo').value.trim(),
+      de: $('ev-f-de').value || '',
+      ate: $('ev-f-ate').value || '',
+      situacao: $('ev-f-situacao').value || '',
+    });
+    evParticipantesAtual = r.participantes || [];
+    $('ev-todos').checked = false;
+    const v = r.vaga || {};
+    const resumo = evResumoPorVaga[vagaLinkId] || {};
+    $('ev-contadores').innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap">
+      <span class="tag">📥 Recebidos: <strong>${esc(resumo.recebidos || 0)}</strong></span>
+      <span class="tag">🆕 Novos: <strong>${esc(resumo.novos || 0)}</strong></span>
+      <span class="tag">🔍 Em análise: <strong>${esc(resumo.emAnalise || 0)}</strong></span>
+      <span class="tag verde">🎯 Selecionados p/ entrevista: <strong>${esc(resumo.selecionados || 0)}</strong></span>
+      ${v.modalidade ? `<span class="tag">Modalidade ${esc(v.modalidade)}</span>` : ''}
+    </div>`;
+    if (!evParticipantesAtual.length) {
+      $('ev-lista').innerHTML = '<p class="muted">Ninguém nesta vaga com estes filtros. Troque os filtros ou escolha outra vaga.</p>';
+      return;
+    }
+    $('ev-lista').innerHTML = evParticipantesAtual.map((c) => `<div class="pasta">
+      <label style="display:block">
+        <input type="checkbox" class="ev-check" data-codigo="${esc(c.codigo)}" />
+        <strong>${esc(c.nome || '(nome não identificado)')}</strong> — código <strong>${esc(c.codigo)}</strong>
+      </label>
+      <div class="muted">${c.vaga ? `vaga: ${esc(c.vaga)} · ` : ''}${c.area ? `área: ${esc(c.area)} · ` : ''}${c.recebidoEm ? `recebido em ${esc(c.recebidoEm)} · ` : ''}<strong>${esc(c.situacaoRotulo)}</strong>${c.temCurriculo ? '' : ' · (sem currículo guardado)'}</div>
+    </div>`).join('');
+  } catch (e) { erro($('ev-msg'), e.message); }
+}
+function evCodigosSelecionados() {
+  return [...document.querySelectorAll('.ev-check:checked')].map((c) => c.dataset.codigo);
+}
+async function evCarregarEntregas() {
+  try {
+    const r = await api('listarEntregas', {});
+    if (!r.entregas || !r.entregas.length) {
+      $('ev-entregas').innerHTML = '<p class="muted">Nenhuma solicitação por aqui ainda.</p>';
+      return;
+    }
+    $('ev-entregas').innerHTML = r.entregas.map((e) => `<div class="pasta">
+      <div><strong>${esc(e.total)} currículo(s)</strong> — ${esc(e.status)}</div>
+      <div class="muted">${e.vagaTexto ? `vaga: ${esc(e.vagaTexto)}${e.empresaNome ? ` (${esc(e.empresaNome)})` : ''} · ` : ''}pedido ${esc(e.id)} · ${esc((e.criadoEm || '').slice(0, 10))}</div>
+    </div>`).join('');
+  } catch (e) { /* a lista de entregas é complemento: sem ela, a aba segue */ }
+}
+$('ev-vagas').addEventListener('change', evCarregarParticipantes);
+$('ev-btn-filtrar').addEventListener('click', evCarregarParticipantes);
+$('ev-todos').addEventListener('change', () => {
+  document.querySelectorAll('.ev-check').forEach((c) => { c.checked = $('ev-todos').checked; });
+});
+$('ev-btn-abrir').addEventListener('click', () => {
+  const sel = evCodigosSelecionados();
+  if (!sel.length) { erro($('ev-msg'), 'Selecione pelo menos um candidato pra abrir o currículo.'); return; }
+  window.open(evUrlGet('verCurriculo', { codigo: sel[0] }), '_blank', 'noopener');
+});
+function evBaixarLote(codigos) {
+  if (!codigos.length) { erro($('ev-msg'), 'Nada pra baixar: selecione os candidatos ou confira se a vaga tem currículos.'); return; }
+  window.open(evUrlGet('baixarLote', { codigos: codigos.join(',') }), '_blank', 'noopener');
+  okMsg($('ev-msg'), `📦 Preparando o lote com ${codigos.length} código(s) — o download começa numa nova aba (um arquivo ZIP com os currículos e a lista-índice).`);
+}
+$('ev-btn-baixar-sel').addEventListener('click', () => evBaixarLote(evCodigosSelecionados()));
+$('ev-btn-lote').addEventListener('click', () => evBaixarLote(evParticipantesAtual.filter((c) => c.temCurriculo).map((c) => c.codigo)));
+$('ev-btn-exportar').addEventListener('click', async () => {
+  try {
+    const sel = evCodigosSelecionados();
+    const r = await api('exportarListaVaga', sel.length ? { codigos: sel } : { vagaLinkId: $('ev-vagas').value || '' });
+    const blob = new Blob([r.csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'lista-da-vaga.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    okMsg($('ev-msg'), `📋 Lista exportada com ${r.total} nome(s) — nome, código e situação (sem telefone e sem documento).`);
+  } catch (e) { erro($('ev-msg'), e.message); }
+});
+$('ev-btn-entrega').addEventListener('click', async () => {
+  try {
+    const sel = evCodigosSelecionados();
+    const codigos = sel.length ? sel : evParticipantesAtual.filter((c) => c.temCurriculo).map((c) => c.codigo);
+    if (!codigos.length) { erro($('ev-msg'), 'Nada pra entregar: esta vaga ainda não tem currículos guardados.'); return; }
+    const r = await api('solicitarEntrega', { vagaLinkId: $('ev-vagas').value || '', codigos });
+    okMsg($('ev-msg'), `✉️ Entrega organizada solicitada: ${r.entrega.total} currículo(s) — pedido ${r.entrega.id}, situação "${r.entrega.status}". A central prepara o pacote e entrega pelo canal autorizado da empresa.`);
+    await evCarregarEntregas();
+  } catch (e) { erro($('ev-msg'), e.message); }
+});
+
 // Só os botões de ABA de verdade (data-aba): os botões de filtro das
 // pastas de currículos/importados também vivem em contêineres .abas e
 // NÃO podem disparar a troca de aba (têm handler próprio).
@@ -2505,10 +2657,11 @@ document.querySelectorAll('button[data-aba]').forEach((b) => {
   b.addEventListener('click', async () => {
     document.querySelectorAll('button[data-aba]').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
-    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'quarentena', 'anunciar', 'meuspedidos', 'central', 'alertas', 'pendentes']) $('aba-' + a).classList.add('escondido');
+    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'quarentena', 'anunciar', 'meuspedidos', 'central', 'alertas', 'pendentes', 'empresas']) $('aba-' + a).classList.add('escondido');
     $('aba-' + b.dataset.aba).classList.remove('escondido');
     if (b.dataset.aba === 'anunciar') await carregarAnunciar();
     if (b.dataset.aba === 'pendentes') await carregarPendentes();
+    if (b.dataset.aba === 'empresas') await carregarEmpresas();
     if (b.dataset.aba === 'alertas') await carregarAlertas();
     if (b.dataset.aba === 'meuspedidos') await carregarMeusPedidos();
     if (b.dataset.aba === 'central') await carregarCentral();
