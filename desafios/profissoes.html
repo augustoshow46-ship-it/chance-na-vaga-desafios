@@ -6,6 +6,20 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/desafios/manifest.webmanifest" />
+    <meta name="theme-color" content="#102D50" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/desafios/icones/apple-touch-icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Chance na Vaga" />
+    <style id="icone-app-css">
+      .btn-instalar-app{ display:block; width:100%; margin-top:12px; padding:14px 18px; border:2px solid #FFD11A; border-radius:999px; background:linear-gradient(180deg,#174B83,#102D50); color:#fff; font-family:inherit; font-size:1.02rem; font-weight:800; cursor:pointer; box-shadow:var(--shadow); animation:ia-pulso 1.6s ease-in-out infinite; }
+      .btn-instalar-app:active{ transform:scale(.99); }
+      .btn-instalar-app .ia-bolinha{ display:inline-block; width:11px; height:11px; border-radius:50%; background:#FFD11A; margin-right:9px; vertical-align:middle; animation:ia-pisca 1s ease-in-out infinite; }
+      @keyframes ia-pulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(255,209,26,.55), var(--shadow); } 50%{ box-shadow:0 0 0 10px rgba(255,209,26,0), var(--shadow); } }
+      @keyframes ia-pisca{ 0%,100%{ opacity:1; } 50%{ opacity:.15; } }
+      @media (prefers-reduced-motion: reduce){ .btn-instalar-app{ animation:none; } .btn-instalar-app .ia-bolinha{ animation:none; } }
+    </style>
     <title>Desafio das Profissões</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1014,6 +1028,8 @@
           <p class="ni-nota">✅ O envio é <strong>grátis</strong> e <strong>não depende do Desafio</strong>: você envia o currículo direto. Se quiser, depois pode participar do Desafio das Profissões — é opcional.</p>
         </div>
 
+        <button type="button" class="btn-instalar-app" id="btnInstalarApp"><span class="ia-bolinha" aria-hidden="true"></span>📲 Instale o Chance na Vaga na tela do seu celular — toque aqui</button>
+
         <!-- ============ TELA INICIAL V2 (ETAPA 50 — prévia V2 aprovada em 25 dez 2026) ============ -->
         <nav class="v2-painel" id="v2Painel" aria-label="Painel de acessos">
           <button type="button" class="v2-cartao v2-azul" data-v2-cartao="candidaturas" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🔵</span><span class="v2-rotulo">Minhas candidaturas</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
@@ -1505,6 +1521,13 @@
             <p><strong>👀 Acompanhe a plataforma:</strong> não é só enviar o currículo e esquecer — entre aqui <strong>de vez em quando</strong> para acompanhar o seu andamento e não perder nenhum contato.</p>
             <p><strong>🎯 E sobre a simulação:</strong> isto é um <strong>treino</strong> baseado nas <strong>práticas reais do mercado</strong> e dos processos de seleção das empresas — práticas que existem de verdade. Pode acontecer de cair uma pergunta <strong>igual ou parecida</strong> na sua entrevista real (por que não?) — mas <strong>sem nenhuma certeza ou garantia</strong> da nossa parte. O que a gente garante é o treino: você chega mais preparado.</p>
           </div>
+        </div>
+<div class="card" id="cardInstalarApp" style="border:2px solid #1d5fd6">
+          <p style="margin-top:0"><strong>📲 Deixe o Chance na Vaga na tela do seu celular</strong></p>
+          <p>Você pode guardar o Chance na Vaga na tela inicial do celular, como um aplicativo: depois é só tocar no ícone da Maga para entrar direto, <strong>sem digitar o endereço</strong>.</p>
+          <p><strong>📱 No Android (pelo Chrome):</strong> toque no menu <strong>⋮</strong> (os três pontinhos no alto do navegador) e depois em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>. Confirme: o ícone aparece na sua tela.</p>
+          <p><strong>🍎 No iPhone (pelo Safari):</strong> toque no botão <strong>Compartilhar</strong> (o quadradinho com a setinha para cima) e depois em <strong>“Adicionar à Tela de Início”</strong>. Confirme: o ícone aparece na sua tela.</p>
+          <p class="hint">É grátis e não ocupa quase nada do celular: é a própria página, guardada como um atalho bonito.</p>
         </div>
 <footer class="note"><button type="button" class="fold-head" id="btnFoldSobre" aria-expanded="false"><span>👉 Sobre este conteúdo</span><span class="fold-arrow">▾ toque para abrir</span></button><div class="fold-body hidden" id="foldSobre">Conteúdo educativo sobre carreira, com base em boas práticas de recrutamento e no relatório Future of Jobs 2025, do Fórum Econômico Mundial.<br />✅ <strong>Passatempo:</strong> sem aposta, sem dinheiro — só diversão e conhecimento para sua carreira.<br /><span class="nota-garantia">Participar do desafio é um treino de preparação: não é garantia de vaga nem de entrevista.</span></div></footer>
                 <!-- OUTROS CAMINHOS E SERVIÇOS (22 dez, fluxo novo): caminhos
@@ -4724,6 +4747,45 @@
       new MutationObserver(sincronizar).observe(expansao, { attributes: true, attributeFilter: ['hidden'] });
     }
     sincronizar();
+  })();
+  </script>
+
+  <script id="icone-app-js">
+  // ETAPA 58 — ÍCONE INSTALÁVEL (ideia do jornalista Fábio, aprovada
+  // pelo Augusto em 26 dez 2026): o botão visível abaixo do envio
+  // dispara o prompt nativo quando o navegador oferece
+  // (beforeinstallprompt); sem prompt (iPhone/Safari), abre a Ajuda e
+  // segurança já posicionada no bloquinho de instalação. Aberto como
+  // aplicativo (standalone), o botão some — já está instalado.
+  (function () {
+    'use strict';
+    var btn = document.getElementById('btnInstalarApp');
+    if (!btn) return;
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (standalone) { btn.hidden = true; return; }
+    var convite = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      convite = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      convite = null;
+      btn.hidden = true;
+    });
+    btn.addEventListener('click', function () {
+      if (convite) {
+        var c = convite;
+        convite = null;
+        c.prompt();
+        if (c.userChoice && c.userChoice.then) c.userChoice.then(function () {}, function () {});
+        return;
+      }
+      var ajuda = document.getElementById('v4Ajuda');
+      var btnAjuda = document.getElementById('v4BtnAjuda');
+      if (ajuda && ajuda.hidden && btnAjuda) btnAjuda.click();
+      var bloco = document.getElementById('cardInstalarApp');
+      if (bloco) setTimeout(function () { bloco.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80);
+    });
   })();
   </script>
 
