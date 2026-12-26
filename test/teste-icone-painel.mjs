@@ -151,7 +151,27 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  // ETAPA 62 (26 dez 2026): a TELA INICIAL do painel (aba Início,
+  // contadores, fila, grade e o script inicio-painel-js) entrou
+  // DEPOIS das Etapas 59/61. A prova de aditividade desfaz TAMBÉM a
+  // Etapa 62 — inclusive as 2 trocas de classe do default (a aba
+  // Início nasce ativa e a consulta nasce escondida) — antes de
+  // comparar com o backup de antes da Etapa 59.
+  if (localizou) {
+    const desfazer62 = [
+      [/<style id="inicio-painel-css">[\s\S]*?<\/style>\n/, ''],
+      [/    <!-- ETAPA 62 — INÍCIO:[\s\S]*?<!-- \/ETAPA 62 — INÍCIO -->\n\n/, ''],
+      ['\n      <button data-aba="inicio" id="aba-inicio-btn" class="ativa">🏠 Início</button>', ''],
+      ['<button data-aba="consulta">🔎 Consultar</button>', '<button data-aba="consulta" class="ativa">🔎 Consultar</button>'],
+      ['<div id="aba-consulta" class="escondido">', '<div id="aba-consulta">'],
+      [/\n  <script id="inicio-painel-js">[\s\S]*?<\/script>\n/, '\n'],
+    ];
+    for (const [de, para] of desfazer62) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
