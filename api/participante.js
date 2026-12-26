@@ -101,6 +101,14 @@ const ORIGENS_VAGA = ['chancenavaga.com.br', 'LinkedIn', 'Indeed', 'InfoJobs', '
 //     novo para o candidato (o Código Único continua sendo O
 //     código dele; decisão registrada no desenho combinado).
 const WHATS_OFICIAL_DIGITOS = '551124507806'; // (11) 2450-7806 — canal oficial Chance na Vaga/LA Brasil
+// TROCA TEMPORÁRIA — campanha de 25 dez 2026 (ordem do Augusto, 23:54):
+// por umas semanas, o destino PADRÃO do botão 🟢 da tela final (e a
+// reserva da Modalidade B sem número próprio) é o número direto dele,
+// (11) 2450-7370 — ele vai subir um anúncio e quer receber os
+// candidatos lá. REVERSÃO (a pedido dele, de volta ao 7806 oficial):
+// em montarWhatsFinal, trocar WHATS_CAMPANHA_DIGITOS por
+// WHATS_OFICIAL_DIGITOS nas duas linhas marcadas com [CAMPANHA-7370].
+const WHATS_CAMPANHA_DIGITOS = '551124507370'; // (11) 2450-7370 — TEMPORÁRIO (campanha 25 dez 2026)
 const chaveVagaLink = (id) => `panel:vagalink:${id}`;
 function vagaLinkIdValido(id) {
   return /^[a-z0-9][a-z0-9-]{2,40}$/.test(String(id || '').toLowerCase());
@@ -120,14 +128,16 @@ function digitosInternacional(tel) {
 // Monta o botão 🟢 da tela final. Modalidade A (administrada pela
 // LA Brasil) NÃO tem botão — o telefone da empresa não é divulgado.
 // Modalidade B: número da EMPRESA (o do link; sem número no link,
-// cai no oficial). Modalidade C e envios sem link: número oficial.
+// cai no destino padrão). Modalidade C e envios sem link: destino
+// padrão. O destino padrão é o número oficial — EXCETO durante a
+// TROCA TEMPORÁRIA da campanha de 25 dez 2026 (ver WHATS_CAMPANHA_DIGITOS).
 // A mensagem segue o modelo do desenho: saudação, PRIMEIRO nome,
 // Código Único e a vaga — ou, no Banco, o destino e a área.
 function montarWhatsFinal({ link, codigo, nome, destVaga, vagaTexto, destBanco, areaBanco }) {
   if (link && String(link.modalidade || 'A').toUpperCase() === 'A') return null;
-  let numero = WHATS_OFICIAL_DIGITOS;
+  let numero = WHATS_CAMPANHA_DIGITOS; // [CAMPANHA-7370] destino padrão temporário — reverter p/ WHATS_OFICIAL_DIGITOS
   if (link && String(link.modalidade || '').toUpperCase() === 'B' && link.whatsapp) {
-    numero = digitosInternacional(link.whatsapp) || WHATS_OFICIAL_DIGITOS;
+    numero = digitosInternacional(link.whatsapp) || WHATS_CAMPANHA_DIGITOS; // [CAMPANHA-7370] idem na reserva da Modalidade B
   }
   const linhas = [
     'Olá! Enviei meu currículo pelo Desafio das Profissões.',
