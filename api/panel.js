@@ -1468,13 +1468,27 @@ async function importadosPorCelular(cel) {
 // minúsculas via textoChave) quando o nome CONTÉM o texto buscado —
 // ou, com 2+ palavras buscadas, quando TODAS elas aparecem no nome
 // (quem digita "souza maria" acha "Maria Clara Souza").
-function nomeCombina(nomeRegistro, buscaChave) {
-  const alvo = textoChave(nomeRegistro || '');
+function textoCombina(alvo, buscaChave) {
   if (!alvo || !buscaChave) return false;
   if (alvo.includes(buscaChave)) return true;
   const palavras = buscaChave.split(/\s+/).filter(Boolean);
   if (palavras.length < 2) return false;
   return palavras.every((w) => alvo.includes(w));
+}
+function nomeCombina(nomeRegistro, buscaChave) {
+  return textoCombina(textoChave(nomeRegistro || ''), buscaChave);
+}
+// BUSCA POR CARGO OU PROFISSÃO (pedido do Augusto em 25 dez 2026,
+// 23:05; termo dele das 23:06: "CARGO e PROFISSÃO"): no participante,
+// o termo casa com a ÁREA (a profissão) e a VAGA (o cargo pretendido);
+// no IMPORTADO, casa com o TEXTO do currículo (textoBusca — o índice
+// guardado na importação justamente para esta busca, porque o
+// importado não tem área/vaga estruturados).
+function cargoCombina(p, buscaChave) {
+  return textoCombina(textoChave([p && p.area, p && p.vaga].filter(Boolean).join(' ')), buscaChave);
+}
+function cargoCombinaTexto(texto, buscaChave) {
+  return textoCombina(textoChave(texto || ''), buscaChave);
 }
 
 // ------------------------------------------------- grupo empresarial
@@ -3486,6 +3500,45 @@ module.exports = async (req, res) => {
           truncado: achadosP.length > 30 || achadosI.length > 30,
         });
       }
+      case 'buscarPorCargo': {
+        // CONSULTA POR CARGO OU PROFISSÃO (pedido do Augusto em
+        // 25 dez 2026, 23:05): casa o termo (sem acento, sem caixa,
+        // parcial — valem todas as palavras) com a ÁREA e a VAGA dos
+        // participantes e com o TEXTO dos currículos importados.
+        // A separação por empresa da Central Digital (Fase 2) vale
+        // aqui igual às outras buscas: participante invisível para o
+        // recrutador NÃO aparece (podeVerParticipante). A busca só
+        // RESOLVE — abrir o cartão é que registra a consulta, como
+        // sempre. Listas de no máximo 30, como a busca por nome.
+        const buscaCargo = textoChave(body.cargo || '');
+        if (buscaCargo.length < 3) {
+          return send(400, { error: 'Digite o cargo ou a profissão (pelo menos 3 letras) para buscar.' });
+        }
+        const achadosPCargo = [];
+        const codigosCargo = await kvCmd(['SMEMBERS', 'panel:participants:index']);
+        for (const codigo of codigosCargo) {
+          if (await isTombstoned(codigo)) continue; // a exclusão sempre vence
+          const p = await getParticipant(codigo);
+          if (p && cargoCombina(p, buscaCargo) && await podeVerParticipante(user, p)) achadosPCargo.push(p);
+        }
+        const achadosICargo = [];
+        for (const meta of await curriculo.listarMetasImportados()) {
+          const r = curriculo.resumoImportado(meta);
+          if (r && cargoCombinaTexto(meta.textoBusca, buscaCargo)) achadosICargo.push(r);
+        }
+        if (!achadosPCargo.length && !achadosICargo.length) {
+          return send(404, { error: 'Nenhum participante ou currículo importado com esse cargo ou profissão.' });
+        }
+        const ordemNomeCargo = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR');
+        achadosPCargo.sort((a, b) => ordemNomeCargo(a.nome, b.nome));
+        achadosICargo.sort((a, b) => ordemNomeCargo((a.dados || {}).nome, (b.dados || {}).nome));
+        return send(200, {
+          ok: true,
+          participantes: achadosPCargo.slice(0, 30).map((p) => ({ codigo: p.codigo, nome: p.nome || '', celular: p.celular || '', area: p.area || '', vaga: p.vaga || '' })),
+          importados: achadosICargo.slice(0, 30),
+          truncado: achadosPCargo.length > 30 || achadosICargo.length > 30,
+        });
+      }
       case 'toggleFolder': {
         const codigo = codigoAcao;
         const folder = String(body.folder || '');
@@ -4951,6 +5004,8 @@ module.exports.ANUNCIO_STATUS_FLUXO = ANUNCIO_STATUS_FLUXO;
 module.exports.anuncioRegiao = anuncioRegiao;
 module.exports.CATEGORIAS_DOCUMENTO = CATEGORIAS_DOCUMENTO;
 module.exports.nomeCombina = nomeCombina;
+module.exports.cargoCombina = cargoCombina;
+module.exports.cargoCombinaTexto = cargoCombinaTexto;
 module.exports.emailRecuperacaoValido = emailRecuperacaoValido;
 module.exports.celularRecuperacaoValido = celularRecuperacaoValido;
 module.exports.temRecuperacao = temRecuperacao;
