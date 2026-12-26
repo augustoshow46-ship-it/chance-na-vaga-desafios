@@ -1,0 +1,205 @@
+// Teste do ÍCONE INSTALÁVEL DO PAINEL DO RECRUTADOR — ETAPA 59
+// (26 dez 2026). Pedido do Augusto: criar o acesso/ícone do PAINEL
+// no celular sem digitar nada — e o botão fica DEPOIS do login
+// ("só eu né"): quem não entra no painel nem vê o botão.
+// O teste trava:
+//   1. O manifesto do painel existe, é JSON válido, com name/
+//      short_name/start_url/scope/display/cores da casa e os 3
+//      ícones declarados (pasta própria painel/icones/).
+//   2. Os arquivos de ícone existem nos tamanhos certos; o da Apple
+//      é 180x180 ACHATADO (RGB, sem alfa).
+//   3. O <head> do painel ganhou manifesto, theme-color,
+//      apple-touch-icon e as metas de aplicativo — uma vez cada.
+//   4. O botão existe UMA vez, com o texto certo, DENTRO de
+//      #tela-painel (área logada) e FORA da tela de login; a
+//      instrução curta mora no mesmo bloco, sem promessa de
+//      notificação.
+//   5. DIFF ESTRUTURAL: removidos os 3 acréscimos, o arquivo volta
+//      BYTE A BYTE ao painel-ANTES.html (backup da etapa) — nada de
+//      login/senha/sessão mudou.
+//   6. O script trata beforeinstallprompt, appinstalled e o modo
+//      standalone (o bloco some quando já instalado).
+//   7. No navegador (390px): na tela de login o botão NÃO aparece;
+//      com a área logada aberta ele aparece; o toque sem prompt
+//      nativo mostra a instrução; com display-mode standalone
+//      simulado, o bloco some.
+// Rode: node test/teste-icone-painel.mjs
+import puppeteer from '/home/hatch/workspace/tools/browser-shots/node_modules/puppeteer/lib/puppeteer/puppeteer.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const aqui = path.dirname(fileURLToPath(import.meta.url));
+const RAIZ = path.join(aqui, '..');
+const ARQ = path.join(RAIZ, 'painel', 'index.html');
+const ANTES = path.join(RAIZ, '..', 'subida-icone-painel-26dez', 'painel-ANTES.html');
+const html = fs.readFileSync(ARQ, 'utf8');
+let pass = 0, fail = 0;
+const ok = (c, nome, extra = '') => { if (c) { pass++; console.log('PASS', nome); } else { fail++; console.log('FAIL', nome, extra); } };
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+const conta = (s, t) => s.split(t).length - 1;
+
+// ---------- 1) manifesto ----------
+const manPath = path.join(RAIZ, 'painel', 'manifest.webmanifest');
+ok(fs.existsSync(manPath), 'P1: painel/manifest.webmanifest existe');
+let man = null;
+try { man = JSON.parse(fs.readFileSync(manPath, 'utf8')); } catch (e) { /* falha abaixo */ }
+ok(!!man, 'P2: manifesto é JSON válido');
+if (man) {
+  ok(man.name === 'Painel do Recrutador — Chance na Vaga', 'P3: name do manifesto');
+  ok(man.short_name === 'Painel CNV', 'P4: short_name do manifesto');
+  ok(man.start_url === '/painel/', 'P5: start_url é o painel');
+  ok(man.scope === '/painel/', 'P6: scope é /painel/');
+  ok(man.display === 'standalone', 'P7: display standalone');
+  ok(man.background_color === '#102D50' && man.theme_color === '#102D50', 'P8: cores do manifesto no azul da casa #102D50');
+  ok(Array.isArray(man.icons) && man.icons.length === 3, 'P9: 3 ícones declarados');
+}
+
+// ---------- 2) arquivos de ícone ----------
+function pngInfo(p) {
+  const b = fs.readFileSync(p);
+  if (b.length < 33 || b.toString('ascii', 1, 4) !== 'PNG') return null;
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), colorType: b[25] };
+}
+const ic = (n) => path.join(RAIZ, 'painel', 'icones', n);
+const i192 = pngInfo(ic('icone-192.png'));
+const i512 = pngInfo(ic('icone-512.png'));
+const iMask = pngInfo(ic('icone-maskable-512.png'));
+const iApple = pngInfo(ic('apple-touch-icon-180.png'));
+ok(i192 && i192.w === 192 && i192.h === 192, 'P10: icone-192.png é PNG 192x192');
+ok(i512 && i512.w === 512 && i512.h === 512, 'P11: icone-512.png é PNG 512x512');
+ok(iMask && iMask.w === 512 && iMask.h === 512, 'P12: icone-maskable-512.png é PNG 512x512');
+ok(iApple && iApple.w === 180 && iApple.h === 180, 'P13: apple-touch-icon-180.png é PNG 180x180');
+ok(iApple && iApple.colorType === 2, 'P14: ícone da Apple achatado (RGB, sem alfa)', iApple ? 'colorType=' + iApple.colorType : 'sem arquivo');
+if (man) {
+  for (const decl of man.icons) {
+    ok(fs.existsSync(path.join(RAIZ, decl.src.replace(/^\//, ''))), 'P15: arquivo do ícone declarado existe: ' + decl.src);
+  }
+  const mask = man.icons.find((x) => x.purpose === 'maskable');
+  ok(!!mask && mask.src.endsWith('icone-maskable-512.png'), 'P16: ícone maskable declarado com purpose maskable');
+  ok(man.icons.every((x) => x.src.startsWith('/painel/icones/')), 'P17: ícones do painel na pasta própria (não os da Maga)');
+}
+
+// ---------- 3) head ----------
+ok(conta(html, '<link rel="manifest" href="/painel/manifest.webmanifest" />') === 1, 'P18: link do manifesto uma vez no head');
+ok(conta(html, '<meta name="theme-color" content="#102D50" />') === 1, 'P19: theme-color #102D50 uma vez');
+ok(conta(html, '<link rel="apple-touch-icon" sizes="180x180" href="/painel/icones/apple-touch-icon-180.png" />') === 1, 'P20: apple-touch-icon do painel (180) uma vez');
+ok(conta(html, '<meta name="mobile-web-app-capable" content="yes" />') === 1, 'P21: meta mobile-web-app-capable');
+ok(conta(html, '<meta name="apple-mobile-web-app-capable" content="yes" />') === 1, 'P22: meta apple-mobile-web-app-capable');
+ok(conta(html, '<meta name="apple-mobile-web-app-title" content="Painel CNV" />') === 1, 'P23: meta apple-mobile-web-app-title');
+const iHead = html.indexOf('<link rel="manifest"');
+ok(iHead > -1 && iHead < html.indexOf('</head>'), 'P24: acréscimos dentro do <head>');
+
+// ---------- 4) botão SÓ na área logada ----------
+ok(conta(html, 'id="btnInstalarPainel"') === 1, 'P25: botão de instalar do painel existe uma vez');
+ok(html.includes('📲 Instalar o Painel na tela do celular'), 'P26: texto do botão');
+const iLogin = html.indexOf('<section id="tela-login"');
+const iLoginFim = html.indexOf('</section>', iLogin);
+const iPainel = html.indexOf('<section id="tela-painel"');
+const iBtn = html.indexOf('id="btnInstalarPainel"');
+const iDiretoria = html.indexOf('id="diretoria-box"');
+const secaoLogin = html.slice(iLogin, iLoginFim);
+ok(!secaoLogin.includes('btnInstalarPainel') && !secaoLogin.includes('instalar-painel-box') && !secaoLogin.includes('cardInstalarPainel'), 'P27: NADA do instalar dentro da tela de login');
+ok(iPainel > -1 && iPainel < iBtn && iBtn < iDiretoria, 'P28: botão DENTRO de #tela-painel, no topo da área logada (antes da diretoria)');
+ok(html.includes('<style id="icone-painel-css">') && html.includes('.btn-instalar-painel'), 'P29: CSS do botão presente');
+const iBloco = html.indexOf('id="cardInstalarPainel"');
+const bloco = html.slice(iBloco, html.indexOf('</div>', iBloco));
+ok(bloco.includes('Compartilhar') && bloco.includes('Adicionar à Tela de Início'), 'P30: instrução do iPhone no bloco');
+ok(bloco.includes('Instalar aplicativo') && bloco.includes('Adicionar à tela inicial'), 'P31: instrução do Android no bloco');
+ok(!/notifica/i.test(bloco), 'P32: bloco NÃO promete notificação no ícone');
+
+// ---------- 5) diff estrutural: nada de login/sessão mudou ----------
+ok(fs.existsSync(ANTES), 'P33: backup painel-ANTES.html da etapa existe');
+if (fs.existsSync(ANTES)) {
+  const antes = fs.readFileSync(ANTES, 'utf8');
+  const inicios = [
+    '<link rel="manifest" href="/painel/manifest.webmanifest" />',
+    '\n    <!-- ETAPA 59 — ÍCONE INSTALÁVEL DO PAINEL',
+    '\n  <script id="icone-painel-js">',
+  ];
+  const fins = ['</style>\n', '\n    </div>\n', '  </script>\n'];
+  let resto = html;
+  let localizou = true;
+  for (let i = 0; i < inicios.length; i++) {
+    const a = resto.indexOf(inicios[i]);
+    const b = a < 0 ? -1 : resto.indexOf(fins[i], a);
+    if (a < 0 || b < 0) { localizou = false; break; }
+    resto = resto.slice(0, a) + resto.slice(b + fins[i].length);
+  }
+  ok(localizou, 'P34: os 3 acréscimos localizados para a prova de aditividade');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos, o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+}
+
+// ---------- 6) script ----------
+ok(html.includes('<script id="icone-painel-js">'), 'P36: script do botão presente');
+const js = html.slice(html.indexOf('<script id="icone-painel-js">'), html.indexOf('</script>', html.indexOf('<script id="icone-painel-js">')));
+ok(js.includes('beforeinstallprompt'), 'P37: script escuta beforeinstallprompt');
+ok(js.includes('appinstalled'), 'P38: script trata appinstalled');
+ok(js.includes('display-mode: standalone'), 'P39: script some com o bloco em modo standalone');
+ok(js.includes("getElementById('cardInstalarPainel')") && js.includes("classList.remove('escondido')"), 'P40: sem prompt, o toque mostra a instrução na página');
+
+// ---------- 7) navegador: login não vê; logado vê; standalone some ----------
+const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+async function novaPagina(extraDoc) {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 390, height: 844 });
+  await page.evaluateOnNewDocument(() => {
+    window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ok: true }), text: async () => '{}' });
+  });
+  if (extraDoc) await page.evaluateOnNewDocument(extraDoc);
+  await page.goto('file://' + ARQ, { waitUntil: 'load' });
+  await esperar(600);
+  return page;
+}
+try {
+  { // tela de login: botão invisível
+    const page = await novaPagina();
+    const r = await page.evaluate(() => {
+      const b = document.getElementById('btnInstalarPainel');
+      const rect = b.getBoundingClientRect();
+      return { loginVisivel: !document.getElementById('tela-login').classList.contains('escondido'),
+               btnVisivel: rect.width > 0 && rect.height > 0 };
+    });
+    ok(r.loginVisivel && !r.btnVisivel, 'P41: na tela de login o botão NÃO aparece');
+    // área logada aberta (simulação do pós-login): botão aparece
+    await page.evaluate(() => {
+      document.getElementById('tela-login').classList.add('escondido');
+      document.getElementById('tela-painel').classList.remove('escondido');
+      document.getElementById('quem').textContent = 'Augusto (teste)';
+    });
+    await esperar(300);
+    const r2 = await page.evaluate(() => {
+      const b = document.getElementById('btnInstalarPainel');
+      const rect = b.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    });
+    ok(r2, 'P42: com a área logada aberta, o botão aparece');
+    await page.click('#btnInstalarPainel');
+    await esperar(400);
+    const r3 = await page.evaluate(() => {
+      const c = document.getElementById('cardInstalarPainel');
+      return !c.classList.contains('escondido') && c.getBoundingClientRect().height > 0;
+    });
+    ok(r3, 'P43: toque sem prompt nativo mostra a instrução na página');
+    await page.close();
+  }
+  { // standalone simulado: o bloco some
+    const page = await novaPagina(() => {
+      const orig = window.matchMedia.bind(window);
+      window.matchMedia = (q) => (String(q).includes('display-mode: standalone)'))
+        ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }
+        : orig(q);
+    });
+    const r = await page.evaluate(() => {
+      const box = document.getElementById('instalar-painel-box');
+      return box.hidden === true;
+    });
+    ok(r, 'P44: em modo standalone (já instalado) o bloco some');
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
+
+console.log(`== teste-icone-painel: ${pass} PASS · ${fail} FAIL`);
+process.exit(fail ? 1 : 0);
