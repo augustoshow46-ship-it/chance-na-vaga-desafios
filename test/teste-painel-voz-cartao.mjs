@@ -103,6 +103,11 @@ async function novaPagina(largura, comVoz) {
   await page.type('#senha', '000000');
   await page.click('#btn-entrar');
   await esperar(900);
+  // ETAPA 62 (26 dez 2026): o painel agora abre na aba INÍCIO; os
+  // blocos deste teste foram escritos com a CONSULTA aberta — abre a
+  // consulta aqui para manter o mesmo ponto de partida de antes.
+  await page.evaluate(() => { document.querySelector('button[data-aba="consulta"]').click(); });
+  await esperar(400);
   return page;
 }
 async function tocarAba(page, aba) {
