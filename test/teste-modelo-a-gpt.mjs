@@ -95,7 +95,7 @@ const PAGINAS = [
   // (env-nove-box, env-nove-certo, env-nove-usar, env-nove-btn-num)
   // e o botão de correção em um toque do Passo 1 da Área
   // (btn-usar-sugerido, criado pela mensagem de erro do SMS).
-  { nome: 'participante', antes: 'participante-ANTES-CORRECAO.html', depois: path.join(pacote, 'participante', 'index.html'), script: false, idsNovos: ['env-cartao-unico', 'bloco-pendente', 'btn-pend-concordar', 'btn-pend-corrigir', 'btn-pend-desistir', 'btn-pend-desistir-area', 'pendente-area-msg', 'pendente-codigo', 'pendente-motivos', 'pendente-msg', 'pendente-prazo', 'tela-pendente', 'alerta-excesso-msg', 'bloco-alerta-excesso', 'btn-copiar-codigo', 'btn-excesso-deixar', 'btn-excesso-trocar', 'btn-whats-enviado', 'copiar-codigo-msg', 'env-vaga-link-info', 'enviado-rodape-whats', 'enviado-vinculo', 'enviado-whats-wrap', 'env-nove-box', 'env-nove-certo', 'env-nove-usar', 'env-nove-btn-num', 'btn-usar-sugerido', 'botao-voltar-css', 'botao-voltar-js', 'env-btn-voltar-topo', 'env-btn-voltar-fim', 'btn-voltar-passo2', 'btn-voltar-passo3', 'consulta-btn-voltar', 'resultado-btn-voltar'] },
+  { nome: 'participante', antes: 'participante-ANTES-CORRECAO.html', depois: path.join(pacote, 'participante', 'index.html'), script: false, idsNovos: ['env-cartao-unico', 'bloco-pendente', 'btn-pend-concordar', 'btn-pend-corrigir', 'btn-pend-desistir', 'btn-pend-desistir-area', 'pendente-area-msg', 'pendente-codigo', 'pendente-motivos', 'pendente-msg', 'pendente-prazo', 'tela-pendente', 'alerta-excesso-msg', 'bloco-alerta-excesso', 'btn-copiar-codigo', 'btn-excesso-deixar', 'btn-excesso-trocar', 'btn-whats-enviado', 'copiar-codigo-msg', 'env-vaga-link-info', 'enviado-rodape-whats', 'enviado-vinculo', 'enviado-whats-wrap', 'env-nove-box', 'env-nove-certo', 'env-nove-usar', 'env-nove-btn-num', 'btn-usar-sugerido', 'botao-voltar-css', 'botao-voltar-js', 'env-btn-voltar-topo', 'env-btn-voltar-fim', 'btn-voltar-passo2', 'btn-voltar-passo3', 'consulta-btn-voltar', 'resultado-btn-voltar', 'lista-recados'] },
   // idsNovos do painel: os da reorganização (btn-pesquisar-tudo) + os
   // da Etapa 30 / item 24 (botão "📣 Anunciar Vaga", autorizado pelo
   // Augusto em 23 dez 2026): abas anunciar/meuspedidos/central, a
@@ -111,7 +111,7 @@ const PAGINAS = [
   // ga-imp-* do cartão do importado, e os 7 handlers onclick novos
   // enumerados em handlersNovos (abrir cartão da aba, tirar do alerta
   // da aba e mandar/tirar do alerta no cartão do importado).
-  { nome: 'painel', antes: 'painel-ANTES-CORRECAO.html', depois: path.join(pacote, 'painel', 'index.html'), script: true, idsRemovidos: ['aba-contratos', 'modelos-lista'], funcoesRemovidas: ['carregarModelos'], handlersNovos: [' onclick="abrirCartaoAlerta(\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoAlerta(\'${esc(e.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(a.impId || \'\'))}\',\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(e.impId))}\',\'${esc(e.codigoImp || \'\')}\')"', ' onclick="registrarAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaLista(\'${esc(a.codigo)}\')"', ' onclick="document.querySelector(\'#cv-filtros button[data-filtro=banco]\').click()"'], idsNovos: ['aba-admin-btn', 'btn-pesquisar-tudo',
+  { nome: 'painel', antes: 'painel-ANTES-CORRECAO.html', depois: path.join(pacote, 'painel', 'index.html'), script: true, idsRemovidos: ['aba-contratos', 'modelos-lista'], funcoesRemovidas: ['carregarModelos'], handlersNovos: [' onclick="abrirCartaoAlerta(\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoAlerta(\'${esc(e.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(a.impId || \'\'))}\',\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(e.impId))}\',\'${esc(e.codigoImp || \'\')}\')"', ' onclick="registrarAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaLista(\'${esc(a.codigo)}\')"', ' onclick="document.querySelector(\'#cv-filtros button[data-filtro=banco]\').click()"', ' onclick="alternarBlocoCartao(this)"', ' onclick="document.getElementById(\'conf-completa\').classList.toggle(\'escondido\')"', ' onclick="editarRecado(\'${esc(r.id)}\')"', ' onclick="apagarRecado(\'${esc(r.id)}\')"', ' onclick="cancelarEdicaoRecado()"', ' onclick="salvarRecado()"', ' onclick="alternarDetalheCv(this)"'], idsNovos: ['aba-admin-btn', 'btn-pesquisar-tudo',
     'aba-alertas', 'aba-alertas-btn', 'alertas-lista', 'alertas-lista-importada', 'contador-alertas', 'ga-imp-erro', 'ga-imp-motivo', 'ga-imp-texto',
     'aba-anunciar', 'aba-anunciar-btn', 'aba-central', 'aba-central-btn', 'aba-meuspedidos', 'aba-meuspedidos-btn',
     'an-alerta-box', 'an-atalho', 'an-btn-buscar', 'an-busca', 'an-conf-cc', 'an-conf-outra', 'an-conf-pedidos',
@@ -161,7 +161,18 @@ const PAGINAS = [
     // inicio-painel-js, a busca unificada (busca-inicio e família),
     // o botão da Maga, os 4 contadores, a fila de trabalho e a
     // grade de módulos — estritamente aditivo, nenhum id removido.
-    'inicio-painel-css', 'inicio-painel-js', 'aba-inicio', 'aba-inicio-btn', 'inicio-busca-box', 'btn-maga-inicio', 'maga-inicio-aviso', 'busca-inicio', 'btn-busca-inicio', 'busca-inicio-status', 'busca-inicio-erro', 'inicio-cep-link', 'inicio-contadores', 'btn-cont-novos', 'cont-novos', 'btn-cont-analise', 'cont-analise', 'btn-cont-entrevistas', 'cont-entrevistas', 'btn-cont-pendencias', 'cont-pendencias', 'inicio-fila-box', 'fila-info', 'fila-ordem', 'fila-lista', 'fila-mais', 'inicio-modulos-box', 'inicio-grade', 'modulo-admin'] },
+    'inicio-painel-css', 'inicio-painel-js', 'aba-inicio', 'aba-inicio-btn', 'inicio-busca-box', 'btn-maga-inicio', 'maga-inicio-aviso', 'busca-inicio', 'btn-busca-inicio', 'busca-inicio-status', 'busca-inicio-erro', 'inicio-cep-link', 'inicio-contadores', 'btn-cont-novos', 'cont-novos', 'btn-cont-analise', 'cont-analise', 'btn-cont-entrevistas', 'cont-entrevistas', 'btn-cont-pendencias', 'cont-pendencias', 'inicio-fila-box', 'fila-info', 'fila-ordem', 'fila-lista', 'fila-mais', 'inicio-modulos-box', 'inicio-grade', 'modulo-admin',
+    // ETAPA 64 (26 dez 2026, ordem do Augusto): o CARTÃO LEVE em
+    // blocos + o RECADO AO CANDIDATO (Fase 2C) somam a camada
+    // cartao-leve-css, o detalhe da conferência (conf-completa) e a
+    // família recado-* do bloco ✉️ — e os 7 handlers onclick novos
+    // enumerados em handlersNovos (abrir/fechar bloco, ver detalhes
+    // da conferência, salvar/cancelar/editar/apagar recado e o "Ver
+    // detalhes" da lista de currículos). NENHUM id nem handler da
+    // base foi removido: as peças do cartão só mudaram de lugar. Na
+    // Área do Participante, a mesma etapa soma o id lista-recados
+    // (bloco "✉️ Recados da equipe"), enumerado na entrada dela.
+    'cartao-leve-css', 'conf-completa', 'recado-editando', 'recado-erro', 'recado-salvar', 'recado-texto'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {
