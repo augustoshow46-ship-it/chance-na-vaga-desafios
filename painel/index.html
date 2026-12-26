@@ -72,6 +72,8 @@
   .pasta{border-top:1px solid var(--borda);padding-top:10px;margin-top:10px}
   .topo-user{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   a.wpp{display:inline-block;background:var(--verde);color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px}
+  .wa-icone{display:inline-flex;vertical-align:-4px;margin-left:5px;line-height:0}
+  .wa-icone svg{width:20px;height:20px;fill:#25D366}
   #cep-mapa{height:340px;border-radius:12px;border:1px solid var(--borda);margin:10px 0;z-index:0;background:#eef2f8}
   .cep-camadas{display:flex;gap:6px;background:rgba(255,255,255,.94);padding:6px;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.4)}
   .cep-camadas button{font-size:16px;font-weight:700;padding:10px 14px;border-radius:10px;border:2px solid var(--azul);background:#fff;color:var(--azul);cursor:pointer}
@@ -543,7 +545,7 @@
     <div id="aba-consulta">
       <div class="cartao">
         <h2>🔍 Pesquisar candidato</h2>
-        <p class="muted" style="margin-top:0">Um cartão só para achar a pessoa: preencha <strong>um</strong> dos campos — <strong>pelo código</strong>, <strong>pelo celular</strong> ou <strong>pelo nome completo</strong> — e toque em <strong>Pesquisar</strong>. A busca só localiza: o cartão detalhado só abre — e só registra a sua consulta — quando você tocar em <strong>Ver cartão completo</strong>, como sempre.</p>
+        <p class="muted" style="margin-top:0">Um cartão só para achar a pessoa: preencha <strong>um</strong> dos campos — <strong>pelo código</strong>, <strong>pelo celular</strong>, <strong>pelo nome completo</strong> ou <strong>pelo cargo ou profissão</strong> — e toque em <strong>Pesquisar</strong>. Logo abaixo, a <strong>busca por CEP</strong> acha quem mora perto da vaga. A busca só localiza: o cartão detalhado só abre — e só registra a sua consulta — quando você tocar em <strong>Ver cartão completo</strong>, como sempre.</p>
         <div class="linha pesquisa-linha">
           <div class="campo-pesquisa">
             <label for="busca-nome">👤 Pelo nome completo</label>
@@ -557,28 +559,24 @@
             <label for="codigo">🔢 Pelo código</label>
             <input id="codigo" inputmode="numeric" placeholder="Ex.: 5056 ou 49 (importado)" />
           </div>
+          <div class="campo-pesquisa">
+            <label for="busca-cargo">💼 Cargo ou profissão</label>
+            <input id="busca-cargo" autocomplete="off" placeholder="Ex.: recepcionista, vendedor…" />
+          </div>
           <button id="btn-pesquisar-tudo" class="fixo" type="button">Pesquisar</button>
         </div>
-        <!-- As três buscas de sempre seguem nesta página, com os mesmos
+        <!-- As buscas de sempre seguem nesta página, com os mesmos
              ids e handlers — o botão Pesquisar despacha para a certa
              conforme o campo preenchido. Fora da vista, não somem. -->
         <div class="buscas-legadas" aria-hidden="true">
           <button id="btn-consultar" class="fixo">Consultar</button>
           <button id="btn-consultar-celular" class="fixo">Consultar</button>
           <button id="btn-consultar-nome" class="fixo">Consultar</button>
+          <button id="btn-consultar-cargo" class="fixo">Consultar</button>
         </div>
         <div id="consulta-erro"></div>
         <div id="resultado"></div>
       </div>
-      <div class="cartao">
-        <h2>Participantes</h2>
-        <p class="muted">Primeiro os de dados completos; depois os registros antigos/parciais. Toque num código para ver o cartão completo. Quem só participou, sem enviar currículo, fica separado na aba <strong>“Só participaram”</strong>.</p>
-        <div id="lista"></div>
-      </div>
-    </div>
-
-    <!-- CURRÍCULOS RECEPCIONADOS -->
-    <div id="aba-curriculos" class="escondido">
       <div class="cartao">
         <h2>📍 Pesquisar por proximidade</h2>
         <p class="muted">Procura nos currículos <strong>recepcionados</strong> e <strong>importados</strong> ao mesmo tempo, pela distância entre a vaga e a casa do candidato. Quem não tem CEP no currículo <strong>não some</strong>: aparece achado pela <strong>cidade</strong> ou pelo <strong>estado</strong> da vaga, com o selo avisando que a distância não foi medida.</p>
@@ -612,6 +610,15 @@
         </div>
         <div id="cep-resultado"></div>
       </div>
+      <div class="cartao">
+        <h2>Participantes</h2>
+        <p class="muted">Primeiro os de dados completos; depois os registros antigos/parciais. Toque num código para ver o cartão completo. Quem só participou, sem enviar currículo, fica separado na aba <strong>“Só participaram”</strong>.</p>
+        <div id="lista"></div>
+      </div>
+    </div>
+
+    <!-- CURRÍCULOS RECEPCIONADOS -->
+    <div id="aba-curriculos" class="escondido">
       <div class="cartao">
         <h2>📄 Currículos Recepcionados</h2>
         <p class="muted">Currículos enviados pelos candidatos <strong>dentro da ferramenta</strong>, com a triagem automática na chegada (presença dos dados básicos). O selo acompanha o candidato em qualquer consulta pelo código. Vermelho não é da triagem: vermelho é só o alerta do grupo.</p>
@@ -1016,6 +1023,26 @@ function mascaraCel(c) {
   if (d.length === 11) return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
   return d || '—';
 }
+// ÍCONE VERDINHO DO WHATSAPP (pedido do Augusto em 25 dez 2026,
+// 23:07): ao lado do telefone nos cartões e nas listas, SÓ quando o
+// número é CELULAR de verdade — DDD + 9 dígitos começando com 9.
+// Telefone FIXO (DDD + 8 dígitos, começando com 2–5) NÃO ganha
+// ícone: fixo não tem WhatsApp. Se o registro tiver fixo E celular,
+// o ícone vai no celular. Clicar abre a conversa direta (wa.me).
+const WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
+function digitosCel(numero) {
+  let d = String(numero || '').replace(/\D/g, '');
+  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+  return d;
+}
+function numeroEhCelular(numero) {
+  const d = digitosCel(numero);
+  return d.length === 11 && d.charAt(2) === '9';
+}
+function waIconeHtml(numero) {
+  if (!numeroEhCelular(numero)) return '';
+  return ` <a class="wa-icone" target="_blank" rel="noopener" href="https://wa.me/55${digitosCel(numero)}" title="Conversar no WhatsApp" aria-label="Conversar no WhatsApp">${WA_SVG}</a>`;
+}
 function codigoSoNumeros(codigo) {
   // O código do participante é SÓ NÚMEROS (o servidor confere de novo).
   // Código com qualquer outro caractere NUNCA é enviado ao servidor nem
@@ -1187,7 +1214,7 @@ function conferenciaHtml(conf) {
 function cartaoParticipante(p, clicavel = true) {
   return `<div class="participante">
     <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
-    <div>📱 ${esc(mascaraCel(p.celular))} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
+    <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
     <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
@@ -1450,7 +1477,7 @@ async function consultar() {
     $('resultado').innerHTML = `
       <div class="participante">
         <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
-        <div>📱 ${esc(mascaraCel(p.celular))} · 🎯 ${esc(p.area || '—')} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
+        <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
         <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · Respondidas: ${esc(p.questoes_respondidas || '—')}/${esc(p.total_questoes || '—')} · Acertos: ${esc(p.acertos || '—')} · ${esc(p.data_hora || '')} · Origem: ${esc(p.origem || '—')}</div>
         ${p.tentativasUso ? `<div>🎯 Participações do Desafio neste envio: <strong>usou ${esc(p.tentativasUso.total)} de 6</strong> — Fácil ${esc(p.tentativasUso.facil)} · Médio ${esc(p.tentativasUso.medio)} · Desafiador ${esc(p.tentativasUso.desafiador)}${p.tentativasUso.outro ? ` · outras ${esc(p.tentativasUso.outro)}` : ''} <span class="muted">(usar todas = empenho; usar só a primeira = participou por participar)</span></div>` : ''}
         ${alertaBannerHtml}
@@ -1458,7 +1485,7 @@ async function consultar() {
         ${cvHtml}
         <p>${tags.join(' ')}</p>
         ${quemViuHtml(cross.consultations)}
-        ${wppNumero ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
+        ${wppNumero && numeroEhCelular(p.celular) ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
         <p class="linha">${pastasBtns}</p>
         <p class="linha">${reservaBtn}</p>
         <div id="reserva-erro"></div>
@@ -1499,7 +1526,7 @@ async function consultar() {
 // de código de sempre (consultarCodigo) e o importado pelo
 // verCartaoImportado de sempre. Um resultado só abre direto; mais de
 // um vira lista para escolher.
-function mostrarAchados(r, rotulo) {
+function mostrarAchados(r, rotulo, comCargo = false) {
   const parts = r.participantes || [];
   const imps = r.importados || [];
   const total = parts.length + imps.length;
@@ -1514,16 +1541,18 @@ function mostrarAchados(r, rotulo) {
   let html = `<h3>Achei ${total} pessoas ${rotulo} — toque para abrir o cartão:</h3>`;
   for (const p of parts) {
     html += `<div class="cartao" style="margin:8px 0"><h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
-      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(p.celular))} · participante do Desafio</p>
+      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · participante do Desafio</p>${comCargo ? `
+      <p class="muted" style="margin:4px 0">🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</p>` : ''}
       <p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p></div>`;
   }
   for (const m of imps) {
     if (m && m.id) impRegistro[String(m.id)] = m;
     html += `<div class="cartao" style="margin:8px 0"><h3>${esc((m.dados && m.dados.nome) || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span></h3>
-      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(m.dados && m.dados.celular))} · 📥 currículo importado</p>
+      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(m.dados && m.dados.celular))}${waIconeHtml(m.dados && m.dados.celular)} · 📥 currículo importado</p>${comCargo ? `
+      <p class="muted" style="margin:4px 0">💼 cargo/profissão achado no texto do currículo</p>` : ''}
       <p style="margin:8px 0 0"><button class="cinza" onclick="verCartaoImportado('${esc(String(m.id))}','${esc(String(m.codigo || ''))}')">Ver cartão completo</button></p></div>`;
   }
-  if (r.truncado) html += '<p class="muted">Muitos resultados: mostrei os 30 primeiros de cada tipo. Refine o nome para achar mais rápido.</p>';
+  if (r.truncado) html += `<p class="muted">Muitos resultados: mostrei os 30 primeiros de cada tipo. Refine ${comCargo ? 'o cargo ou a profissão' : 'o nome'} para achar mais rápido.</p>`;
   $('resultado').innerHTML = html;
   rolarParaResultado();
 }
@@ -1536,6 +1565,24 @@ async function consultarCelular() {
   try {
     const r = await api('buscarPorCelular', { celular: cel });
     mostrarAchados(r, 'com esse celular');
+  } catch (e) {
+    erro($('consulta-erro'), (e && e.message) || 'Não consegui buscar. Tente de novo.');
+  }
+}
+
+// CONSULTA POR CARGO OU PROFISSÃO (pedido do Augusto em 25 dez
+// 2026, 23:05): a ação buscarPorCargo casa o termo com a área e a
+// vaga dos participantes e com o texto dos currículos importados.
+// Um resultado só abre direto; mais de um vira lista com o cargo de
+// cada um — abrir o cartão é que registra a consulta, como sempre.
+async function consultarCargo() {
+  erro($('consulta-erro'), '');
+  $('resultado').innerHTML = '';
+  const cargo = $('busca-cargo').value.trim();
+  if (cargo.length < 3) { erro($('consulta-erro'), 'Digite o cargo ou a profissão (pelo menos 3 letras) para buscar.'); return; }
+  try {
+    const r = await api('buscarPorCargo', { cargo });
+    mostrarAchados(r, 'com esse cargo ou profissão', true);
   } catch (e) {
     erro($('consulta-erro'), (e && e.message) || 'Não consegui buscar. Tente de novo.');
   }
@@ -1705,7 +1752,7 @@ function cvItemHtml(m) {
   const linksCv = linksArquivoCv('verCurriculo', 'downloadCurriculo', 'codigo', m.codigo);
   return `<div class="participante">
     <h3>${esc(m.nome || 'Participante')} <span class="muted">· código ${esc(m.codigo)}</span></h3>
-    <div>📱 ${esc(mascaraCel(m.celular))} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.celularValidado === false ? ' · <span class="tag alerta">📵 celular não validado</span>' : ''}</div>
+    <div>📱 ${esc(mascaraCel(m.celular))}${waIconeHtml(m.celular)} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.celularValidado === false ? ' · <span class="tag alerta">📵 celular não validado</span>' : ''}</div>
     <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''} · enviado em ${esc(new Date(m.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(m)}</div>
     ${conferenciaHtml(m.conferenciaCelular)}
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
@@ -1798,10 +1845,10 @@ function cepItemHtml(m) {
     : m.viaFallback === 'estado'
       ? '<span class="tag alerta">🗺️ Achado pelo estado — sem CEP: distância não medida</span>' : '';
   const localTxt = `${m.cidade || m.uf ? `📍 ${esc(m.cidade || '')}${m.uf ? ` - ${esc(m.uf)}` : ''} · ` : ''}${m.cep ? `CEP ${esc(m.cep)}${m.cepNaoLocalizado ? ' (não localizado)' : ''}` : 'sem CEP no currículo'}`;
-  const whats = m.celular ? `<a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${String(m.celular).replace(/\D/g, '')}">💬 WhatsApp</a>` : '';
+  const whats = numeroEhCelular(m.celular) ? `<a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${digitosCel(m.celular)}">💬 WhatsApp</a>` : '';
   return `<div class="participante" id="cep-item-${chave}">
     <h3>${esc(m.nome || m.nomeArquivo || 'Candidato')} ${seloOrigem} ${dist} ${seloFallback} <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></h3>
-    <div>${m.celular ? `📱 ${esc(mascaraCel(m.celular))} · ` : ''}${localTxt}</div>
+    <div>${m.celular ? `📱 ${esc(mascaraCel(m.celular))}${waIconeHtml(m.celular)} · ` : ''}${localTxt}</div>
     ${m.motivo ? `<div class="muted">⚠️ ${esc(m.motivo)}</div>` : ''}
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
@@ -2070,7 +2117,7 @@ function impItemHtml(m) {
   return `<div class="participante">
     <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.alertaGrupo ? ' <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''}</h3>
     <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}</div>
-    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
+    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
     <div class="muted">Importado por ${quem} em ${esc(new Date(m.importadoEm).toLocaleString('pt-BR'))}</div>
@@ -2139,13 +2186,13 @@ function cartaoImportadoCompleto(m) {
   const tamanho = m.tamanhoBytes ? (m.tamanhoBytes >= 1048576 ? `${(m.tamanhoBytes / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(m.tamanhoBytes / 1024))} KB`) : '';
   return `<div class="participante">
     <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo || '')}</span></h3>
-    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
+    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
     ${m.faltantes && m.faltantes.length ? `<div>Para ficar completo, falta: <strong>${m.faltantes.map(esc).join(', ')}</strong>.</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div>⚠️ Contém dado que não devia estar no currículo: <strong>${m.sensiveis.map(esc).join(', ')}</strong> — orientar o candidato a tirar.</div>` : ''}
     <div class="muted">Arquivo: ${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}${tamanho ? ` · ${tamanho}` : ''}</div>
     <div class="muted">Importado por ${quem} em ${esc(new Date(m.importadoEm).toLocaleString('pt-BR'))}${m.lote ? ` · lote ${esc(m.lote)}` : ''}</div>
     <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="${linksImp.ver}">👁️ Ver currículo completo</a> <a class="baixar" target="_blank" rel="noopener" href="${linksImp.baixar}">⬇️ Baixar</a>${window._dirUnlock ? ` <button class="perigo" onclick="excluirCvImp('${esc(String(m.id))}')">Excluir</button>` : ''}</p>
-    ${wppNumero ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
+    ${wppNumero && numeroEhCelular(d.celular) ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
     <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-impcard-${esc(String(m.id))}" onclick="alternarTextoCv(this,'textoCurriculoImportado',{id:'${esc(String(m.id))}'})">📖 Ver texto do currículo</button></p>
     <pre id="texto-impcard-${esc(String(m.id))}" class="cv-texto escondido"></pre>
     ${alertaImpCartaoHtml(m)}
@@ -2828,6 +2875,8 @@ $('btn-consultar-celular').addEventListener('click', consultarCelular);
 $('busca-celular').addEventListener('keydown', (e) => { if (e.key === 'Enter') consultarCelular(); });
 $('btn-consultar-nome').addEventListener('click', consultarNome);
 $('busca-nome').addEventListener('keydown', (e) => { if (e.key === 'Enter') consultarNome(); });
+$('btn-consultar-cargo').addEventListener('click', consultarCargo);
+$('busca-cargo').addEventListener('keydown', (e) => { if (e.key === 'Enter') consultarCargo(); });
 $('btn-sair').addEventListener('click', async () => {
   try { await api('logout'); } catch {}
   token = ''; sessionStorage.removeItem('painel_token'); mostrarTela('tela-login');
@@ -2891,7 +2940,7 @@ if (token) { abrirPainel().catch((e) => { mostrarTela('tela-login'); erro($('log
   <script id="modelo-a-estrutura-js">
   // ETAPA 29-CORREÇÃO — PESQUISAR ÚNICO (prévia Modelo A): o botão
   // Pesquisar despacha para a busca certa conforme o campo preenchido.
-  // As três buscas são AS DE SEMPRE (os botões originais seguem na
+  // As buscas são AS DE SEMPRE (os botões originais seguem na
   // página, com os mesmos handlers); nada de lógica nova de busca.
   (function () {
     var btn = document.getElementById('btn-pesquisar-tudo');
@@ -2900,13 +2949,15 @@ if (token) { abrirPainel().catch((e) => { mostrarTela('tela-login'); erro($('log
       var cod = (document.getElementById('codigo').value || '').trim();
       var cel = (document.getElementById('busca-celular').value || '').replace(/\D/g, '');
       var nome = (document.getElementById('busca-nome').value || '').trim();
+      var cargo = (document.getElementById('busca-cargo').value || '').trim();
       var alvo = 'btn-consultar';
       if (!cod && cel) alvo = 'btn-consultar-celular';
       else if (!cod && !cel && nome) alvo = 'btn-consultar-nome';
+      else if (!cod && !cel && !nome && cargo) alvo = 'btn-consultar-cargo';
       document.getElementById(alvo).click();
     }
     btn.addEventListener('click', pesquisar);
-    ['codigo', 'busca-celular', 'busca-nome'].forEach(function (id) {
+    ['codigo', 'busca-celular', 'busca-nome', 'busca-cargo'].forEach(function (id) {
       var inp = document.getElementById(id);
       if (inp) inp.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); pesquisar(); }
