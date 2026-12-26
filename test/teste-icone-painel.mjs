@@ -127,6 +127,44 @@ if (fs.existsSync(ANTES)) {
     resto = resto.slice(0, a) + resto.slice(b + fins[i].length);
   }
   ok(localizou, 'P34: os 3 acréscimos localizados para a prova de aditividade');
+  // ETAPA 64 (26 dez 2026): o CARTÃO LEVE em blocos + o RECADO AO
+  // CANDIDATO entraram DEPOIS das Etapas 59/61/62/63. A prova desfaz
+  // TAMBÉM a Etapa 64 — PRIMEIRO, antes das demais: tira a camada de
+  // CSS e o bloco de funções novas, reinsere a linha da conferência
+  // no cvHtml e restaura as TRÊS regiões trocadas (a montagem do
+  // cartão em consultar(), cvItemHtml e cartaoImportadoCompleto)
+  // com os bytes do backup da etapa (subida-cartao-leve-26dez) — o
+  // estado pré-64, já com os acréscimos da 61 dentro, para as listas
+  // seguintes desfazerem como sempre.
+  if (localizou) {
+    const ANTES64 = path.join(RAIZ, '..', 'subida-cartao-leve-26dez', 'painel-ANTES.html');
+    if (!fs.existsSync(ANTES64)) localizou = false;
+    else {
+      const antes64 = fs.readFileSync(ANTES64, 'utf8');
+      const desfazer64 = [
+        [/<style id="cartao-leve-css">[\s\S]*?<\/style>\n/, ''],
+        [/\n\/\/ ================= ETAPA 64[\s\S]*?\(fim\) =================\n/, ''],
+        [' — orientar o candidato a tirar.</div>` : \'\'}\n        <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculo', ' — orientar o candidato a tirar.</div>` : \'\'}\n        ${conferenciaHtml(r.conferenciaCelular)}\n        <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculo'],
+      ];
+      for (const [de, para] of desfazer64) {
+        if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+        resto = resto.replace(de, para);
+      }
+      const regiao = (fonte, iniA, fimA) => { const a = fonte.indexOf(iniA); const b = a < 0 ? -1 : fonte.indexOf(fimA, a); return (a < 0 || b < 0) ? null : fonte.slice(a, b); };
+      const swaps64 = [
+        ["    $('resultado').innerHTML = montarCartaoLeve({", "    $('resultado').innerHTML = `", " + (impConsulta ? `<h3 style=\"margin-top:16px\">"],
+        ['function cvItemHtml(m) { return cvItemLeveHtml(m); }', 'function cvItemHtml(m) {', '\nfunction renderCvLista()'],
+        ['function cartaoImportadoCompleto(m) { return montarCartaoImportadoLeve(m); }', 'function cartaoImportadoCompleto(m) {', '\nasync function verCartaoImportado'],
+      ];
+      for (const [novoIni, iniA, fimA] of swaps64) {
+        const trechoAntes = regiao(antes64, iniA, fimA);
+        const aN = resto.indexOf(novoIni);
+        const bN = aN < 0 ? -1 : resto.indexOf(fimA, aN);
+        if (!trechoAntes || aN < 0 || bN < 0) { localizou = false; break; }
+        resto = resto.slice(0, aN) + trechoAntes + resto.slice(bN);
+      }
+    }
+  }
   // ETAPA 61 (26 dez 2026): o painel ganhou DEPOIS a camada
   // voz-painel (cartão que abre + anotar + microfone). A prova de
   // aditividade da Etapa 59 passa a desfazer TAMBÉM os ajustes da
@@ -195,7 +233,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
