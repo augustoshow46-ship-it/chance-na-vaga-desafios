@@ -209,7 +209,7 @@ await call('syncParticipants', { records: [
       legadosOcultos: legados.every((b) => b.offsetParent === null),
       abas,
       quarentenaEscondida: document.getElementById('aba-quarentena-btn').classList.contains('escondido'),
-      adminEscondido: document.getElementById('aba-admin').classList.contains('escondido'),
+      adminEscondido: document.getElementById('aba-admin-btn').classList.contains('escondido'),
       tituloPesquisa: (document.querySelector('#aba-consulta h2') || {}).textContent || '',
     };
   });
@@ -289,7 +289,7 @@ await call('syncParticipants', { records: [
   }));
   ok(cepNaConsulta.temCep && cepNaConsulta.temRaio && cepNaConsulta.temBotao && cepNaConsulta.temResultado && cepNaConsulta.titulo.includes('Pesquisar por proximidade') && !cepNaConsulta.cepForaDaConsulta, 'P14b PAINEL: busca por CEP (campo, raio, botão e resultado) mora na aba de CONSULTA, junto do Pesquisar candidato, e NÃO está mais na aba de currículos (Etapa 53)', JSON.stringify(cepNaConsulta));
   ok(abaCv.btnCep.trim() === 'Buscar perto', 'P15 PAINEL: botão da proximidade é "Buscar perto"', abaCv.btnCep);
-  ok(abaCv.filtros === 5 && abaCv.rotuloFiltros >= 1, 'P16 PAINEL: Filtros rotulados, com os 5 chips de sempre');
+  ok(abaCv.filtros === 6 && abaCv.rotuloFiltros >= 1, 'P16 PAINEL: Filtros rotulados, com os chips de sempre + o do Banco de Oportunidades (Etapa 63, 26 dez 2026)');
   ok(errors.length === 0, 'P17 PAINEL: zero erros de JS', errors.join(' | '));
   await page.close();
 }
