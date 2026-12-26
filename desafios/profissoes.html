@@ -794,6 +794,11 @@
       .v2-cartao{ display:flex; align-items:center; gap:7px; min-width:0; min-height:64px; border:2px solid var(--line); border-radius:14px; background:var(--card); box-shadow:var(--shadow); padding:11px; text-align:left; font-family:inherit; font-size:.95rem; font-weight:800; color:var(--ink); line-height:1.25; cursor:pointer; width:100%; }
       .v2-cartao .v2-icone{ font-size:1.2rem; line-height:1; flex:0 0 auto; }
       .v2-cartao .v2-rotulo{ flex:1 1 auto; min-width:0; }
+      /* ETAPA 67 (26 dez 2026): destaque da palavra "Acompanhar" no
+         cartão de candidaturas — pílula dourada da casa (#F5CE6B) com
+         texto azul-marinho (#102D50): legível no cartão claro (#EBF1F9)
+         e no modo escuro (#1B3050), sem regra extra por tema. */
+      .v2-destaque-acompanhar{ background:#F5CE6B; color:#102D50; border-radius:6px; padding:0 5px; font-weight:900; white-space:nowrap; }
       .v2-cartao .v2-seta{ flex:0 0 auto; font-size:.85rem; color:var(--ink-soft); transition:transform .2s ease; }
       /* Telas estreitas: métricas enxutas pros rótulos caberem SEM
          quebrar no meio da palavra (conferido nas capturas 360/390). */
@@ -1058,7 +1063,7 @@
 
         <!-- ============ TELA INICIAL V2 (ETAPA 50 — prévia V2 aprovada em 25 dez 2026) ============ -->
         <nav class="v2-painel" id="v2Painel" aria-label="Painel de acessos">
-          <button type="button" class="v2-cartao v2-azul" data-v2-cartao="candidaturas" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🔵</span><span class="v2-rotulo">Minhas candidaturas</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
+          <button type="button" class="v2-cartao v2-azul" data-v2-cartao="candidaturas" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🔵</span><span class="v2-rotulo"><strong class="v2-destaque-acompanhar">Acompanhar</strong> minhas candidaturas</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
           <button type="button" class="v2-cartao v2-azul" data-v2-cartao="vagas" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🔵</span><span class="v2-rotulo">Vagas de emprego</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
           <button type="button" class="v2-cartao v2-verde" data-v2-cartao="desafio" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🟢</span><span class="v2-rotulo">Desafio das Profissões</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
           <button type="button" class="v2-cartao v2-verde" data-v2-cartao="simular" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🟢</span><span class="v2-rotulo">Simular entrevista</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
@@ -1070,7 +1075,7 @@
 
         <section class="v2-expansao" id="v2Expansao" hidden aria-live="polite">
           <div class="v2-conteudo" id="v2-c-candidaturas" hidden>
-            <h3>🔵 Minhas candidaturas</h3>
+            <h3>🔵 <strong class="v2-destaque-acompanhar">Acompanhar</strong> minhas candidaturas</h3>
           <button type="button" class="v2-btn-recolher v2-btn-recolher-topo" data-v2-recolher>⬆ Voltar ao painel principal</button>
             <p>Acompanhe a sua candidatura usando o seu <strong>Código Único do Participante</strong>: é com ele que você consulta o seu currículo, vê quem visualizou e confere os convites de entrevista e os contatos das empresas.</p>
             <a class="v2-btn-acao" href="/participante/?ir=acompanhar">Acompanhar minha candidatura</a>
