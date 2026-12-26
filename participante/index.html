@@ -326,6 +326,13 @@
         <label for="env-celular">Seu celular (com DDD) — o mesmo do seu currículo</label>
         <input id="env-celular" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 99999-0000" />
         <div id="env-erro-tel"></div>
+        <div id="env-nove-box" class="escondido" role="alert" style="background:#fdecec;border:3px solid #d33;border-radius:12px;padding:14px 16px;margin-top:12px;line-height:1.55">
+          <p style="margin:0 0 8px;font-size:20px"><strong>⚠️ ATENÇÃO: esse número está com um 9 a mais!</strong></p>
+          <p style="margin:0 0 8px">Número que começa com <strong>2, 3 ou 4</strong> (como o <strong>2450-7370</strong>) <strong>NÃO tem o 9 na frente</strong>. Com o 9, esse número <strong>não existe</strong> — e o código por SMS <strong>nunca chegaria</strong> pra você. Por isso o envio <strong>ainda não foi concluído</strong>.</p>
+          <p style="margin:0 0 10px">O número certo é <strong id="env-nove-certo"></strong>. É só tocar no botão que a gente corrige pra você:</p>
+          <p style="margin:0"><button id="env-nove-usar" class="verde" type="button" style="font-size:17px;padding:13px 18px">✔ Usar <span id="env-nove-btn-num"></span></button></p>
+          <p class="muted pequeno" style="margin:8px 0 0">Se o seu número é outro, é só corrigir no campo aqui em cima.</p>
+        </div>
         <div style="background:#fdecec;border:1px solid #e5a3a3;border-radius:12px;padding:12px 14px;margin-top:12px;line-height:1.55">
           <p style="margin:0 0 8px">⚠️ <strong>Confira bem:</strong> cadastre aqui o <strong>MESMO número que está no seu currículo</strong> — é por ele que as empresas falam com você. Aproveite e confira se o celular do seu currículo está atualizado: quando você voltar para acompanhar, a gente confere o número com calma e te avisa se estiver diferente. Nada se perde.</p>
           <p style="margin:0 0 8px">⚠️ <strong>Olhe seu currículo antes de enviar:</strong> ele <strong>vai ser recepcionado do jeito que estiver</strong> — nada trava o seu envio. Mas fica o conselho: <strong>endereço completo da sua casa</strong> (rua e número) e <strong>número de documento pessoal</strong> (RG, CPF, PIS) são dados pessoais em excesso — <strong>não é recomendado</strong> deixar no currículo, porque isso pode não ajudar você. Se o seu tiver, quando você voltar para acompanhar, a gente te lembra com calma — e você decide: trocar o arquivo ou deixar como está. O seu currículo continua valendo dos dois jeitos.</p>
@@ -641,6 +648,26 @@
     if (n.length === 10 && '6789'.includes(n[2])) n = n.slice(0, 2) + '9' + n.slice(2);
     return n;
   }
+  // O "9 A MAIS" (Augusto, 25 dez 2026, 23:03): número que começa
+  // com 2, 3 ou 4 é FIXO e NÃO leva o 9 na frente — com o 9, o
+  // número NÃO EXISTE e o código por SMS nunca chega. A MESMA regra
+  // do servidor: devolve o número corrigido (sem o 9) quando o
+  // padrão inválido aparece (11 dígitos, 9 depois do DDD e o número
+  // começando com 2, 3 ou 4); '' quando está tudo certo. O 5 fica
+  // FORA da prevenção porque celular 95xxx existe de verdade (é
+  // faixa ambígua); celular legítimo e fixo de 10 dígitos passam
+  // sem fricção.
+  function noveAMaisCorrecao(v) {
+    const n = normalizarCelularDigitado(v);
+    if (n.length === 11 && n[2] === '9' && '234'.includes(n[3])) return n.slice(0, 2) + n.slice(3);
+    return '';
+  }
+  function formatarCelularBR(n) {
+    const d = String(n || '').replace(/\D/g, '');
+    if (d.length === 11) return `${d.slice(0, 2)} ${d.slice(2, 7)}-${d.slice(7)}`;
+    if (d.length === 10) return `${d.slice(0, 2)} ${d.slice(2, 6)}-${d.slice(6)}`;
+    return d;
+  }
   let sessao = { token: '', codigo: '' };
 
   // SESSÃO DE 24 HORAS NO APARELHO (ideia do Fábio, aprovada pelo
@@ -861,6 +888,10 @@
       e.nomeArquivo = data.nomeArquivo || '';
       e.finalNumero = data.finalNumero || '';
       e.finais = Array.isArray(data.finais) ? data.finais : [];
+      // O "9 A MAIS" (25 dez 2026): a prevenção do servidor devolve
+      // o número corrigido (sem o 9) pra tela oferecer em um toque.
+      e.noveAMais = Boolean(data.noveAMais);
+      e.celularSugerido = data.celularSugerido || '';
       throw e;
     }
     return data;
@@ -899,7 +930,17 @@
       $('codigo-confirmacao').focus();
       marcarProximo(2);
       $('passo-2').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch (e) { erro($('erro-passo1'), e.message); }
+    } catch (e) {
+      if (e.noveAMais && e.celularSugerido) {
+        // PREVENÇÃO DO "9 A MAIS" na volta (25 dez 2026): o SMS
+        // NÃO saiu — com o 9, o número não existe e o código nunca
+        // chegaria. Explicação grande + correção em um toque.
+        const sug = formatarCelularBR(e.celularSugerido);
+        $('erro-passo1').innerHTML = `<div class="erro">⚠️ <strong>Esse número está com um 9 a mais</strong> — e, com o 9, ele não existe: o código por SMS nunca chegaria pra você. Número que começa com <strong>2, 3 ou 4</strong> NÃO tem o 9 na frente. O número certo é <strong>${esc(sug)}</strong>:<p style="margin:12px 0 0"><button id="btn-usar-sugerido" class="dourado" type="button">✔ Usar ${esc(sug)}</button></p></div>`;
+        const bSug = $('btn-usar-sugerido');
+        if (bSug) bSug.addEventListener('click', () => { $('celular').value = sug; erro($('erro-passo1'), ''); $('celular').focus(); });
+      } else { erro($('erro-passo1'), e.message); }
+    }
     btn.disabled = false;
   }
   $('btn-enviar-codigo').addEventListener('click', pedirCodigoSms);
@@ -1535,6 +1576,18 @@
     });
     pintarDestinos();
     $('env-celular').addEventListener('input', esconderAlertaDivergencia);
+    // PREVENÇÃO DO "9 A MAIS" no Passo 4 (25 dez 2026): a caixa de
+    // atenção aparece NA HORA em que o padrão inválido é digitado
+    // (impossível de não ver) e o botão corrige em um toque. O
+    // concluir confere de novo (concluirEnvioNovo) e o servidor
+    // também barra (400 noveAMais) — três camadas, o número errado
+    // NÃO nasce. (As funções mostrar/esconderNoveAMais ficam no
+    // nível do script, junto do alerta de divergência.)
+    $('env-nove-usar').addEventListener('click', usarCorrecaoNoveAMais);
+    $('env-celular').addEventListener('input', () => {
+      const corr = noveAMaisCorrecao($('env-celular').value);
+      if (corr) mostrarNoveAMais(corr); else esconderNoveAMais();
+    });
     $('env-div-ver').addEventListener('click', verCurriculoAnexado);
     $('env-div-trocar').addEventListener('click', () => {
       esconderAlertaDivergencia();
@@ -1589,6 +1642,24 @@
     else if (vaga) okMsg(res, '✅ <strong>Sua escolha:</strong> enviar para a vaga que você escreveu aqui em cima.');
     else if (banco) okMsg(res, '✅ <strong>Sua escolha:</strong> guardar no Banco de Oportunidades.');
     else res.innerHTML = '';
+  }
+
+  // Caixa de prevenção do "9 A MAIS" no Passo 4 (25 dez 2026):
+  // grande e clara, com o número corrigido em um toque — o envio
+  // NÃO conclui com o número inválido (a pessoa corrige e segue).
+  let envNoveSugerido = '';
+  function mostrarNoveAMais(corrigido) {
+    envNoveSugerido = corrigido || '';
+    $('env-nove-certo').textContent = formatarCelularBR(envNoveSugerido);
+    $('env-nove-btn-num').textContent = formatarCelularBR(envNoveSugerido);
+    $('env-nove-box').classList.remove('escondido');
+  }
+  function esconderNoveAMais() { $('env-nove-box').classList.add('escondido'); }
+  function usarCorrecaoNoveAMais() {
+    if (envNoveSugerido) $('env-celular').value = formatarCelularBR(envNoveSugerido);
+    esconderNoveAMais();
+    erro($('env-erro-tel'), '');
+    $('env-celular').focus();
   }
 
   // Alerta de divergência do envio (409 do servidor): vermelho
@@ -1755,6 +1826,7 @@
   async function concluirEnvioNovo() {
     erro($('env-erro-concluir'), ''); erro($('env-erro-dest'), ''); erro($('env-erro-tel'), '');
     esconderAlertaDivergencia();
+    esconderNoveAMais();
     if (!envio.stagedToken) { erro($('env-erro-concluir'), 'Primeiro anexe seu currículo no Passo 1 — é ele que vai neste envio.'); $('env-passo1').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     // Sem sessão (fluxo novo): o envio NÃO pede código — mas exige o
     // celular digitado com DDD e a caixinha de conferência marcada
@@ -1764,6 +1836,12 @@
     if (!sessao.token) {
       const celDig = normalizarCelularDigitado($('env-celular').value);
       if (celDig.length < 10 || celDig.length > 11) { erro($('env-erro-tel'), 'Digite o seu celular com DDD no Passo 4 (10 ou 11 números) — é com ele que as empresas falam com você.'); $('env-passo4').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      // PREVENÇÃO DO "9 A MAIS" (25 dez 2026): com o 9 indevido, o
+      // envio NÃO conclui — a caixa de atenção assume o Passo 4 e a
+      // pessoa corrige em um toque (o servidor barra igual, se
+      // alguma coisa passar daqui).
+      const corrNove = noveAMaisCorrecao($('env-celular').value);
+      if (corrNove) { mostrarNoveAMais(corrNove); erro($('env-erro-tel'), '⚠️ Esse número está com um 9 a mais — confira o aviso logo aqui embaixo e corrija para concluir.'); $('env-nove-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       if (!$('env-confere-celular').checked) { erro($('env-erro-tel'), 'Antes de enviar, marque a caixinha de conferência do Passo 4: o celular cadastrado precisa ser o MESMO que está no seu currículo.'); $('env-confere-celular').focus(); return; }
     }
     const destinos = {};
@@ -1864,7 +1942,14 @@
     } catch (e) {
       $('env-status-concluir').innerHTML = '';
       btn.textContent = textoBtn;
-      if (e.divergenciaCelular) {
+      if (e.noveAMais) {
+        // O servidor barrou o "9 a mais" (defesa em profundidade):
+        // a caixa de prevenção assume o Passo 4 com a correção em
+        // um toque, usando o número sugerido da resposta.
+        mostrarNoveAMais(e.celularSugerido || noveAMaisCorrecao($('env-celular').value));
+        erro($('env-erro-tel'), e.message);
+        $('env-nove-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (e.divergenciaCelular) {
         // O servidor barrou na conferência do envio: o alerta
         // vermelho piscando assume a tela do Passo 4 — e a linha de
         // erro guarda o aviso curto (é ela que a guia de voz lê).
