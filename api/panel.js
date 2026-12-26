@@ -1544,6 +1544,39 @@ async function getGroupObs(groupId, codigo) {
   if (!groupId) return [];
   return kvGetJson(`panel:gobs:${groupId}:${codigo}`, []);
 }
+// ------------------------------------------------- recado ao candidato (ETAPA 64 — Fase 2C do desenho da Maga no painel)
+// TERCEIRO tipo de anotação, separado da observação privada (saveNote)
+// e da observação do grupo (addGroupObservation): o RECADO é escrito
+// pela equipe PARA o candidato ler na Área do Participante, no bloco
+// "✉️ Recados da equipe". Mora em panel:recados:<codigo> (lista, mais
+// antigo primeiro). Quem escreve é qualquer usuário do painel COM
+// ACESSO àquele candidato (a mesma régua de podeVerParticipante —
+// separação por empresa vale: quem não vê o candidato, não escreve,
+// não edita e não apaga recado dele). Editar: só quem escreveu (ou o
+// admin). Apagar: quem escreveu, o admin ou o nível diretoria
+// desbloqueado. Toda escrita/edição/remoção fica no histórico de
+// atividade de quem fez (logActivity) e no historico do próprio
+// registro enquanto ele existir. A exclusão definitiva (painel ou
+// autoexclusão) apaga a chave junto — recado não sobrevive ao cadastro.
+async function getCandidateNotes(codigo) {
+  const lista = await kvGetJson(`panel:recados:${codigo}`, []);
+  return Array.isArray(lista) ? lista : [];
+}
+function recadoPublico(rec, user) {
+  if (!rec) return null;
+  return {
+    id: rec.id,
+    texto: rec.texto || '',
+    registradoPor: rec.registradoPor
+      ? { nome: rec.registradoPor.nome || '', nomeFantasia: rec.registradoPor.nomeFantasia || '' }
+      : { nome: '', nomeFantasia: '' },
+    ts: rec.ts || '',
+    editadoEm: rec.editadoEm || null,
+    meu: Boolean(user && rec.registradoPor && rec.registradoPor.userId === user.id),
+    podeApagar: Boolean(user && rec.registradoPor
+      && (rec.registradoPor.userId === user.id || user.role === 'admin')),
+  };
+}
 // Visão do alerta para a tela: só é montada para usuário do MESMO grupo
 // (a chave já é por grupo — quem é de fora nem tem como endereçar).
 function groupAlertPublico(a, user) {
@@ -1735,6 +1768,12 @@ async function excluirParticipanteDefinitivo(p, motivo) {
   resumo.consultas = (cross.consultations || []).length;
   resumo.convites = (cross.invites || []).length;
   await kvCmd(['DEL', `panel:cross:${codigo}`]);
+
+  // ETAPA 64 (Fase 2C): os RECADOS AO CANDIDATO também morrem na
+  // exclusão definitiva — recado é dado da pessoa; apagado o cadastro,
+  // some junto, como todo o resto.
+  resumo.recadosApagados = (await getCandidateNotes(codigo)).length;
+  await kvCmd(['DEL', `panel:recados:${codigo}`]);
 
   const gruposDoCodigo = await kvCmd(['SMEMBERS', `panel:galert:bycode:${codigo}`]);
   for (const g of gruposDoCodigo) {
@@ -2901,7 +2940,7 @@ module.exports = async (req, res) => {
     // --- TODA ação que recebe código de participante exige código SÓ
     // NUMÉRICO: a recusa (400) acontece aqui, antes de qualquer leitura ou
     // escrita, para nenhuma ação precisar repetir a checagem.
-    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'registerNaoContratacao', 'removeNaoContratacao', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert', 'excluirParticipante', 'limparHistoricoParticipante', 'excluirCurriculo', 'anexarDocumentoContratacao', 'listarDocumentosContratacao', 'excluirDocumentoContratacao'];
+    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'registerNaoContratacao', 'removeNaoContratacao', 'setGroupAlert', 'addGroupObservation', 'addCandidateNote', 'editCandidateNote', 'removeCandidateNote', 'dismissImportAlert', 'excluirParticipante', 'limparHistoricoParticipante', 'excluirCurriculo', 'anexarDocumentoContratacao', 'listarDocumentosContratacao', 'excluirDocumentoContratacao'];
     let codigoAcao = null;
     // Item 25: o setGroupAlert também aceita o código da série IMP
     // ("IMP-0049") — é a entrada da pasta 🔴 Candidatos em Alerta a
@@ -3526,6 +3565,11 @@ module.exports = async (req, res) => {
           groupAlertImportado,
           groupImportAlert: groupImportPublico(minhaEntradaImportada),
           groupObservations: minhasObsGrupo,
+          // ETAPA 64 (Fase 2C): os recados AO CANDIDATO deste código,
+          // mais recente primeiro — o cartão mostra a lista no bloco
+          // "✉️ Recado ao candidato" (escrever/editar/apagar pelas
+          // ações addCandidateNote/editCandidateNote/removeCandidateNote).
+          candidateNotes: (await getCandidateNotes(codigo)).slice().reverse().map((r) => recadoPublico(r, user)),
           myGroup: meuGrupoReg ? { groupId: meuGrupoReg.groupId, unidades: meuGrupoReg.unidades || [] } : null,
           cross: {
             consultedByMe: true,
@@ -4003,6 +4047,109 @@ module.exports = async (req, res) => {
         await logActivity(st, `Salvou observação do grupo no código ${codigo}.`);
         await saveState(st);
         return send(200, { ok: true, observacao: obs });
+      }
+      case 'addCandidateNote': {
+        // RECADO AO CANDIDATO (ETAPA 64 — Fase 2C): a equipe escreve e
+        // o CANDIDATO lê na Área dele ("✉️ Recados da equipe"). Não é
+        // observação interna: é comunicação com a pessoa — linguagem
+        // suave é regra do desenho (o aviso anti-promessa mora na
+        // tela; aqui o servidor guarda texto, autor e histórico).
+        // Escrever NÃO exige celular validado (a validação é do
+        // candidato, para ELE abrir a Área e ler).
+        const codigo = codigoAcao;
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        if (!(await podeVerParticipante(user, p))) return send(404, { error: 'Participante não encontrado.' });
+        const texto = String(body.texto || '').trim().slice(0, 1000);
+        if (!texto) return send(400, { error: 'Escreva o recado.' });
+        const recado = await withLock(`recados:${codigo}`, async () => {
+          const lista = await getCandidateNotes(codigo);
+          const item = {
+            id: `rec-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`,
+            texto,
+            registradoPor: {
+              userId: user.id, nome: firstName(user.ident.nome),
+              nomeFantasia: user.ident.nomeFantasia, centroCusto: user.ident.centroCusto,
+            },
+            ts: now(),
+            editadoEm: null,
+            historico: [{ acao: 'escreveu', userId: user.id, ts: now() }],
+          };
+          lista.push(item);
+          await kvSetJson(`panel:recados:${codigo}`, lista.slice(-200));
+          return item;
+        });
+        const st = await loadState();
+        await logActivity(st, `Escreveu um recado ao candidato do código ${codigo} (ele lê na Área dele).`);
+        await saveState(st);
+        return send(200, { ok: true, recado: recadoPublico(recado, user) });
+      }
+      case 'editCandidateNote': {
+        // Editar recado: só quem ESCREVEU (ou o admin). O texto novo
+        // substitui o antigo, editadoEm é marcado e a edição entra no
+        // historico do registro + na atividade de quem editou.
+        const codigo = codigoAcao;
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        if (!(await podeVerParticipante(user, p))) return send(404, { error: 'Participante não encontrado.' });
+        const recadoId = String(body.recadoId || '');
+        if (!recadoId) return send(400, { error: 'Recado não identificado.' });
+        const texto = String(body.texto || '').trim().slice(0, 1000);
+        if (!texto) return send(400, { error: 'Escreva o recado.' });
+        const resultado = await withLock(`recados:${codigo}`, async () => {
+          const lista = await getCandidateNotes(codigo);
+          const item = lista.find((r) => r.id === recadoId);
+          if (!item) return { status: 404, error: 'Recado não encontrado.' };
+          if (!(item.registradoPor && item.registradoPor.userId === user.id) && user.role !== 'admin') {
+            const donoRotulo = item.registradoPor
+              ? (item.registradoPor.nomeFantasia ? `${item.registradoPor.nome} · ${item.registradoPor.nomeFantasia}` : (item.registradoPor.nome || ''))
+              : '';
+            return { status: 403, error: `Só quem escreveu o recado pode editar${donoRotulo ? ` — este é de ${donoRotulo}` : ''}.` };
+          }
+          item.texto = texto;
+          item.editadoEm = now();
+          item.historico = [...(item.historico || []), { acao: 'editou', userId: user.id, ts: now() }].slice(-20);
+          await kvSetJson(`panel:recados:${codigo}`, lista);
+          return { status: 200, item };
+        });
+        if (resultado.status !== 200) return send(resultado.status, { error: resultado.error });
+        const st = await loadState();
+        await logActivity(st, `Editou um recado ao candidato do código ${codigo}.`);
+        await saveState(st);
+        return send(200, { ok: true, recado: recadoPublico(resultado.item, user) });
+      }
+      case 'removeCandidateNote': {
+        // Apagar recado: quem escreveu, o admin ou o nível DIRETORIA
+        // desbloqueado. Apagado some da Área de verdade (sai da lista);
+        // o rastro fica na atividade de quem apagou.
+        const codigo = codigoAcao;
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        if (!(await podeVerParticipante(user, p))) return send(404, { error: 'Participante não encontrado.' });
+        const recadoId = String(body.recadoId || '');
+        if (!recadoId) return send(400, { error: 'Recado não identificado.' });
+        const resultado = await withLock(`recados:${codigo}`, async () => {
+          const lista = await getCandidateNotes(codigo);
+          const item = lista.find((r) => r.id === recadoId);
+          if (!item) return { status: 404, error: 'Recado não encontrado.' };
+          const souAutor = Boolean(item.registradoPor && item.registradoPor.userId === user.id);
+          if (!souAutor && user.role !== 'admin' && !diretoriaDesbloqueada(session, user)) {
+            const donoRotulo = item.registradoPor
+              ? (item.registradoPor.nomeFantasia ? `${item.registradoPor.nome} · ${item.registradoPor.nomeFantasia}` : (item.registradoPor.nome || ''))
+              : '';
+            return { status: 403, error: `Só quem escreveu o recado (ou a diretoria) pode apagar${donoRotulo ? ` — este é de ${donoRotulo}` : ''}.` };
+          }
+          await kvSetJson(`panel:recados:${codigo}`, lista.filter((r) => r.id !== recadoId));
+          return { status: 200 };
+        });
+        if (resultado.status !== 200) return send(resultado.status, { error: resultado.error });
+        const st = await loadState();
+        await logActivity(st, `Apagou um recado ao candidato do código ${codigo}.`);
+        await saveState(st);
+        return send(200, { ok: true });
       }
       case 'importGroupList': {
         // IMPORTAÇÃO EM MASSA DA LISTA DO GRUPO (item 10), RE-GATE do
