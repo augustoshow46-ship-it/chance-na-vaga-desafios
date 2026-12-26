@@ -286,6 +286,36 @@ function soDigitos(v) {
   if (n.length === 10 && '6789'.includes(n[2])) n = `${n.slice(0, 2)}9${n.slice(2)}`;
   return n;
 }
+// ===== BLITZ DE FORMATOS DO DDD (Etapa 60 — Augusto, 26 dez 2026,
+// 10:20–10:23, URGÊNCIA: candidatos travados ouvindo que "o DDD tá
+// errado") =====
+// A normalização ÚNICA do sistema é o soDigitos acima (a página tem
+// a gêmea dela, normalizarCelularDigitado): qualquer jeito de
+// digitar entra — tudo junto, com espaços, com traço em qualquer
+// bloco ("11 9 8765-4321", "1198765-4321"), com parênteses, com o 0
+// de tronco (011…, 01511…), com o 55 do Brasil colado ou separado
+// (5511…, +55 11…), com o 00 internacional. O que a blitz ADICIONA é
+// a sanidade do DDD e mensagens que ENSINAM em vez de barrar seco:
+//   - DDD INEXISTENTE (10, 20, 30… — a lista real é a mesma do
+//     extrator de currículos e do painel): aí sim barra, mas com a
+//     mensagem dizendo o que conferir. Número com DDD de verdade,
+//     em QUALQUER formato, NÃO é mais rejeitado por formato.
+//   - COMPRIMENTO IMPOSSÍVEL (sem DDD, dígito faltando/sobrando):
+//     a mensagem nova explica a conta (DDD 2 + número 9 ou 8) e
+//     lista os formatos aceitos — nada de "DDD errado" seco.
+// A correção do "9 a mais" (Etapa 53-A) segue valendo e roda DEPOIS
+// da normalização, sobre o número já canônico — inclusive quando o
+// 9 a mais vem embrulhado em 011/55/+55 (a correcaoNoveAMais já
+// normaliza por dentro).
+const DDDS_VALIDOS = new Set(('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99').split(' '));
+function dddExiste(celNormalizado) {
+  return DDDS_VALIDOS.has(String(celNormalizado || '').slice(0, 2));
+}
+const ERRO_FORMATO_CELULAR = 'Não consegui reconhecer esse número. Digite o celular com DDD assim: primeiro os 2 números do DDD da sua cidade, depois o número (9 dígitos no celular, 8 no telefone fixo). Pode digitar do seu jeito — tudo junto, com espaços, com traço, com parênteses, com 0 na frente ou com o 55 do Brasil — que a gente entende.';
+function erroDddInexistente(celNormalizado) {
+  const dd = String(celNormalizado || '').slice(0, 2);
+  return `O DDD ${dd} não existe no Brasil. Confira o DDD da sua cidade: são os 2 primeiros números do seu telefone (por exemplo, 11 é São Paulo, 21 é Rio de Janeiro, 31 é Belo Horizonte e 85 é Fortaleza). Confira o DDD e tente de novo.`;
+}
 // Código do participante: SÓ dígitos (mesma regra do api/panel.js).
 function codigoNumerico(codigo) {
   const c = String(codigo == null ? '' : codigo).trim();
@@ -1089,7 +1119,14 @@ module.exports = async (req, res) => {
     if (action === 'solicitarConfirmacao') {
       const cel = soDigitos(body.celular);
       if (cel.length < 10 || cel.length > 11) {
-        return send(400, { error: 'Digite o celular com DDD (o mesmo do seu currículo).' });
+        return send(400, { error: ERRO_FORMATO_CELULAR });
+      }
+      // BLITZ DDD (Etapa 60): DDD que não existe no Brasil barra
+      // AQUI, com a explicação — antes, o SMS era "enviado" pra um
+      // número impossível e o código nunca chegava (a pessoa ficava
+      // travada achando que o problema era o formato).
+      if (!dddExiste(cel)) {
+        return send(400, { error: erroDddInexistente(cel), dddInexistente: true });
       }
       // O "9 A MAIS" (25 dez 2026): SMS pra número com o 9 indevido
       // é SMS jogado fora — o número não existe e o código nunca
@@ -1130,8 +1167,19 @@ module.exports = async (req, res) => {
     if (action === 'confirmarCodigo') {
       const cel = soDigitos(body.celular);
       const digitado = String(body.codigo || '').replace(/\D/g, '');
-      if (cel.length < 10 || !/^\d{6}$/.test(digitado)) {
-        return send(400, { error: 'Digite o celular e o código de 6 dígitos que chegou nele.' });
+      if (!/^\d{6}$/.test(digitado)) {
+        return send(400, { error: 'Digite o código de 6 dígitos que chegou no seu celular.' });
+      }
+      // BLITZ DDD (Etapa 60): o número pode vir em qualquer formato
+      // (a chave da confirmação é o número CANÔNICO, então pedir num
+      // formato e confirmar em outro casa do mesmo jeito); o que
+      // barra é comprimento impossível ou DDD inexistente — com a
+      // explicação, nunca com erro seco.
+      if (cel.length < 10 || cel.length > 11) {
+        return send(400, { error: ERRO_FORMATO_CELULAR });
+      }
+      if (!dddExiste(cel)) {
+        return send(400, { error: erroDddInexistente(cel), dddInexistente: true });
       }
       const chaveCel = sha256(cel);
       const reg = await kvGetJson(`part:confirm:${chaveCel}`, null);
@@ -1196,8 +1244,19 @@ module.exports = async (req, res) => {
       const codigo = codigoNumerico(codigoBruto);
       if (codigoBruto && !codigo) return send(400, { error: ERRO_CODIGO });
       const cel = soDigitos(body.celular);
-      if (!codigo || cel.length < 10 || cel.length > 11) {
+      if (!codigo) {
         return send(400, { error: 'Digite o seu Código Único e o celular com DDD para eu conferir.' });
+      }
+      // BLITZ DDD (Etapa 60): formato impossível ou DDD inexistente
+      // respondem com a explicação do que conferir (a página trata o
+      // 400 como "incerto" e libera o botão do SMS, onde o pedido
+      // mostra a mesma explicação) — número válido em qualquer
+      // formato segue pra conferência normalmente.
+      if (cel.length < 10 || cel.length > 11) {
+        return send(400, { error: ERRO_FORMATO_CELULAR });
+      }
+      if (!dddExiste(cel)) {
+        return send(400, { error: erroDddInexistente(cel), dddInexistente: true });
       }
       if (await isTombstonedFormas(codigo, cel)) {
         return send(200, { ok: true, veredito: 'nao-encontrado' });
@@ -1457,7 +1516,13 @@ module.exports = async (req, res) => {
       const envioValidado = Boolean(sessao);
       if (!envioValidado) {
         if (celSessao.length < 10 || celSessao.length > 11) {
-          return send(400, { error: 'Digite o celular com DDD no Passo 4 — é por ele que as empresas encontram você.' });
+          return send(400, { error: ERRO_FORMATO_CELULAR });
+        }
+        // BLITZ DDD (Etapa 60): DDD inexistente barra no envio com
+        // a explicação — o cadastro NÃO nasce com um DDD impossível
+        // (que travaria a pessoa na volta, sem SMS e sem acesso).
+        if (!dddExiste(celSessao)) {
+          return send(400, { error: erroDddInexistente(celSessao), dddInexistente: true });
         }
         // PREVENÇÃO DO "9 A MAIS" (Augusto, 25 dez 2026, 23:03):
         // sem sessão, o celular dono do envio é o DIGITADO — se ele
@@ -2121,6 +2186,13 @@ module.exports.ERRO_SEM_PARTICIPACAO = ERRO_SEM_PARTICIPACAO;
 module.exports.ERRO_SESSAO = ERRO_SESSAO;
 module.exports.ERRO_CODIGO = ERRO_CODIGO;
 module.exports.codigoNumerico = codigoNumerico;
+module.exports.soDigitos = soDigitos;
+module.exports.dddExiste = dddExiste;
+module.exports.DDDS_VALIDOS = DDDS_VALIDOS;
+module.exports.ERRO_FORMATO_CELULAR = ERRO_FORMATO_CELULAR;
+module.exports.erroDddInexistente = erroDddInexistente;
+module.exports.celularBateTolerante = celularBateTolerante;
+module.exports.correcaoNoveAMais = correcaoNoveAMais;
 module.exports.STAGE_TTL_S = STAGE_TTL_S;
 module.exports.RESULT_TTL_S = RESULT_TTL_S;
 module.exports.ORIGENS_VAGA = ORIGENS_VAGA;
