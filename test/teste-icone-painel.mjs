@@ -151,6 +151,30 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
+  // ETAPA 63 (26 dez 2026): a auditoria A–Z corrigiu o id duplicado
+  // do Admin (o botão virou aba-admin-btn), ganhou o filtro Banco em
+  // Currículos (+ o contador tocável) e o verdinho oficial de 28px.
+  // A prova desfaz TAMBÉM a Etapa 63 — ANTES da 62, porque a troca
+  // da referência dentro do inicio-painel-js precisa acontecer com
+  // o script ainda presente (a 62 o remove inteiro).
+  if (localizou) {
+    const desfazer63 = [
+      ['<button data-aba="admin" id="aba-admin-btn" class="escondido">🛡️ Admin</button>', '<button data-aba="admin" id="aba-admin" class="escondido">🛡️ Admin</button>'],
+      ["$('aba-admin-btn').classList.toggle('escondido', me.role !== 'admin');", "$('aba-admin').classList.toggle('escondido', me.role !== 'admin');"],
+      ["var abaAdmin = el('aba-admin-btn');", "var abaAdmin = el('aba-admin');"],
+      ['\n          <button data-filtro="banco">🗂️ Banco de Oportunidades</button>', ''],
+      ["\n    if (cvFiltroAtual === 'banco') return (m.caminhos || []).includes('banco');", ''],
+      [/<span class="contador" style="cursor:pointer"[^>]*>Banco de Oportunidades: \$\{c\.banco\} 👆<\/span>/, '<span class="contador">Banco de Oportunidades: ${c.banco}</span>'],
+      [/M17\.472 14\.382[\s\S]*?8\.413Z/, 'M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z'],
+      ['.wa-icone svg{width:28px;height:28px;fill:#25D366}', '.wa-icone svg{width:20px;height:20px;fill:#25D366}'],
+      ['.wa-icone{display:inline-flex;vertical-align:-8px;margin-left:6px;line-height:0}', '.wa-icone{display:inline-flex;vertical-align:-4px;margin-left:5px;line-height:0}'],
+      ['// ÍCONE VERDINHO DO WHATSAPP — glifo OFICIAL do WhatsApp (balão\n// com telefone) e MAIOR (28px), correção da Etapa 63 (26 dez\n// 2026, pedido dele às 13:43): o desenho anterior era um fone\n// genérico de 20px — "uma coisinha verdinha, pequenininha, bem\n// sumida", nas palavras dele; ele não reconhecia o WhatsApp.\n', ''],
+    ];
+    for (const [de, para] of desfazer63) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
   // ETAPA 62 (26 dez 2026): a TELA INICIAL do painel (aba Início,
   // contadores, fila, grade e o script inicio-painel-js) entrou
   // DEPOIS das Etapas 59/61. A prova de aditividade desfaz TAMBÉM a
@@ -171,7 +195,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
