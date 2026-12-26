@@ -34,6 +34,53 @@
   .nota-destaque{ outline:3px solid #F4A72A !important; outline-offset:2px; }
   @media (prefers-reduced-motion: reduce){ .btn-mic.ouvindo{ animation:none } }
 </style>
+<style id="inicio-painel-css">
+  /* ETAPA 62 — TELA INICIAL do painel (Fase 1 da reorganização,
+     aprovada pelo Augusto em 26 dez 2026): botão da Maga, busca
+     unificada, 4 contadores, fila de trabalho e grade de módulos.
+     MOBILE PRIMEIRO (320px sem rolagem horizontal, alvos de toque
+     de 44px+) e DESKTOP aproveitado (contadores e grade em 4
+     colunas, fila com respiro) — padrão responsivo permanente.
+     Cores oficiais: #102D50/#174B83, verde #16803D, âmbar só na
+     pendência. */
+  #btn-maga-inicio{ width:100%; background:#16803D; color:#fff; border:none; border-radius:12px; padding:16px; font-size:18px; font-weight:800; min-height:56px; margin:2px 0 10px; cursor:pointer; font-family:inherit; }
+  #btn-maga-inicio:active{ transform:scale(.99); }
+  .inicio-busca-linha{ display:flex; gap:8px; align-items:stretch; }
+  .inicio-busca-linha > input{ flex:1 1 auto; min-width:0; }
+  .inicio-busca-linha > button{ flex:0 0 auto; }
+  #inicio-cep-link{ background:none; border:none; color:#174B83; font-weight:700; font-size:15px; padding:10px 4px; min-height:44px; cursor:pointer; text-decoration:underline; font-family:inherit; }
+  .inicio-contadores{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin:0 0 14px; }
+  .inicio-contador{ border-radius:14px; padding:14px 12px; text-align:left; border:2px solid #dbe4ee; background:#fff; min-height:78px; cursor:pointer; font-family:inherit; color:#102D50; }
+  .inicio-contador .num{ display:block; font-size:30px; font-weight:800; line-height:1.05; }
+  .inicio-contador .rot{ display:block; font-size:14px; font-weight:700; margin-top:2px; }
+  .inicio-contador.novos{ border-color:#174B83; } .inicio-contador.novos .num{ color:#174B83; }
+  .inicio-contador.analise{ border-color:#c9a227; } .inicio-contador.analise .num{ color:#8a6508; }
+  .inicio-contador.entrevistas{ border-color:#16803D; } .inicio-contador.entrevistas .num{ color:#16803D; }
+  .inicio-contador.pendencias{ border-color:#E9A01B; background:#FFF8E6; } .inicio-contador.pendencias .num{ color:#8a5a00; }
+  .fila-item{ display:flex; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid #e3eaf2; }
+  .fila-item:last-child{ border-bottom:none; }
+  .fila-dados{ flex:1 1 auto; min-width:0; }
+  .fila-nome{ font-weight:800; font-size:16px; overflow-wrap:anywhere; }
+  .fila-meta{ font-size:13px; color:#44546a; overflow-wrap:anywhere; }
+  .fila-selo{ display:inline-block; background:#174B83; color:#fff; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:800; vertical-align:1px; }
+  .fila-abrir{ flex:0 0 auto; min-height:48px; padding:10px 14px; border:none; border-radius:10px; background:#174B83; color:#fff; font-weight:800; font-size:15px; cursor:pointer; font-family:inherit; }
+  #fila-ordem{ min-height:44px; border-radius:10px; border:2px solid #174B83; background:#fff; color:#174B83; font-weight:800; font-size:14px; padding:8px 12px; cursor:pointer; font-family:inherit; }
+  #fila-mais{ width:100%; min-height:48px; margin-top:10px; border-radius:10px; border:2px solid #174B83; background:#fff; color:#174B83; font-weight:800; font-size:15px; cursor:pointer; font-family:inherit; }
+  .inicio-grade{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .inicio-modulo{ min-height:64px; border-radius:12px; border:2px solid #dbe4ee; background:#f5f8fc; color:#102D50; font-size:16px; font-weight:800; padding:12px 8px; cursor:pointer; font-family:inherit; }
+  .inicio-modulo:active{ transform:scale(.99); }
+  .inicio-nota{ font-size:13px; color:#44546a; margin:8px 2px 0; }
+  /* Correção do portão responsivo da Etapa 62: SÓ nas telas bem estreitas (até 340px) o cabeçalho do painel (nome do usuário + botões Editar/Sair lado a lado) estourava a tela e a página rolava de lado; com a quebra de linha ele cabe. De 360px pra cima o cabeçalho fica exatamente como sempre foi. */
+  @media (max-width:340px){
+    #tela-painel .topo-user{ flex-wrap:wrap; }
+    #tela-painel .topo-user .linha{ flex-wrap:wrap; min-width:0; max-width:100%; }
+  }
+  @media (min-width:720px){
+    .inicio-contadores{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+    .inicio-grade{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+    .fila-item{ padding:12px 4px; }
+  }
+</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -568,7 +615,8 @@
     </div>
 
     <div class="abas">
-      <button data-aba="consulta" class="ativa">🔎 Consultar</button>
+      <button data-aba="inicio" id="aba-inicio-btn" class="ativa">🏠 Início</button>
+      <button data-aba="consulta">🔎 Consultar</button>
       <button data-aba="anunciar" id="aba-anunciar-btn">📣 Anunciar Vaga</button>
       <button data-aba="meuspedidos" id="aba-meuspedidos-btn">📁 Meus pedidos de anúncio</button>
       <button data-aba="curriculos">📄 Currículos</button>
@@ -584,8 +632,62 @@
       <button data-aba="empresas" id="aba-empresas-btn">🏢 Empresas e Vagas</button>
     </div>
 
+    <!-- ETAPA 62 — INÍCIO: a nova tela inicial do painel (Fase 1 da
+         reorganização aprovada pelo Augusto em 26 dez 2026). Busca
+         unificada (despacha pras buscas de sempre da aba Consultar),
+         botão da Maga (nesta fase ele chama o MICROFONE da busca — a
+         conversa é a Fase 2, desenho separado), os 4 contadores reais
+         (ação resumoInicio), a FILA DE TRABALHO por ordem de chegada
+         e a grade de módulos que NAVEGA pras abas de sempre. Nenhum
+         conteúdo duplicado: nada aqui repete lista de outra aba. -->
+    <div id="aba-inicio">
+      <div class="cartao" id="inicio-busca-box">
+        <h2>🏠 Início</h2>
+        <button id="btn-maga-inicio" type="button">🎙️ Falar com a Maga</button>
+        <p id="maga-inicio-aviso" class="muted escondido" style="margin:0 0 8px"></p>
+        <div class="inicio-busca-linha">
+          <input id="busca-inicio" autocomplete="off" placeholder="Nome, código, telefone ou cargo" />
+          <button id="btn-busca-inicio" class="fixo" type="button">Pesquisar</button>
+        </div>
+        <p id="busca-inicio-status" class="voz-status" aria-live="polite"></p>
+        <div id="busca-inicio-erro"></div>
+        <button id="inicio-cep-link" type="button">+ Consulta avançada por CEP</button>
+        <p class="muted" style="margin:2px 0 0">A busca só localiza: o cartão do candidato só abre — e só registra a sua consulta — quando você tocar em abrir a ficha, como sempre.</p>
+      </div>
+      <div class="inicio-contadores" id="inicio-contadores">
+        <button class="inicio-contador novos" id="btn-cont-novos" type="button"><span class="num" id="cont-novos">–</span><span class="rot">🟦 Novos</span></button>
+        <button class="inicio-contador analise" id="btn-cont-analise" type="button"><span class="num" id="cont-analise">–</span><span class="rot">🟨 Em análise</span></button>
+        <button class="inicio-contador entrevistas" id="btn-cont-entrevistas" type="button"><span class="num" id="cont-entrevistas">–</span><span class="rot">🟩 Entrevistas</span></button>
+        <button class="inicio-contador pendencias" id="btn-cont-pendencias" type="button"><span class="num" id="cont-pendencias">–</span><span class="rot">🟧 Pendências</span></button>
+      </div>
+      <div class="cartao" id="inicio-fila-box">
+        <h2>📋 Fila de trabalho</h2>
+        <p class="muted" style="margin-top:0">Quem chegou primeiro é atendido primeiro: participantes que <strong>ainda ninguém abriu</strong>, em ordem de chegada.</p>
+        <div class="linha" style="align-items:center">
+          <span id="fila-info" class="muted" style="flex:1 1 auto"></span>
+          <button id="fila-ordem" type="button">Mais antigos primeiro ▾</button>
+        </div>
+        <div id="fila-lista"></div>
+        <button id="fila-mais" type="button" class="escondido">Ver mais</button>
+      </div>
+      <div class="cartao" id="inicio-modulos-box">
+        <h2>🧭 Módulos</h2>
+        <div class="inicio-grade" id="inicio-grade">
+          <button class="inicio-modulo" type="button" data-destino="curriculos">📄 Currículos</button>
+          <button class="inicio-modulo" type="button" data-destino="empresas">🏢 Empresas e Vagas</button>
+          <button class="inicio-modulo" type="button" data-destino="pastas">📅 Entrevistas</button>
+          <button class="inicio-modulo" type="button" data-destino="anunciar">📣 Anúncios</button>
+          <button class="inicio-modulo" type="button" data-destino="pendentes">⏳ Pendências</button>
+          <button class="inicio-modulo" type="button" data-destino="soparticiparam">🎯 Participações</button>
+          <button class="inicio-modulo" type="button" data-destino="dialogo">📝 Minha atividade</button>
+          <button class="inicio-modulo" type="button" data-destino="admin" id="modulo-admin">⚙️ Administração</button>
+        </div>
+      </div>
+    </div>
+    <!-- /ETAPA 62 — INÍCIO -->
+
     <!-- CONSULTA -->
-    <div id="aba-consulta">
+    <div id="aba-consulta" class="escondido">
       <div class="cartao">
         <h2>🔍 Pesquisar candidato</h2>
         <p class="muted" style="margin-top:0">Um cartão só para achar a pessoa: preencha <strong>um</strong> dos campos — <strong>pelo código</strong>, <strong>pelo celular</strong>, <strong>pelo nome completo</strong> ou <strong>pelo cargo ou profissão</strong> — e toque em <strong>Pesquisar</strong>. Logo abaixo, a <strong>busca por CEP</strong> acha quem mora perto da vaga. A busca só localiza: o cartão detalhado só abre — e só registra a sua consulta — quando você tocar em <strong>Ver cartão completo</strong>, como sempre.</p>
@@ -3975,6 +4077,220 @@ $('an-conf-outra').addEventListener('click', () => {
       var mo = new MutationObserver(function () { ligarDoCartao(); });
       mo.observe(resultado, { childList: true });
     }
+  })();
+  </script>
+  <script id="inicio-painel-js">
+  /* ETAPA 62 — TELA INICIAL do painel (Fase 1 da reorganização):
+     resumo (contadores + fila) da ação resumoInicio, busca unificada
+     que DESPACHA pras buscas de sempre da aba Consultar (nenhuma
+     busca nova), botão da Maga que nesta fase chama o MICROFONE da
+     busca (a conversa com a Maga é a Fase 2 — nada de tela falsa) e
+     a grade de módulos navegando pras abas existentes. A voz só
+     PREENCHE o campo: quem pesquisa é o toque no Pesquisar. */
+  (function () {
+    'use strict';
+    var TAM = 10;
+    var fila = [];
+    var ordem = 'antigos';
+    var mostra = TAM;
+    var carregou = false;
+    function el(id) { return document.getElementById(id); }
+    function abaBtn(nome) { return document.querySelector('button[data-aba="' + nome + '"]'); }
+    function irParaAba(nome) { var b = abaBtn(nome); if (b) b.click(); }
+
+    // O handler de abas de sempre não conhece a seção nova: quem
+    // escolhe outra aba esconde o Início; quem escolhe o Início
+    // recarrega o resumo (número fresco a cada visita).
+    document.querySelectorAll('button[data-aba]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var ini = el('aba-inicio');
+        if (!ini) return;
+        if (b.dataset.aba === 'inicio') { carregarInicio(); }
+        else { ini.classList.add('escondido'); }
+      });
+    });
+
+    async function carregarInicio() {
+      var abaAdmin = el('aba-admin');
+      var modAdmin = el('modulo-admin');
+      if (abaAdmin && modAdmin) modAdmin.classList.toggle('escondido', abaAdmin.classList.contains('escondido'));
+      try {
+        var r = await api('resumoInicio', {});
+        var c = (r && r.contadores) || {};
+        el('cont-novos').textContent = c.novos != null ? String(c.novos) : '–';
+        el('cont-analise').textContent = c.emAnalise != null ? String(c.emAnalise) : '–';
+        el('cont-entrevistas').textContent = c.entrevistas != null ? String(c.entrevistas) : '–';
+        el('cont-pendencias').textContent = c.pendencias != null ? String(c.pendencias) : '–';
+        fila = Array.isArray(r.fila) ? r.fila.slice() : [];
+        if (ordem === 'recentes') fila.reverse();
+        mostra = TAM;
+        desenharFila(r.filaTotal != null ? r.filaTotal : fila.length);
+      } catch (e) {
+        var fl = el('fila-lista');
+        if (fl) fl.innerHTML = '<p class="muted">Não consegui carregar o resumo agora — toque na aba 🏠 Início de novo para tentar outra vez.</p>';
+      }
+    }
+
+    function desenharFila(total) {
+      var box = el('fila-lista');
+      if (!box) return;
+      if (!fila.length) {
+        box.innerHTML = '<p class="muted" style="margin:8px 0 2px">🎉 Fila vazia: quem chegou já foi aberto por alguém.</p>';
+        el('fila-info').textContent = '';
+        el('fila-mais').classList.add('escondido');
+        return;
+      }
+      var partes = [];
+      var visiveis = fila.slice(0, mostra);
+      for (const f of visiveis) {
+        var meta = [];
+        if (f.recebidoRotulo) meta.push('🕐 ' + f.recebidoRotulo);
+        if (f.area) meta.push('🎯 ' + f.area);
+        if (f.vaga) meta.push('💼 ' + f.vaga);
+        partes.push('<div class="fila-item"><div class="fila-dados">'
+          + '<div class="fila-nome">' + esc(f.nome || 'Participante') + ' <span class="fila-selo">NOVO</span></div>'
+          + '<div class="fila-meta">' + esc(meta.join(' · ')) + ' · código ' + esc(f.codigo) + '</div>'
+          + '</div><button type="button" class="fila-abrir" data-codigo="' + esc(f.codigo) + '">Abrir ficha</button></div>');
+      }
+      box.innerHTML = partes.join('');
+      el('fila-info').textContent = total + ' na fila · mostrando ' + visiveis.length;
+      el('fila-mais').classList.toggle('escondido', mostra >= fila.length);
+    }
+
+    el('fila-lista').addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('.fila-abrir') : null;
+      if (t) consultarCodigo(t.getAttribute('data-codigo'));
+    });
+    el('fila-ordem').addEventListener('click', function () {
+      ordem = ordem === 'antigos' ? 'recentes' : 'antigos';
+      fila.reverse();
+      mostra = TAM;
+      el('fila-ordem').textContent = ordem === 'antigos' ? 'Mais antigos primeiro ▾' : 'Mais recentes primeiro ▾';
+      desenharFila(fila.length);
+    });
+    el('fila-mais').addEventListener('click', function () { mostra += TAM; desenharFila(fila.length); });
+
+    async function buscarInicio() {
+      var campo = el('busca-inicio');
+      var bruto = (campo.value || '').trim();
+      erro(el('busca-inicio-erro'), '');
+      if (!bruto) { erro(el('busca-inicio-erro'), 'Digite um nome, código, telefone ou cargo para pesquisar.'); return; }
+      var digitos = bruto.replace(/\D/g, '');
+      var soDigitos = digitos.length > 0 && bruto.replace(/[\d\s()+-]/g, '') === '';
+      if (soDigitos && digitos.length === 8) { await consultarCodigo(digitos); return; }
+      if (soDigitos && (digitos.length === 10 || digitos.length === 11)) {
+        irParaAba('consulta');
+        el('busca-celular').value = digitos;
+        await consultarCelular();
+        return;
+      }
+      if (soDigitos) { erro(el('busca-inicio-erro'), 'Não reconheci esse número: o código tem 8 dígitos e o celular tem DDD + número (10 ou 11 dígitos).'); return; }
+      if (bruto.length < 3) { erro(el('busca-inicio-erro'), 'Digite pelo menos 3 letras do nome ou do cargo.'); return; }
+      irParaAba('consulta');
+      el('busca-nome').value = bruto;
+      await consultarNome();
+      var ce = el('consulta-erro');
+      if (ce && ce.textContent.indexOf('Ninguém foi encontrado') >= 0) {
+        erro(ce, '');
+        el('busca-cargo').value = bruto;
+        await consultarCargo();
+      }
+    }
+    el('btn-busca-inicio').addEventListener('click', buscarInicio);
+    el('busca-inicio').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscarInicio(); } });
+
+    el('inicio-cep-link').addEventListener('click', function () {
+      irParaAba('consulta');
+      var cep = el('cep-vaga');
+      if (cep) {
+        try { cep.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* sem rolagem suave */ }
+        setTimeout(function () { try { cep.focus({ preventScroll: true }); } catch (e) { try { cep.focus(); } catch (e2) {} } }, 380);
+      }
+    });
+
+    // Contadores e grade: navegação pras telas de sempre.
+    el('btn-cont-novos').addEventListener('click', function () {
+      var f = el('inicio-fila-box');
+      if (f) { try { f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }
+    });
+    el('btn-cont-analise').addEventListener('click', function () { irParaAba('consulta'); });
+    el('btn-cont-entrevistas').addEventListener('click', function () { irParaAba('pastas'); });
+    el('btn-cont-pendencias').addEventListener('click', function () { irParaAba('pendentes'); });
+    document.querySelectorAll('#inicio-grade [data-destino]').forEach(function (b) {
+      b.addEventListener('click', function () { irParaAba(b.getAttribute('data-destino')); });
+    });
+
+    // MAGA (Fase 1): o botão chama o microfone da busca. Sem suporte
+    // de voz no aparelho, o aviso diz a verdade: a conversa com a
+    // Maga chega na Fase 2; por enquanto, a busca é por texto.
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var ditando = null;
+    function statusVoz(msg) { var st = el('busca-inicio-status'); if (st) st.textContent = msg; }
+    function ditar() {
+      if (!SR) return;
+      if (ditando) { try { ditando.stop(); } catch (e) {} return; }
+      var rec;
+      try { rec = new SR(); } catch (e) { statusVoz('O microfone não abriu neste navegador — pode digitar, se preferir.'); return; }
+      rec.lang = 'pt-BR';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      ditando = rec;
+      statusVoz('🎤 Ouvindo… fale o nome, o código, o telefone ou o cargo.');
+      rec.onresult = function (ev) {
+        var texto = '';
+        try { texto = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || ''; } catch (e) {}
+        if (!texto) { statusVoz('Não entendi — toque no 🎤 e fale de novo.'); return; }
+        var campo = el('busca-inicio');
+        var d = '';
+        try { d = (window.__vozPainel && window.__vozPainel.falaParaDigitos) ? window.__vozPainel.falaParaDigitos(texto) : ''; } catch (e) {}
+        campo.value = (d && d.length >= 8) ? d : texto;
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+        campo.dispatchEvent(new Event('change', { bubbles: true }));
+        statusVoz('✅ Pronto — confira o campo e toque em Pesquisar.');
+      };
+      rec.onerror = function (ev) {
+        var er = ev && ev.error;
+        if (er === 'not-allowed') statusVoz('⚠️ Permita o microfone no navegador para poder ditar.');
+        else if (er === 'no-speech') statusVoz('Não ouvi nada — toque no 🎤 e fale de novo.');
+        else statusVoz('O microfone não funcionou agora — pode digitar, se preferir.');
+      };
+      rec.onend = function () { ditando = null; };
+      try { rec.start(); } catch (e) { ditando = null; statusVoz('O microfone não abriu — pode digitar, se preferir.'); }
+    }
+    if (SR) {
+      var mic = document.createElement('button');
+      mic.type = 'button';
+      mic.className = 'btn-mic';
+      mic.id = 'busca-inicio-mic';
+      mic.textContent = '🎤';
+      mic.title = 'Toque e fale — o texto aparece no campo';
+      mic.setAttribute('aria-label', 'Ditar por voz');
+      var btnPesq = el('btn-busca-inicio');
+      btnPesq.parentNode.insertBefore(mic, btnPesq);
+      mic.addEventListener('click', ditar);
+    }
+    el('btn-maga-inicio').addEventListener('click', function () {
+      if (!SR) {
+        var a = el('maga-inicio-aviso');
+        a.textContent = 'A conversa com a Maga chega na Fase 2 — por enquanto, fale no microfone da busca aqui embaixo ou digite o nome, o código, o telefone ou o cargo.';
+        a.classList.remove('escondido');
+        return;
+      }
+      try { el('busca-inicio').focus({ preventScroll: true }); } catch (e) {}
+      ditar();
+    });
+
+    // Primeira carga: quando o painel aparece (login ou sessão
+    // restaurada), o resumo carrega uma vez; depois, a cada visita
+    // à aba Início.
+    var tela = el('tela-painel');
+    if (tela && window.MutationObserver) {
+      var mo = new MutationObserver(function () {
+        if (!tela.classList.contains('escondido') && !carregou) { carregou = true; carregarInicio(); }
+      });
+      mo.observe(tela, { attributes: true, attributeFilter: ['class'] });
+    }
+    if (tela && !tela.classList.contains('escondido') && !carregou) { carregou = true; carregarInicio(); }
   })();
   </script>
 </body>
