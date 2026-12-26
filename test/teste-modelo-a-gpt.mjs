@@ -76,7 +76,14 @@ const PAGINAS = [
   // JS do botão de instalar, o botão visível abaixo do envio e o
   // bloquinho de instalação dentro da Ajuda — só acréscimos, nenhum
   // id da base removido.
-  'icone-app-css', 'icone-app-js', 'btnInstalarApp', 'cardInstalarApp'] },
+  'icone-app-css', 'icone-app-js', 'btnInstalarApp', 'cardInstalarApp',
+  // Etapa 66 (26 dez 2026, tutorial dentro da ferramenta): a etapa
+  // soma o CSS/JS próprios, o botão ASSISTA acima do bloco verde de
+  // envio com o player recolhível e o slot do mesmo vídeo no topo do
+  // cartão "Como funciona" (o <video> do cartão é criado em tempo de
+  // execução, id videoTutorialCartao — não aparece no HTML estático).
+  // Só acréscimos, nenhum id da base removido.
+  'tutorial-dentro-css', 'tutorial-dentro-js', 'btnAssistaTutorial', 'tutorialTopo', 'videoTutorialTopo', 'btnFecharTutorialTopo', 'tutorialSlotCartao'] },
   // Etapa 40 (23 dez 2026, ordem do Augusto): a tela do pendente no
   // envio (tela-pendente e família pendente-*/btn-pend-*) e a pastinha
   // vermelha da Área (bloco-pendente/pendente-area-msg) somam os ids
