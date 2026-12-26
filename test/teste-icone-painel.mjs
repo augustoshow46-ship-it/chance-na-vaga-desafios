@@ -127,7 +127,31 @@ if (fs.existsSync(ANTES)) {
     resto = resto.slice(0, a) + resto.slice(b + fins[i].length);
   }
   ok(localizou, 'P34: os 3 acréscimos localizados para a prova de aditividade');
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos, o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  // ETAPA 61 (26 dez 2026): o painel ganhou DEPOIS a camada
+  // voz-painel (cartão que abre + anotar + microfone). A prova de
+  // aditividade da Etapa 59 passa a desfazer TAMBÉM os ajustes da
+  // Etapa 61 antes de comparar — a reversibilidade da Etapa 61 em si
+  // é provada no teste dela (teste-painel-voz-cartao) e no probe.
+  if (localizou) {
+    const desfazer61 = [
+      [/<style id="voz-painel-css">[\s\S]*?<\/style>\n/, ''],
+      [/\n  <script id="voz-painel-js">[\s\S]*?<\/script>\n/, '\n'],
+      [/\n\n\/\/ ETAPA 61 — O CARTÃO TEM QUE APARECER[\s\S]*?const BARRA_FECHAR_CARTAO = '[^']*';/, ''],
+      ['async function consultarCodigo(codigo) {\n  garantirAbaConsulta();', 'async function consultarCodigo(codigo) {'],
+      ['async function consultar() {\n  garantirAbaConsulta();', 'async function consultar() {'],
+      ['async function verCartaoImportado(id, codigo) {\n  garantirAbaConsulta();', 'async function verCartaoImportado(id, codigo) {'],
+      ['        ${BARRA_FECHAR_CARTAO}\n', ''],
+      ['<p style="margin:10px 0"><button type="button" class="btn-anotar-grande">✏️ Anotar sobre o candidato</button></p>\n        ', ''],
+      ['\n        <p style="margin:14px 0 0"><button type="button" class="btn-fechar-cartao grande">✖ Fechar cartão</button></p>', ''],
+      ["BARRA_FECHAR_CARTAO + '<h3>📥 Currículo importado encontrado</h3>'", "'<h3>📥 Currículo importado encontrado</h3>'"],
+      ["BARRA_FECHAR_CARTAO + '<h3>📥 Cartão completo do currículo importado</h3>'", "'<h3>📥 Cartão completo do currículo importado</h3>'"],
+    ];
+    for (const [de, para] of desfazer61) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
