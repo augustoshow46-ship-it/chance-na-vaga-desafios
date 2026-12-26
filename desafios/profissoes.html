@@ -873,6 +873,25 @@
       .v3-busca-prof{ width:100%; min-height:44px; padding:10px; border:1px solid #CCD8E4; border-radius:10px; font:inherit; box-sizing:border-box; margin:0 0 10px; }
       #v2-c-simular #btnSimOpen{ width:100%; min-height:50px; margin-top:6px; }
     </style>
+    <style id="tela-inicial-v4-css">
+      /* ETAPA 52 — CORREÇÃO V4: os informes gerais (alerta de dicas,
+         "Sobre este conteúdo", "Outros caminhos e serviços") saíram da
+         exibição automática: moram dentro de #v4Ajuda, atrás do acesso
+         discreto "Ajuda e segurança". Com qualquer janela aberta,
+         #v4Gerais some inteiro — a janela mostra só o conteúdo dela. */
+      #v4Gerais{ margin-top:16px; text-align:center; }
+      #v4Gerais[hidden]{ display:none; }
+      .v4-btn-ajuda{ display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:8px 18px; border:1.5px solid #CCD8E4; border-radius:999px; background:#fff; color:#174B83; font-size:.92rem; font-weight:700; cursor:pointer; }
+      .v4-btn-ajuda:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+      .v4-ajuda{ margin-top:12px; text-align:left; }
+      .v4-ajuda[hidden]{ display:none; }
+      .v4-ajuda .alerta-fold{ margin-top:4px; }
+      .v4-ajuda footer.note{ margin-top:16px; }
+      .v4-ajuda .card{ margin-top:16px; }
+      @media (min-width:1024px){
+        #v4Gerais{ position:relative; left:50%; transform:translateX(-50%); width:min(1024px, calc(100vw - 48px)); }
+      }
+    </style>
   </head>
   <body>
     <div id="confetti" aria-hidden="true"></div>
@@ -1248,7 +1267,7 @@
             <h3>🔷 Pergunte para a Maga</h3>
 <div class="ni-painel-maga" id="niPainelMaga">
           <p>👋 A <strong>Maga</strong> vai ajudar você com dúvidas sobre envio de currículo, acompanhamento da candidatura, Desafio das Profissões e simulação de entrevista.</p>
-          <p>O atendimento da Maga está <strong>chegando</strong> — ele entra numa próxima etapa. Por enquanto, use os atalhos aqui de cima: <strong>enviar o currículo</strong>, <strong>acompanhar minha candidatura</strong> e o <strong>alerta de dicas importantes</strong>.</p>
+          <p>O atendimento da Maga está <strong>chegando</strong> — ele entra numa próxima etapa. Por enquanto, use os atalhos aqui de cima: <strong>enviar o currículo</strong>, <strong>acompanhar minha candidatura</strong> e as <strong>dicas de segurança</strong> — no botão <strong>Ajuda e segurança</strong>, logo abaixo do painel.</p>
         </div>
             <div class="v3-atalhos">
               <a class="v2-btn-acao" href="/participante/?ir=enviar">📄 Enviar currículo</a>
@@ -1287,9 +1306,10 @@
           <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
           </div>
         </section>
-        <a class="ni-btn-alerta" href="#alertaBox"><span aria-hidden="true">⚠️</span> Alerta: dicas importantes</a>
-
-        <div class="alerta-fold" id="alertaBox">
+        <div class="v4-gerais" id="v4Gerais">
+          <button type="button" class="v4-btn-ajuda" id="v4BtnAjuda" aria-expanded="false" aria-controls="v4Ajuda"><span aria-hidden="true">🛡️</span> Ajuda e segurança</button>
+          <div class="v4-ajuda" id="v4Ajuda" hidden>
+<div class="alerta-fold" id="alertaBox">
           <button type="button" class="fold-head" id="btnFoldAlerta" aria-expanded="false"><span>⚠️ ALERTA: dicas importantes</span><span class="fold-arrow">▾ toque para abrir</span></button>
           <div class="fold-body hidden" id="foldAlerta">
             <p><strong>⭐ 1) Participar vale a pena — é o seu treino de entrevista:</strong> o Desafio das Profissões mede o seu nível de atenção e prepara você para a entrevista de verdade. Os testes seguem as práticas reais do mercado de trabalho: <strong>ninguém inventou nada</strong> — é o tipo de pergunta que cai em entrevista, então pode cair uma parecida, ou até igual, na sua entrevista real. É uma <strong>simulação</strong>, um treinamento sério baseado no mercado.</p>
@@ -1316,16 +1336,7 @@
             <p><strong>🎯 E sobre a simulação:</strong> isto é um <strong>treino</strong> baseado nas <strong>práticas reais do mercado</strong> e dos processos de seleção das empresas — práticas que existem de verdade. Pode acontecer de cair uma pergunta <strong>igual ou parecida</strong> na sua entrevista real (por que não?) — mas <strong>sem nenhuma certeza ou garantia</strong> da nossa parte. O que a gente garante é o treino: você chega mais preparado.</p>
           </div>
         </div>
-
-
-        
-
-        
-
-        
-
-        <footer class="note"><button type="button" class="fold-head" id="btnFoldSobre" aria-expanded="false"><span>👉 Sobre este conteúdo</span><span class="fold-arrow">▾ toque para abrir</span></button><div class="fold-body hidden" id="foldSobre">Conteúdo educativo sobre carreira, com base em boas práticas de recrutamento e no relatório Future of Jobs 2025, do Fórum Econômico Mundial.<br />✅ <strong>Passatempo:</strong> sem aposta, sem dinheiro — só diversão e conhecimento para sua carreira.<br /><span class="nota-garantia">Participar do desafio é um treino de preparação: não é garantia de vaga nem de entrevista.</span></div></footer>
-
+<footer class="note"><button type="button" class="fold-head" id="btnFoldSobre" aria-expanded="false"><span>👉 Sobre este conteúdo</span><span class="fold-arrow">▾ toque para abrir</span></button><div class="fold-body hidden" id="foldSobre">Conteúdo educativo sobre carreira, com base em boas práticas de recrutamento e no relatório Future of Jobs 2025, do Fórum Econômico Mundial.<br />✅ <strong>Passatempo:</strong> sem aposta, sem dinheiro — só diversão e conhecimento para sua carreira.<br /><span class="nota-garantia">Participar do desafio é um treino de preparação: não é garantia de vaga nem de entrevista.</span></div></footer>
                 <!-- OUTROS CAMINHOS E SERVIÇOS (22 dez, fluxo novo): caminhos
                      FORA desta ferramenta, cada um no seu lugar — o site de
                      vagas e o serviço PAGO de currículo do zero, com o selo
@@ -1340,6 +1351,8 @@
                   <p class="hint">Atenção: o currículo do zero é um serviço <strong>pago e separado</strong>. Nada a ver com os Desafios.</p>
                   </div>
                 </div>
+          </div>
+        </div>
       </section>
 
       <!-- ============ PARTIDA ============ -->
@@ -4488,6 +4501,45 @@
     }
   })();
   </script>
+  <script id="tela-inicial-v4-js">
+  // ETAPA 52 — CORREÇÃO V4: acesso "Ajuda e segurança" sob demanda +
+  // a regra "janela aberta = só o conteúdo dela". O botão abre/fecha
+  // #v4Ajuda (onde moram o alerta de dicas, o Sobre este conteúdo e
+  // os Outros caminhos e serviços — nada foi apagado, só saiu da
+  // exibição automática). Um observador no #v2Expansao esconde
+  // #v4Gerais inteiro enquanto qualquer uma das 8 janelas estiver
+  // aberta (fechando a Ajuda junto) e devolve o acesso discreto
+  // quando tudo recolhe.
+  (function () {
+    'use strict';
+    var btn = document.getElementById('v4BtnAjuda');
+    var ajuda = document.getElementById('v4Ajuda');
+    var gerais = document.getElementById('v4Gerais');
+    var expansao = document.getElementById('v2Expansao');
+    function fecharAjuda() {
+      if (ajuda) ajuda.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+    if (btn && ajuda) {
+      btn.addEventListener('click', function () {
+        var abrir = ajuda.hidden;
+        ajuda.hidden = !abrir;
+        btn.setAttribute('aria-expanded', String(abrir));
+      });
+    }
+    function sincronizar() {
+      if (!gerais || !expansao) return;
+      var janelaAberta = !expansao.hidden;
+      if (janelaAberta) fecharAjuda();
+      gerais.hidden = janelaAberta;
+    }
+    if (expansao && typeof MutationObserver === 'function') {
+      new MutationObserver(sincronizar).observe(expansao, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    sincronizar();
+  })();
+  </script>
+
 </body>
 </html>
 
