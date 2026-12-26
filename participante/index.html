@@ -182,6 +182,16 @@
   .env-sub{ color:var(--suave); font-size:14px; margin:0; }
   #env-btn-concluir{ width:100%; border-radius:16px; box-shadow:0 6px 16px rgba(8,126,83,.30); }
   </style>
+  <style id="botao-voltar-css">
+    /* ETAPA 55 — BOTÃO DE VOLTAR PADRONIZADO E DESTACADO (Augusto,
+       25 dez 2026, 23:53): pílula cheia na cor da casa (#123D80),
+       pulsação suave temporária (5 ciclos); com reduced-motion,
+       nada pulsa. Vale pro envio (topo e fim), pros passos da Área
+       (⬅ Voltar) e pro voltar ao painel principal. */
+    .btn-voltar{ display:block; width:100%; min-height:48px; margin:14px 0 4px; border:2px solid var(--azul); border-radius:14px; background:var(--azul); color:#fff; font-family:inherit; font-size:16px; font-weight:800; padding:10px 14px; cursor:pointer; text-align:center; text-decoration:none; box-shadow:0 4px 12px rgba(18,61,128,.25); animation:voltarPulsoP 1.6s ease-in-out 5; }
+    @keyframes voltarPulsoP{ 0%,100%{ box-shadow:0 4px 12px rgba(18,61,128,.25); } 50%{ box-shadow:0 4px 24px rgba(18,61,128,.55); } }
+    @media (prefers-reduced-motion: reduce){ .btn-voltar{ animation:none; } }
+  </style>
 </head>
 <body>
 <header>
@@ -212,6 +222,7 @@
         <h2 class="env-titulo">🟢 Envie seu currículo gratuitamente</h2>
         <p class="env-sub">Sem custo em nenhuma etapa — nem para enviar, nem para participar.</p>
       </div>
+      <a class="btn-voltar" id="env-btn-voltar-topo" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a>
     <div class="cartao" id="env-passo1">
       <h2>Passo 1 — Anexe seu currículo 📎</h2>
       <p class="muted">Pode ser <strong>foto</strong> ou <strong>arquivo</strong> (PDF, Word ou imagem, até 4 páginas ou 5 MB). Ele fica guardado aqui, no ponto — o envio só acontece no fim, quando você tocar em Enviar.</p>
@@ -359,6 +370,7 @@
       <p style="margin-top:16px"><button id="env-btn-concluir" class="verde" type="button" style="font-size:19px;padding:16px 20px">✅ Enviar agora</button></p>
       <p class="muted pequeno">Um caminho só basta: enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp. Na sua primeira volta para acompanhar, a gente confirma que o celular é seu com um códigozinho por SMS — rapidinho, só daquela vez.</p>
     </div>
+      <a class="btn-voltar" id="env-btn-voltar-fim" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a>
     </div>
   </section>
 
@@ -473,7 +485,8 @@
         </ul>
         <p style="margin:0 0 6px;font-size:17px"><strong>💬 E pelo WhatsApp?</strong></p>
         <p style="margin:0 0 10px;line-height:1.55">O WhatsApp oficial do Chance na Vaga é um <strong>complemento</strong>: você pode enviar o seu currículo <strong>pelos dois</strong>, se quiser — mas <strong>por aqui é o caminho principal</strong>. E vale o de sempre: <strong>um caminho só basta</strong> — enviando por aqui OU pelo WhatsApp, a sua participação vale do mesmo jeito. Se tiver qualquer dúvida — ou quiser avisar que deixou o seu currículo no Desafio — é só chamar a equipe por lá.</p>
-        <p style="margin:0"><a class="botao-desafio" style="background:#1d9e57" href="https://wa.me/551124507806?text=Oi!%20Deixei%20meu%20curr%C3%ADculo%20no%20Desafio%20das%20Profiss%C3%B5es%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">💬 Falar no WhatsApp (11) 2450-7806</a></p>
+        <p style="margin:0"><a class="botao-desafio" style="background:#1d9e57" href="https://wa.me/551124507370?text=Oi!%20Deixei%20meu%20curr%C3%ADculo%20no%20Desafio%20das%20Profiss%C3%B5es%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">💬 Falar no WhatsApp (11) 2450-7370</a></p>
+        <!-- TROCA TEMPORÁRIA (campanha 25 dez 2026): este botão aponta pro (11) 2450-7370; o oficial é o (11) 2450-7806 — reverter a pedido do Augusto. -->
         <p class="muted pequeno" style="margin:8px 0 0">A equipe responde quando estiver disponível — sem compromisso de horário.</p>
       </div>
     </div>
@@ -520,6 +533,7 @@
       <input id="codigo-confirmacao" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" />
       <div id="erro-passo2"></div>
       <p style="margin-top:14px"><button id="btn-confirmar" class="dourado" type="button">Confirmar</button></p>
+      <p style="margin-top:10px"><button id="btn-voltar-passo2" class="btn-voltar" type="button">⬅ Voltar</button></p>
       <div class="colchete">
         <button type="button" class="colchete-btn" id="abre-nao-achou" aria-expanded="false">[ Não achou o código? ]</button>
         <div class="colchete-corpo escondido" id="bloco-nao-achou">
@@ -536,6 +550,7 @@
       <input id="codigo" inputmode="numeric" autocomplete="off" placeholder="Ex.: 5056" />
       <div id="erro-consulta"></div>
       <p style="margin-top:14px"><button id="btn-consultar" class="dourado" type="button">Ver meu andamento</button></p>
+      <p style="margin-top:10px"><button id="btn-voltar-passo3" class="btn-voltar" type="button">⬅ Voltar</button></p>
       <div class="colchete">
         <button class="colchete-btn" id="abre-recuperar" type="button" aria-expanded="false">[ Não lembra o seu código? ]</button>
         <div id="bloco-recuperar" class="escondido colchete-corpo">
@@ -546,6 +561,7 @@
         </div>
       </div>
     </div>
+    <p style="margin-top:16px"><a class="btn-voltar" id="consulta-btn-voltar" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a></p>
   </section>
 
   <!-- RESULTADO -->
@@ -617,6 +633,7 @@
       <p class="muted" style="margin-top:16px">Esta área é só para você <strong>acompanhar</strong>. Para falar com a equipe do Chance na Vaga, o canal é o WhatsApp <strong>(11) 2450-7806</strong>.</p>
       <p class="muted">⏰ Neste aparelho, a sua validação vale por <strong>24 horas</strong>: se você voltar por este mesmo celular/navegador dentro desse prazo, entra direto, sem código novo — enquanto não tocar em Sair.</p>
       <p><button id="btn-sair" class="cinza" type="button">Sair / Fechar acesso</button></p>
+      <p><a class="btn-voltar" id="resultado-btn-voltar" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a></p>
 
       <div class="perigo-zona">
         <p class="pequeno" style="margin:0 0 8px"><strong>Não quer mais ficar?</strong> Manter seu currículo aqui é a opção normal — mas, se um dia quiser sair de vez, excluir seus dados é um direito seu: funciona na hora e apaga tudo.</p>
@@ -2725,6 +2742,28 @@
 })();
 </script>
 
+<script id="botao-voltar-js">
+// ETAPA 55 — fiação dos botões "⬅ Voltar" da Área: do Passo 2 ou do
+// Passo 3 de volta ao Passo 1, SEM apagar o que a pessoa já digitou
+// (os campos ficam como estão; a sessão validada continua valendo).
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function voltarAoPasso1() {
+    var p1 = $('passo-1'), p2 = $('passo-2'), p3 = $('passo-3');
+    if (p2) p2.classList.add('escondido');
+    if (p3) p3.classList.add('escondido');
+    if (p1) {
+      p1.classList.remove('escondido');
+      p1.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  var b2 = $('btn-voltar-passo2');
+  if (b2) b2.addEventListener('click', voltarAoPasso1);
+  var b3 = $('btn-voltar-passo3');
+  if (b3) b3.addEventListener('click', voltarAoPasso1);
+})();
+</script>
 </body>
 </html>
 
