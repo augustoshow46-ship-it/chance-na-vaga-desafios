@@ -149,8 +149,8 @@
   .pasta{border-top:1px solid var(--borda);padding-top:10px;margin-top:10px}
   .topo-user{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   a.wpp{display:inline-block;background:var(--verde);color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px}
-  .wa-icone{display:inline-flex;vertical-align:-4px;margin-left:5px;line-height:0}
-  .wa-icone svg{width:20px;height:20px;fill:#25D366}
+  .wa-icone{display:inline-flex;vertical-align:-8px;margin-left:6px;line-height:0}
+  .wa-icone svg{width:28px;height:28px;fill:#25D366}
   #cep-mapa{height:340px;border-radius:12px;border:1px solid var(--borda);margin:10px 0;z-index:0;background:#eef2f8}
   .cep-camadas{display:flex;gap:6px;background:rgba(255,255,255,.94);padding:6px;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.4)}
   .cep-camadas button{font-size:16px;font-weight:700;padding:10px 14px;border-radius:10px;border:2px solid var(--azul);background:#fff;color:var(--azul);cursor:pointer}
@@ -627,7 +627,7 @@
       <button data-aba="soparticiparam">🧑 Só participaram <span id="contador-so"></span></button>
       <button data-aba="pastas">🗂️ Minhas pastas</button>
       <button data-aba="dialogo">📝 O que eu fiz</button>
-      <button data-aba="admin" id="aba-admin" class="escondido">🛡️ Admin</button>
+      <button data-aba="admin" id="aba-admin-btn" class="escondido">🛡️ Admin</button>
       <button data-aba="central" id="aba-central-btn" class="escondido">📣 Pedidos de anúncio <span id="contador-central"></span></button>
       <button data-aba="empresas" id="aba-empresas-btn">🏢 Empresas e Vagas</button>
     </div>
@@ -775,6 +775,7 @@
           <button data-filtro="amarelo">🟡 Corrigir</button>
           <button data-filtro="orientar">🟠 Orientar o candidato</button>
           <button data-filtro="foto">📷 Fotos e não lidos</button>
+          <button data-filtro="banco">🗂️ Banco de Oportunidades</button>
         </div>
         <div id="cv-lista"></div>
       </div>
@@ -1168,13 +1169,18 @@ function mascaraCel(c) {
   if (d.length === 11) return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
   return d || '—';
 }
+// ÍCONE VERDINHO DO WHATSAPP — glifo OFICIAL do WhatsApp (balão
+// com telefone) e MAIOR (28px), correção da Etapa 63 (26 dez
+// 2026, pedido dele às 13:43): o desenho anterior era um fone
+// genérico de 20px — "uma coisinha verdinha, pequenininha, bem
+// sumida", nas palavras dele; ele não reconhecia o WhatsApp.
 // ÍCONE VERDINHO DO WHATSAPP (pedido do Augusto em 25 dez 2026,
 // 23:07): ao lado do telefone nos cartões e nas listas, SÓ quando o
 // número é CELULAR de verdade — DDD + 9 dígitos começando com 9.
 // Telefone FIXO (DDD + 8 dígitos, começando com 2–5) NÃO ganha
 // ícone: fixo não tem WhatsApp. Se o registro tiver fixo E celular,
 // o ícone vai no celular. Clicar abre a conversa direta (wa.me).
-const WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
+const WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
 function digitosCel(numero) {
   let d = String(numero || '').replace(/\D/g, '');
   if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
@@ -1241,7 +1247,7 @@ async function abrirPainel() {
   mostrarTela('tela-painel');
   $('quem').textContent = `${me.ident.nome} (${me.label})`;
   $('quem-empresa').textContent = me.ident.nomeFantasia;
-  $('aba-admin').classList.toggle('escondido', me.role !== 'admin');
+  $('aba-admin-btn').classList.toggle('escondido', me.role !== 'admin');
   $('aba-central-btn').classList.toggle('escondido', me.role !== 'admin');
   // Nível diretoria: a caixa só aparece para quem tem segunda senha
   // cadastrada; travada pede a senha, desbloqueada só avisa. Os botões
@@ -1941,6 +1947,7 @@ function renderCvLista() {
   const itens = cvItensCache.filter((m) => {
     if (cvFiltroAtual === 'todos') return true;
     if (cvFiltroAtual === 'foto') return m.status === 'foto' || m.status === 'nao-lido';
+    if (cvFiltroAtual === 'banco') return (m.caminhos || []).includes('banco');
     return m.status === cvFiltroAtual;
   });
   $('cv-lista').innerHTML = itens.length
@@ -1958,7 +1965,7 @@ async function carregarCurriculos() {
       `<span class="contador">🟡 Corrigir: ${c.amarelos}</span>` +
       `<span class="contador">🟠 Orientar: ${c.orientar}</span>` +
       `<span class="contador">📷 Fotos: ${c.fotos}</span>` +
-      `<span class="contador">Banco de Oportunidades: ${c.banco}</span>`;
+      `<span class="contador" style="cursor:pointer" title="Toque para ver só os currículos do Banco de Oportunidades" onclick="document.querySelector('#cv-filtros button[data-filtro=banco]').click()">Banco de Oportunidades: ${c.banco} 👆</span>`;
     cvItensCache = r.itens;
     renderCvLista();
   } catch (e) { $('cv-lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
@@ -4111,7 +4118,7 @@ $('an-conf-outra').addEventListener('click', () => {
     });
 
     async function carregarInicio() {
-      var abaAdmin = el('aba-admin');
+      var abaAdmin = el('aba-admin-btn');
       var modAdmin = el('modulo-admin');
       if (abaAdmin && modAdmin) modAdmin.classList.toggle('escondido', abaAdmin.classList.contains('escondido'));
       try {
