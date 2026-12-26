@@ -20,6 +20,23 @@
       @keyframes ia-pisca{ 0%,100%{ opacity:1; } 50%{ opacity:.15; } }
       @media (prefers-reduced-motion: reduce){ .btn-instalar-app{ animation:none; } .btn-instalar-app .ia-bolinha{ animation:none; } }
     </style>
+    <style id="tutorial-dentro-css">
+      /* ETAPA 66 — TUTORIAL DENTRO DA FERRAMENTA (prévia aprovada pelo
+         Augusto em 26 dez 2026, 16:55): botão ASSISTA acima do bloco
+         verde de envio com player recolhível no lugar + o mesmo vídeo
+         no topo do cartão "Como funciona". Só apresentação. */
+      .tut66-btn{ display:flex; align-items:center; justify-content:center; gap:9px; width:100%; margin-top:14px; min-height:60px; padding:13px 16px; border:2px solid #102D50; border-radius:999px; background:#fff; color:#102D50; font-family:inherit; font-size:1.05rem; font-weight:800; line-height:1.3; text-align:center; cursor:pointer; box-shadow:var(--shadow); }
+      .tut66-btn:active{ transform:scale(.99); }
+      .tut66-tv{ font-size:1.35rem; line-height:1; }
+      .tut66-wrap{ margin-top:12px; background:var(--card); border:2px solid #102D50; border-radius:16px; padding:12px; box-shadow:var(--shadow); }
+      .tut66-wrap[hidden]{ display:none; }
+      .tut66-video{ display:block; width:100%; max-width:340px; margin:0 auto; aspect-ratio:9/16; background:#102D50; border-radius:12px; }
+      .tut66-fechar{ display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; margin-top:10px; padding:10px 14px; border:2px solid #102D50; border-radius:999px; background:#102D50; color:#fff; font-family:inherit; font-size:1rem; font-weight:800; cursor:pointer; }
+      .tut66-fechar:active{ transform:scale(.99); }
+      .tut66-cartao{ margin:0 0 12px; }
+      .tut66-cartao .tut66-video{ max-width:320px; }
+      .tut66-legenda{ margin:8px 0 0; font-size:.92rem; color:var(--ink-soft); text-align:center; line-height:1.45; }
+    </style>
     <title>Desafio das Profissões</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1022,6 +1039,15 @@
         <p class="bp-msg">Seu currículo pode estar em qualquer plataforma: aqui você faz a simulação de entrevista, participa do Desafio das Profissões e envia seu currículo — <strong>tudo 100% gratuito</strong>.</p>
         <p class="bp-vinculo">O Chance na Vaga não tem vínculo com as plataformas citadas.</p>
 
+        <button type="button" class="tut66-btn" id="btnAssistaTutorial" aria-expanded="false" aria-controls="tutorialTopo"><span class="tut66-tv" aria-hidden="true">📺</span> ASSISTA: COMO ENVIAR SEU CURRÍCULO (2 MINUTINHOS)</button>
+        <div class="tut66-wrap" id="tutorialTopo" hidden>
+          <video class="tut66-video" id="videoTutorialTopo" controls playsinline preload="none" poster="/tutorial/poster.jpg">
+            <source src="/tutorial/tutorial.mp4" type="video/mp4" />
+          </video>
+          <p class="tut66-legenda">O vídeo ensina a enviar o currículo e a acompanhar a sua candidatura — sem sair desta página.</p>
+          <button type="button" class="tut66-fechar" id="btnFecharTutorialTopo">✖ Fechar o vídeo</button>
+        </div>
+
         <div class="ni-envio">
           <a class="ni-btn-envio" href="/participante/?ir=enviar"><span class="v2-envio-l1">🟩 ENVIE SEU CURRÍCULO — 100% GRATUITO</span><span class="v2-envio-l2">👆 Clique aqui para enviar</span></a>
           <p class="ni-linha-apoio">Participe das oportunidades de emprego.</p>
@@ -1474,6 +1500,7 @@
           <div class="v2-conteudo" id="v2-c-como-funciona" hidden>
             <h3>⚪ Como funciona</h3>
           <button type="button" class="v2-btn-recolher v2-btn-recolher-topo" data-v2-recolher>⬆ Voltar ao painel principal</button>
+            <div class="tut66-cartao" id="tutorialSlotCartao"></div>
             <p>É simples, em 3 passos:</p>
             <ol class="v3-passos">
               <li><strong>Envie seu currículo gratuitamente</strong> — toque no botão verde no alto da página e anexe em foto, PDF ou Word.</li>
@@ -4789,6 +4816,76 @@
   })();
   </script>
 
+  <script id="tutorial-dentro-js">
+  // ETAPA 66 — TUTORIAL DENTRO DA FERRAMENTA (prévia aprovada pelo
+  // Augusto em 26 dez 2026, 16:55): o botão ASSISTA acima do bloco
+  // verde abre/recolhe o player NO LUGAR (preload="none": o vídeo só
+  // baixa quando a pessoa toca) e o cartão "Como funciona" ganha o
+  // MESMO vídeo no topo, montado só quando o cartão abre pela
+  // primeira vez. Abrir/fechar NÃO toca em nenhum campo, escolha ou
+  // sessão da página — é só mostrar/esconder e pausar.
+  (function () {
+    'use strict';
+    var SRC = '/tutorial/tutorial.mp4';
+    var POSTER = '/tutorial/poster.jpg';
+    // --- player do topo ---
+    var btn = document.getElementById('btnAssistaTutorial');
+    var wrap = document.getElementById('tutorialTopo');
+    var videoTopo = document.getElementById('videoTutorialTopo');
+    var btnFechar = document.getElementById('btnFecharTutorialTopo');
+    function fecharTopo() {
+      if (videoTopo) videoTopo.pause();
+      if (wrap) wrap.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+    if (btn && wrap) {
+      btn.addEventListener('click', function () {
+        if (wrap.hidden) {
+          wrap.hidden = false;
+          btn.setAttribute('aria-expanded', 'true');
+          if (videoTopo && videoTopo.paused) {
+            var p = videoTopo.play();
+            if (p && p.catch) p.catch(function () {});
+          }
+        } else {
+          fecharTopo();
+        }
+      });
+    }
+    if (btnFechar) btnFechar.addEventListener('click', fecharTopo);
+    // --- player do cartão "Como funciona" (montagem preguiçosa) ---
+    var slot = document.getElementById('tutorialSlotCartao');
+    var conteudo = document.getElementById('v2-c-como-funciona');
+    var videoCartao = null;
+    function montarCartao() {
+      if (!slot || videoCartao) return;
+      var v = document.createElement('video');
+      v.id = 'videoTutorialCartao';
+      v.className = 'tut66-video';
+      v.controls = true;
+      v.playsInline = true;
+      v.preload = 'none';
+      v.poster = POSTER;
+      var s = document.createElement('source');
+      s.src = SRC;
+      s.type = 'video/mp4';
+      v.appendChild(s);
+      slot.appendChild(v);
+      var leg = document.createElement('p');
+      leg.className = 'tut66-legenda';
+      leg.textContent = 'Assista ao tutorial (2 minutinhos): ele ensina a enviar o currículo e a acompanhar a sua candidatura.';
+      slot.appendChild(leg);
+      videoCartao = v;
+    }
+    if (slot && conteudo && typeof MutationObserver === 'function') {
+      new MutationObserver(function () {
+        if (!conteudo.hidden) montarCartao();
+        else if (videoCartao) videoCartao.pause();
+      }).observe(conteudo, { attributes: true, attributeFilter: ['hidden'] });
+      if (!conteudo.hidden) montarCartao();
+    }
+  })();
+  </script>
 </body>
 </html>
 
