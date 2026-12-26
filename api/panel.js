@@ -2867,7 +2867,7 @@ module.exports = async (req, res) => {
     // --- TODA ação que recebe código de participante exige código SÓ
     // NUMÉRICO: a recusa (400) acontece aqui, antes de qualquer leitura ou
     // escrita, para nenhuma ação precisar repetir a checagem.
-    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'registerNaoContratacao', 'removeNaoContratacao', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert', 'excluirParticipante', 'excluirCurriculo', 'anexarDocumentoContratacao', 'listarDocumentosContratacao', 'excluirDocumentoContratacao'];
+    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'registerNaoContratacao', 'removeNaoContratacao', 'setGroupAlert', 'addGroupObservation', 'dismissImportAlert', 'excluirParticipante', 'limparHistoricoParticipante', 'excluirCurriculo', 'anexarDocumentoContratacao', 'listarDocumentosContratacao', 'excluirDocumentoContratacao'];
     let codigoAcao = null;
     // Item 25: o setGroupAlert também aceita o código da série IMP
     // ("IMP-0049") — é a entrada da pasta 🔴 Candidatos em Alerta a
@@ -4344,6 +4344,72 @@ module.exports = async (req, res) => {
         await logActivity(st, `Excluiu definitivamente o participante do código ${codigo} (nível diretoria).`);
         await saveState(st);
         return send(200, { ok: true, resumo });
+      }
+      case 'limparHistoricoParticipante': {
+        // ZERAR O HISTÓRICO DE UM PARTICIPANTE (ordem do Augusto em
+        // 26 dez 2026): apaga SÓ o histórico do código — as
+        // visualizações (cross.consultations: quem abriu o cartão e
+        // quando), as notas privadas dos recrutadores sobre o código
+        // (panel:state:<userId>.notes), as linhas de atividade que
+        // mencionam o código nos estados dos recrutadores (a mesma
+        // varredura que a exclusão definitiva faz) e as observações
+        // do grupo (panel:gobs:<raiz>:<codigo>). NÃO É EXCLUSÃO: o
+        // cadastro (ficha, participações, pontuação, currículo), a
+        // reserva, a contratação, os convites, as pastas dos
+        // recrutadores e os alertas do grupo ficam INTOCADOS, nenhuma
+        // lápide é gravada e o participante segue aparecendo nas
+        // buscas — o histórico novo começa na próxima abertura do
+        // cartão. Poder do nível diretoria desbloqueado, como a
+        // exclusão. A resposta devolve o que foi apagado, para o
+        // backup auditável da operação.
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
+        const codigo = codigoAcao;
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        const visualizacoes = await withLock(`cross:${codigo}`, async () => {
+          const cross = await getCross(codigo);
+          const lista = cross.consultations || [];
+          cross.consultations = [];
+          await saveCross(codigo, cross);
+          return lista;
+        });
+        const notasApagadas = [];
+        let atividadesApagadas = 0;
+        for (const uid of await listUserIds()) {
+          const stU = await kvGetJson(`panel:state:${uid}`, null);
+          if (!stU) continue;
+          let mudou = false;
+          if (stU.notes && stU.notes[codigo]) {
+            notasApagadas.push({ userId: uid, texto: stU.notes[codigo] });
+            delete stU.notes[codigo];
+            mudou = true;
+          }
+          if (Array.isArray(stU.activity)) {
+            const antes = stU.activity.length;
+            stU.activity = stU.activity.filter((a) => !String(a.text || '').includes(codigo));
+            if (stU.activity.length !== antes) { atividadesApagadas += antes - stU.activity.length; mudou = true; }
+          }
+          if (mudou) await kvSetJson(`panel:state:${uid}`, stU);
+        }
+        const observacoesGrupoApagadas = [];
+        const raizes = await kvCmd(['SMEMBERS', `panel:galert:bycode:${codigo}`]);
+        for (const raiz of raizes || []) {
+          const listaObs = await kvGetJson(`panel:gobs:${raiz}:${codigo}`, null);
+          if (Array.isArray(listaObs) && listaObs.length) {
+            observacoesGrupoApagadas.push({ groupId: raiz, observacoes: listaObs });
+            await kvCmd(['DEL', `panel:gobs:${raiz}:${codigo}`]);
+            const alerta = await kvGetJson(`panel:galert:${raiz}:${codigo}`, null);
+            if (!alerta || !alerta.ativo) await kvCmd(['SREM', `panel:galert:bycode:${codigo}`, raiz]);
+          }
+        }
+        const st = await loadState();
+        await logActivity(st, `Zerou o histórico do código ${codigo} (visualizações, notas e observações) — cadastro mantido (nível diretoria).`);
+        await saveState(st);
+        return send(200, {
+          ok: true, codigo,
+          apagado: { visualizacoes, notas: notasApagadas, atividades: atividadesApagadas, observacoesGrupo: observacoesGrupoApagadas },
+        });
       }
       case 'excluirCurriculo': {
         // EXCLUSÃO DEFINITIVA DO CURRÍCULO RECEBIDO (item 13): apaga o
