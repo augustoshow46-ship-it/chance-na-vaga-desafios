@@ -4,6 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Painel do Recrutador — Chance na Vaga</title>
+<link rel="manifest" href="/painel/manifest.webmanifest" />
+<meta name="theme-color" content="#102D50" />
+<link rel="apple-touch-icon" sizes="180x180" href="/painel/icones/apple-touch-icon-180.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Painel CNV" />
+<style id="icone-painel-css">
+  .btn-instalar-painel{ display:inline-block; padding:10px 16px; border:2px solid #102D50; border-radius:999px; background:#fff; color:#102D50; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+  .btn-instalar-painel:active{ transform:scale(.99); }
+  #cardInstalarPainel{ margin-top:12px; border-top:1px dashed #c9cede; padding-top:10px; }
+</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -502,6 +513,19 @@
       <div class="linha" style="flex:0 0 auto">
         <button id="btn-editar-ident" class="cinza fixo">Editar minha identificação</button>
         <button id="btn-sair" class="cinza fixo">Sair</button>
+      </div>
+    </div>
+
+    <!-- ETAPA 59 — ÍCONE INSTALÁVEL DO PAINEL (pedido do Augusto em
+         26 dez 2026): este bloco mora DENTRO de #tela-painel, que
+         nasce escondido — só aparece DEPOIS do login. Quem não tem
+         acesso ao painel nem vê o botão. -->
+    <div class="cartao" id="instalar-painel-box" style="padding:12px 18px">
+      <button type="button" class="btn-instalar-painel" id="btnInstalarPainel">📲 Instalar o Painel na tela do celular</button>
+      <div id="cardInstalarPainel" class="escondido">
+        <p style="margin:0 0 6px"><strong>Deixe o Painel a um toque, sem digitar o endereço:</strong></p>
+        <p class="muted" style="margin:0 0 6px">📱 <strong>Android (pelo Chrome):</strong> toque no menu <strong>⋮</strong> do navegador e depois em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>. Confirme: o ícone do Painel aparece na sua tela.</p>
+        <p class="muted" style="margin:0">🍎 <strong>iPhone (pelo Safari):</strong> toque em <strong>Compartilhar</strong> (o quadradinho com a setinha para cima) e depois em <strong>“Adicionar à Tela de Início”</strong> → <strong>Adicionar</strong>. O ícone do Painel aparece na sua tela.</p>
       </div>
     </div>
 
@@ -3723,6 +3747,46 @@ $('an-conf-outra').addEventListener('click', () => {
   $('an-busca').focus();
 });
 </script>
+
+  <script id="icone-painel-js">
+  // ETAPA 59 — ÍCONE INSTALÁVEL DO PAINEL (pedido do Augusto em
+  // 26 dez 2026): o botão mora dentro de #tela-painel, só visível
+  // depois do login. Com beforeinstallprompt, o toque dispara o
+  // prompt nativo; sem prompt (iPhone/Safari), mostra a instrução
+  // curta na própria página. Aberto como aplicativo (standalone),
+  // o bloco some — já está instalado.
+  (function () {
+    'use strict';
+    var box = document.getElementById('instalar-painel-box');
+    var btn = document.getElementById('btnInstalarPainel');
+    if (!btn) return;
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (standalone) { if (box) box.hidden = true; return; }
+    var convite = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      convite = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      convite = null;
+      if (box) box.hidden = true;
+    });
+    btn.addEventListener('click', function () {
+      if (convite) {
+        var c = convite;
+        convite = null;
+        c.prompt();
+        if (c.userChoice && c.userChoice.then) c.userChoice.then(function () {}, function () {});
+        return;
+      }
+      var bloco = document.getElementById('cardInstalarPainel');
+      if (bloco) {
+        bloco.classList.remove('escondido');
+        bloco.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    });
+  })();
+  </script>
 
 </body>
 </html>
