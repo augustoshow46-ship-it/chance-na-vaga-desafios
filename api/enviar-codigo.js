@@ -31,14 +31,32 @@ function tokenConfere(esperado, recebido) {
   return crypto.timingSafeEqual(a, b);
 }
 
-// Celular brasileiro: aceita com ou sem o DDI 55 e devolve SEMPRE com 55
-// (12 ou 13 dígitos). Qualquer outra forma → null.
-// (A Área já manda o número normalizado sem DDI, com 10–11 dígitos.)
+// Celular brasileiro: devolve SEMPRE com o 55 do Brasil (12 ou 13
+// dígitos). Qualquer forma impossível → null.
+// BLITZ DE FORMATOS DO DDD (Etapa 60, 26 dez 2026): esta ponte tinha
+// uma normalização PRÓPRIA e fraca (só aceitava o número já limpo,
+// com ou sem 55) — se a Área um dia mandasse o número como a pessoa
+// digitou (011…, 01511…, +55…), o SMS morria aqui com "Celular
+// inválido para envio". Agora é a MESMA normalização única da Área
+// (api/participante.js, soDigitos): tira o 00 internacional, o 55
+// quando sobra na frente, o 0 de tronco (com ou sem operadora),
+// aplica a regra do número antigo de 10 dígitos e confere o DDD
+// contra a lista real de DDDs do Brasil. A Área já manda o número
+// canônico (10–11 dígitos) — isto é defesa em profundidade, com o
+// mesmo comportamento.
+const DDDS_VALIDOS = new Set(('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99').split(' '));
 function normalizarCelular(celular) {
-  const n = String(celular == null ? '' : celular).replace(/\D/g, '');
-  if (/^55\d{10,11}$/.test(n)) return n;
-  if (/^\d{10,11}$/.test(n)) return `55${n}`;
-  return null;
+  let n = String(celular == null ? '' : celular).replace(/\D/g, '');
+  if (n.startsWith('00')) n = n.slice(2);
+  if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+  if (n.startsWith('0')) {
+    if (n.length === 13 || n.length === 14) n = n.slice(3);
+    else if (n.length === 11 || n.length === 12) n = n.slice(1);
+  }
+  if (n.length === 10 && '6789'.includes(n[2])) n = `${n.slice(0, 2)}9${n.slice(2)}`;
+  if (n.length < 10 || n.length > 11) return null;
+  if (!DDDS_VALIDOS.has(n.slice(0, 2))) return null;
+  return `55${n}`;
 }
 
 function baseInfobip() {
