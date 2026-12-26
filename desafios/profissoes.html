@@ -892,6 +892,24 @@
         #v4Gerais{ position:relative; left:50%; transform:translateX(-50%); width:min(1024px, calc(100vw - 48px)); }
       }
     </style>
+    <style id="banner-plataformas-css">
+      /* ETAPA 54 — BANNER DAS PLATAFORMAS: faixinha fina logo abaixo
+         da frase do topo, com os nomes das plataformas onde o
+         candidato pode já ter o currículo — SÓ TEXTO, sem logomarca
+         e sem link (não há vínculo nem anúncio: é só divulgação, nas
+         palavras dele). Rolagem contínua sem tranco (trilha com a
+         lista duplicada, emenda exata em -50%) e pausa para quem
+         prefere menos movimento (prefers-reduced-motion). */
+      .bp-faixa{ margin:10px 0 0; padding:7px 0; overflow:hidden; background:#fff; border-top:1.5px solid #CCD8E4; border-bottom:1.5px solid #CCD8E4; -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent); mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent); }
+      .bp-trilha{ display:flex; width:max-content; animation:bpRolar 80s linear infinite; will-change:transform; }
+      .bp-grupo{ display:flex; align-items:center; flex-shrink:0; }
+      .bp-nome{ padding:0 16px; font-family:"Sora","Nunito",sans-serif; font-size:.98rem; font-weight:800; letter-spacing:.01em; white-space:nowrap; }
+      .bp-nome.bp-casa{ margin:0 6px; padding:3px 14px; border-radius:999px; background:#174B83; color:#fff; }
+      @keyframes bpRolar{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+      .bp-msg{ margin:10px auto 0; max-width:560px; text-align:center; font-size:.92rem; line-height:1.45; color:#102D50; }
+      .bp-vinculo{ margin:4px auto 0; text-align:center; font-size:.74rem; line-height:1.4; color:#64748B; }
+      @media (prefers-reduced-motion: reduce){ .bp-trilha{ animation:none; } }
+    </style>
   </head>
   <body>
     <div id="confetti" aria-hidden="true"></div>
@@ -904,6 +922,78 @@
           <p class="ni-marca">CHANCE <span>NA VAGA</span></p>
           <p class="ni-frase">Sua próxima oportunidade começa aqui!</p>
         </header>
+
+        <!-- ============ BANNER DAS PLATAFORMAS (ETAPA 54 — prévia aprovada em 25 dez 2026) ============ -->
+        <div class="bp-faixa" role="img" aria-label="Plataformas onde você pode já ter seu currículo: LinkedIn, Indeed, Gupy, Chance na Vaga, Catho, InfoJobs, Vagas.com.br, Glassdoor, Trabalha Brasil, Emprega Brasil, Empregos.com.br, Jooble, 99Jobs, CIEE, Nube, InHire, Greenhouse, Workday, Michael Page, Robert Half, GeekHunter, Revelo, Trampos.co, Remotar, We Work Remotely, FlexJobs, Jobspresso, Workana, 99Freelas e Upwork">
+          <div class="bp-trilha" aria-hidden="true">
+            <div class="bp-grupo">
+              <span class="bp-nome" style="color:#0A66C2">LinkedIn</span>
+              <span class="bp-nome" style="color:#003A9B">Indeed</span>
+              <span class="bp-nome" style="color:#6D28D9">Gupy</span>
+              <span class="bp-nome bp-casa">Chance na Vaga</span>
+              <span class="bp-nome" style="color:#DB2777">Catho</span>
+              <span class="bp-nome" style="color:#EA580C">InfoJobs</span>
+              <span class="bp-nome" style="color:#15803D">Vagas.com.br</span>
+              <span class="bp-nome" style="color:#0F766E">Glassdoor</span>
+              <span class="bp-nome" style="color:#B45309">Trabalha Brasil</span>
+              <span class="bp-nome" style="color:#1D4ED8">Emprega Brasil</span>
+              <span class="bp-nome" style="color:#B91C1C">Empregos.com.br</span>
+              <span class="bp-nome" style="color:#65A30D">Jooble</span>
+              <span class="bp-nome" style="color:#9333EA">99Jobs</span>
+              <span class="bp-nome" style="color:#0369A1">CIEE</span>
+              <span class="bp-nome" style="color:#A16207">Nube</span>
+              <span class="bp-nome" style="color:#0E7490">InHire</span>
+              <span class="bp-nome" style="color:#166534">Greenhouse</span>
+              <span class="bp-nome" style="color:#2563EB">Workday</span>
+              <span class="bp-nome" style="color:#4338CA">Michael Page</span>
+              <span class="bp-nome" style="color:#9D174D">Robert Half</span>
+              <span class="bp-nome" style="color:#C2410C">GeekHunter</span>
+              <span class="bp-nome" style="color:#047857">Revelo</span>
+              <span class="bp-nome" style="color:#BE185D">Trampos.co</span>
+              <span class="bp-nome" style="color:#7C3AED">Remotar</span>
+              <span class="bp-nome" style="color:#86198F">We Work Remotely</span>
+              <span class="bp-nome" style="color:#854D0E">FlexJobs</span>
+              <span class="bp-nome" style="color:#4D7C0F">Jobspresso</span>
+              <span class="bp-nome" style="color:#9A3412">Workana</span>
+              <span class="bp-nome" style="color:#0284C7">99Freelas</span>
+              <span class="bp-nome" style="color:#14A800">Upwork</span>
+            </div>
+            <div class="bp-grupo" aria-hidden="true">
+              <span class="bp-nome" style="color:#0A66C2">LinkedIn</span>
+              <span class="bp-nome" style="color:#003A9B">Indeed</span>
+              <span class="bp-nome" style="color:#6D28D9">Gupy</span>
+              <span class="bp-nome bp-casa">Chance na Vaga</span>
+              <span class="bp-nome" style="color:#DB2777">Catho</span>
+              <span class="bp-nome" style="color:#EA580C">InfoJobs</span>
+              <span class="bp-nome" style="color:#15803D">Vagas.com.br</span>
+              <span class="bp-nome" style="color:#0F766E">Glassdoor</span>
+              <span class="bp-nome" style="color:#B45309">Trabalha Brasil</span>
+              <span class="bp-nome" style="color:#1D4ED8">Emprega Brasil</span>
+              <span class="bp-nome" style="color:#B91C1C">Empregos.com.br</span>
+              <span class="bp-nome" style="color:#65A30D">Jooble</span>
+              <span class="bp-nome" style="color:#9333EA">99Jobs</span>
+              <span class="bp-nome" style="color:#0369A1">CIEE</span>
+              <span class="bp-nome" style="color:#A16207">Nube</span>
+              <span class="bp-nome" style="color:#0E7490">InHire</span>
+              <span class="bp-nome" style="color:#166534">Greenhouse</span>
+              <span class="bp-nome" style="color:#2563EB">Workday</span>
+              <span class="bp-nome" style="color:#4338CA">Michael Page</span>
+              <span class="bp-nome" style="color:#9D174D">Robert Half</span>
+              <span class="bp-nome" style="color:#C2410C">GeekHunter</span>
+              <span class="bp-nome" style="color:#047857">Revelo</span>
+              <span class="bp-nome" style="color:#BE185D">Trampos.co</span>
+              <span class="bp-nome" style="color:#7C3AED">Remotar</span>
+              <span class="bp-nome" style="color:#86198F">We Work Remotely</span>
+              <span class="bp-nome" style="color:#854D0E">FlexJobs</span>
+              <span class="bp-nome" style="color:#4D7C0F">Jobspresso</span>
+              <span class="bp-nome" style="color:#9A3412">Workana</span>
+              <span class="bp-nome" style="color:#0284C7">99Freelas</span>
+              <span class="bp-nome" style="color:#14A800">Upwork</span>
+            </div>
+          </div>
+        </div>
+        <p class="bp-msg">Seu currículo pode estar em qualquer plataforma: aqui você faz a simulação de entrevista, participa do Desafio das Profissões e envia seu currículo — <strong>tudo 100% gratuito</strong>.</p>
+        <p class="bp-vinculo">O Chance na Vaga não tem vínculo com as plataformas citadas.</p>
 
         <div class="ni-envio">
           <a class="ni-btn-envio" href="/participante/?ir=enviar"><span class="v2-envio-l1">🟩 ENVIE SEU CURRÍCULO — 100% GRATUITO</span><span class="v2-envio-l2">👆 Clique aqui para enviar</span></a>
