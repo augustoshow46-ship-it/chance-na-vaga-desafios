@@ -287,6 +287,69 @@ function celularBate(registro, celularDigitado) {
   const b = soDigitos(celularDigitado);
   return a.length >= 10 && b.length >= 10 && a === b;
 }
+// ===== O "9 A MAIS" (Augusto, 25 dez 2026, 23:02–23:03) =====
+// Número de FIXO NÃO leva o 9 na frente. Quem digita 11 9 2450-7370
+// cadastra um número que NÃO EXISTE: o código por SMS nunca chega e
+// a pessoa fica de fora na volta (caso real dele: o teste 18687215
+// nasceu com 11924507370 e a volta com o número certo, 1124507370,
+// respondia "não encontrei"). Duas defesas:
+//  1) PREVENÇÃO (ele endureceu: "se não é pra ter o 9, a pessoa NÃO
+//     PODE digitar o 9"): no concluirEnvio sem sessão e no
+//     solicitarConfirmacao, o formato inválido (11 dígitos, 9 depois
+//     do DDD e o número começando com 2, 3 ou 4) NÃO passa — a
+//     resposta é 400 com noveAMais + celularSugerido (o número SEM
+//     o 9), pra página oferecer a correção em um toque.
+//     POR QUE A PREVENÇÃO É 2–4 E NÃO 2–5: o 5 é faixa AMBÍGUA no
+//     Brasil — fixo começa com 5, MAS celular 95xxx também existe e
+//     é comum (o TIM do próprio Augusto é 11 95247-1612; bloquear o
+//     5 travaria o telefone dele e o de candidatos de verdade). Já
+//     92xxx/93xxx/94xxx NÃO são prefixos de celular em uso: é
+//     sempre fixo com o 9 a mais. Celular legítimo (9 + 1, 5–9) e
+//     fixo de 10 dígitos seguem sem fricção nenhuma.
+//  2) VOLTA TOLERANTE: quem já nasceu com o 9 a mais (ou digita a
+//     outra forma na volta) é encontrado pela VARIANTE do número —
+//     aí a faixa é 2–5 nos dois sentidos, porque a tolerância nunca
+//     bloqueia ninguém: ela só resgata (e a posse continua provada
+//     pelo SMS, do mesmo jeito).
+// Devolve o número CORRIGIDO (sem o 9) quando o padrão inválido da
+// PREVENÇÃO aparece; '' quando está tudo certo.
+function correcaoNoveAMais(cel) {
+  const n = soDigitos(cel);
+  if (n.length === 11 && n[2] === '9' && '234'.includes(n[3])) return n.slice(0, 2) + n.slice(3);
+  return '';
+}
+// A OUTRA forma de escrever o mesmo número: com o 9 (se veio a de
+// 10 dígitos da faixa de fixo, 2–5) ou sem o 9 (se veio a de 11
+// dígitos com o 9 na frente de número de fixo, 2–5).
+function varianteNoveAMais(cel) {
+  const n = soDigitos(cel);
+  if (n.length === 11 && n[2] === '9' && '2345'.includes(n[3])) return n.slice(0, 2) + n.slice(3);
+  if (n.length === 10 && '2345'.includes(n[2])) return `${n.slice(0, 2)}9${n.slice(2)}`;
+  return '';
+}
+function celularBateTolerante(registro, celularDigitado) {
+  if (celularBate(registro, celularDigitado)) return true;
+  const v = varianteNoveAMais(celularDigitado);
+  return v ? celularBate(registro, v) : false;
+}
+// A forma do número que CASA com o cadastro (a digitada ou a
+// variante): é ela que alimenta a conferência contra o currículo.
+function formaQueCasa(registro, celularDigitado) {
+  if (celularBate(registro, celularDigitado)) return soDigitos(celularDigitado);
+  const v = varianteNoveAMais(celularDigitado);
+  return v && celularBate(registro, v) ? v : '';
+}
+// Lápide de exclusão vale nas DUAS formas do número: excluído não
+// ressuscita trocando a forma de escrever o telefone.
+async function isTombstonedFormas(codigo, cel) {
+  if (await isTombstoned(codigo, cel)) return true;
+  const v = varianteNoveAMais(cel);
+  return v ? isTombstoned('', v) : false;
+}
+const ERRO_NOVE_A_MAIS = '⚠️ Esse número está com um 9 a mais — e, com o 9, ele não existe: o código por SMS nunca chegaria pra você. Número que começa com 2, 3 ou 4 (como o 2450-7370) NÃO tem o 9 na frente. Corrija o número para continuar.';
+function respostaNoveAMais(send, corrigido) {
+  return send(400, { error: ERRO_NOVE_A_MAIS, noveAMais: true, celularSugerido: corrigido });
+}
 const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 async function isTombstoned(codigo, celular) {
   if (codigo && (await kvCmd(['GET', `panel:tomb:${codigo}`]))) return true;
@@ -1018,6 +1081,12 @@ module.exports = async (req, res) => {
       if (cel.length < 10 || cel.length > 11) {
         return send(400, { error: 'Digite o celular com DDD (o mesmo do seu currículo).' });
       }
+      // O "9 A MAIS" (25 dez 2026): SMS pra número com o 9 indevido
+      // é SMS jogado fora — o número não existe e o código nunca
+      // chega. A prevenção responde ANTES de qualquer envio, com o
+      // número corrigido pra página oferecer em um toque.
+      const corrSms = correcaoNoveAMais(cel);
+      if (corrSms) return respostaNoveAMais(send, corrSms);
       const chaveCel = sha256(cel);
       const rlKey = `part:confirm:rl:${chaveCel}`;
       if (await kvCmd(['GET', rlKey])) {
@@ -1120,7 +1189,7 @@ module.exports = async (req, res) => {
       if (!codigo || cel.length < 10 || cel.length > 11) {
         return send(400, { error: 'Digite o seu Código Único e o celular com DDD para eu conferir.' });
       }
-      if (await isTombstoned(codigo, cel)) {
+      if (await isTombstonedFormas(codigo, cel)) {
         return send(200, { ok: true, veredito: 'nao-encontrado' });
       }
       // ETAPA 40: pendente de validação — a conferência da volta roda
@@ -1129,24 +1198,33 @@ module.exports = async (req, res) => {
       // provada, nenhum número do currículo aparece). A varredura de
       // expirados roda junto: pendente vencido some antes da resposta.
       await varrerPendentesExpirados();
-      const pendConf = await lerPendentePorCelular(cel);
+      // VOLTA TOLERANTE do "9 a mais" (25 dez 2026): o pendente é
+      // procurado pelo número digitado E pela variante dele.
+      let pendConf = await lerPendentePorCelular(cel);
+      if (!pendConf) {
+        const vPend = varianteNoveAMais(cel);
+        if (vPend) pendConf = await lerPendentePorCelular(vPend);
+      }
       if (pendConf && String(pendConf.codigo) === codigo) {
         const metaPend = await curriculo.lerMetaCurriculoPendente(codigo);
         if (!metaPend) return send(200, { ok: true, veredito: 'incerto', motivo: 'sem-curriculo' });
-        const confP = conferenciaCelular({ tipo: metaPend.tipo, triagem: metaPend.triagem, dados: metaPend.dados }, cel);
+        const confP = conferenciaCelular({ tipo: metaPend.tipo, triagem: metaPend.triagem, dados: metaPend.dados }, formaQueCasa(pendConf.celular, cel) || cel);
         if (confP.estado === 'bate') return send(200, { ok: true, veredito: 'bate' });
         if (confP.estado === 'divergente') return send(200, { ok: true, veredito: 'divergente' });
         if (confP.estado === 'divergente-simples') return send(200, { ok: true, veredito: 'divergente-simples' });
         return send(200, { ok: true, veredito: 'incerto', motivo: 'leitura-incerta' });
       }
       const p = await getParticipant(codigo);
-      if (!p || !celularBate(p.celular, cel)) {
+      if (!p || !celularBateTolerante(p.celular, cel)) {
         return send(200, { ok: true, veredito: 'nao-encontrado' });
       }
       let meta = await curriculo.lerMetaCurriculo(codigo);
       meta = await metaComExtracaoAtualizada(codigo, meta);
       if (!meta) return send(200, { ok: true, veredito: 'incerto', motivo: 'sem-curriculo' });
-      const conf = conferenciaCelular(meta, cel);
+      // Achou pela variante? A conferência contra o currículo roda
+      // com a forma que CASA com o cadastro (a registrada) — o
+      // veredito continua falando do número de verdade da pessoa.
+      const conf = conferenciaCelular(meta, formaQueCasa(p.celular, cel) || cel);
       if (conf.estado === 'bate') return send(200, { ok: true, veredito: 'bate' });
       if (conf.estado === 'divergente') return send(200, { ok: true, veredito: 'divergente' });
       if (conf.estado === 'divergente-simples') return send(200, { ok: true, veredito: 'divergente-simples' });
@@ -1341,14 +1419,14 @@ module.exports = async (req, res) => {
 
     // --- recuperação do código: só depois de confirmar a posse do celular
     if (action === 'recuperarCodigo') {
-      if (await isTombstoned('', celSessao)) {
+      if (await isTombstonedFormas('', celSessao)) {
         return send(404, { error: ERRO_SEM_PARTICIPACAO });
       }
       const codigos = await kvCmd(['SMEMBERS', 'panel:participants:index']);
       const achados = [];
       for (const codigo of codigos) {
         const p = await kvGetJson(`panel:participant:${codigo}`, null);
-        if (p && celularBate(p.celular, celSessao)) achados.push(p);
+        if (p && celularBateTolerante(p.celular, celSessao)) achados.push(p);
       }
       if (!achados.length) {
         return send(404, { error: ERRO_SEM_PARTICIPACAO });
@@ -1371,11 +1449,21 @@ module.exports = async (req, res) => {
         if (celSessao.length < 10 || celSessao.length > 11) {
           return send(400, { error: 'Digite o celular com DDD no Passo 4 — é por ele que as empresas encontram você.' });
         }
+        // PREVENÇÃO DO "9 A MAIS" (Augusto, 25 dez 2026, 23:03):
+        // sem sessão, o celular dono do envio é o DIGITADO — se ele
+        // vier com o 9 indevido na frente de número de fixo, o
+        // cadastro nasceria com um número que NÃO EXISTE (o SMS da
+        // volta nunca chegaria). NÃO conclui: responde 400 com o
+        // número corrigido (sem o 9) pra página oferecer a correção
+        // em um toque. Com sessão, o número já provou posse por SMS
+        // (o código chegou nele) — esse caminho não muda.
+        const corrNove = correcaoNoveAMais(celSessao);
+        if (corrNove) return respostaNoveAMais(send, corrNove);
         if (await limitePorIp(req, 'concluir-sem-validacao', 30, 3600)) {
           return send(429, { error: 'Muitos envios em pouco tempo. Aguarde um pouco e tente de novo.' });
         }
       }
-      if (await isTombstoned('', celSessao)) {
+      if (await isTombstonedFormas('', celSessao)) {
         // Celular que pediu exclusão definitiva: o envio NÃO
         // ressuscita registro nenhum por este caminho. TRAVA DE
         // RETORNO (item 23 do painel, ordem do Augusto em 22 dez
@@ -1459,16 +1547,27 @@ module.exports = async (req, res) => {
       // novo (panel:bycel), depois pela varredura do índice geral —
       // pega também quem nasceu no Forms/planilha-mestre.
       let existente = null;
-      const codIdx = await kvCmd(['GET', `panel:bycel:${celSessao}`]);
-      if (codIdx) {
-        const p0 = await kvGetJson(`panel:participant:${codIdx}`, null);
-        if (p0 && celularBate(p0.celular, celSessao)) existente = p0;
+      // A variante do "9 a mais" também é o MESMO celular: quem
+      // nasceu com o número errado e reenvia com a forma certa cai
+      // no cadastro de sempre (mesmo código) — e o registro passa a
+      // guardar a forma digitada agora (p.celular = celSessao, logo
+      // abaixo): o cadastro se corrige sozinho no reenvio.
+      const chavesBycel = [`panel:bycel:${celSessao}`];
+      const varBycel = varianteNoveAMais(celSessao);
+      if (varBycel) chavesBycel.push(`panel:bycel:${varBycel}`);
+      for (const chaveIdx of chavesBycel) {
+        if (existente) break;
+        const codIdx = await kvCmd(['GET', chaveIdx]);
+        if (codIdx) {
+          const p0 = await kvGetJson(`panel:participant:${codIdx}`, null);
+          if (p0 && celularBateTolerante(p0.celular, celSessao)) existente = p0;
+        }
       }
       if (!existente) {
         const codigosIdx = await kvCmd(['SMEMBERS', 'panel:participants:index']);
         for (const c of codigosIdx) {
           const p0 = await kvGetJson(`panel:participant:${c}`, null);
-          if (p0 && celularBate(p0.celular, celSessao)) { existente = p0; break; }
+          if (p0 && celularBateTolerante(p0.celular, celSessao)) { existente = p0; break; }
         }
       }
 
@@ -1701,7 +1800,11 @@ module.exports = async (req, res) => {
     if (codigoBruto && !codigo) return send(400, { error: ERRO_CODIGO });
     const p = codigo ? await getParticipant(codigo) : null;
     let pendAtual = null;
-    if (!p || !celularBate(p.celular, celSessao)) {
+    // VOLTA TOLERANTE do "9 a mais" (25 dez 2026): a sessão prova a
+    // posse do número DIGITADO; se o cadastro guarda a outra forma
+    // de escrever o mesmo número, o par casa igual — a tolerância é
+    // só na forma, a posse continua provada pelo SMS.
+    if (!p || !celularBateTolerante(p.celular, celSessao)) {
       // ETAPA 40: o participante PENDENTE puro (currículo barrado,
       // ainda não recepcionado) NÃO está no índice de participantes —
       // mas a Área dele funciona com a sessão validada: ele vê a
@@ -1710,7 +1813,7 @@ module.exports = async (req, res) => {
       // o 404 neutro de sempre. Pendente vencido expira antes.
       await varrerPendentesExpirados();
       pendAtual = codigo ? await lerPendente(codigo) : null;
-      if (!pendAtual || !celularBate(pendAtual.celular, celSessao)
+      if (!pendAtual || !celularBateTolerante(pendAtual.celular, celSessao)
         || !['consultar', 'enviarCurriculo', 'desistirPendente'].includes(action)) {
         return send(404, { error: ERRO_NEUTRO });
       }
