@@ -745,6 +745,85 @@
       .od-detalhe[hidden]{ display:none; }
       @media (prefers-reduced-motion: reduce){ .od-detalhes-seta{ transition:none; } .ni-cartao:active{ transform:none; } }
     </style>
+    <style id="tela-inicial-v2-css">
+      /* ETAPA 50 — TELA INICIAL V2 (prévia V2 aprovada pelo Augusto em
+         25 dez 2026): botão de envio com pulsação suave e temporária e
+         o PAINEL DE 8 CARTÕES EM ACORDEÃO (um aberto por vez, como um
+         cofre: abriu um, o outro fecha). Cores da prévia V2 sobre a
+         página. Só apresentação. */
+      .ni-btn-envio{ flex-direction:column; gap:3px; background:#168347; animation:v2Pulsar 1.6s ease-in-out 5; }
+      .ni-btn-envio:active{ background:#0F6A39; }
+      .v2-envio-l1{ font-size:1.24rem; font-weight:900; line-height:1.25; letter-spacing:.01em; }
+      .v2-envio-l2{ font-size:1rem; font-weight:600; }
+      @keyframes v2Pulsar{
+        0%,100%{ transform:scale(1); box-shadow:0 4px 14px rgba(22,131,71,.35); }
+        50%{ transform:scale(1.025); box-shadow:0 6px 22px rgba(22,131,71,.55); }
+      }
+      .v2-painel{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-top:14px; }
+      .v2-cartao{ display:flex; align-items:center; gap:7px; min-width:0; min-height:64px; border:2px solid var(--line); border-radius:14px; background:var(--card); box-shadow:var(--shadow); padding:11px; text-align:left; font-family:inherit; font-size:.95rem; font-weight:800; color:var(--ink); line-height:1.25; cursor:pointer; width:100%; }
+      .v2-cartao .v2-icone{ font-size:1.2rem; line-height:1; flex:0 0 auto; }
+      .v2-cartao .v2-rotulo{ flex:1 1 auto; min-width:0; }
+      .v2-cartao .v2-seta{ flex:0 0 auto; font-size:.85rem; color:var(--ink-soft); transition:transform .2s ease; }
+      /* Telas estreitas: métricas enxutas pros rótulos caberem SEM
+         quebrar no meio da palavra (conferido nas capturas 360/390). */
+      @media (max-width:400px){
+        .v2-painel{ gap:8px; }
+        .v2-cartao{ font-size:.85rem; padding:10px 8px; gap:4px; }
+        .v2-cartao .v2-icone{ font-size:1rem; }
+        .v2-cartao .v2-seta{ font-size:.75rem; }
+      }
+      .v2-cartao[aria-expanded="true"] .v2-seta{ transform:rotate(180deg); }
+      .v2-cartao[aria-expanded="true"]{ outline:3px solid rgba(23,54,90,.25); outline-offset:1px; }
+      .v2-cartao:active{ transform:scale(.98); }
+      .v2-azul{ border-color:#2055A0; background:#EBF1F9; }
+      .v2-verde{ border-color:#168347; background:#EAF6EF; }
+      .v2-amarelo{ border-color:#986500; background:#FBF3DC; }
+      .v2-laranja{ border-color:#B74B17; background:#FDF0E8; }
+      .v2-petroleo{ border-color:#087C80; background:#E5F4F4; }
+      .v2-cinza{ border-color:#475569; background:#EDF1F5; }
+      .v2-expansao{ margin-top:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:14px; }
+      .v2-expansao[hidden]{ display:none; }
+      .v2-conteudo[hidden]{ display:none; }
+      .v2-conteudo h3{ margin:0 0 8px; font-size:1.1rem; font-weight:900; color:#17365A; }
+      .v2-conteudo p{ margin:0 0 9px; font-size:.98rem; line-height:1.5; }
+      .v2-conteudo ul, .v2-conteudo ol{ margin:0 0 9px; padding-left:1.25rem; }
+      .v2-conteudo li{ margin-bottom:4px; font-size:.98rem; line-height:1.45; }
+      .v2-btn-acao{ display:flex; align-items:center; justify-content:center; width:100%; min-height:50px; border:none; border-radius:10px; background:#2055A0; color:#fff; font-family:inherit; font-size:1.02rem; font-weight:800; padding:10px 14px; margin:2px 0 10px; text-decoration:none; cursor:pointer; box-sizing:border-box; }
+      .v2-btn-acao:active{ background:#17457F; }
+      .v2-btn-acao.v2-verde{ background:#168347; }
+      .v2-btn-acao.v2-verde:active{ background:#0F6A39; }
+      .v2-btn-recolher{ display:block; width:100%; min-height:48px; margin-top:6px; border:2px solid #475569; border-radius:10px; background:transparent; color:#475569; font-family:inherit; font-size:.98rem; font-weight:800; padding:9px 12px; cursor:pointer; }
+      .v2-salarios{ list-style:none; padding-left:0; margin:0 0 9px; }
+      .v2-salarios li{ background:#FBF3DC; border-radius:10px; padding:8px 11px; margin-bottom:7px; }
+      .v2-salarios .v2-valor{ font-weight:900; color:#986500; }
+      .v2-salarios .v2-fonte{ display:block; font-size:.84rem; color:var(--ink-soft); }
+      .v2-conteudo .od-secao{ margin:0; }
+      .v2-conteudo #niPainelMaga{ margin:0; border:none; box-shadow:none; padding:0; background:transparent; }
+      .v2-conteudo #btnVitrine{ width:100%; margin:2px 0 10px; }
+      /* Desktop (requisito do Augusto, 25 dez 21:00): o painel e a
+         expansão aproveitam a tela maior com elegância — alargam até
+         1024px e a grade vira 4 colunas × 2 linhas. */
+      @media (min-width:1024px){
+        .v2-painel, .v2-expansao{ position:relative; left:50%; transform:translateX(-50%); width:min(1024px, calc(100vw - 48px)); }
+        .v2-painel{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+        .v2-cartao{ min-height:72px; font-size:1.05rem; }
+      }
+      @media (prefers-color-scheme: dark){
+        .v2-azul{ background:#1B3050; } .v2-verde{ background:#123324; }
+        .v2-amarelo{ background:#3A2F10; } .v2-laranja{ background:#3D2716; }
+        .v2-petroleo{ background:#10333A; } .v2-cinza{ background:#22314A; }
+        .v2-conteudo h3{ color:#DCE9F7; }
+        .v2-salarios li{ background:#3A2F10; }
+        .v2-salarios .v2-valor{ color:#F5CE6B; }
+        .v2-btn-recolher{ color:#C3D2E4; }
+        .v2-cartao[aria-expanded="true"]{ outline-color:rgba(220,233,247,.35); }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .ni-btn-envio{ animation:none; }
+        .v2-cartao .v2-seta{ transition:none; }
+        .v2-cartao:active{ transform:none; }
+      }
+    </style>
 </head>
   <body>
     <div id="confetti" aria-hidden="true"></div>
@@ -759,19 +838,77 @@
         </header>
 
         <div class="ni-envio">
-          <a class="ni-btn-envio" href="/participante/?ir=enviar">📄 Envie seu currículo gratuitamente</a>
+          <a class="ni-btn-envio" href="/participante/?ir=enviar"><span class="v2-envio-l1">🟩 ENVIE SEU CURRÍCULO — 100% GRATUITO</span><span class="v2-envio-l2">👆 Clique aqui para enviar</span></a>
           <p class="ni-linha-apoio">Participe das oportunidades de emprego.</p>
           <p class="ni-nota">✅ O envio é <strong>grátis</strong> e <strong>não depende do Desafio</strong>: você envia o currículo direto. Se quiser, depois pode participar do Desafio das Profissões — é opcional.</p>
         </div>
 
-        <nav class="ni-grade" aria-label="Atalhos rápidos">
-          <a class="ni-cartao" href="/participante/?ir=acompanhar"><span class="ni-icone" aria-hidden="true">🔵</span>Acompanhar minha candidatura</a>
-          <a class="ni-cartao" href="#oportunidadesHoje"><span class="ni-icone" aria-hidden="true">🔵</span>Consultar vagas de emprego</a>
-          <a class="ni-cartao ni-verde" href="#cardInicio"><span class="ni-icone" aria-hidden="true">🟢</span>Desafio das Profissões</a>
-          <a class="ni-cartao ni-verde" href="#cardInicio" id="niCartaoSim"><span class="ni-icone" aria-hidden="true">🟢</span>Simulação de entrevista</a>
+        <!-- ============ TELA INICIAL V2 (ETAPA 50 — prévia V2 aprovada em 25 dez 2026) ============ -->
+        <nav class="v2-painel" id="v2Painel" aria-label="Painel de acessos">
+          <button type="button" class="v2-cartao v2-azul" data-v2-cartao="candidaturas" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🔵</span><span class="v2-rotulo">Minhas candidaturas</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
+          <button type="button" class="v2-cartao v2-azul" data-v2-cartao="vagas" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🔵</span><span class="v2-rotulo">Vagas de emprego</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
+          <button type="button" class="v2-cartao v2-verde" data-v2-cartao="desafio" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🟢</span><span class="v2-rotulo">Desafio das Profissões</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
+          <button type="button" class="v2-cartao v2-verde" data-v2-cartao="simular" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🟢</span><span class="v2-rotulo">Simular entrevista</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
+          <button type="button" class="v2-cartao v2-amarelo" data-v2-cartao="profissoes" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🟡</span><span class="v2-rotulo">Profissões e salários</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
+          <button type="button" class="v2-cartao v2-laranja" data-v2-cartao="radar" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🟠</span><span class="v2-rotulo">Radar de Oportunidades</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
+          <button type="button" class="v2-cartao v2-petroleo" id="niBtnMaga" data-v2-cartao="maga" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">🔷</span><span class="v2-rotulo">Pergunte para a Maga</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
+          <button type="button" class="v2-cartao v2-cinza" data-v2-cartao="como-funciona" aria-expanded="false" aria-controls="v2Expansao"><span class="v2-icone" aria-hidden="true">⚪</span><span class="v2-rotulo">Como funciona</span><span class="v2-seta" aria-hidden="true">⌄</span></button>
         </nav>
-        <a class="ni-btn-alerta" href="#alertaBox"><span aria-hidden="true">⚠️</span> Alerta: dicas importantes</a>
 
+        <section class="v2-expansao" id="v2Expansao" hidden aria-live="polite">
+          <div class="v2-conteudo" id="v2-c-candidaturas" hidden>
+            <h3>🔵 Minhas candidaturas</h3>
+            <p>Acompanhe a sua candidatura usando o seu <strong>Código Único do Participante</strong>: é com ele que você consulta o seu currículo, vê quem visualizou e confere os convites de entrevista e os contatos das empresas.</p>
+            <a class="v2-btn-acao" href="/participante/?ir=acompanhar">Acompanhar minha candidatura</a>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          </div>
+
+          <div class="v2-conteudo" id="v2-c-vagas" hidden>
+            <h3>🔵 Vagas de emprego</h3>
+            <p>As oportunidades de hoje ficam no <strong>Radar de Oportunidades</strong>: lá você vê o resumo de cada vaga e, em “Ver detalhes”, o anúncio completo com o botão pro canal oficial de inscrição de cada anunciante.</p>
+            <button type="button" class="v2-btn-acao" data-v2-ir="radar">🟠 Abrir o Radar de Oportunidades</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          </div>
+
+          <div class="v2-conteudo" id="v2-c-desafio" hidden>
+            <h3>🟢 Desafio das Profissões</h3>
+            <p>Um treino sério, baseado no mercado de trabalho: perguntas de atenção e de simulação de entrevista, na área que você escolher.</p>
+            <p><strong>Participar é opcional.</strong> O envio do seu currículo <strong>não depende</strong> do Desafio: quem não quiser participar envia o currículo do mesmo jeito, sem pagar nada.</p>
+            <button type="button" class="v2-btn-acao v2-verde" data-v2-ir="desafio">Conhecer o Desafio das Profissões</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          </div>
+
+          <div class="v2-conteudo" id="v2-c-simular" hidden>
+            <h3>🟢 Simular entrevista</h3>
+            <p>Treine antes da entrevista de verdade: responda às perguntas como se estivesse na frente do recrutador e veja como você se sai.</p>
+            <p><strong>Também é opcional</strong> — um treino para você se preparar melhor, sem custo e sem compromisso.</p>
+            <button type="button" class="v2-btn-acao v2-verde" data-v2-ir="simulador">Começar a simulação</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          </div>
+
+          <div class="v2-conteudo" id="v2-c-profissoes" hidden>
+            <h3>🟡 Profissões e salários</h3>
+            <p>Exemplos das médias salariais da vitrine desta página, sempre como <strong>média de pesquisa/levantamento</strong>:</p>
+            <ul class="v2-salarios">
+              <li><strong>Desenvolvedor(a) de Software</strong> — <span class="v2-valor">R$ 7.061/mês</span><span class="v2-fonte">média de pesquisa</span></li>
+              <li><strong>Motorista de Entrega</strong> — <span class="v2-valor">R$ 2.342/mês</span><span class="v2-fonte">média de pesquisa</span></li>
+              <li><strong>Profissional de Cuidado e Enfermagem</strong> — <span class="v2-valor">R$ 2.528 a R$ 4.461/mês</span><span class="v2-fonte">média de pesquisa</span></li>
+            </ul>
+            <p>Os valores são médias de levantamento e mudam conforme a região e a experiência. A vitrine completa, com todas as áreas e profissões, está logo abaixo:</p>
+        <button type="button" class="btn secondary" id="btnVitrine" aria-expanded="false">👉 🔎 Ver as profissões em alta <span id="vitrineArrow" aria-hidden="true">▾</span></button>
+        <div id="vitrineBox" class="hidden">
+        <div class="card" id="cardAreasExp">
+          <h2>Áreas do desafio: escolha a sua</h2>
+          <p class="hint">É aqui que a lista cresce: no desafio, você escolhe uma área e responde às perguntas dela. Toque numa área para ver as profissões — e toque numa profissão para ver o que ela faz, quanto ganha e o que precisa.</p>
+          <div id="expGroups"></div>
+          <div class="exp-panel" id="expPanel" aria-live="polite"><p style="margin:0">👆 Abra uma área e toque em uma profissão para ver os detalhes.</p></div>
+          <p class="hint" style="margin-top:10px;">Valores médios no Brasil — variam por região, experiência e empresa. Fontes: CAGED e Robert Half (2026). Onde o ganho é por comissão, está indicado no painel da profissão.</p>
+        </div>
+        </div>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          </div>
+
+          <div class="v2-conteudo" id="v2-c-radar" hidden>
         <!-- ============ OPORTUNIDADES DE HOJE (ETAPA 44 — PRÉVIA V2) ============ -->
         <section class="od-secao" id="oportunidadesHoje" aria-label="Oportunidades de hoje">
           <h2 class="od-titulo">🔥 OPORTUNIDADES DE HOJE</h2>
@@ -949,14 +1086,33 @@
 
           <p class="od-rodape">Oportunidades do mercado divulgadas como apoio. A responsabilidade pelas vagas é das empresas anunciantes.</p>
         </section>
-        <button type="button" class="ni-maga" id="niBtnMaga" aria-expanded="false" aria-controls="niPainelMaga">
-          <span class="ni-maga-balao" aria-hidden="true">💬</span>
-          <span><span class="ni-maga-nome">Pergunte para a Maga</span><span class="ni-maga-fala">Precisa de ajuda? Estou aqui!</span></span>
-        </button>
-        <div class="ni-painel-maga" id="niPainelMaga" hidden>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          </div>
+
+          <div class="v2-conteudo" id="v2-c-maga" hidden>
+            <h3>🔷 Pergunte para a Maga</h3>
+        <div class="ni-painel-maga" id="niPainelMaga">
           <p>👋 A <strong>Maga</strong> vai ajudar você com dúvidas sobre envio de currículo, acompanhamento da candidatura, Desafio das Profissões e simulação de entrevista.</p>
           <p>O atendimento da Maga está <strong>chegando</strong> — ele entra numa próxima etapa. Por enquanto, use os atalhos aqui de cima: <strong>enviar o currículo</strong>, <strong>acompanhar minha candidatura</strong> e o <strong>alerta de dicas importantes</strong>.</p>
         </div>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          </div>
+
+          <div class="v2-conteudo" id="v2-c-como-funciona" hidden>
+            <h3>⚪ Como funciona</h3>
+            <p>Enviar o seu currículo é simples, em 3 passinhos:</p>
+            <ol>
+              <li>Toque no botão verde <strong>“Envie seu currículo”</strong>, no alto da página.</li>
+              <li>Envie o seu currículo em foto, PDF ou Word.</li>
+              <li>Guarde o seu <strong>Código Único do Participante</strong>, que aparece na tela final: é com ele que você acompanha tudo depois.</li>
+            </ol>
+            <p>O envio é <strong>grátis</strong> e não depende do Desafio nem de serviços pagos. Quer a explicação completa, com o porquê de enviar por aqui?</p>
+            <button type="button" class="v2-btn-acao" data-v2-ir="como-funciona">Ver a explicação completa</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          </div>
+        </section>
+        <a class="ni-btn-alerta" href="#alertaBox"><span aria-hidden="true">⚠️</span> Alerta: dicas importantes</a>
+
         <div class="hero">
           <span class="hero-badge">Desafio das Profissões</span>
           <h1>O quanto você sabe sobre <span class="hl">currículo</span>, <span class="hl2">entrevista</span> e as profissões do futuro?</h1>
@@ -1039,7 +1195,7 @@
           <div class="fold-body hidden" id="foldFuturo">
             <p><strong>📈 Em alta:</strong> tecnologia e inteligência artificial · dados · saúde e cuidados com pessoas · energia renovável (solar) · logística e entregas · segurança da informação.</p>
             <p><strong>📉 Em baixa:</strong> tarefas repetitivas que a automação já faz — digitação simples sem especialidade, conferência manual de documentos e atendimento apenas por roteiro decorado.</p>
-            <p class="hint">Quer o detalhe de cada profissão — o que faz, quanto ganha (média de pesquisa) e o que precisa para entrar? Está mais abaixo nesta página, em <strong>"Ver as profissões em alta"</strong>: abra uma área e toque numa profissão.</p>
+            <p class="hint">Quer o detalhe de cada profissão — o que faz, quanto ganha (média de pesquisa) e o que precisa para entrar? Está no cartão <strong>🟡 Profissões e salários</strong>, no painel lá no topo desta página: abra o cartão, toque em <strong>"Ver as profissões em alta"</strong>, abra uma área e toque numa profissão.</p>
           </div>
         </div>
 
@@ -1109,17 +1265,6 @@
             <p class="hint">Treine como se fosse para valer: escolha a área da entrevista e responda perguntas reais que os recrutadores fazem. A melhor resposta pontua — e cada resposta vem com a explicação do porquê e do que evitar.</p>
             <button type="button" class="btn secondary" id="btnSimOpen">Abrir o Simulador de Entrevista</button>
           </div>
-        </div>
-
-        <button type="button" class="btn secondary" id="btnVitrine" aria-expanded="false">👉 🔎 Ver as profissões em alta <span id="vitrineArrow" aria-hidden="true">▾</span></button>
-        <div id="vitrineBox" class="hidden">
-        <div class="card" id="cardAreasExp">
-          <h2>Áreas do desafio: escolha a sua</h2>
-          <p class="hint">É aqui que a lista cresce: no desafio, você escolhe uma área e responde às perguntas dela. Toque numa área para ver as profissões — e toque numa profissão para ver o que ela faz, quanto ganha e o que precisa.</p>
-          <div id="expGroups"></div>
-          <div class="exp-panel" id="expPanel" aria-live="polite"><p style="margin:0">👆 Abra uma área e toque em uma profissão para ver os detalhes.</p></div>
-          <p class="hint" style="margin-top:10px;">Valores médios no Brasil — variam por região, experiência e empresa. Fontes: CAGED e Robert Half (2026). Onde o ganho é por comissão, está indicado no painel da profissão.</p>
-        </div>
         </div>
 
         <footer class="note"><button type="button" class="fold-head" id="btnFoldSobre" aria-expanded="false"><span>👉 Sobre este conteúdo</span><span class="fold-arrow">▾ toque para abrir</span></button><div class="fold-body hidden" id="foldSobre">Conteúdo educativo sobre carreira, com base em boas práticas de recrutamento e no relatório Future of Jobs 2025, do Fórum Econômico Mundial.<br />✅ <strong>Passatempo:</strong> sem aposta, sem dinheiro — só diversão e conhecimento para sua carreira.<br /><span class="nota-garantia">Participar do desafio é um treino de preparação: não é garantia de vaga nem de entrevista.</span></div></footer>
@@ -4060,9 +4205,12 @@
 </script>
 
 <script id="nova-tela-inicial-js">
-// ETAPA 49 — NOVA TELA INICIAL: abre/fecha os detalhes das
-// oportunidades e o painel da Maga; o cartão da Simulação abre o
-// colchete do simulador que já existe. Só apresentação.
+// ETAPA 49 — detalhes das oportunidades (abre/fecha cada anúncio).
+// ETAPA 50 — ACORDEÃO DA TELA INICIAL V2: um cartão aberto por vez
+// (abriu um, o anterior fecha sozinho — nada de poluição visual);
+// tocar no cartão aberto recolhe; "Recolher e voltar ao painel"
+// fecha tudo e volta ao painel. O acordeão só mostra/esconde —
+// NUNCA apaga dados preenchidos nem o andamento do Desafio.
 (function () {
   document.querySelectorAll('[data-od-alvo]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -4074,25 +4222,69 @@
       btn.firstChild.textContent = aberto ? 'Ver detalhes ' : 'Fechar detalhes ';
     });
   });
-  var btnMaga = document.getElementById('niBtnMaga');
-  var painelMaga = document.getElementById('niPainelMaga');
-  if (btnMaga && painelMaga) {
-    btnMaga.addEventListener('click', function () {
-      var aberto = btnMaga.getAttribute('aria-expanded') === 'true';
-      btnMaga.setAttribute('aria-expanded', String(!aberto));
-      painelMaga.hidden = aberto;
-    });
+
+  var expansao = document.getElementById('v2Expansao');
+  var painelV2 = document.getElementById('v2Painel');
+  var cartoes = document.querySelectorAll('[data-v2-cartao]');
+  var abertoV2 = null;
+
+  function fecharTudoV2() {
+    cartoes.forEach(function (c) { c.setAttribute('aria-expanded', 'false'); });
+    document.querySelectorAll('.v2-conteudo').forEach(function (d) { d.hidden = true; });
+    if (expansao) expansao.hidden = true;
+    abertoV2 = null;
   }
-  var cartaoSim = document.getElementById('niCartaoSim');
-  if (cartaoSim) {
-    cartaoSim.addEventListener('click', function () {
-      var btnSim = document.getElementById('btnFoldSim');
-      if (btnSim && btnSim.getAttribute('aria-expanded') !== 'true') {
-        btnSim.click();
-        setTimeout(function () { btnSim.scrollIntoView({ block: 'start' }); }, 60);
+  function abrirV2(chave) {
+    fecharTudoV2();
+    var conteudo = document.getElementById('v2-c-' + chave);
+    if (!conteudo || !expansao) return;
+    conteudo.hidden = false;
+    expansao.hidden = false;
+    var cartao = document.querySelector('[data-v2-cartao="' + chave + '"]');
+    if (cartao) cartao.setAttribute('aria-expanded', 'true');
+    abertoV2 = chave;
+  }
+  cartoes.forEach(function (cartao) {
+    cartao.addEventListener('click', function () {
+      var chave = cartao.getAttribute('data-v2-cartao');
+      if (abertoV2 === chave) fecharTudoV2();
+      else abrirV2(chave);
+    });
+  });
+  document.querySelectorAll('[data-v2-recolher]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      fecharTudoV2();
+      if (painelV2) painelV2.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  });
+  document.querySelectorAll('[data-v2-ir]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var destino = btn.getAttribute('data-v2-ir');
+      if (destino === 'radar') {
+        abrirV2('radar');
+        var radar = document.getElementById('v2-c-radar');
+        if (radar) setTimeout(function () { radar.scrollIntoView({ block: 'start' }); }, 60);
+        return;
+      }
+      fecharTudoV2();
+      if (destino === 'desafio') {
+        var card = document.getElementById('cardInicio');
+        if (card) card.scrollIntoView({ block: 'start' });
+      } else if (destino === 'simulador') {
+        var btnSim = document.getElementById('btnFoldSim');
+        if (btnSim) {
+          if (btnSim.getAttribute('aria-expanded') !== 'true') btnSim.click();
+          setTimeout(function () { btnSim.scrollIntoView({ block: 'start' }); }, 60);
+        }
+      } else if (destino === 'como-funciona') {
+        var btnComo = document.getElementById('btnFoldComoFunciona');
+        if (btnComo) {
+          if (btnComo.getAttribute('aria-expanded') !== 'true') btnComo.click();
+          setTimeout(function () { btnComo.scrollIntoView({ block: 'start' }); }, 60);
+        }
       }
     });
-  }
+  });
 })();
 </script>
 </body>
