@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#102D50" />
+    <meta name="description" content="Assista ao tutorial de 2 minutinhos e envie seu currículo do jeito certo no Chance na Vaga — é grátis." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Tutorial — Como enviar seu currículo | Chance na Vaga</title>
+    <style>
+      :root{
+        --marinho:#102D50; --azul:#174B83; --verde:#16803D; --verde-esc:#0F6A31;
+        --fundo:#F5F7FA; --cartao:#FFFFFF; --texto:#1B2A3D; --suave:#5A6B7E;
+        --amarelo:#FFD11A; --sombra:0 6px 24px rgba(16,45,80,.14);
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; }
+      body{
+        background:var(--fundo); color:var(--texto);
+        font-family:"Nunito","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+        padding-bottom:max(env(safe-area-inset-bottom, 0px), 20px);
+      }
+      .wrap{ max-width:520px; margin:0 auto; padding:0 14px 28px; }
+      header{
+        background:linear-gradient(180deg,var(--azul),var(--marinho));
+        color:#fff; text-align:center; padding:20px 14px 16px; margin:0 -14px;
+      }
+      header .marca{ font-family:"Sora","Nunito",sans-serif; font-weight:800; font-size:1.55rem; letter-spacing:.06em; }
+      header .parceria{ margin-top:4px; font-size:.95rem; font-weight:700; opacity:.92; }
+      .boas-vindas{ text-align:center; padding:20px 4px 4px; }
+      .boas-vindas h1{ margin:0; font-size:1.65rem; font-weight:900; color:var(--marinho); }
+      .boas-vindas p{ margin:8px 0 0; font-size:1.05rem; line-height:1.5; color:var(--texto); }
+      .boas-vindas p strong{ color:var(--verde-esc); }
+      .caixa-video{
+        margin-top:16px; background:var(--marinho); border-radius:18px; padding:10px;
+        box-shadow:var(--sombra);
+      }
+      .caixa-video video{
+        display:block; width:100%; aspect-ratio:9/16; max-height:72vh;
+        border-radius:12px; background:#000; object-fit:contain;
+      }
+      .caixa-video .selo{
+        display:flex; align-items:center; justify-content:center; gap:8px;
+        color:#fff; font-weight:800; font-size:.92rem; padding:9px 4px 3px; letter-spacing:.03em;
+      }
+      .caixa-video .selo .ponto{ width:9px; height:9px; border-radius:50%; background:var(--amarelo); }
+      .aviso{
+        margin-top:16px; background:#FFF7DB; border:2px solid var(--amarelo);
+        border-radius:14px; padding:13px 15px; font-size:1rem; line-height:1.5; font-weight:700;
+      }
+      .btn{
+        display:flex; align-items:center; justify-content:center; gap:10px;
+        width:100%; min-height:60px; padding:15px 16px; margin-top:14px;
+        border-radius:16px; border:0; cursor:pointer; text-decoration:none;
+        font-size:1.12rem; font-weight:900; text-align:center; line-height:1.25;
+        box-shadow:var(--sombra);
+      }
+      .btn:active{ transform:scale(.99); }
+      .btn-enviar{ background:linear-gradient(180deg,#1B9A4B,var(--verde)); color:#fff; font-size:1.22rem; min-height:68px; }
+      .btn-acompanhar{ background:linear-gradient(180deg,var(--azul),var(--marinho)); color:#fff; }
+      .btn-voltar{
+        background:var(--cartao); color:var(--marinho); border:2px solid var(--marinho);
+        box-shadow:none; font-size:1rem; min-height:52px;
+      }
+      footer{ text-align:center; margin-top:22px; color:var(--suave); font-size:.92rem; font-weight:700; line-height:1.5; }
+      @media (min-width:720px){
+        .boas-vindas h1{ font-size:1.9rem; }
+        .caixa-video video{ max-height:640px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="marca">CHANCE NA VAGA</div>
+        <div class="parceria">em parceria com a LA Brasil</div>
+      </header>
+
+      <section class="boas-vindas">
+        <h1>Seja bem-vindo! 👋</h1>
+        <p>Assista ao vídeo rapidinho (2 minutinhos) e aprenda a enviar seu currículo do jeito certo — <strong>é grátis</strong>.</p>
+      </section>
+
+      <section class="caixa-video" aria-label="Vídeo tutorial">
+        <video id="videoTutorial" controls playsinline preload="metadata" poster="/tutorial/poster.jpg">
+          <source src="/tutorial/tutorial.mp4" type="video/mp4" />
+          Seu aparelho não conseguiu tocar o vídeo. Toque no botão verde aqui embaixo para ir direto ao envio do currículo.
+        </video>
+        <div class="selo"><span class="ponto"></span> TUTORIAL · 2min03</div>
+      </section>
+
+      <div class="aviso">⚠️ NÃO envie seu currículo pelo WhatsApp — ele se perde. Envie pela ferramenta: é lá que nasce o seu Código Único.</div>
+
+      <a class="btn btn-enviar" id="btnEnviar" href="https://desafios.chancenavaga.com.br/desafios/profissoes.html">📄 ENVIAR MEU CURRÍCULO AGORA</a>
+      <a class="btn btn-acompanhar" id="btnAcompanhar" href="https://desafios.chancenavaga.com.br/participante/">📍 JÁ ENVIEI — ACOMPANHAR MINHA CANDIDATURA</a>
+      <a class="btn btn-voltar" id="btnVoltar" href="https://desafios.chancenavaga.com.br/desafios/profissoes.html">⬆ Voltar ao painel principal</a>
+
+      <footer>100% gratuito · Chance na Vaga, em parceria com a LA Brasil</footer>
+    </div>
+
+    <script>
+      // Etapa 65 — repasse de origem: se a telinha foi aberta com
+      // ?origem=... e/ou ?vaga=..., os mesmos parâmetros seguem nos
+      // botões de destino (a ferramenta já sabe lê-los). Sem parâmetro,
+      // os links ficam exatamente como estão.
+      (function () {
+        try {
+          var atual = new URLSearchParams(window.location.search);
+          var extras = new URLSearchParams();
+          ['origem', 'vaga'].forEach(function (nome) {
+            var v = atual.get(nome);
+            if (v) extras.set(nome, v);
+          });
+          if (!extras.toString()) return;
+          ['btnEnviar', 'btnAcompanhar', 'btnVoltar'].forEach(function (id) {
+            var a = document.getElementById(id);
+            if (!a) return;
+            var u = new URL(a.href);
+            extras.forEach(function (valor, nome) { u.searchParams.set(nome, valor); });
+            a.href = u.toString();
+          });
+        } catch (e) { /* links padrão seguem valendo */ }
+      })();
+    </script>
+  </body>
+</html>
