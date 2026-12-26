@@ -1925,6 +1925,40 @@ function situacaoParticipante(cross) {
   if (Array.isArray(c.consultations) && c.consultations.length) return 'em-analise';
   return 'novo';
 }
+// ------------------------------------------------------ ETAPA 62
+// TELA INICIAL DO PAINEL (Fase 1 da reorganização aprovada pelo
+// Augusto em 26 dez 2026): o carimbo de RECEPÇÃO do participante,
+// ordenável, para a fila de trabalho sair em ordem de chegada.
+// Fonte 1: a meta do currículo guardado (guardadoEm, ISO) — é o
+// instante em que o envio entrou na ferramenta. Fonte 2: o data_hora
+// do registro ('DD/MM/AAAA HH:MM:SS', horário de São Paulo = UTC-3,
+// sem horário de verão desde 2019). Sem nenhum dos dois: 0 (vai para
+// o começo da fila dos antigos — é trabalho parado há mais tempo).
+function recebidoTsDe(p, meta) {
+  if (meta && meta.guardadoEm) {
+    const t = Date.parse(meta.guardadoEm);
+    if (!Number.isNaN(t)) return t;
+  }
+  const dh = String((p && p.data_hora) || '');
+  const m = dh.match(/^(\d{2})\/(\d{2})\/(\d{4})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4] + 3, +m[5], +(m[6] || 0));
+  const t2 = Date.parse(dh);
+  return Number.isNaN(t2) ? 0 : t2;
+}
+// Rótulo curto do recebimento, em São Paulo: '26/12 · 08:10'.
+function rotuloRecebido(ts) {
+  if (!ts) return '';
+  try {
+    const partes = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(new Date(ts));
+    const g = {};
+    for (const parte of partes) g[parte.type] = parte.value;
+    return `${g.day}/${g.month} · ${g.hour}:${g.minute}`;
+  } catch { return ''; }
+}
+
 // A régua da separação: admin vê tudo; participante SEM link segue
 // as regras de sempre; link SEM lista de recrutadores também. Com
 // lista, só os autorizados (e o admin) enxergam o participante —
@@ -3288,6 +3322,88 @@ module.exports = async (req, res) => {
           outros: deTrabalho.filter((p) => !p.completo),
           soParticiparam,
           soParticiparamTotal: soParticiparam.length,
+        });
+      }
+      case 'resumoInicio': {
+        // ETAPA 62 — RESUMO DA TELA INICIAL (Fase 1 da reorganização
+        // aprovada pelo Augusto em 26 dez 2026): os 4 contadores e a
+        // FILA DE TRABALHO da nova tela inicial do painel. TUDO
+        // derivado dos dados reais de sempre, no escopo de quem pede
+        // (podeVerParticipante — a separação por empresa vale aqui
+        // igual a toda superfície). NENHUMA escrita em cross: montar
+        // o resumo NÃO registra consulta de ninguém (buscar não
+        // registra; só abrir a ficha registra — lookupParticipant).
+        // DEFINIÇÕES (as mesmas réguas do painel):
+        // - universo: participantes de TRABALHO (quem "só participou"
+        //   fica na aba própria, fora da fila e dos contadores), sem
+        //   lápide de exclusão, visíveis ao usuário logado;
+        // - 🟦 Novos = situação 'novo' (situacaoParticipante: nenhuma
+        //   consulta, convite, reserva ou contratação no cross) E o
+        //   código fora de TODAS as pastas de TODOS os usuários —
+        //   ninguém pegou ainda. É exatamente a fila abaixo:
+        //   contadores.novos === filaTotal, por construção;
+        // - 🟨 Em análise = situação 'em-analise' (já houve consulta,
+        //   sem convite/reserva/contratação) — a régua de
+        //   contadoresDaVaga, agora no painel inteiro;
+        // - 🟩 Entrevistas = participantes com 1+ convite de
+        //   entrevista registrado (cross.invites);
+        // - 🟧 Pendências = itens vivos da pasta "⏳ Aguardando o
+        //   candidato" (a mesma conta de listPendentes: índice
+        //   panel:pend:index com registro legível, depois da
+        //   varredura de expirados). A pasta é global por desenho
+        //   (fila de trabalho de todos os recrutadores logados).
+        // Os contadores são contagens independentes (um participante
+        // em entrevista não está "em análise", mas quem está em
+        // análise pode também estar numa pasta pessoal — pasta não
+        // muda a situação, que é do cross).
+        // FILA: os Novos em ordem de CHEGADA (recebidoTsDe: meta do
+        // currículo, senão o data_hora do registro), do mais antigo
+        // ao mais recente; teto de 300 linhas na resposta (a tela
+        // pagina de 10 em 10 e inverte a ordem no cliente).
+        await varrerPendentesExpiradosPainel();
+        const emPastas = new Set();
+        for (const uidIni of await listUserIds()) {
+          const stIni = await kvGetJson(`panel:state:${uidIni}`, null);
+          if (!stIni || !stIni.folders) continue;
+          for (const fIni of FOLDERS) {
+            for (const cIni of stIni.folders[fIni] || []) emPastas.add(String(cIni));
+          }
+        }
+        const codigosIni = await kvCmd(['SMEMBERS', 'panel:participants:index']);
+        let novosIni = 0, emAnaliseIni = 0, entrevistasIni = 0;
+        const filaIni = [];
+        for (const codigoIni of codigosIni || []) {
+          if (await isTombstoned(codigoIni)) continue;
+          const pIni = await getParticipant(codigoIni);
+          if (!pIni) continue;
+          if (!(await podeVerParticipante(user, pIni))) continue;
+          const metaIni = await curriculo.lerMetaCurriculo(codigoIni);
+          if (soParticipou(pIni, metaIni)) continue;
+          const crossIni = await getCross(codigoIni);
+          const sitIni = situacaoParticipante(crossIni);
+          if (sitIni === 'em-analise') emAnaliseIni++;
+          if (Array.isArray(crossIni.invites) && crossIni.invites.length) entrevistasIni++;
+          if (sitIni === 'novo' && !emPastas.has(String(codigoIni))) {
+            novosIni++;
+            filaIni.push({
+              codigo: pIni.codigo, nome: pIni.nome || '', area: pIni.area || '', vaga: pIni.vaga || '',
+              ts: recebidoTsDe(pIni, metaIni),
+            });
+          }
+        }
+        filaIni.sort((a, b) => (a.ts - b.ts) || (Number(a.codigo) - Number(b.codigo)));
+        let pendenciasIni = 0;
+        for (const cpIni of (await kvCmd(['SMEMBERS', 'panel:pend:index'])) || []) {
+          if (await lerPendentePainel(cpIni)) pendenciasIni++;
+        }
+        return send(200, {
+          ok: true,
+          contadores: { novos: novosIni, emAnalise: emAnaliseIni, entrevistas: entrevistasIni, pendencias: pendenciasIni },
+          filaTotal: filaIni.length,
+          fila: filaIni.slice(0, 300).map((f) => ({
+            codigo: f.codigo, nome: f.nome, area: f.area, vaga: f.vaga,
+            recebidoRotulo: rotuloRecebido(f.ts), ts: f.ts,
+          })),
         });
       }
       case 'lookupParticipant': {
