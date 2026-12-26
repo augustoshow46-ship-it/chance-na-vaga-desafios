@@ -81,6 +81,17 @@
     .fila-item{ padding:12px 4px; }
   }
 </style>
+<style id="cartao-leve-css">
+/* ETAPA 64 — cartão leve em blocos + recado ao candidato */
+.bloco-cartao{border:1.5px solid #cfdeef;border-radius:12px;margin:10px 0;background:#fff;overflow:hidden}
+.bloco-cab{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#e9f1fc;color:#123D80;border:0;border-radius:0;padding:12px 14px;font-size:16px;font-weight:800;min-height:48px;text-align:left;cursor:pointer;margin:0}
+.bloco-seta{font-size:14px;color:#123D80;flex:none}
+.bloco-corpo{padding:10px 12px 12px}
+.conf-resumo{margin:6px 0}
+.recado-item{border:1px solid #d8e4f2;border-radius:10px;padding:8px 10px;margin:8px 0;background:#f7fbff}
+.recado-acoes{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.recado-acoes button{min-height:40px}
+</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -1622,7 +1633,6 @@ async function consultar() {
         <div class="muted" style="color:inherit">${esc(cv.nomeArquivo)} · ${esc(cv.tipo.toUpperCase())}${cv.paginas ? ` · ${cv.paginas} página(s)` : ''} · enviado em ${esc(new Date(cv.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(cv)}</div>
         ${cv.faltantes && cv.faltantes.length ? `<div>Para ficar completo, falta: <strong>${cv.faltantes.map(esc).join(', ')}</strong>.</div>` : ''}
         ${cv.sensiveis && cv.sensiveis.length ? `<div>⚠️ Contém dado que não devia estar no currículo: <strong>${cv.sensiveis.map(esc).join(', ')}</strong> — orientar o candidato a tirar.</div>` : ''}
-        ${conferenciaHtml(r.conferenciaCelular)}
         <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="/api/panel?action=downloadCurriculo&token=${encodeURIComponent(token)}&codigo=${encodeURIComponent(String(p.codigo))}">⬇️ Baixar o currículo</a></p>
       </div>` : '<p class="muted" style="margin-top:10px">📄 Este participante ainda não enviou currículo pela ferramenta (pode ter enviado pelo WhatsApp).</p>';
 
@@ -1647,49 +1657,14 @@ async function consultar() {
         : '<p class="muted">Os documentos ficam guardados na pasta da contratação. Registre a contratação acima para liberar o anexo de documentos deste candidato.</p>'}
       </div>`;
 
-    $('resultado').innerHTML = `
-      <div class="participante">
-        ${BARRA_FECHAR_CARTAO}
-        <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
-        <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
-        <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · Respondidas: ${esc(p.questoes_respondidas || '—')}/${esc(p.total_questoes || '—')} · Acertos: ${esc(p.acertos || '—')} · ${esc(p.data_hora || '')} · Origem: ${esc(p.origem || '—')}</div>
-        ${p.tentativasUso ? `<div>🎯 Participações do Desafio neste envio: <strong>usou ${esc(p.tentativasUso.total)} de 6</strong> — Fácil ${esc(p.tentativasUso.facil)} · Médio ${esc(p.tentativasUso.medio)} · Desafiador ${esc(p.tentativasUso.desafiador)}${p.tentativasUso.outro ? ` · outras ${esc(p.tentativasUso.outro)}` : ''} <span class="muted">(usar todas = empenho; usar só a primeira = participou por participar)</span></div>` : ''}
-        ${alertaBannerHtml}
-        ${importadoBannerHtml}
-        ${cvHtml}
-        <p>${tags.join(' ')}</p>
-        ${quemViuHtml(cross.consultations)}
-        <p style="margin:10px 0"><button type="button" class="btn-anotar-grande">✏️ Anotar sobre o candidato</button></p>
-        ${wppNumero && numeroEhCelular(p.celular) ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
-        <p class="linha">${pastasBtns}</p>
-        <p class="linha">${reservaBtn}</p>
-        <div id="reserva-erro"></div>
-        ${detalheHtml}
-        <label>Minha observação privada (só eu vejo)</label>
-        <textarea id="nota" rows="2">${esc(r.myNote || '')}</textarea>
-        <p><button class="cinza" onclick="salvarNota()">Salvar observação</button></p>
-        ${alertaFormHtml}
-        ${grupoObsHtml}
-        <div class="pasta">
-          <strong>Registrar contratação</strong>
-          <label>Regime de contratação</label>
-          <div class="linha">
-            <select id="ct-regime"><option value="">Regime…</option><option>CLT</option><option>PJ</option><option>Temporário</option><option>Intermitente</option><option>Estágio</option><option>Aprendiz</option><option>Autônomo</option><option>Diarista</option></select>
-            <input id="ct-unidade" placeholder="Unidade" />
-          </div>
-          <div class="linha">
-            <input id="ct-equipe" placeholder="Equipe" />
-            <input id="ct-setor" placeholder="Setor/cargo" />
-          </div>
-          <p><button class="verde" onclick="registrarContratacao()">✅ Registrar contratação</button>
-          ${ctBtn}</p>
-          <div id="ct-erro"></div>
-          ${ncHtml}
-        </div>
-        ${docsHtml}
-        ${dirZonaHtml}
-        <p style="margin:14px 0 0"><button type="button" class="btn-fechar-cartao grande">✖ Fechar cartão</button></p>
-      </div>` + (impConsulta ? `<h3 style="margin-top:16px">📥 Currículo importado com o mesmo número (${esc(impConsulta.codigo)})</h3>${impItemHtml(impConsulta)}` : '');
+    $('resultado').innerHTML = montarCartaoLeve({
+      p, cross, tags, pastasBtns, reservaBtn, ctBtn, dirZonaHtml,
+      detalheHtml, alertaBannerHtml, importadoBannerHtml, alertaFormHtml,
+      grupoObsHtml, ncHtml, cvHtml, docsHtml, wppNumero, wppTexto,
+      conferencia: r.conferenciaCelular, curriculo: r.curriculo,
+      minhasPastas: r.myFolders || [], minhaNota: r.myNote || '',
+      recados: r.candidateNotes || [],
+    }) + (impConsulta ? `<h3 style="margin-top:16px">📥 Currículo importado com o mesmo número (${esc(impConsulta.codigo)})</h3>${impItemHtml(impConsulta)}` : '');
     window._codigoAtual = codigo;
     if (cross.hiring) carregarDocumentos(codigo);
     rolarParaResultado();
@@ -1785,6 +1760,233 @@ async function alternarReserva(on) {
   try { await api('setReservation', { codigo: window._codigoAtual, on }); await consultar(); }
   catch (e) { erro($('reserva-erro') || $('consulta-erro'), e.message); }
 }
+// ================= ETAPA 64 — CARTÃO LEVE EM BLOCOS + RECADO AO CANDIDATO (início) =================
+// Reorganização da APRESENTAÇÃO do cartão completo (ordem do Augusto,
+// 26 dez 14:23: "quando abre o cartão, abre um quilômetro de texto —
+// tem que ser uma coisa leve, informações primordiais na frente,
+// organizado"). NENHUMA informação nem função foi removida: o topo
+// mostra o essencial e o resto mora em blocos que abrem e fecham (um
+// aberto por vez). As peças continuam montadas pelas funções de
+// sempre em consultar(); aqui elas só são ARRUMADAS. Inclui o RECADO
+// AO CANDIDATO (Fase 2C do desenho da Maga no painel): bloco ✉️ com
+// escrever/editar/apagar pelas ações addCandidateNote /
+// editCandidateNote / removeCandidateNote do servidor.
+function blocoCartao(titulo, conteudo) {
+  if (!conteudo) return '';
+  return `<div class="bloco-cartao"><button type="button" class="bloco-cab" onclick="alternarBlocoCartao(this)"><span>${titulo}</span><span class="bloco-seta">▸</span></button><div class="bloco-corpo escondido">${conteudo}</div></div>`;
+}
+function alternarBlocoCartao(btn) {
+  const cartao = btn.closest('.participante');
+  const corpo = btn.parentElement ? btn.parentElement.querySelector('.bloco-corpo') : null;
+  if (!corpo) return;
+  const vaiAbrir = corpo.classList.contains('escondido');
+  if (cartao) {
+    cartao.querySelectorAll('.bloco-corpo').forEach((c) => c.classList.add('escondido'));
+    cartao.querySelectorAll('.bloco-seta').forEach((s) => { s.textContent = '▸'; });
+  }
+  if (vaiAbrir) {
+    corpo.classList.remove('escondido');
+    const seta = btn.querySelector('.bloco-seta');
+    if (seta) seta.textContent = '▾';
+  }
+}
+// Resumo de 1 linha da conferência do celular; a nota completa
+// continua em conferenciaHtml(), atrás do "Ver detalhes".
+function conferenciaResumoLinha(conf) {
+  if (!conf || !conf.estado) return '';
+  if (conf.estado === 'bate') return `☎️ Celular do currículo <strong>confere</strong> com o celular validado${conf.noCurriculo ? ` (${esc(mascaraCel(conf.noCurriculo))})` : ''}.`;
+  if (conf.estado === 'divergente') return `☎️ Celular do currículo (${esc(mascaraCel(conf.noCurriculo || ''))}) é <strong>diferente</strong> do celular validado (${esc(mascaraCel(conf.validado || ''))}).`;
+  if (conf.estado === 'divergente-simples') return '☎️ Celular do currículo difere do validado <strong>só no DDD</strong> — correção simples.';
+  if (conf.estado === 'incerto') return '☎️ Conferência do celular: <strong>leitura incerta</strong> — conferir à mão se precisar.';
+  return '';
+}
+function conferenciaResumoHtml(conf) {
+  const linha = conferenciaResumoLinha(conf);
+  if (!linha) return '';
+  const completo = conferenciaHtml(conf);
+  if (!completo) return `<p class="conf-resumo">${linha}</p>`;
+  return `<p class="conf-resumo">${linha} <button type="button" class="linklike" onclick="document.getElementById('conf-completa').classList.toggle('escondido')">Ver detalhes da conferência</button></p><div id="conf-completa" class="escondido">${completo}</div>`;
+}
+// ------------------------------------------------ recado ao candidato
+let recadoEditandoId = '';
+const RECADO_PROMESSA_RE = /(promet|garant|aprovad|contratad|vaga (é|eh) sua|entrevista garantida|começa (no )?dia|vai começar|pode contar que)/i;
+function recadosHtml(recados) {
+  const lista = (recados || []).map((r) => {
+    const quando = r.ts ? new Date(r.ts).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '';
+    const deQuem = `${esc(r.registradoPor && r.registradoPor.nome ? r.registradoPor.nome : '')}${r.registradoPor && r.registradoPor.nomeFantasia ? ' · ' + esc(r.registradoPor.nomeFantasia) : ''}`;
+    return `<div class="recado-item"><div>✉️ ${esc(r.texto)}</div><div class="muted">${deQuem}${quando ? ' · ' + esc(quando) : ''}${r.editadoEm ? ' · editado' : ''}</div><div class="recado-acoes">${r.meu ? `<button type="button" class="cinza" onclick="editarRecado('${esc(r.id)}')">Editar</button>` : ''}${(r.podeApagar || window._dirUnlock) ? `<button type="button" class="perigo" onclick="apagarRecado('${esc(r.id)}')">Apagar</button>` : ''}</div></div>`;
+  }).join('');
+  return `<p class="muted">O candidato <strong>lê este recado na Área dele</strong> (depois de validar o celular). Escreva com linguagem suave: nada de promessa de vaga, de prazo ou de entrevista garantida — todo currículo passa por análise e o convite só vem se o perfil for aprovado.</p><div>${lista || '<p class="muted">Nenhum recado enviado a este candidato ainda.</p>'}</div><textarea id="recado-texto" rows="2" placeholder="Escreva o recado — ex.: você falou com a Fernanda; ela volta a falar com você na segunda, dia 30, sobre os próximos passos."></textarea><p id="recado-editando" class="escondido">✏️ Você está editando um recado seu. <button type="button" class="cinza" onclick="cancelarEdicaoRecado()">Cancelar edição</button></p><p><button type="button" class="verde" id="recado-salvar" onclick="salvarRecado()">✉️ Enviar recado ao candidato</button></p><div id="recado-erro"></div>`;
+}
+async function salvarRecado() {
+  erro($('recado-erro'), '');
+  const texto = $('recado-texto').value.trim();
+  if (!texto) { erro($('recado-erro'), 'Escreva o recado antes de enviar.'); return; }
+  if (RECADO_PROMESSA_RE.test(texto) && !confirm('⚠️ Este texto PARECE uma promessa de vaga, prazo ou aprovação.\n\nPela regra da casa, o recado precisa ser suave: o currículo passa por análise e o convite para entrevista só vem se o perfil for aprovado.\n\nQuer enviar mesmo assim? A palavra final é sua — e fica registrado quem enviou.')) return;
+  try {
+    if (recadoEditandoId) {
+      await api('editCandidateNote', { codigo: window._codigoAtual, recadoId: recadoEditandoId, texto });
+    } else {
+      await api('addCandidateNote', { codigo: window._codigoAtual, texto });
+    }
+    recadoEditandoId = '';
+    await consultar();
+  } catch (e) { erro($('recado-erro'), e.message); }
+}
+function editarRecado(id) {
+  const rec = (window._recadosCartao || []).find((r) => r.id === id);
+  if (!rec || !$('recado-texto')) return;
+  recadoEditandoId = id;
+  $('recado-texto').value = rec.texto || '';
+  $('recado-editando').classList.remove('escondido');
+  $('recado-salvar').textContent = '✏️ Salvar edição do recado';
+  $('recado-texto').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  setTimeout(() => { try { $('recado-texto').focus({ preventScroll: true }); } catch { $('recado-texto').focus(); } }, 350);
+}
+function cancelarEdicaoRecado() {
+  recadoEditandoId = '';
+  if ($('recado-texto')) $('recado-texto').value = '';
+  if ($('recado-editando')) $('recado-editando').classList.add('escondido');
+  if ($('recado-salvar')) $('recado-salvar').textContent = '✉️ Enviar recado ao candidato';
+}
+async function apagarRecado(id) {
+  if (!confirm('Apagar este recado? Ele some da Área do candidato.')) return;
+  erro($('recado-erro'), '');
+  try {
+    await api('removeCandidateNote', { codigo: window._codigoAtual, recadoId: id });
+    if (recadoEditandoId === id) recadoEditandoId = '';
+    await consultar();
+  } catch (e) { erro($('recado-erro'), e.message); }
+}
+// ------------------------------------------------ montagem do cartão leve
+function montarCartaoLeve(ctx) {
+  const p = ctx.p;
+  window._recadosCartao = ctx.recados || [];
+  const destinoTopo = ctx.curriculo ? destinoCvHtml(ctx.curriculo) : '';
+  const pastasChips = (ctx.minhasPastas || []).length
+    ? `<p class="muted" style="margin:2px 0 0">🗂️ Nas suas pastas: ${ctx.minhasPastas.map((f) => `<strong>${esc(ROTULOS_PASTAS[f] || f)}</strong>`).join(' · ')}</p>`
+    : '<p class="muted" style="margin:2px 0 0">🗂️ Em nenhuma pasta sua ainda — mover de pasta fica no bloco 🎯 Ações.</p>';
+  const contatoBloco = ctx.conferencia
+    ? conferenciaResumoHtml(ctx.conferencia)
+    : '<p class="muted">Sem conferência de celular para este candidato.</p>';
+  const historicoBloco = quemViuHtml(ctx.cross ? ctx.cross.consultations : []) || '<p class="muted">Ninguém abriu este cartão ainda.</p>';
+  const notaBloco = `<label>Minha observação privada (só eu vejo)</label>
+        <textarea id="nota" rows="2">${esc(ctx.minhaNota)}</textarea>
+        <p><button class="cinza" onclick="salvarNota()">Salvar observação</button></p>`;
+  const contratacaoBloco = `<div class="pasta">
+          <strong>Registrar contratação</strong>
+          <label>Regime de contratação</label>
+          <div class="linha">
+            <select id="ct-regime"><option value="">Regime…</option><option>CLT</option><option>PJ</option><option>Temporário</option><option>Intermitente</option><option>Estágio</option><option>Aprendiz</option><option>Autônomo</option><option>Diarista</option></select>
+            <input id="ct-unidade" placeholder="Unidade" />
+          </div>
+          <div class="linha">
+            <input id="ct-equipe" placeholder="Equipe" />
+            <input id="ct-setor" placeholder="Setor/cargo" />
+          </div>
+          <p><button class="verde" onclick="registrarContratacao()">✅ Registrar contratação</button>
+          ${ctx.ctBtn}</p>
+          <div id="ct-erro"></div>
+          ${ctx.ncHtml}
+        </div>`;
+  const acoesBloco = `<p class="linha">${ctx.pastasBtns}</p>
+        <p class="linha">${ctx.reservaBtn}</p>
+        <div id="reserva-erro"></div>
+        ${contratacaoBloco}
+        ${ctx.docsHtml}
+        ${ctx.alertaFormHtml}`;
+  return `<div class="participante">
+        ${BARRA_FECHAR_CARTAO}
+        <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
+        <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
+        <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · Respondidas: ${esc(p.questoes_respondidas || '—')}/${esc(p.total_questoes || '—')} · Acertos: ${esc(p.acertos || '—')} · ${esc(p.data_hora || '')} · Origem: ${esc(p.origem || '—')}</div>
+        ${destinoTopo ? `<div>${destinoTopo}</div>` : ''}
+        ${pastasChips}
+        ${p.tentativasUso ? `<div>🎯 Participações do Desafio neste envio: <strong>usou ${esc(p.tentativasUso.total)} de 6</strong> — Fácil ${esc(p.tentativasUso.facil)} · Médio ${esc(p.tentativasUso.medio)} · Desafiador ${esc(p.tentativasUso.desafiador)}${p.tentativasUso.outro ? ` · outras ${esc(p.tentativasUso.outro)}` : ''} <span class="muted">(usar todas = empenho; usar só a primeira = participou por participar)</span></div>` : ''}
+        ${ctx.alertaBannerHtml}
+        ${ctx.importadoBannerHtml}
+        <p>${ctx.tags.join(' ')}</p>
+        <p style="margin:10px 0"><button type="button" class="btn-anotar-grande">✏️ Anotar sobre o candidato</button></p>
+        ${ctx.wppNumero && numeroEhCelular(p.celular) ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${ctx.wppNumero}?text=${ctx.wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
+        ${blocoCartao('📄 Currículo e arquivos', ctx.cvHtml + ctx.detalheHtml)}
+        ${blocoCartao('☎️ Contato e conferência', contatoBloco)}
+        ${blocoCartao('🕘 Histórico — quem viu', historicoBloco)}
+        ${blocoCartao('📝 Minha observação (só você vê)', notaBloco)}
+        ${blocoCartao('👥 Observações do grupo', ctx.grupoObsHtml)}
+        ${blocoCartao('✉️ Recado ao candidato', recadosHtml(ctx.recados))}
+        ${blocoCartao('🎯 Ações', acoesBloco)}
+        ${ctx.dirZonaHtml}
+        <p style="margin:14px 0 0"><button type="button" class="btn-fechar-cartao grande">✖ Fechar cartão</button></p>
+      </div>`;
+}
+// Cartão COMPLETO do importado, no mesmo padrão leve (topo enxuto +
+// blocos). O miolo (alerta do grupo, pastas, histórico) continua
+// vindo das funções de sempre, com os mesmos campos e botões.
+function montarCartaoImportadoLeve(m) {
+  const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
+  const d = m.dados || {};
+  const quem = m.importadoPor ? `${esc(m.importadoPor.nome || '')}${m.importadoPor.nomeFantasia ? ` · ${esc(m.importadoPor.nomeFantasia)}` : ''}` : '—';
+  const linksImp = linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id);
+  const wppNumero = String(d.celular || '').replace(/\D/g, '');
+  const wppTexto = encodeURIComponent(`Olá, ${d.nome || ''}! Aqui é da equipe de recrutamento. Recebemos o seu currículo e queremos falar com você sobre uma oportunidade. Podemos conversar?`);
+  const tamanho = m.tamanhoBytes ? (m.tamanhoBytes >= 1048576 ? `${(m.tamanhoBytes / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(m.tamanhoBytes / 1024))} KB`) : '';
+  const arquivoBloco = `<div class="muted">Arquivo: ${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}${tamanho ? ` · ${tamanho}` : ''}</div>
+    <div class="muted">Importado por ${quem} em ${esc(new Date(m.importadoEm).toLocaleString('pt-BR'))}${m.lote ? ` · lote ${esc(m.lote)}` : ''}</div>
+    <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="${linksImp.ver}">👁️ Ver currículo completo</a> <a class="baixar" target="_blank" rel="noopener" href="${linksImp.baixar}">⬇️ Baixar</a>${window._dirUnlock ? ` <button class="perigo" onclick="excluirCvImp('${esc(String(m.id))}')">Excluir</button>` : ''}</p>
+    <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-impcard-${esc(String(m.id))}" onclick="alternarTextoCv(this,'textoCurriculoImportado',{id:'${esc(String(m.id))}'})">📖 Ver texto do currículo</button></p>
+    <pre id="texto-impcard-${esc(String(m.id))}" class="cv-texto escondido"></pre>`;
+  const historicoImp = quemViuHtml(m.visualizacoes) || '<p class="muted">Ninguém abriu este cartão ainda.</p>';
+  return `<div class="participante">
+    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo || '')}</span></h3>
+    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
+    ${m.faltantes && m.faltantes.length ? `<div>Para ficar completo, falta: <strong>${m.faltantes.map(esc).join(', ')}</strong>.</div>` : ''}
+    ${m.sensiveis && m.sensiveis.length ? `<div>⚠️ Contém dado que não devia estar no currículo: <strong>${m.sensiveis.map(esc).join(', ')}</strong> — orientar o candidato a tirar.</div>` : ''}
+    ${wppNumero && numeroEhCelular(d.celular) ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
+    ${blocoCartao('📄 Arquivo importado', arquivoBloco)}
+    ${blocoCartao('🔴 Alerta do grupo', alertaImpCartaoHtml(m))}
+    ${blocoCartao('🗂️ Pastas', pastasImpHtml(m))}
+    ${blocoCartao('🕘 Histórico — quem viu', historicoImp)}
+  </div>`;
+}
+// Parte 3: cartão da LISTA de Currículos Recepcionados no mesmo
+// padrão leve — resumo curto na frente e o resto em "Ver detalhes"
+// (a conferência completa e o texto do currículo).
+function cvItemLeveHtml(m) {
+  const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
+  const linksCv = linksArquivoCv('verCurriculo', 'downloadCurriculo', 'codigo', m.codigo);
+  const confLinha = conferenciaResumoLinha(m.conferenciaCelular);
+  return `<div class="participante">
+    <h3>${esc(m.nome || 'Participante')} <span class="muted">· código ${esc(m.codigo)}</span></h3>
+    <div>📱 ${esc(mascaraCel(m.celular))}${waIconeHtml(m.celular)} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.celularValidado === false ? ' · <span class="tag alerta">📵 celular não validado</span>' : ''}</div>
+    <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''} · enviado em ${esc(new Date(m.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(m)}</div>
+    ${confLinha ? `<p class="conf-resumo">${confLinha}</p>` : ''}
+    ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
+    ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
+    <p style="margin:8px 0 0">
+      ${codigoSoNumeros(m.codigo) ? `<button class="cinza" onclick="consultarCodigo('${String(m.codigo).trim()}')">Ver cartão completo</button>` : ''}
+      <button class="cinza" onclick="alternarDetalheCv(this)">Ver detalhes</button>
+      <a class="baixar" target="_blank" rel="noopener" href="${linksCv.ver}">👁️ Ver currículo completo</a>
+      <a class="baixar" target="_blank" rel="noopener" href="${linksCv.baixar}">⬇️ Baixar</a>
+      ${window._dirUnlock && codigoSoNumeros(m.codigo) ? `<button class="perigo" onclick="excluirCv('${String(m.codigo).trim()}')">Excluir currículo</button>` : ''}
+    </p>
+    <div class="cv-detalhes escondido">
+      ${conferenciaHtml(m.conferenciaCelular)}
+      <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-cv-${esc(String(m.codigo))}" onclick="alternarTextoCv(this,'textoCurriculo',{codigo:'${esc(String(m.codigo))}'})">📖 Ver texto do currículo</button></p>
+      <pre id="texto-cv-${esc(String(m.codigo))}" class="cv-texto escondido"></pre>
+    </div>
+  </div>`;
+}
+function alternarDetalheCv(btn) {
+  const box = btn.closest('.participante');
+  if (!box) return;
+  const det = box.querySelector('.cv-detalhes');
+  if (!det) return;
+  const vaiAbrir = det.classList.contains('escondido');
+  det.classList.toggle('escondido');
+  btn.textContent = vaiAbrir ? 'Ocultar detalhes' : 'Ver detalhes';
+}
+// ================= ETAPA 64 — CARTÃO LEVE EM BLOCOS + RECADO AO CANDIDATO (fim) =================
+
 async function salvarNota() {
   await api('saveNote', { codigo: window._codigoAtual, texto: $('nota').value });
   await consultar();
@@ -1923,26 +2125,7 @@ async function alternarTextoCv(btn, acao, corpo) {
 
 let cvFiltroAtual = 'todos';
 let cvItensCache = [];
-function cvItemHtml(m) {
-  const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
-  const linksCv = linksArquivoCv('verCurriculo', 'downloadCurriculo', 'codigo', m.codigo);
-  return `<div class="participante">
-    <h3>${esc(m.nome || 'Participante')} <span class="muted">· código ${esc(m.codigo)}</span></h3>
-    <div>📱 ${esc(mascaraCel(m.celular))}${waIconeHtml(m.celular)} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.celularValidado === false ? ' · <span class="tag alerta">📵 celular não validado</span>' : ''}</div>
-    <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''} · enviado em ${esc(new Date(m.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(m)}</div>
-    ${conferenciaHtml(m.conferenciaCelular)}
-    ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
-    ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
-    <p style="margin:8px 0 0">
-      ${codigoSoNumeros(m.codigo) ? `<button class="cinza" onclick="consultarCodigo('${String(m.codigo).trim()}')">Ver cartão completo</button>` : ''}
-      <a class="baixar" target="_blank" rel="noopener" href="${linksCv.ver}">👁️ Ver currículo completo</a>
-      <a class="baixar" target="_blank" rel="noopener" href="${linksCv.baixar}">⬇️ Baixar</a>
-      ${window._dirUnlock && codigoSoNumeros(m.codigo) ? `<button class="perigo" onclick="excluirCv('${String(m.codigo).trim()}')">Excluir currículo</button>` : ''}
-    </p>
-    <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-cv-${esc(String(m.codigo))}" onclick="alternarTextoCv(this,'textoCurriculo',{codigo:'${esc(String(m.codigo))}'})">📖 Ver texto do currículo</button></p>
-    <pre id="texto-cv-${esc(String(m.codigo))}" class="cv-texto escondido"></pre>
-  </div>`;
-}
+function cvItemHtml(m) { return cvItemLeveHtml(m); }
 function renderCvLista() {
   const itens = cvItensCache.filter((m) => {
     if (cvFiltroAtual === 'todos') return true;
@@ -2353,30 +2536,7 @@ async function removerAlertaImp(codigo, id) {
     await verCartaoImportado(id, codigo);
   } catch (e) { erro($('ga-imp-erro') || $('consulta-erro'), e.message); }
 }
-function cartaoImportadoCompleto(m) {
-  const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
-  const d = m.dados || {};
-  const quem = m.importadoPor ? `${esc(m.importadoPor.nome || '')}${m.importadoPor.nomeFantasia ? ` · ${esc(m.importadoPor.nomeFantasia)}` : ''}` : '—';
-  const linksImp = linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id);
-  const wppNumero = String(d.celular || '').replace(/\D/g, '');
-  const wppTexto = encodeURIComponent(`Olá, ${d.nome || ''}! Aqui é da equipe de recrutamento. Recebemos o seu currículo e queremos falar com você sobre uma oportunidade. Podemos conversar?`);
-  const tamanho = m.tamanhoBytes ? (m.tamanhoBytes >= 1048576 ? `${(m.tamanhoBytes / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(m.tamanhoBytes / 1024))} KB`) : '';
-  return `<div class="participante">
-    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo || '')}</span></h3>
-    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
-    ${m.faltantes && m.faltantes.length ? `<div>Para ficar completo, falta: <strong>${m.faltantes.map(esc).join(', ')}</strong>.</div>` : ''}
-    ${m.sensiveis && m.sensiveis.length ? `<div>⚠️ Contém dado que não devia estar no currículo: <strong>${m.sensiveis.map(esc).join(', ')}</strong> — orientar o candidato a tirar.</div>` : ''}
-    <div class="muted">Arquivo: ${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}${tamanho ? ` · ${tamanho}` : ''}</div>
-    <div class="muted">Importado por ${quem} em ${esc(new Date(m.importadoEm).toLocaleString('pt-BR'))}${m.lote ? ` · lote ${esc(m.lote)}` : ''}</div>
-    <p style="margin:8px 0 0"><a class="baixar" target="_blank" rel="noopener" href="${linksImp.ver}">👁️ Ver currículo completo</a> <a class="baixar" target="_blank" rel="noopener" href="${linksImp.baixar}">⬇️ Baixar</a>${window._dirUnlock ? ` <button class="perigo" onclick="excluirCvImp('${esc(String(m.id))}')">Excluir</button>` : ''}</p>
-    ${wppNumero && numeroEhCelular(d.celular) ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
-    <p style="margin:8px 0 0"><button class="cinza" data-alvo="texto-impcard-${esc(String(m.id))}" onclick="alternarTextoCv(this,'textoCurriculoImportado',{id:'${esc(String(m.id))}'})">📖 Ver texto do currículo</button></p>
-    <pre id="texto-impcard-${esc(String(m.id))}" class="cv-texto escondido"></pre>
-    ${alertaImpCartaoHtml(m)}
-    ${pastasImpHtml(m)}
-    ${quemViuHtml(m.visualizacoes)}
-  </div>`;
-}
+function cartaoImportadoCompleto(m) { return montarCartaoImportadoLeve(m); }
 async function verCartaoImportado(id, codigo) {
   garantirAbaConsulta();
   let m = impRegistro[String(id)] || null;
@@ -3966,6 +4126,14 @@ $('an-conf-outra').addEventListener('click', () => {
     function irParaNota() {
       var nota = document.getElementById('nota');
       if (!nota) return;
+      // ETAPA 64: a observação mora num bloco que abre e fecha —
+      // antes de rolar, ABRE o bloco dela (clicando no cabeçalho).
+      var corpoBloco = nota.closest ? nota.closest('.bloco-corpo') : null;
+      if (corpoBloco && corpoBloco.classList.contains('escondido')) {
+        var blocoPai = corpoBloco.parentElement;
+        var cabBloco = blocoPai ? blocoPai.querySelector('.bloco-cab') : null;
+        if (cabBloco) cabBloco.click();
+      }
       try { nota.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* sem rolagem suave */ }
       setTimeout(function () {
         try { nota.focus({ preventScroll: true }); } catch (e) { try { nota.focus(); } catch (e2) {} }
@@ -4075,6 +4243,7 @@ $('an-conf-outra').addEventListener('click', () => {
     function ligarDoCartao() {
       criarMic(document.getElementById('nota'), 'nota');
       criarMic(document.getElementById('gobs-texto'), 'nota');
+      criarMic(document.getElementById('recado-texto'), 'nota');
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { ligarFixos(); ligarDoCartao(); });
     else { ligarFixos(); ligarDoCartao(); }
