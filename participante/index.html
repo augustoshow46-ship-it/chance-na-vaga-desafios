@@ -580,6 +580,9 @@
       </div>
       <h2 style="margin-top:20px">Quem viu seu currículo 👀</h2>
       <div id="lista-visualizacoes"><p class="muted">Por enquanto, nenhuma empresa parceira visualizou seu currículo por aqui. Assim que alguém olhar, aparece nesta tela.</p></div>
+      <h2 style="margin-top:20px">✉️ Recados da equipe</h2>
+      <div id="lista-recados"><p class="muted">Nenhum recado da equipe por enquanto. Se alguma empresa parceira deixar um recado pra você, ele aparece aqui.</p></div>
+      <p class="muted pequeno" style="margin:6px 0 0">Os recados são só para você ler — não dá para responder por aqui. Para falar com a equipe, chama no <strong>WhatsApp oficial</strong> do Chance na Vaga.</p>
       <div style="margin-top:18px">
         <button id="btn-notif-area" class="btn-notif" type="button">🔔 Ativar notificações</button>
         <p class="muted pequeno" style="margin:6px 0 0">Ativando, você recebe no celular <strong>só o aviso mais importante</strong>: se o seu <strong>perfil for aprovado</strong> e chegar um <strong>convite para entrevista</strong>, com o endereço, telefone ou link da entrevista. O resto — quem viu seu currículo e as novidades — você acompanha <strong>aqui dentro da ferramenta</strong>. Pode desligar quando quiser, tocando no botão de novo.</p>
@@ -1119,6 +1122,14 @@
     $('lista-visualizacoes').innerHTML = r.visualizacoes.length
       ? r.visualizacoes.map((v) => `<div class="item">Seu currículo foi visualizado por <strong>${esc(v.nome)}</strong> · ${esc(v.nomeFantasia)}<br><span class="muted">em ${esc(fmtData(v.quando))}</span></div>`).join('')
       : '<p class="muted">Por enquanto, nenhuma empresa parceira visualizou seu currículo por aqui. Assim que alguém olhar, aparece nesta tela.</p>';
+    // ETAPA 64 (Fase 2C): bloco "✉️ Recados da equipe" — os recados
+    // que a equipe escreveu no painel aparecem aqui (texto + quem
+    // mandou + empresa + quando). Resposta é pelo WhatsApp oficial:
+    // o aviso fixo mora logo abaixo da lista, no HTML da página.
+    const recadosArea = Array.isArray(r.recados) ? r.recados : [];
+    $('lista-recados').innerHTML = recadosArea.length
+      ? recadosArea.map((v) => `<div class="item">✉️ ${esc(v.texto)}<br><span class="muted">— ${esc(v.nome)}${v.nomeFantasia ? ' · ' + esc(v.nomeFantasia) : ''} · ${esc(fmtData(v.quando))}</span></div>`).join('')
+      : '<p class="muted">Nenhum recado da equipe por enquanto. Se alguma empresa parceira deixar um recado pra você, ele aparece aqui.</p>';
     $('lista-participacoes').innerHTML = r.participacoes.map((p) => `
       <div class="item">
         <h3>${esc(p.desafio || 'Desafio')} ${p.area ? '— ' + esc(p.area) : ''}</h3>
