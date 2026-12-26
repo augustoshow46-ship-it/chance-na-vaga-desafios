@@ -15,6 +15,25 @@
   .btn-instalar-painel:active{ transform:scale(.99); }
   #cardInstalarPainel{ margin-top:12px; border-top:1px dashed #c9cede; padding-top:10px; }
 </style>
+<style id="voz-painel-css">
+  /* ETAPA 61 — cartão que abre no celular + anotar + voz (Fase 1):
+     barra fixa de fechar no cartão aberto, botão grande de anotar e
+     botões de microfone. Só apresentação/comportamento novo; nada
+     existente muda de lugar. */
+  .cartao-topo-fixo{ position:sticky; top:6px; z-index:30; display:flex; align-items:center; justify-content:space-between; gap:10px; background:#123D80; color:#fff; border-radius:12px; padding:8px 8px 8px 14px; margin:-4px -4px 12px; box-shadow:0 4px 14px rgba(18,61,128,.25); }
+  .cartao-topo-rotulo{ font-weight:800; font-size:15px; }
+  .btn-fechar-cartao{ background:#fff; color:#123D80; border-radius:10px; padding:10px 14px; font-size:15px; font-weight:800; min-height:44px; }
+  .btn-fechar-cartao.grande{ width:100%; background:#eef1f5; border:2px solid #123D80; padding:14px; font-size:16px; }
+  .btn-anotar-grande{ width:100%; background:#087E53; color:#fff; border-radius:12px; padding:16px; font-size:18px; font-weight:800; min-height:56px; }
+  .voz-linha{ display:flex; gap:8px; align-items:stretch; }
+  .voz-linha > input, .voz-linha > textarea{ flex:1 1 auto; min-width:0; }
+  .btn-mic{ flex:0 0 auto; width:52px; min-height:48px; border-radius:12px; background:#123D80; color:#fff; font-size:22px; padding:0; }
+  .btn-mic.ouvindo{ background:#C62828; animation:voz-pulsar 1s ease-in-out infinite; }
+  @keyframes voz-pulsar{ 0%,100%{ opacity:1 } 50%{ opacity:.55 } }
+  .voz-status{ font-size:13px; font-weight:700; color:#123D80; margin:4px 0 0; min-height:16px; }
+  .nota-destaque{ outline:3px solid #F4A72A !important; outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce){ .btn-mic.ouvindo{ animation:none } }
+</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -1275,7 +1294,28 @@ function rolarParaResultado() {
   }
 }
 
+// ETAPA 61 — O CARTÃO TEM QUE APARECER (defeito diagnosticado em
+// 26 dez 2026, com reprodução em navegador a 320/360px): o cartão
+// completo é montado em #resultado, que mora dentro de #aba-consulta.
+// Quem toca em "Ver cartão completo" a partir de OUTRA aba (Só
+// participaram, Importados, Currículos, Pastas, Empresas...) tinha a
+// aba da consulta ESCONDIDA (display:none): o cartão montava
+// invisível, o scrollIntoView não fazia nada e a pessoa via "não
+// abre". abrirCartaoAlerta já contornava clicando na aba da consulta
+// antes; agora as três portas do cartão fazem o mesmo, sempre.
+function garantirAbaConsulta() {
+  const aba = $('aba-consulta');
+  if (aba && aba.classList.contains('escondido')) {
+    const btn = document.querySelector('button[data-aba="consulta"]');
+    if (btn) btn.click();
+  }
+}
+// Barra fixa do cartão aberto: o botão de fechar fica SEMPRE
+// alcançável no topo, mesmo com o cartão comprido no celular.
+const BARRA_FECHAR_CARTAO = '<div class="cartao-topo-fixo"><span class="cartao-topo-rotulo">🧾 Cartão do candidato</span><button type="button" class="btn-fechar-cartao">✖ Fechar cartão</button></div>';
+
 async function consultarCodigo(codigo) {
+  garantirAbaConsulta();
   if (!codigoSoNumeros(codigo)) {
     erro($('consulta-erro'), 'Código inválido: o código do participante é formado só por números.');
     return;
@@ -1285,6 +1325,7 @@ async function consultarCodigo(codigo) {
 }
 
 async function consultar() {
+  garantirAbaConsulta();
   erro($('consulta-erro'), '');
   $('resultado').innerHTML = '';
   const bruto = $('codigo').value.trim();
@@ -1303,7 +1344,7 @@ async function consultar() {
     const impConsulta = r.curriculoImportado || null;
     if (!p && impConsulta) {
       // Só existe o importado com esse número: mostra o cartão dele.
-      $('resultado').innerHTML = '<h3>📥 Currículo importado encontrado</h3>' + impItemHtml(impConsulta);
+      $('resultado').innerHTML = BARRA_FECHAR_CARTAO + '<h3>📥 Currículo importado encontrado</h3>' + impItemHtml(impConsulta);
       window._codigoAtual = '';
       rolarParaResultado();
       return;
@@ -1500,6 +1541,7 @@ async function consultar() {
 
     $('resultado').innerHTML = `
       <div class="participante">
+        ${BARRA_FECHAR_CARTAO}
         <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
         <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
         <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · Respondidas: ${esc(p.questoes_respondidas || '—')}/${esc(p.total_questoes || '—')} · Acertos: ${esc(p.acertos || '—')} · ${esc(p.data_hora || '')} · Origem: ${esc(p.origem || '—')}</div>
@@ -1509,6 +1551,7 @@ async function consultar() {
         ${cvHtml}
         <p>${tags.join(' ')}</p>
         ${quemViuHtml(cross.consultations)}
+        <p style="margin:10px 0"><button type="button" class="btn-anotar-grande">✏️ Anotar sobre o candidato</button></p>
         ${wppNumero && numeroEhCelular(p.celular) ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
         <p class="linha">${pastasBtns}</p>
         <p class="linha">${reservaBtn}</p>
@@ -1537,6 +1580,7 @@ async function consultar() {
         </div>
         ${docsHtml}
         ${dirZonaHtml}
+        <p style="margin:14px 0 0"><button type="button" class="btn-fechar-cartao grande">✖ Fechar cartão</button></p>
       </div>` + (impConsulta ? `<h3 style="margin-top:16px">📥 Currículo importado com o mesmo número (${esc(impConsulta.codigo)})</h3>${impItemHtml(impConsulta)}` : '');
     window._codigoAtual = codigo;
     if (cross.hiring) carregarDocumentos(codigo);
@@ -2225,6 +2269,7 @@ function cartaoImportadoCompleto(m) {
   </div>`;
 }
 async function verCartaoImportado(id, codigo) {
+  garantirAbaConsulta();
   let m = impRegistro[String(id)] || null;
   if (!m && codigo) {
     // Fora do registro desta abertura da página: resolve pela consulta,
@@ -2246,7 +2291,7 @@ async function verCartaoImportado(id, codigo) {
     if (r && r.groupAlertImportado) m.groupAlert = r.groupAlertImportado;
   } catch (e) { /* cartão abre mesmo assim */ }
   erro($('consulta-erro'), '');
-  $('resultado').innerHTML = '<h3>📥 Cartão completo do currículo importado</h3>' + cartaoImportadoCompleto(m);
+  $('resultado').innerHTML = BARRA_FECHAR_CARTAO + '<h3>📥 Cartão completo do currículo importado</h3>' + cartaoImportadoCompleto(m);
   window._codigoAtual = '';
   rolarParaResultado();
 }
@@ -3788,5 +3833,149 @@ $('an-conf-outra').addEventListener('click', () => {
   })();
   </script>
 
+  <script id="voz-painel-js">
+  /* ETAPA 61 — FECHAR/ANOTAR por delegação + MICROFONE (Fase 1 da
+     voz, pedido do Augusto em 26 dez 2026): os botões do cartão
+     (Fechar / Anotar) nascem no HTML montado pela consulta, então o
+     clique é ouvido aqui, no #resultado. O microfone usa o
+     reconhecimento de voz do PRÓPRIO aparelho (Web Speech API):
+     fala -> preenche o campo -> a pessoa CONFERE e toca no botão
+     normal (Pesquisar / Salvar). NENHUMA ação é executada só pela
+     voz nesta fase. Sem suporte no navegador, nenhum botão de
+     microfone aparece e a página fica exatamente como era. */
+  (function () {
+    'use strict';
+    var resultado = document.getElementById('resultado');
+
+    function fecharCartao() {
+      var r = document.getElementById('resultado');
+      if (r) r.innerHTML = '';
+      window._codigoAtual = '';
+      var aba = document.getElementById('aba-consulta');
+      if (aba) { try { aba.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* sem rolagem suave */ } }
+    }
+    function irParaNota() {
+      var nota = document.getElementById('nota');
+      if (!nota) return;
+      try { nota.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* sem rolagem suave */ }
+      setTimeout(function () {
+        try { nota.focus({ preventScroll: true }); } catch (e) { try { nota.focus(); } catch (e2) {} }
+        nota.classList.add('nota-destaque');
+        setTimeout(function () { nota.classList.remove('nota-destaque'); }, 1800);
+      }, 380);
+    }
+    if (resultado) {
+      resultado.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest('.btn-fechar-cartao')) { fecharCartao(); return; }
+        if (t.closest('.btn-anotar-grande')) { irParaNota(); }
+      });
+    }
+
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return; // sem suporte: página como era, nenhum botão
+
+    // Números falados viram dígitos: "onze nove oito sete seis" ->
+    // "119876"; "meia" é o 6 da ditadura telefônica brasileira.
+    var NUM = { zero: '0', um: '1', uma: '1', dois: '2', duas: '2', tres: '3', quatro: '4', cinco: '5', seis: '6', meia: '6', sete: '7', oito: '8', nove: '9', dez: '10', onze: '11', doze: '12', treze: '13', quatorze: '14', catorze: '14', quinze: '15', dezesseis: '16', dezessete: '17', dezoito: '18', dezenove: '19', vinte: '20', trinta: '30', quarenta: '40', cinquenta: '50', sessenta: '60', setenta: '70', oitenta: '80', noventa: '90' };
+    NUM['três'] = '3';
+    function falaParaDigitos(texto) {
+      var tokens = String(texto || '').toLowerCase().split(/[^0-9a-záéíóúâêôãõç]+/i).filter(Boolean);
+      var saida = '';
+      var achou = false;
+      tokens.forEach(function (tk) {
+        if (/^\d+$/.test(tk)) { saida += tk; achou = true; }
+        else if (Object.prototype.hasOwnProperty.call(NUM, tk)) { saida += NUM[tk]; achou = true; }
+      });
+      if (achou) return saida;
+      return String(texto || '').replace(/\D/g, '');
+    }
+    // Gancho de teste (a suíte confere a conversão sem microfone).
+    window.__vozPainel = { falaParaDigitos: falaParaDigitos };
+
+    var ouvindo = null;
+    function criarMic(campo, modo) {
+      if (!campo || campo.dataset.vozMic === '1' || !campo.parentNode) return;
+      campo.dataset.vozMic = '1';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-mic';
+      btn.textContent = '🎤';
+      btn.title = 'Toque e fale — o texto aparece no campo';
+      btn.setAttribute('aria-label', 'Ditar por voz');
+      var status = document.createElement('p');
+      status.className = 'voz-status';
+      status.setAttribute('aria-live', 'polite');
+      var wrap = document.createElement('div');
+      wrap.className = 'voz-linha';
+      campo.parentNode.insertBefore(wrap, campo);
+      wrap.appendChild(campo);
+      wrap.appendChild(btn);
+      wrap.parentNode.insertBefore(status, wrap.nextSibling);
+      btn.addEventListener('click', function () {
+        if (ouvindo && ouvindo.btn === btn) { try { ouvindo.rec.stop(); } catch (e) {} return; }
+        if (ouvindo) { try { ouvindo.rec.stop(); } catch (e) {} }
+        var rec;
+        try { rec = new SR(); } catch (e) { status.textContent = 'O microfone não abriu neste navegador — pode digitar, se preferir.'; return; }
+        rec.lang = 'pt-BR';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        ouvindo = { rec: rec, btn: btn };
+        btn.classList.add('ouvindo');
+        status.textContent = '🎤 Ouvindo… fale agora.';
+        rec.onresult = function (ev) {
+          var texto = '';
+          try { texto = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || ''; } catch (e) {}
+          if (!texto) { status.textContent = 'Não entendi — toque no 🎤 e fale de novo.'; return; }
+          if (modo === 'digitos') {
+            campo.value = falaParaDigitos(texto);
+          } else if (modo === 'nota') {
+            var atual = campo.value.replace(/\s+$/, '');
+            campo.value = (atual ? atual + ' ' : '') + texto;
+          } else {
+            campo.value = texto;
+          }
+          campo.dispatchEvent(new Event('input', { bubbles: true }));
+          campo.dispatchEvent(new Event('change', { bubbles: true }));
+          status.textContent = '✅ Pronto — confira o campo e continue.';
+        };
+        rec.onerror = function (ev) {
+          var erroVoz = ev && ev.error;
+          if (erroVoz === 'not-allowed') status.textContent = '⚠️ Permita o microfone no navegador para poder ditar.';
+          else if (erroVoz === 'no-speech') status.textContent = 'Não ouvi nada — toque no 🎤 e fale de novo.';
+          else status.textContent = 'O microfone não funcionou agora — pode digitar, se preferir.';
+        };
+        rec.onend = function () {
+          btn.classList.remove('ouvindo');
+          if (ouvindo && ouvindo.btn === btn) ouvindo = null;
+        };
+        try { rec.start(); } catch (e) {
+          btn.classList.remove('ouvindo');
+          if (ouvindo && ouvindo.btn === btn) ouvindo = null;
+          status.textContent = 'O microfone não abriu — pode digitar, se preferir.';
+        }
+      });
+    }
+    function ligarFixos() {
+      criarMic(document.getElementById('codigo'), 'digitos');
+      criarMic(document.getElementById('busca-celular'), 'digitos');
+      criarMic(document.getElementById('busca-nome'), 'texto');
+      criarMic(document.getElementById('busca-cargo'), 'texto');
+    }
+    function ligarDoCartao() {
+      criarMic(document.getElementById('nota'), 'nota');
+      criarMic(document.getElementById('gobs-texto'), 'nota');
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { ligarFixos(); ligarDoCartao(); });
+    else { ligarFixos(); ligarDoCartao(); }
+    // O cartão é montado na hora da consulta: quando o #resultado
+    // muda, os campos de anotação ganham o microfone deles.
+    if (resultado && window.MutationObserver) {
+      var mo = new MutationObserver(function () { ligarDoCartao(); });
+      mo.observe(resultado, { childList: true });
+    }
+  })();
+  </script>
 </body>
 </html>
