@@ -1003,6 +1003,13 @@ async function excluirDefinitivo(p, stagedTokenExtra) {
   resumo.convites = (cross.invites || []).length;
   await kvCmd(['DEL', `panel:cross:${codigo}`]);
 
+  // 3a2) ETAPA 64 (Fase 2C): os RECADOS DA EQUIPE (panel:recados) são
+  // dados da pessoa — a autoexclusão apaga a chave junto, sem deixar
+  // recado órfão de cadastro excluído.
+  const recadosAuto = await kvGetJson(`panel:recados:${codigo}`, []);
+  resumo.recadosApagados = Array.isArray(recadosAuto) ? recadosAuto.length : 0;
+  await kvCmd(['DEL', `panel:recados:${codigo}`]);
+
   // 3b) ALERTA e OBSERVAÇÕES dos grupos empresariais sobre este código
   // (recurso de 21 dez 2026, ver ALERTA-GRUPO-EMPRESARIAL.md): a exclusão
   // definitiva apaga também o que os grupos registraram sobre a pessoa,
@@ -2000,6 +2007,23 @@ module.exports = async (req, res) => {
         const visualizacoes = (cross.consultations || [])
           .map((c) => ({ nome: c.nome || '', nomeFantasia: c.nomeFantasia || '', quando: c.ts || '' }))
           .sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
+        // ETAPA 64 (Fase 2C): os RECADOS DA EQUIPE escritos no painel
+        // (panel:recados:<codigo>) — a Área só chega aqui DEPOIS da
+        // validação do celular nesta visita, então só candidato
+        // validado lê. Mesmo padrão de transparência das
+        // visualizações: texto + 1º nome + empresa + data/hora, mais
+        // recente primeiro. O candidato NÃO responde por aqui (o
+        // bloco da página avisa que a conversa segue no WhatsApp
+        // oficial).
+        const recadosLista = await kvGetJson(`panel:recados:${codigo}`, []);
+        const recados = (Array.isArray(recadosLista) ? recadosLista : [])
+          .map((r) => ({
+            texto: r.texto || '',
+            nome: r.registradoPor ? (r.registradoPor.nome || '') : '',
+            nomeFantasia: r.registradoPor ? (r.registradoPor.nomeFantasia || '') : '',
+            quando: r.ts || '',
+          }))
+          .sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
         const convites = cross.invites || [];
         const status = await statusDoParticipante(codigo);
         const pref = await kvGetJson(`panel:pref:${codigo}`, null);
@@ -2021,6 +2045,7 @@ module.exports = async (req, res) => {
           codigo,
           status,
           visualizacoes,
+          recados,
           mensagem: { recebida: convites.length > 0, quantidade: convites.length },
           participacoes: historico,
           avisosCelular: Boolean(pref && pref.avisos_celular),
