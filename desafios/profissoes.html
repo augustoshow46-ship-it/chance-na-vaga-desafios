@@ -910,6 +910,19 @@
       .bp-vinculo{ margin:4px auto 0; text-align:center; font-size:.74rem; line-height:1.4; color:#64748B; }
       @media (prefers-reduced-motion: reduce){ .bp-trilha{ animation:none; } }
     </style>
+    <style id="botao-voltar-css">
+      /* ETAPA 55 — BOTÃO DE VOLTAR PADRONIZADO E DESTACADO (Augusto,
+         25 dez 2026, 23:53): o botão de recolher das janelas ganha a
+         cor da casa cheia (azul #174B83) e a pulsação suave temporária
+         (5 ciclos, mesmo espírito do botão de envio), e as telas do
+         Desafio/Simulador em andamento ganham a mesma pílula de saída
+         (.bv-voltar). Com reduced-motion, nada pulsa. */
+      .v2-btn-recolher{ background:#174B83; border-color:#174B83; color:#fff; box-shadow:0 4px 14px rgba(23,75,131,.35); animation:voltarPulso 1.6s ease-in-out 5; }
+      .v2-btn-recolher-topo{ margin:0 0 12px; }
+      .bv-voltar{ display:block; width:100%; min-height:48px; margin-top:12px; border:2px solid #174B83; border-radius:10px; background:#174B83; color:#fff; font-family:inherit; font-size:.98rem; font-weight:800; padding:9px 12px; cursor:pointer; box-shadow:0 4px 14px rgba(23,75,131,.35); animation:voltarPulso 1.6s ease-in-out 5; }
+      @keyframes voltarPulso{ 0%,100%{ box-shadow:0 4px 14px rgba(23,75,131,.35); } 50%{ box-shadow:0 4px 24px rgba(23,75,131,.70); } }
+      @media (prefers-reduced-motion: reduce){ .v2-btn-recolher, .bv-voltar{ animation:none; } }
+    </style>
   </head>
   <body>
     <div id="confetti" aria-hidden="true"></div>
@@ -1016,13 +1029,15 @@
         <section class="v2-expansao" id="v2Expansao" hidden aria-live="polite">
           <div class="v2-conteudo" id="v2-c-candidaturas" hidden>
             <h3>🔵 Minhas candidaturas</h3>
+          <button type="button" class="v2-btn-recolher v2-btn-recolher-topo" data-v2-recolher>⬆ Voltar ao painel principal</button>
             <p>Acompanhe a sua candidatura usando o seu <strong>Código Único do Participante</strong>: é com ele que você consulta o seu currículo, vê quem visualizou e confere os convites de entrevista e os contatos das empresas.</p>
             <a class="v2-btn-acao" href="/participante/?ir=acompanhar">Acompanhar minha candidatura</a>
-          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>⬆ Voltar ao painel principal</button>
           </div>
 
           <div class="v2-conteudo" id="v2-c-vagas" hidden>
             <h3>🔵 Vagas de emprego</h3>
+          <button type="button" class="v2-btn-recolher v2-btn-recolher-topo" data-v2-recolher>⬆ Voltar ao painel principal</button>
             <div class="v3-bloco">
               <h4>📌 Na plataforma — Chance na Vaga</h4>
               <p>Aqui na plataforma, você envia o seu currículo <strong>grátis</strong> e ele fica <strong>identificado</strong> com o seu Código Único: as empresas parceiras consultam por aqui os currículos recebidos. E no nosso site você pesquisa vagas e se candidata sem pagar nada.</p>
@@ -1051,11 +1066,12 @@
                 <button type="submit" class="v2-btn-acao">🔎 Buscar no Radar de Oportunidades</button>
               </form>
             </div>
-          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>⬆ Voltar ao painel principal</button>
           </div>
 
           <div class="v2-conteudo" id="v2-c-desafio" hidden>
             <h3>🟢 Desafio das Profissões</h3>
+          <button type="button" class="v2-btn-recolher v2-btn-recolher-topo" data-v2-recolher>⬆ Voltar ao painel principal</button>
             <p>Um treino sério, baseado no mercado de trabalho: perguntas de atenção e de simulação de entrevista, na área que você escolher.</p>
             <p><strong>Participar é opcional.</strong> O envio do seu currículo <strong>não depende</strong> do Desafio: quem não quiser participar envia o currículo do mesmo jeito, sem pagar nada.</p>
 <div class="hero">
@@ -1122,21 +1138,23 @@
             </div>
           </div>
         </div>
-          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>⬆ Voltar ao painel principal</button>
           </div>
 
           <div class="v2-conteudo" id="v2-c-simular" hidden>
             <h3>🟢 Simular entrevista</h3>
+          <button type="button" class="v2-btn-recolher v2-btn-recolher-topo" data-v2-recolher>⬆ Voltar ao painel principal</button>
             <p>Treine antes da entrevista de verdade: responda às perguntas como se estivesse na frente do recrutador e veja como você se sai.</p>
             <p><strong>Também é opcional</strong> — um treino para você se preparar melhor, sem custo e sem compromisso. É <strong>só entrevista</strong> — diferente do Desafio das Profissões, que mistura atenção e conhecimento e gera a pontuação do treino.</p>
 <p class="hint"><strong>É um treino extra</strong>, só de entrevista — a simulação principal é o <strong>Desafio das Profissões</strong>, no cartão ao lado, neste mesmo painel.</p>
             <p class="hint">Treine como se fosse para valer: escolha a área da entrevista e responda perguntas reais que os recrutadores fazem. A melhor resposta pontua — e cada resposta vem com a explicação do porquê e do que evitar.</p>
             <button type="button" class="btn secondary" id="btnSimOpen">Abrir o Simulador de Entrevista</button>
-          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>⬆ Voltar ao painel principal</button>
           </div>
 
           <div class="v2-conteudo" id="v2-c-profissoes" hidden>
             <h3>🟡 Profissões e salários</h3>
+          <button type="button" class="v2-btn-recolher v2-btn-recolher-topo" data-v2-recolher>⬆ Voltar ao painel principal</button>
             <p>Exemplos das médias salariais da vitrine desta página, sempre como <strong>média de pesquisa/levantamento</strong>:</p>
             <ul class="v2-salarios">
               <li><strong>Desenvolvedor(a) de Software</strong> — <span class="v2-valor">R$ 7.061/mês</span><span class="v2-fonte">média de pesquisa</span></li>
@@ -1164,10 +1182,11 @@
             <p class="hint">Quer o detalhe de cada profissão — o que faz, quanto ganha (média de pesquisa) e o que precisa para entrar? Está no cartão <strong>🟡 Profissões e salários</strong>, no painel lá no topo desta página: abra o cartão, toque em <strong>"Ver as profissões em alta"</strong>, abra uma área e toque numa profissão.</p>
           </div>
         </div>
-          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>⬆ Voltar ao painel principal</button>
           </div>
 
           <div class="v2-conteudo" id="v2-c-radar" hidden>
+          <button type="button" class="v2-btn-recolher v2-btn-recolher-topo" data-v2-recolher>⬆ Voltar ao painel principal</button>
         <!-- ============ OPORTUNIDADES DE HOJE (ETAPA 44 — PRÉVIA V2) ============ -->
         <section class="od-secao" id="oportunidadesHoje" aria-label="Oportunidades de hoje">
           <h2 class="od-titulo">🔥 OPORTUNIDADES DE HOJE</h2>
@@ -1350,11 +1369,12 @@
 
           <p class="od-rodape">Oportunidades do mercado divulgadas como apoio. A responsabilidade pelas vagas é das empresas anunciantes.</p>
         </section>
-          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>⬆ Voltar ao painel principal</button>
           </div>
 
           <div class="v2-conteudo" id="v2-c-maga" hidden>
             <h3>🔷 Pergunte para a Maga</h3>
+          <button type="button" class="v2-btn-recolher v2-btn-recolher-topo" data-v2-recolher>⬆ Voltar ao painel principal</button>
 <div class="ni-painel-maga" id="niPainelMaga">
           <p>👋 A <strong>Maga</strong> vai ajudar você com dúvidas sobre envio de currículo, acompanhamento da candidatura, Desafio das Profissões e simulação de entrevista.</p>
           <p>O atendimento da Maga está <strong>chegando</strong> — ele entra numa próxima etapa. Por enquanto, use os atalhos aqui de cima: <strong>enviar o currículo</strong>, <strong>acompanhar minha candidatura</strong> e as <strong>dicas de segurança</strong> — no botão <strong>Ajuda e segurança</strong>, logo abaixo do painel.</p>
@@ -1373,11 +1393,12 @@
               <p><strong>O que é o Código Único do Participante?</strong><br>É o seu número permanente: ele nasce na tela final do envio. Guarde esse número — é com ele que você acompanha a sua candidatura depois.</p>
               <p><strong>A Maga já responde perguntas por aqui?</strong><br>O atendimento inteligente está chegando. Por enquanto, use os atalhos acima: eles levam direto ao que você precisa.</p>
             </div>
-          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>⬆ Voltar ao painel principal</button>
           </div>
 
           <div class="v2-conteudo" id="v2-c-como-funciona" hidden>
             <h3>⚪ Como funciona</h3>
+          <button type="button" class="v2-btn-recolher v2-btn-recolher-topo" data-v2-recolher>⬆ Voltar ao painel principal</button>
             <p>É simples, em 3 passos:</p>
             <ol class="v3-passos">
               <li><strong>Envie seu currículo gratuitamente</strong> — toque no botão verde no alto da página e anexe em foto, PDF ou Word.</li>
@@ -1393,7 +1414,7 @@
             <p class="aviso-registro">🎯 Só quer treinar? Participe <strong>sem cadastro</strong>: nada fica registrado — o resultado só vai junto se você enviar o currículo.</p>
           </div>
         </div>
-          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>⬆ Voltar ao painel principal</button>
           </div>
         </section>
         <div class="v4-gerais" id="v4Gerais">
@@ -1441,6 +1462,7 @@
                   <p class="hint">Atenção: o currículo do zero é um serviço <strong>pago e separado</strong>. Nada a ver com os Desafios.</p>
                   </div>
                 </div>
+            <button type="button" class="bv-voltar" id="v4BtnVoltarAjuda">⬆ Voltar ao painel principal</button>
           </div>
         </div>
       </section>
@@ -1472,6 +1494,9 @@
         </div>
 
         <div class="feedback hidden" id="feedbackBox"></div>
+        <div class="btn-row">
+          <button type="button" class="btn bv-voltar" id="btnQuizSair">⬆ Voltar ao painel principal</button>
+        </div>
       </section>
 
       <!-- ============ RESULTADO ============ -->
@@ -1582,6 +1607,9 @@
         </div>
 
         <div class="feedback hidden" id="simFeedback"></div>
+        <div class="btn-row">
+          <button type="button" class="btn bv-voltar" id="btnSimSair">⬆ Voltar ao painel principal</button>
+        </div>
       </section>
 
       <!-- ============ SIMULADOR: RESULTADO ============ -->
@@ -3772,6 +3800,8 @@
     $("btnSimAgain").addEventListener("click", function(){ soundClick(); startSim(); });
     $("btnSimAreas").addEventListener("click", function(){ soundClick(); stopSimTimers(); show("screen-sim-setup"); });
     $("btnSimHome").addEventListener("click", function(){ soundClick(); stopSimTimers(); show("screen-setup"); });
+    $("btnQuizSair").addEventListener("click", function(){ soundClick(); clearInterval(clockTimer); clearInterval(qTimer); show("screen-setup"); var p = $("v2Painel"); if (p) { setTimeout(function(){ p.scrollIntoView({ block: "start", behavior: "smooth" }); }, 60); } });
+    $("btnSimSair").addEventListener("click", function(){ soundClick(); stopSimTimers(); show("screen-setup"); var p2 = $("v2Painel"); if (p2) { setTimeout(function(){ p2.scrollIntoView({ block: "start", behavior: "smooth" }); }, 60); } });
   
     /* ---------- Botão fixo "Começar o desafio" ---------- */
     (function(){
@@ -4615,6 +4645,14 @@
         var abrir = ajuda.hidden;
         ajuda.hidden = !abrir;
         btn.setAttribute('aria-expanded', String(abrir));
+      });
+    }
+    var btnVoltarAjuda = document.getElementById('v4BtnVoltarAjuda');
+    if (btnVoltarAjuda) {
+      btnVoltarAjuda.addEventListener('click', function () {
+        fecharAjuda();
+        var painel = document.getElementById('v2Painel');
+        if (painel) painel.scrollIntoView({ block: 'start', behavior: 'smooth' });
       });
     }
     function sincronizar() {
