@@ -824,7 +824,56 @@
         .v2-cartao:active{ transform:none; }
       }
     </style>
-</head>
+    <style id="tela-inicial-v3-css">
+      /* ETAPA 51 — CORREÇÃO V3 (Augusto, 25 dez 2026, 21:37): o painel
+         de 8 cartões SUBSTITUI a estrutura antiga de navegação; padrão
+         visual novo no topo/painel: azul-marinho #102D50, azul
+         principal #174B83, verde do envio #16803D, fundo #F5F7FA,
+         bordas suaves #CCD8E4, vermelho só para alertas. Ícones
+         discretos, bordas finas, menos caixas e sombras. */
+      body{ background:#F5F7FA; }
+      .ni-topo{ color:#102D50; }
+      .ni-btn-envio{ background:#16803D; }
+      @keyframes v2Pulsar{
+        0%,100%{ transform:scale(1); box-shadow:0 4px 14px rgba(22,128,61,.35); }
+        50%{ transform:scale(1.025); box-shadow:0 6px 22px rgba(22,128,61,.55); }
+      }
+      .v2-cartao{ border:1px solid #CCD8E4; box-shadow:0 1px 3px rgba(16,45,80,.08); }
+      .v2-cartao[aria-expanded="true"]{ outline:3px solid rgba(23,75,131,.28); }
+      .v2-conteudo h3{ color:#102D50; }
+      .v2-conteudo h4{ color:#102D50; }
+      .v2-btn-acao{ background:#174B83; }
+      .v2-conteudo .hero{ margin:4px 0 12px; }
+      .v2-conteudo .card{ margin-top:12px; }
+      .v3-bloco{ border:1px solid #CCD8E4; border-radius:12px; padding:12px; margin:0 0 12px; background:#fff; }
+      .v3-bloco h4{ margin:0 0 6px; font-size:1rem; }
+      .v3-bloco p{ margin:0 0 10px; }
+      .v3-form label{ display:block; font-weight:700; margin:0 0 10px; color:#102D50; font-size:.92rem; }
+      .v3-form input, .v3-form select{ width:100%; min-height:44px; margin-top:4px; padding:10px; border:1px solid #CCD8E4; border-radius:10px; font:inherit; box-sizing:border-box; background:#fff; color:inherit; }
+      /* toque ≥44px de verdade: vence a regra antiga de 42px do setup */
+      #screen-setup .v3-form input, #screen-setup .v3-form select,
+      #screen-setup .v3-radar-filtro input, #screen-setup .v3-busca-prof{ min-height:44px; }
+      /* telas bem estreitas (320px): métricas enxutas pros rótulos dos
+         cartões caberem sem quebrar no meio da palavra */
+      @media (max-width:360px){
+        .v2-painel{ gap:7px; }
+        .v2-cartao{ font-size:.75rem; padding:9px 5px; gap:2px; }
+        .v2-cartao .v2-icone{ font-size:.9rem; }
+        .v2-cartao .v2-seta{ font-size:.65rem; }
+      }
+      .v3-atalhos{ display:grid; gap:8px; margin:12px 0 4px; }
+      .v3-atalhos .v2-btn-acao{ margin:0; }
+      .v3-faq-btn{ width:100%; min-height:44px; border:1px solid #CCD8E4; border-radius:10px; background:#fff; font:inherit; font-weight:800; color:#102D50; cursor:pointer; padding:10px; margin-top:8px; }
+      .v3-faq{ border:1px solid #CCD8E4; border-top:none; border-radius:0 0 10px 10px; padding:4px 12px; background:#fff; }
+      .v3-passos li{ margin-bottom:8px; }
+      .v3-radar-filtro{ display:flex; gap:8px; margin:10px 0 4px; }
+      .v3-radar-filtro input{ flex:1 1 auto; min-width:0; min-height:44px; padding:10px; border:1px solid #CCD8E4; border-radius:10px; font:inherit; box-sizing:border-box; }
+      .v3-radar-filtro button{ flex:0 0 auto; min-height:44px; border:1px solid #CCD8E4; border-radius:10px; background:#fff; font:inherit; font-weight:700; color:#174B83; cursor:pointer; padding:10px 12px; }
+      .v3-radar-msg{ font-weight:700; color:#102D50; }
+      .v3-busca-prof{ width:100%; min-height:44px; padding:10px; border:1px solid #CCD8E4; border-radius:10px; font:inherit; box-sizing:border-box; margin:0 0 10px; }
+      #v2-c-simular #btnSimOpen{ width:100%; min-height:50px; margin-top:6px; }
+    </style>
+  </head>
   <body>
     <div id="confetti" aria-hidden="true"></div>
     <main class="wrap">
@@ -865,8 +914,34 @@
 
           <div class="v2-conteudo" id="v2-c-vagas" hidden>
             <h3>🔵 Vagas de emprego</h3>
-            <p>As oportunidades de hoje ficam no <strong>Radar de Oportunidades</strong>: lá você vê o resumo de cada vaga e, em “Ver detalhes”, o anúncio completo com o botão pro canal oficial de inscrição de cada anunciante.</p>
-            <button type="button" class="v2-btn-acao" data-v2-ir="radar">🟠 Abrir o Radar de Oportunidades</button>
+            <div class="v3-bloco">
+              <h4>📌 Na plataforma — Chance na Vaga</h4>
+              <p>Aqui na plataforma, você envia o seu currículo <strong>grátis</strong> e ele fica <strong>identificado</strong> com o seu Código Único: as empresas parceiras consultam por aqui os currículos recebidos. E no nosso site você pesquisa vagas e se candidata sem pagar nada.</p>
+              <a class="v2-btn-acao" href="/participante/?ir=enviar">📄 Envie seu currículo gratuitamente</a>
+              <a class="v2-btn-acao" href="https://www.chancenavaga.com.br" target="_blank" rel="noopener">🔎 Pesquisar vagas no site</a>
+            </div>
+            <div class="v3-bloco">
+              <h4>🌐 Oportunidades externas — Radar de Oportunidades</h4>
+              <p>Busque nas oportunidades de hoje divulgadas aqui — são vagas do mercado, de responsabilidade das empresas anunciantes:</p>
+              <form class="v3-form" id="v3BuscaVagas">
+                <label>Cargo ou palavra-chave
+                  <input type="text" id="v3VagaCargo" placeholder="Ex.: auxiliar, motorista, enfermagem…" autocomplete="off">
+                </label>
+                <label>Cidade
+                  <input type="text" id="v3VagaCidade" placeholder="Ex.: São Paulo, Campinas…" autocomplete="off">
+                </label>
+                <label>Modalidade
+                  <select id="v3VagaModalidade">
+                    <option value="">Todas</option>
+                    <option value="presencial">Presencial</option>
+                    <option value="remoto">Remoto / home office</option>
+                    <option value="concurso">Concurso público</option>
+                    <option value="estagio">Estágio</option>
+                  </select>
+                </label>
+                <button type="submit" class="v2-btn-acao">🔎 Buscar no Radar de Oportunidades</button>
+              </form>
+            </div>
           <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
           </div>
 
@@ -874,15 +949,80 @@
             <h3>🟢 Desafio das Profissões</h3>
             <p>Um treino sério, baseado no mercado de trabalho: perguntas de atenção e de simulação de entrevista, na área que você escolher.</p>
             <p><strong>Participar é opcional.</strong> O envio do seu currículo <strong>não depende</strong> do Desafio: quem não quiser participar envia o currículo do mesmo jeito, sem pagar nada.</p>
-            <button type="button" class="v2-btn-acao v2-verde" data-v2-ir="desafio">Conhecer o Desafio das Profissões</button>
+<div class="hero">
+          <span class="hero-badge">Desafio das Profissões</span>
+          <h1>O quanto você sabe sobre <span class="hl">currículo</span>, <span class="hl2">entrevista</span> e as profissões do futuro?</h1>
+          <div style="margin:12px auto 0;max-width:640px;background:linear-gradient(180deg,#0aa47a,#07795a);color:#fff;font-weight:900;font-size:1.22rem;line-height:1.35;border-radius:14px;padding:13px 16px;border:2px solid #065f46;box-shadow:0 8px 20px rgba(7,121,90,.3)">📎 Envie o seu currículo e <strong>acompanhe o andamento</strong> direto no celular, aqui na ferramenta — com comodidade e <strong>sem custo</strong>. Envie para uma entrevista, coloque no <strong>Banco de Oportunidades</strong> e consulte outras oportunidades do mercado.</div>
+        </div>
+<div class="card">
+          <button type="button" class="fold-head" id="btnFoldArea" aria-expanded="false"><span>👉 Qual é a sua área?</span><span class="fold-arrow">▾ toque para ver</span></button>
+          <div class="fold-body hidden" id="foldArea">
+            <p class="hint">Toque na área em que você trabalha ou quer trabalhar e receba as melhores dicas para se dar bem nela — das áreas que mais contratam no dia a dia.</p>
+            <input type="search" id="areaBusca" placeholder="Digite só o setor: vendas, administrativo, financeiro…" autocomplete="off" aria-label="Buscar a sua área" />
+            <p class="hint" id="areaBuscaAjuda" style="margin:0 0 10px;">Exemplo: digite <strong>vendas</strong> ou <strong>administrativo</strong> — não precisa escrever o nome inteiro da vaga.</p>
+            <div class="area-busca-msg hidden" id="areaBuscaMsg" role="note"></div>
+            <div class="area-cards" id="areaGrid"></div>
+            <div class="area-info" id="areaInfo"><div class="area-empty">👆 Toque em uma área acima e veja as dicas para se dar bem nela.</div></div>
+          </div>
+        </div>
+<div class="card" id="cardInicio">        <div class="card" id="cardInicio">
+          <h2>📋 Fazer o desafio — simular entrevista</h2>
+          <p class="sim-destaque" style="background:#eef4ff;border:2px solid #0b3d91;border-radius:12px;padding:10px 12px;font-weight:800;line-height:1.5;margin:0 0 10px">🎯 <strong>Simulação de entrevista</strong> — treino de conhecimento que <strong>gera pontuação</strong>.</p>
+          <p class="setup-sub" id="v3Duracao">Duração estimada da partida: <strong>≈ 1 min e meio</strong>. Boa sorte e sucesso! 🍀</p>
+          <button type="button" class="fold-head" id="btnFoldPartic" aria-expanded="false"><span>🎁 Suas participações ao enviar o currículo</span><span class="fold-arrow">▾ toque para ver</span></button>
+          <div class="fold-body hidden" id="foldPartic">
+            <p class="hint" style="margin:0">🎁 Enviando seu currículo, você <strong>ganha 6 participações</strong> vinculadas a este envio: <strong>2 no Fácil, 2 no Médio e 2 no Desafiador</strong> — <strong>vale a sua melhor pontuação</strong> e <strong>você não paga nada</strong>. O direito é deste envio: concluiu, acabou — um novo envio abre um direito novo. Capriche!</p>
+          </div>
+          <div class="frases-rot" id="frasesRot" role="note" aria-label="Avisos rápidos">
+            <span class="frase-rot ativa">Manda currículo e nunca é chamado pra entrevista?</span>
+            <span class="frase-rot">Seu currículo está atualizado?</span>
+            <span class="frase-rot">Currículo com dados pessoais em excesso é um risco!</span>
+            <span class="frase-rot">Aqui você descobre como o seu está — em 1 minuto.</span>
+          </div>
+
+                    <label class="field">Dificuldade</label>
+          <div class="seg" id="segDiff">
+            <button type="button" data-v="facil" class="sel">Fácil<small>25s por pergunta</small></button>
+            <button type="button" data-v="medio">Médio<small>20s por pergunta</small></button>
+            <button type="button" data-v="dificil">Desafiador<small>15s por pergunta</small></button>
+          </div>
+
+          <label class="field">Tamanho da partida</label>
+          <div class="seg" id="segCount">
+            <button type="button" data-v="7" class="sel">7 perguntas<small>≈ 1 min e meio</small></button>
+            <button type="button" data-v="10">10 perguntas<small>≈ 2 minutos</small></button>
+            <button type="button" data-v="15">15 perguntas<small>≈ 3 minutos</small></button>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn" id="btnStart">Começar o desafio 🚀</button>
+          </div>
+        </div>
+        </div>
+<div class="card">
+          <button type="button" class="fold-head" id="btnFoldTemas" aria-expanded="false"><span>👉 Os 6 temas do desafio</span><span class="fold-arrow">▾ toque para ver</span></button>
+          <div class="fold-body hidden" id="foldTemas">
+            <p class="hint">A cada partida, as perguntas são sorteadas entre todos os temas — nunca a mesma combinação.</p>
+            <div class="themes">
+              <div class="theme t1"><span>📄</span>Certo ou Errado do Currículo</div>
+              <div class="theme t2"><span>🚀</span>Profissões do Futuro</div>
+              <div class="theme t3"><span>⚖️</span>Duelo de Profissões</div>
+              <div class="theme t4"><span>🤝</span>Comportamento em Entrevista</div>
+              <div class="theme t5"><span>💻</span>Entrevista Online e Home Office</div>
+              <div class="theme t6"><span>📈</span>Áreas que Mais Contratam</div>
+            </div>
+          </div>
+        </div>
           <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
           </div>
 
           <div class="v2-conteudo" id="v2-c-simular" hidden>
             <h3>🟢 Simular entrevista</h3>
             <p>Treine antes da entrevista de verdade: responda às perguntas como se estivesse na frente do recrutador e veja como você se sai.</p>
-            <p><strong>Também é opcional</strong> — um treino para você se preparar melhor, sem custo e sem compromisso.</p>
-            <button type="button" class="v2-btn-acao v2-verde" data-v2-ir="simulador">Começar a simulação</button>
+            <p><strong>Também é opcional</strong> — um treino para você se preparar melhor, sem custo e sem compromisso. É <strong>só entrevista</strong> — diferente do Desafio das Profissões, que mistura atenção e conhecimento e gera a pontuação do treino.</p>
+<p class="hint"><strong>É um treino extra</strong>, só de entrevista — a simulação principal é o <strong>Desafio das Profissões</strong>, no cartão ao lado, neste mesmo painel.</p>
+            <p class="hint">Treine como se fosse para valer: escolha a área da entrevista e responda perguntas reais que os recrutadores fazem. A melhor resposta pontua — e cada resposta vem com a explicação do porquê e do que evitar.</p>
+            <button type="button" class="btn secondary" id="btnSimOpen">Abrir o Simulador de Entrevista</button>
           <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
           </div>
 
@@ -900,10 +1040,20 @@
         <div class="card" id="cardAreasExp">
           <h2>Áreas do desafio: escolha a sua</h2>
           <p class="hint">É aqui que a lista cresce: no desafio, você escolhe uma área e responde às perguntas dela. Toque numa área para ver as profissões — e toque numa profissão para ver o que ela faz, quanto ganha e o que precisa.</p>
+          <input type="search" class="v3-busca-prof" id="v3BuscaProf" placeholder="🔎 Buscar profissão: enfermagem, motorista, vendas…" autocomplete="off" aria-label="Buscar profissão na vitrine">
+          <p class="hint" id="v3BuscaProfMsg" hidden>Nenhuma profissão combina com a busca. Tente outra palavra.</p>
           <div id="expGroups"></div>
           <div class="exp-panel" id="expPanel" aria-live="polite"><p style="margin:0">👆 Abra uma área e toque em uma profissão para ver os detalhes.</p></div>
           <p class="hint" style="margin-top:10px;">Valores médios no Brasil — variam por região, experiência e empresa. Fontes: CAGED e Robert Half (2026). Onde o ganho é por comissão, está indicado no painel da profissão.</p>
         </div>
+        </div>
+<div class="card" style="border:2px solid #6c3fd4">
+          <button type="button" class="fold-head" id="btnFoldFuturo" aria-expanded="false"><span>🚀 Profissões do futuro — em alta e em baixa</span><span class="fold-arrow">▾ toque para abrir</span></button>
+          <div class="fold-body hidden" id="foldFuturo">
+            <p><strong>📈 Em alta:</strong> tecnologia e inteligência artificial · dados · saúde e cuidados com pessoas · energia renovável (solar) · logística e entregas · segurança da informação.</p>
+            <p><strong>📉 Em baixa:</strong> tarefas repetitivas que a automação já faz — digitação simples sem especialidade, conferência manual de documentos e atendimento apenas por roteiro decorado.</p>
+            <p class="hint">Quer o detalhe de cada profissão — o que faz, quanto ganha (média de pesquisa) e o que precisa para entrar? Está no cartão <strong>🟡 Profissões e salários</strong>, no painel lá no topo desta página: abra o cartão, toque em <strong>"Ver as profissões em alta"</strong>, abra uma área e toque numa profissão.</p>
+          </div>
         </div>
           <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
           </div>
@@ -914,6 +1064,11 @@
           <h2 class="od-titulo">🔥 OPORTUNIDADES DE HOJE</h2>
           <p class="od-atualizado">Atualizado hoje de manhã — confira e se candidate direto com a empresa</p>
           <p class="od-aviso">⚠️ Estas vagas NÃO são do Chance na Vaga. São vagas do mercado, divulgadas como apoio: ao tocar no botão, você vai direto pro site oficial da empresa. A responsabilidade pela vaga é da empresa anunciante.</p>
+          <div class="v3-radar-filtro">
+            <input type="search" id="v3RadarFiltro" placeholder="🔎 Filtrar por cargo ou cidade…" autocomplete="off" aria-label="Filtrar as oportunidades de hoje">
+            <button type="button" id="v3RadarLimpar">Limpar filtro</button>
+          </div>
+          <p class="v3-radar-msg" id="v3RadarMsg" hidden>Nenhuma oportunidade combina com o filtro. Toque em “Limpar filtro” para ver todas.</p>
 
           <article class="od-vaga">
             <span class="od-selo od-selo-azul">CATE — PREFEITURA DE SÃO PAULO</span>
@@ -954,7 +1109,7 @@
             </div>
           </article>
 
-          <details class="od-mais">
+          <details class="od-mais" id="v3RadarMais">
             <summary class="od-mais-btn"><span class="od-pisca">👇 VEJA AS OUTRAS OPORTUNIDADES POR TODO O BRASIL</span><span class="od-mais-seta" aria-hidden="true">▾</span></summary>
             <div class="od-mais-corpo">
 
@@ -1091,92 +1246,37 @@
 
           <div class="v2-conteudo" id="v2-c-maga" hidden>
             <h3>🔷 Pergunte para a Maga</h3>
-        <div class="ni-painel-maga" id="niPainelMaga">
+<div class="ni-painel-maga" id="niPainelMaga">
           <p>👋 A <strong>Maga</strong> vai ajudar você com dúvidas sobre envio de currículo, acompanhamento da candidatura, Desafio das Profissões e simulação de entrevista.</p>
           <p>O atendimento da Maga está <strong>chegando</strong> — ele entra numa próxima etapa. Por enquanto, use os atalhos aqui de cima: <strong>enviar o currículo</strong>, <strong>acompanhar minha candidatura</strong> e o <strong>alerta de dicas importantes</strong>.</p>
         </div>
+            <div class="v3-atalhos">
+              <a class="v2-btn-acao" href="/participante/?ir=enviar">📄 Enviar currículo</a>
+              <a class="v2-btn-acao" href="/participante/?ir=acompanhar">🔎 Consultar candidatura</a>
+              <button type="button" class="v2-btn-acao" data-v3-ir="desafio">🟢 Dúvidas sobre os desafios</button>
+              <button type="button" class="v2-btn-acao" data-v3-ir="simular">🎤 Simulação de entrevista</button>
+              <button type="button" class="v2-btn-acao" data-v3-ir="profissoes">🟡 Profissões e salários</button>
+            </div>
+            <button type="button" class="v3-faq-btn" id="v3BtnFaqMaga" aria-expanded="false" aria-controls="v3FaqMaga">❓ Perguntas frequentes <span aria-hidden="true">▾</span></button>
+            <div class="v3-faq" id="v3FaqMaga" hidden>
+              <p><strong>Como envio meu currículo?</strong><br>Toque no botão verde no alto da página, anexe o currículo em foto, PDF ou Word e conclua o envio — é grátis.</p>
+              <p><strong>Preciso fazer o Desafio para enviar o currículo?</strong><br>Não. O Desafio é um treino opcional: o envio é grátis e não depende dele.</p>
+              <p><strong>O que é o Código Único do Participante?</strong><br>É o seu número permanente: ele nasce na tela final do envio. Guarde esse número — é com ele que você acompanha a sua candidatura depois.</p>
+              <p><strong>A Maga já responde perguntas por aqui?</strong><br>O atendimento inteligente está chegando. Por enquanto, use os atalhos acima: eles levam direto ao que você precisa.</p>
+            </div>
           <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
           </div>
 
           <div class="v2-conteudo" id="v2-c-como-funciona" hidden>
             <h3>⚪ Como funciona</h3>
-            <p>Enviar o seu currículo é simples, em 3 passinhos:</p>
-            <ol>
-              <li>Toque no botão verde <strong>“Envie seu currículo”</strong>, no alto da página.</li>
-              <li>Envie o seu currículo em foto, PDF ou Word.</li>
-              <li>Guarde o seu <strong>Código Único do Participante</strong>, que aparece na tela final: é com ele que você acompanha tudo depois.</li>
+            <p>É simples, em 3 passos:</p>
+            <ol class="v3-passos">
+              <li><strong>Envie seu currículo gratuitamente</strong> — toque no botão verde no alto da página e anexe em foto, PDF ou Word.</li>
+              <li><strong>Receba e guarde seu código</strong> — o seu Código Único do Participante aparece na tela final do envio.</li>
+              <li><strong>Acompanhe suas oportunidades</strong> — com o código, você consulta a sua candidatura quando quiser, aqui na ferramenta.</li>
             </ol>
-            <p>O envio é <strong>grátis</strong> e não depende do Desafio nem de serviços pagos. Quer a explicação completa, com o porquê de enviar por aqui?</p>
-            <button type="button" class="v2-btn-acao" data-v2-ir="como-funciona">Ver a explicação completa</button>
-          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
-          </div>
-        </section>
-        <a class="ni-btn-alerta" href="#alertaBox"><span aria-hidden="true">⚠️</span> Alerta: dicas importantes</a>
-
-        <div class="hero">
-          <span class="hero-badge">Desafio das Profissões</span>
-          <h1>O quanto você sabe sobre <span class="hl">currículo</span>, <span class="hl2">entrevista</span> e as profissões do futuro?</h1>
-          <div style="margin:12px auto 0;max-width:640px;background:linear-gradient(180deg,#0aa47a,#07795a);color:#fff;font-weight:900;font-size:1.22rem;line-height:1.35;border-radius:14px;padding:13px 16px;border:2px solid #065f46;box-shadow:0 8px 20px rgba(7,121,90,.3)">📎 Envie o seu currículo e <strong>acompanhe o andamento</strong> direto no celular, aqui na ferramenta — com comodidade e <strong>sem custo</strong>. Envie para uma entrevista, coloque no <strong>Banco de Oportunidades</strong> e consulte outras oportunidades do mercado.</div>
-        </div>
-
-        <div class="od-transicao">
-          <p>Viu uma vaga e quer se candidatar?<br />Envie seu currículo por aqui
-            <span class="od-seta" aria-hidden="true">👇</span>
-          </p>
-        </div>
-
-        <p class="jornada-dica">👆 Clique numa das opções:</p>
-        <nav class="jornada" aria-label="Atalhos rápidos">
-          <a class="passo p1" href="/participante/?ir=enviar"><b>1</b><span class="passo-txt">Enviar o currículo</span></a><span class="seta" aria-hidden="true">›</span>
-          <a class="passo p2" href="/participante/?ir=acompanhar"><b>2</b><span class="passo-txt">Acompanhar minha candidatura</span></a><span class="seta" aria-hidden="true">›</span>
-          <a class="passo p3" href="#cardInicio"><b>3</b><span class="passo-txt">Fazer o desafio — simular entrevista</span></a><span class="seta" aria-hidden="true">›</span>
-          <a class="passo p4" id="passoAlerta" href="#alertaBox"><b>4</b><span class="passo-txt">⚠️ Alerta: dicas importantes</span></a>
-        </nav>
-        <a class="faixa-curriculo" href="/participante/?ir=enviar">
-          <span class="faixa-ico" aria-hidden="true">📎</span>
-          <span class="faixa-txt"><strong>Envie seu currículo por aqui</strong><small>Você anexa (foto ou arquivo), escolhe o destino e envia — com o resultado do Desafio junto, se quiser. Seu Código Único nasce na hora.</small></span>
-          <span class="faixa-seta">Abrir ›</span>
-        </a>
-
-        <div class="card" id="cardInicio">        <div class="card" id="cardInicio">
-          <h2>📋 Fazer o desafio — simular entrevista</h2>
-          <p class="sim-destaque" style="background:#eef4ff;border:2px solid #0b3d91;border-radius:12px;padding:10px 12px;font-weight:800;line-height:1.5;margin:0 0 10px">🎯 <strong>Simulação de entrevista</strong> — treino de conhecimento que <strong>gera pontuação</strong>.</p>
-          <p class="setup-sub">Leva menos de 1 minuto. Boa sorte e sucesso! 🍀</p>
-          <button type="button" class="fold-head" id="btnFoldPartic" aria-expanded="false"><span>🎁 Suas participações ao enviar o currículo</span><span class="fold-arrow">▾ toque para ver</span></button>
-          <div class="fold-body hidden" id="foldPartic">
-            <p class="hint" style="margin:0">🎁 Enviando seu currículo, você <strong>ganha 6 participações</strong> vinculadas a este envio: <strong>2 no Fácil, 2 no Médio e 2 no Desafiador</strong> — <strong>vale a sua melhor pontuação</strong> e <strong>você não paga nada</strong>. O direito é deste envio: concluiu, acabou — um novo envio abre um direito novo. Capriche!</p>
-          </div>
-          <div class="frases-rot" id="frasesRot" role="note" aria-label="Avisos rápidos">
-            <span class="frase-rot ativa">Manda currículo e nunca é chamado pra entrevista?</span>
-            <span class="frase-rot">Seu currículo está atualizado?</span>
-            <span class="frase-rot">Currículo com dados pessoais em excesso é um risco!</span>
-            <span class="frase-rot">Aqui você descobre como o seu está — em 1 minuto.</span>
-          </div>
-
-                    <label class="field">Dificuldade</label>
-          <div class="seg" id="segDiff">
-            <button type="button" data-v="facil" class="sel">Fácil<small>25s por pergunta</small></button>
-            <button type="button" data-v="medio">Médio<small>20s por pergunta</small></button>
-            <button type="button" data-v="dificil">Desafiador<small>15s por pergunta</small></button>
-          </div>
-
-          <label class="field">Tamanho da partida</label>
-          <div class="seg" id="segCount">
-            <button type="button" data-v="7" class="sel">7 perguntas<small>≈ 1 min e meio</small></button>
-            <button type="button" data-v="10">10 perguntas<small>≈ 2 minutos</small></button>
-            <button type="button" data-v="15">15 perguntas<small>≈ 3 minutos</small></button>
-          </div>
-
-          <div class="btn-row">
-            <button type="button" class="btn" id="btnStart">Começar o desafio 🚀</button>
-          </div>
-        </div>
-
-        <h3 class="secao-organizada">Tudo o mais, organizado — toque para abrir:</h3>
-        <!-- TELA ÚNICA (22 dez, modo preguiçoso): as explicações que
-             ficavam abertas no topo moram neste colchete fechado, DEPOIS
-             da faixa de envio — na cara fica só o caminho. -->
-        <div class="card">
+            <p>O envio é <strong>grátis</strong> e não depende do Desafio nem de serviços pagos. A explicação completa, com o porquê de enviar por aqui, está neste colchete:</p>
+<div class="card">
           <button type="button" class="fold-head" id="btnFoldComoFunciona" aria-expanded="false"><span>👉 Como funciona — e por que enviar por aqui</span><span class="fold-arrow">▾ toque para abrir</span></button>
           <div class="fold-body hidden" id="foldComoFunciona">
             <div class="free-note decl-line">🤝 <strong>Empresas parceiras de todo o país poderão ver o seu perfil e entrar em contato</strong> — por isso, mantenha o seu currículo <strong>em ordem e atualizado</strong>: é ele que fala por você.</div>
@@ -1184,24 +1284,11 @@
             <p class="aviso-registro">🎯 Só quer treinar? Participe <strong>sem cadastro</strong>: nada fica registrado — o resultado só vai junto se você enviar o currículo.</p>
           </div>
         </div>
-
-        <!-- PROFISSÕES DO FUTURO (22 dez, fluxo novo): colchete arrumadinho.
-             Na TELA ÚNICA (22 dez, modo preguiçoso) ele mora DEPOIS da
-             faixa de envio, junto dos outros colchetes — o detalhamento
-             completo segue na vitrine,
-             mais abaixo nesta mesma página. -->
-        <div class="card" style="border:2px solid #6c3fd4">
-          <button type="button" class="fold-head" id="btnFoldFuturo" aria-expanded="false"><span>🚀 Profissões do futuro — em alta e em baixa</span><span class="fold-arrow">▾ toque para abrir</span></button>
-          <div class="fold-body hidden" id="foldFuturo">
-            <p><strong>📈 Em alta:</strong> tecnologia e inteligência artificial · dados · saúde e cuidados com pessoas · energia renovável (solar) · logística e entregas · segurança da informação.</p>
-            <p><strong>📉 Em baixa:</strong> tarefas repetitivas que a automação já faz — digitação simples sem especialidade, conferência manual de documentos e atendimento apenas por roteiro decorado.</p>
-            <p class="hint">Quer o detalhe de cada profissão — o que faz, quanto ganha (média de pesquisa) e o que precisa para entrar? Está no cartão <strong>🟡 Profissões e salários</strong>, no painel lá no topo desta página: abra o cartão, toque em <strong>"Ver as profissões em alta"</strong>, abra uma área e toque numa profissão.</p>
+          <button type="button" class="v2-btn-recolher" data-v2-recolher>↑ Recolher e voltar ao painel</button>
           </div>
-        </div>
+        </section>
+        <a class="ni-btn-alerta" href="#alertaBox"><span aria-hidden="true">⚠️</span> Alerta: dicas importantes</a>
 
-        <!-- SEÇÃO DO ALERTA (22 dez): o passo 4 da faixa rola até aqui e ABRE
-             este colchete. Junta num lugar só o que vivia espalhado: alerta
-             de golpe, dicas de segurança e dicas de currículo. -->
         <div class="alerta-fold" id="alertaBox">
           <button type="button" class="fold-head" id="btnFoldAlerta" aria-expanded="false"><span>⚠️ ALERTA: dicas importantes</span><span class="fold-arrow">▾ toque para abrir</span></button>
           <div class="fold-body hidden" id="foldAlerta">
@@ -1231,41 +1318,11 @@
         </div>
 
 
-        <div class="card">
-          <button type="button" class="fold-head" id="btnFoldTemas" aria-expanded="false"><span>👉 Os 6 temas do desafio</span><span class="fold-arrow">▾ toque para ver</span></button>
-          <div class="fold-body hidden" id="foldTemas">
-            <p class="hint">A cada partida, as perguntas são sorteadas entre todos os temas — nunca a mesma combinação.</p>
-            <div class="themes">
-              <div class="theme t1"><span>📄</span>Certo ou Errado do Currículo</div>
-              <div class="theme t2"><span>🚀</span>Profissões do Futuro</div>
-              <div class="theme t3"><span>⚖️</span>Duelo de Profissões</div>
-              <div class="theme t4"><span>🤝</span>Comportamento em Entrevista</div>
-              <div class="theme t5"><span>💻</span>Entrevista Online e Home Office</div>
-              <div class="theme t6"><span>📈</span>Áreas que Mais Contratam</div>
-            </div>
-          </div>
-        </div>
+        
 
-        <div class="card">
-          <button type="button" class="fold-head" id="btnFoldArea" aria-expanded="false"><span>👉 Qual é a sua área?</span><span class="fold-arrow">▾ toque para ver</span></button>
-          <div class="fold-body hidden" id="foldArea">
-            <p class="hint">Toque na área em que você trabalha ou quer trabalhar e receba as melhores dicas para se dar bem nela — das áreas que mais contratam no dia a dia.</p>
-            <input type="search" id="areaBusca" placeholder="Digite só o setor: vendas, administrativo, financeiro…" autocomplete="off" aria-label="Buscar a sua área" />
-            <p class="hint" id="areaBuscaAjuda" style="margin:0 0 10px;">Exemplo: digite <strong>vendas</strong> ou <strong>administrativo</strong> — não precisa escrever o nome inteiro da vaga.</p>
-            <div class="area-busca-msg hidden" id="areaBuscaMsg" role="note"></div>
-            <div class="area-cards" id="areaGrid"></div>
-            <div class="area-info" id="areaInfo"><div class="area-empty">👆 Toque em uma área acima e veja as dicas para se dar bem nela.</div></div>
-          </div>
-        </div>
+        
 
-        <div class="card">
-          <button type="button" class="fold-head" id="btnFoldSim" aria-expanded="false"><span>👉 🎤 Simulador de Entrevista — treino extra</span><span class="fold-arrow">▾ toque para ver</span></button>
-          <div class="fold-body hidden" id="foldSim">
-            <p class="hint"><strong>É um treino extra</strong>, só de entrevista — a simulação principal é o <strong>Desafio das Profissões</strong>, no topo da página.</p>
-            <p class="hint">Treine como se fosse para valer: escolha a área da entrevista e responda perguntas reais que os recrutadores fazem. A melhor resposta pontua — e cada resposta vem com a explicação do porquê e do que evitar.</p>
-            <button type="button" class="btn secondary" id="btnSimOpen">Abrir o Simulador de Entrevista</button>
-          </div>
-        </div>
+        
 
         <footer class="note"><button type="button" class="fold-head" id="btnFoldSobre" aria-expanded="false"><span>👉 Sobre este conteúdo</span><span class="fold-arrow">▾ toque para abrir</span></button><div class="fold-body hidden" id="foldSobre">Conteúdo educativo sobre carreira, com base em boas práticas de recrutamento e no relatório Future of Jobs 2025, do Fórum Econômico Mundial.<br />✅ <strong>Passatempo:</strong> sem aposta, sem dinheiro — só diversão e conhecimento para sua carreira.<br /><span class="nota-garantia">Participar do desafio é um treino de preparação: não é garantia de vaga nem de entrevista.</span></div></footer>
 
@@ -1367,7 +1424,7 @@
       </section>
 
       <!-- ============ SIMULADOR: ESCOLHA DA ÁREA ============ -->
-<button type="button" class="sticky-start hidden" id="btnStickyStart">🚀 Começar o desafio — toque aqui</button>
+
 
       <section id="screen-sim-setup" class="hidden">
         <div class="hero">
@@ -4287,6 +4344,150 @@
   });
 })();
 </script>
+  <script id="tela-inicial-v3-js">
+  // ETAPA 51 — CORREÇÃO V3: fiação nova da tela inicial (só
+  // addEventListener, nenhum on*=). Atalhos da Maga abrem o cartão
+  // correspondente do acordeão; FAQ da Maga abre/fecha; a duração do
+  // Desafio acompanha o nº de perguntas escolhido; o Radar ganha
+  // filtro (texto + modalidade) compartilhado com a busca do cartão
+  // Vagas; os detalhes das vagas abrem UM por vez; a vitrine ganha
+  // busca de profissão. Tudo aditivo e protegido: elemento que não
+  // existe = nada acontece.
+  (function () {
+    'use strict';
+    function $(id) { return document.getElementById(id); }
+    function norm(s) {
+      try { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+      catch (e) { return String(s == null ? '' : s).toLowerCase(); }
+    }
+    // Atalhos que abrem outro cartão do acordeão (data-v3-ir)
+    document.querySelectorAll('[data-v3-ir]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var alvo = document.querySelector('[data-v2-cartao="' + b.getAttribute('data-v3-ir') + '"]');
+        if (!alvo) return;
+        if (alvo.getAttribute('aria-expanded') !== 'true') alvo.click();
+        setTimeout(function () { alvo.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80);
+      });
+    });
+    // Perguntas frequentes da Maga
+    var bFaq = $('v3BtnFaqMaga'), faq = $('v3FaqMaga');
+    if (bFaq && faq) {
+      bFaq.addEventListener('click', function () {
+        var abrir = faq.hidden;
+        faq.hidden = !abrir;
+        bFaq.setAttribute('aria-expanded', String(abrir));
+      });
+    }
+    // Duração estimada conforme o nº de perguntas (régua da casa:
+    // no máximo 2 a 3 minutinhos — nunca 15 minutos)
+    var dur = $('v3Duracao');
+    if (dur) {
+      var mapa = { '7': '≈ 1 min e meio', '10': '≈ 2 minutos', '15': '≈ 3 minutos' };
+      document.querySelectorAll('#segCount [data-v]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var t = mapa[b.getAttribute('data-v')];
+          if (t) dur.innerHTML = 'Duração estimada da partida: <strong>' + t + '</strong>. Boa sorte e sucesso! 🍀';
+        });
+      });
+    }
+    // ---------- Radar: filtro compartilhado (texto + modalidade) ----------
+    var secao = $('oportunidadesHoje');
+    var filtro = { texto: '', modalidade: '' };
+    var MODOS = {
+      presencial: ['presencial'],
+      remoto: ['home office', 'remoto', 'online'],
+      concurso: ['concurso'],
+      estagio: ['estagio']
+    };
+    function artigos() {
+      return secao ? Array.prototype.slice.call(secao.querySelectorAll('article.od-vaga')) : [];
+    }
+    function aplicarFiltros() {
+      if (!secao) return;
+      var palavras = norm(filtro.texto).split(/\s+/).filter(Boolean);
+      var algum = false;
+      artigos().forEach(function (a) {
+        var t = norm(a.textContent);
+        var bate = palavras.every(function (p) { return t.indexOf(p) >= 0; });
+        if (bate && filtro.modalidade) {
+          var ks = MODOS[filtro.modalidade] || [];
+          bate = ks.some(function (k) { return t.indexOf(norm(k)) >= 0; });
+        }
+        a.style.display = bate ? '' : 'none';
+        if (bate) algum = true;
+      });
+      var mais = $('v3RadarMais');
+      if (mais && (palavras.length || filtro.modalidade)) mais.open = true;
+      var msg = $('v3RadarMsg');
+      if (msg) msg.hidden = algum;
+    }
+    function limparFiltros() {
+      filtro.texto = ''; filtro.modalidade = '';
+      var inp = $('v3RadarFiltro'); if (inp) inp.value = '';
+      var c = $('v3VagaCargo'); if (c) c.value = '';
+      var ci = $('v3VagaCidade'); if (ci) ci.value = '';
+      var mo = $('v3VagaModalidade'); if (mo) mo.value = '';
+      artigos().forEach(function (a) { a.style.display = ''; });
+      var msg = $('v3RadarMsg'); if (msg) msg.hidden = true;
+      var mais = $('v3RadarMais'); if (mais) mais.open = false;
+    }
+    var inpRadar = $('v3RadarFiltro');
+    if (inpRadar) inpRadar.addEventListener('input', function () { filtro.texto = inpRadar.value; aplicarFiltros(); });
+    var btnLimpar = $('v3RadarLimpar');
+    if (btnLimpar) btnLimpar.addEventListener('click', limparFiltros);
+    var form = $('v3BuscaVagas');
+    if (form) {
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var cargo = ($('v3VagaCargo') || {}).value || '';
+        var cidade = ($('v3VagaCidade') || {}).value || '';
+        filtro.texto = (cargo + ' ' + cidade).trim();
+        filtro.modalidade = ($('v3VagaModalidade') || {}).value || '';
+        if (inpRadar) inpRadar.value = filtro.texto;
+        var cartao = document.querySelector('[data-v2-cartao="radar"]');
+        if (cartao && cartao.getAttribute('aria-expanded') !== 'true') cartao.click();
+        aplicarFiltros();
+        var r = $('v2-c-radar');
+        if (r) setTimeout(function () { r.scrollIntoView({ block: 'start' }); }, 80);
+      });
+    }
+    // Detalhes das vagas: UM aberto por vez (nunca todas as descrições)
+    if (secao) {
+      secao.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('[data-od-alvo]') : null;
+        if (!b) return;
+        secao.querySelectorAll('[data-od-alvo]').forEach(function (o) {
+          if (o !== b && o.getAttribute('aria-expanded') === 'true') o.click();
+        });
+      });
+    }
+    // ---------- Vitrine: busca de profissão ----------
+    var bp = $('v3BuscaProf');
+    if (bp) {
+      bp.addEventListener('input', function () {
+        var q = norm(bp.value).trim();
+        var algum = false;
+        document.querySelectorAll('#expGroups .exp-group').forEach(function (g) {
+          var nome = g.querySelector('.exp-group-name');
+          var bateNome = !q || norm(nome ? nome.textContent : '').indexOf(q) >= 0;
+          var bateGrupo = false;
+          g.querySelectorAll('.chip').forEach(function (ch) {
+            var bate = !q || bateNome || norm(ch.textContent).indexOf(q) >= 0;
+            ch.style.display = bate ? '' : 'none';
+            if (bate) { bateGrupo = true; algum = true; }
+          });
+          g.style.display = bateGrupo ? '' : 'none';
+          if (q && bateGrupo && !g.classList.contains('open')) {
+            var h = g.querySelector('.exp-group-head');
+            if (h) h.click();
+          }
+        });
+        var m = $('v3BuscaProfMsg');
+        if (m) m.hidden = algum || !q;
+      });
+    }
+  })();
+  </script>
 </body>
 </html>
 
