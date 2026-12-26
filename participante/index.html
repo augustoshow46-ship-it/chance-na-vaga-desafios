@@ -679,6 +679,28 @@
     if (n.length === 11 && n[2] === '9' && '234'.includes(n[3])) return n.slice(0, 2) + n.slice(3);
     return '';
   }
+  // BLITZ DE FORMATOS DO DDD (Etapa 60 — Augusto, 26 dez 2026,
+  // 10:20–10:23): qualquer jeito de digitar ENTRA — tudo junto, com
+  // espaços, com traço em qualquer bloco ("11 9 8765-4321",
+  // "1198765-4321"), com parênteses, com 0 (011…, 01511…), com o 55
+  // do Brasil colado ou separado (5511…, +55 11…). A normalização
+  // acima (a mesma do servidor) resolve todos pro mesmo número. O
+  // que barra é só o impossível: comprimento que não fecha a conta
+  // ou DDD que NÃO EXISTE no Brasil — e aí a mensagem ENSINA o que
+  // conferir, em vez do erro seco que o povo lia como "DDD errado".
+  const DDDS_VALIDOS_PAGINA = new Set(('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99').split(' '));
+  const MSG_FORMATO_CELULAR = 'Não consegui reconhecer esse número. Digite o celular com DDD assim: primeiro os 2 números do DDD da sua cidade, depois o número (9 dígitos no celular, 8 no telefone fixo). Pode digitar do seu jeito — tudo junto, com espaços, com traço, com parênteses, com 0 na frente ou com o 55 do Brasil — que a gente entende.';
+  function msgDddInexistente(n) {
+    return `O DDD ${String(n || '').slice(0, 2)} não existe no Brasil. Confira o DDD da sua cidade: são os 2 primeiros números do seu telefone (por exemplo, 11 é São Paulo, 21 é Rio de Janeiro, 31 é Belo Horizonte e 85 é Fortaleza). Confira o DDD e tente de novo.`;
+  }
+  // Devolve '' quando o número digitado está bom; senão, a mensagem
+  // calma explicando o que conferir (formato ou DDD).
+  function problemaDoCelularDigitado(v) {
+    const n = normalizarCelularDigitado(v);
+    if (n.length < 10 || n.length > 11) return MSG_FORMATO_CELULAR;
+    if (!DDDS_VALIDOS_PAGINA.has(n.slice(0, 2))) return msgDddInexistente(n);
+    return '';
+  }
   function formatarCelularBR(n) {
     const d = String(n || '').replace(/\D/g, '');
     if (d.length === 11) return `${d.slice(0, 2)} ${d.slice(2, 7)}-${d.slice(7)}`;
@@ -990,7 +1012,8 @@
     const celular = $('celular').value.trim();
     if (!codigo) { pedirCodigoSms(); return; }
     if (!/^\d+$/.test(codigo)) { erro($('erro-passo1'), 'Código inválido: o código do participante é formado só por números.'); return; }
-    if (normalizarCelularDigitado(celular).length < 10) { erro($('erro-passo1'), 'Digite o celular com DDD — o mesmo do seu currículo.'); return; }
+    const probCel = problemaDoCelularDigitado(celular);
+    if (probCel) { erro($('erro-passo1'), probCel); return; }
     const btn = $('btn-conferir-antes');
     btn.disabled = true;
     $('scan-veredito').innerHTML = '';
@@ -1852,7 +1875,8 @@
     // é cobrado de novo.
     if (!sessao.token) {
       const celDig = normalizarCelularDigitado($('env-celular').value);
-      if (celDig.length < 10 || celDig.length > 11) { erro($('env-erro-tel'), 'Digite o seu celular com DDD no Passo 4 (10 ou 11 números) — é com ele que as empresas falam com você.'); $('env-passo4').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      const probEnv = problemaDoCelularDigitado($('env-celular').value);
+      if (probEnv) { erro($('env-erro-tel'), probEnv); $('env-passo4').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       // PREVENÇÃO DO "9 A MAIS" (25 dez 2026): com o 9 indevido, o
       // envio NÃO conclui — a caixa de atenção assume o Passo 4 e a
       // pessoa corrige em um toque (o servidor barra igual, se
