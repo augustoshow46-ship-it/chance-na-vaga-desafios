@@ -118,7 +118,7 @@ const PAGINAS = [
   // ga-imp-* do cartão do importado, e os 7 handlers onclick novos
   // enumerados em handlersNovos (abrir cartão da aba, tirar do alerta
   // da aba e mandar/tirar do alerta no cartão do importado).
-  { nome: 'painel', antes: 'painel-ANTES-CORRECAO.html', depois: path.join(pacote, 'painel', 'index.html'), script: true, idsRemovidos: ['aba-contratos', 'modelos-lista'], funcoesRemovidas: ['carregarModelos'], handlersNovos: [' onclick="abrirCartaoAlerta(\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoAlerta(\'${esc(e.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(a.impId || \'\'))}\',\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(e.impId))}\',\'${esc(e.codigoImp || \'\')}\')"', ' onclick="registrarAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaLista(\'${esc(a.codigo)}\')"', ' onclick="document.querySelector(\'#cv-filtros button[data-filtro=banco]\').click()"', ' onclick="alternarBlocoCartao(this)"', ' onclick="document.getElementById(\'conf-completa\').classList.toggle(\'escondido\')"', ' onclick="editarRecado(\'${esc(r.id)}\')"', ' onclick="apagarRecado(\'${esc(r.id)}\')"', ' onclick="cancelarEdicaoRecado()"', ' onclick="salvarRecado()"', ' onclick="alternarDetalheCv(this)"', ' onclick="alternarScoreExplica(this)"'], idsNovos: ['aba-admin-btn', 'btn-pesquisar-tudo',
+  { nome: 'painel', antes: 'painel-ANTES-CORRECAO.html', depois: path.join(pacote, 'painel', 'index.html'), script: true, idsRemovidos: ['aba-contratos', 'modelos-lista'], funcoesRemovidas: ['carregarModelos'], handlersNovos: [' onclick="abrirCartaoAlerta(\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoAlerta(\'${esc(e.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(a.impId || \'\'))}\',\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(e.impId))}\',\'${esc(e.codigoImp || \'\')}\')"', ' onclick="registrarAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaLista(\'${esc(a.codigo)}\')"', ' onclick="document.querySelector(\'#cv-filtros button[data-filtro=banco]\').click()"', ' onclick="alternarBlocoCartao(this)"', ' onclick="document.getElementById(\'conf-completa\').classList.toggle(\'escondido\')"', ' onclick="editarRecado(\'${esc(r.id)}\')"', ' onclick="apagarRecado(\'${esc(r.id)}\')"', ' onclick="cancelarEdicaoRecado()"', ' onclick="salvarRecado()"', ' onclick="alternarDetalheCv(this)"', ' onclick="alternarScoreExplica(this)"', ' onclick="registrarDesfechoEntrevista()"', ' onclick="desfazerDesfechoEntrevista(\'${esc(String(d.ts))}\')"'], idsNovos: ['aba-admin-btn', 'btn-pesquisar-tudo',
     'aba-alertas', 'aba-alertas-btn', 'alertas-lista', 'alertas-lista-importada', 'contador-alertas', 'ga-imp-erro', 'ga-imp-motivo', 'ga-imp-texto',
     'aba-anunciar', 'aba-anunciar-btn', 'aba-central', 'aba-central-btn', 'aba-meuspedidos', 'aba-meuspedidos-btn',
     'an-alerta-box', 'an-atalho', 'an-btn-buscar', 'an-busca', 'an-conf-cc', 'an-conf-outra', 'an-conf-pedidos',
@@ -192,7 +192,29 @@ const PAGINAS = [
     // das listas é por CLASSE (sem id novo) e a do cartão é o
     // botão com o handler onclick alternarScoreExplica(this),
     // enumerado em handlersNovos. Estritamente aditivo.
-    'score-candidato-css'] },
+    'score-candidato-css',
+    // ETAPA 70 (27 dez 2026, pedido do Augusto): o DESFECHO DA
+    // ENTREVISTA soma os 3 ids do formulário no cartão (df-desfecho,
+    // df-obs, df-erro) e os 2 handlers onclick enumerados em
+    // handlersNovos. Estritamente aditivo.
+    'df-desfecho', 'df-obs', 'df-erro',
+    // ETAPA 71 (27 dez 2026, ordem do Augusto): o CONVITE EM LOTE
+    // PELO WHATSAPP (pronto, mas com o disparo TRAVADO) soma a
+    // camada convite-lote-css, o script convite-lote-js, o botão
+    // da aba (aba-lote-btn) e a seção aba-lote inteira (família
+    // lote-*), o destaque inicio-lote-box/inicio-lote-ir da aba
+    // Início e o cartão da chave na Administração (família
+    // admin-lote-*). NENHUM handler onclick novo (tudo por
+    // addEventListener no script próprio). Estritamente aditivo.
+    'convite-lote-css', 'convite-lote-js', 'aba-lote-btn', 'aba-lote',
+    'inicio-lote-box', 'inicio-lote-ir',
+    'lote-trava-aviso', 'lote-cargo', 'lote-cep', 'lote-raios', 'lote-raio',
+    'lote-idade-min', 'lote-idade-max', 'btn-lote-buscar', 'lote-erro',
+    'lote-resumo', 'lote-avisos', 'lote-qtd-box', 'lote-lista',
+    'lote-vaga', 'lote-empresa', 'lote-mensagem', 'lote-previa',
+    'lote-custo', 'lote-contagem', 'btn-lote-salvar', 'btn-lote-disparar',
+    'lote-acao-msg', 'btn-lote-rascunhos-atualizar', 'lote-rascunhos-lista',
+    'admin-lote-box', 'admin-lote-estado', 'btn-admin-lote-toggle'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {
