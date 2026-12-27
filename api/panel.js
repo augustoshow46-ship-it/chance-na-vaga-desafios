@@ -1510,7 +1510,7 @@ async function saveUser(user) {
 async function listUserIds() { return kvCmd(['SMEMBERS', 'panel:users:index']); }
 async function getParticipant(codigo) { return kvGetJson(`panel:participant:${codigo}`, null); }
 async function getCross(codigo) {
-  return kvGetJson(`panel:cross:${codigo}`, { consultations: [], reservation: null, hiring: null, naoContratacao: null, invites: [] });
+  return kvGetJson(`panel:cross:${codigo}`, { consultations: [], reservation: null, hiring: null, naoContratacao: null, invites: [], entrevistaDesfechos: [] });
 }
 async function saveCross(codigo, cross) { await kvSetJson(`panel:cross:${codigo}`, cross); }
 // CONSULTA AUTOMÁTICA DO IMPORTADO (item 18): registra a abertura do
@@ -3081,7 +3081,7 @@ module.exports = async (req, res) => {
     // --- TODA ação que recebe código de participante exige código SÓ
     // NUMÉRICO: a recusa (400) acontece aqui, antes de qualquer leitura ou
     // escrita, para nenhuma ação precisar repetir a checagem.
-    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'registerNaoContratacao', 'removeNaoContratacao', 'setGroupAlert', 'addGroupObservation', 'addCandidateNote', 'editCandidateNote', 'removeCandidateNote', 'dismissImportAlert', 'excluirParticipante', 'limparHistoricoParticipante', 'excluirCurriculo', 'anexarDocumentoContratacao', 'listarDocumentosContratacao', 'excluirDocumentoContratacao'];
+    const ACOES_COM_CODIGO = ['lookupParticipant', 'toggleFolder', 'saveNote', 'setReservation', 'registerHiring', 'removeHiring', 'registerNaoContratacao', 'removeNaoContratacao', 'registrarDesfechoEntrevista', 'removerDesfechoEntrevista', 'setGroupAlert', 'addGroupObservation', 'addCandidateNote', 'editCandidateNote', 'removeCandidateNote', 'dismissImportAlert', 'excluirParticipante', 'limparHistoricoParticipante', 'excluirCurriculo', 'anexarDocumentoContratacao', 'listarDocumentosContratacao', 'excluirDocumentoContratacao'];
     let codigoAcao = null;
     // Item 25: o setGroupAlert também aceita o código da série IMP
     // ("IMP-0049") — é a entrada da pasta 🔴 Candidatos em Alerta a
@@ -3945,6 +3945,7 @@ module.exports = async (req, res) => {
             invitedByMe: (cross.invites || []).some((i) => i.userId === user.id),
             hiring: cross.hiring || null,
             naoContratacao: cross.naoContratacao || null,
+            entrevistaDesfechos: (cross.entrevistaDesfechos || []).slice().reverse(),
           },
           myNote: st.notes[codigo] || '',
           myFolders: FOLDERS.filter((f) => (st.folders[f] || []).includes(codigo)),
@@ -4852,6 +4853,93 @@ module.exports = async (req, res) => {
         if (resultado.status !== 200) return send(resultado.status, { error: resultado.error });
         const st = await loadState();
         await logActivity(st, `Desfez o registro de não contratação do código ${codigo}.`);
+        await saveState(st);
+        return send(200, { ok: true });
+      }
+      case 'registrarDesfechoEntrevista': {
+        // DESFECHO DA ENTREVISTA (pedido do Augusto, 27 dez 2026): o
+        // convite (cross.invites) só dizia QUEM convidou e QUANDO —
+        // faltava o que ACONTECEU na entrevista: o candidato
+        // COMPARECEU, NÃO COMPARECEU ou a entrevista foi REMARCADA.
+        // O desfecho é um registro NOVO e permanente em
+        // cross.entrevistaDesfechos (lista, teto 50) — NÃO mexe no
+        // convite nem nas pastas: quem abre o cartão enxerga o
+        // histórico cruzado completo, candidatura após candidatura,
+        // inclusive quando o candidato se candidata de novo meses
+        // depois (mesmo celular = mesmo código = mesmo cross).
+        // Quem registra: quem CONVIDOU (tem convite próprio no cross),
+        // quem já registrou desfecho neste candidato (a continuidade
+        // do histórico: remarcou hoje, compareceu na data nova) ou o
+        // admin (Augusto). Sem convite e sem desfecho nenhum, não há
+        // entrevista para dar desfecho: 400. Motivo/observação curto e OPCIONAL
+        // (ex.: "não viu a mensagem") — os dois motivos comuns do não
+        // comparecimento, lembrados pelo Augusto, são o candidato não
+        // ter visto a mensagem ou ela nem ter chegado. A separação por
+        // empresa é a de sempre: candidato invisível para o usuário =
+        // 404, sem vazar existência. Nada disto aparece na Área do
+        // Participante (o desfecho é registro interno do cruzamento).
+        const codigo = codigoAcao;
+        const desfecho = String(body.desfecho || '');
+        const DESFECHOS_ENTREVISTA = ['compareceu', 'nao-compareceu', 'remarcou'];
+        if (!DESFECHOS_ENTREVISTA.includes(desfecho)) return send(400, { error: 'Escolha o desfecho da entrevista: compareceu, não compareceu ou remarcou.' });
+        const obs = String(body.obs || '').trim().slice(0, 300);
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        if (!(await podeVerParticipante(user, p))) return send(404, { error: 'Participante não encontrado.' });
+        const gravado = await withLock(`cross:${codigo}`, async () => {
+          const cross = await getCross(codigo);
+          const convites = cross.invites || [];
+          const anteriores = cross.entrevistaDesfechos || [];
+          if (!convites.length && !anteriores.length) return { recusado: 400, error: 'Este candidato ainda não foi convidado para entrevista.' };
+          const meuConvite = convites.some((i) => i.userId === user.id);
+          const meuDesfecho = anteriores.some((d) => d.userId === user.id);
+          if (!meuConvite && !meuDesfecho && user.role !== 'admin') {
+            return { recusado: 403, error: 'O desfecho é registrado por quem convidou este candidato (ou pelo Augusto, admin).' };
+          }
+          cross.entrevistaDesfechos = cross.entrevistaDesfechos || [];
+          const registro = {
+            desfecho, obs, userId: user.id, nome: firstName(user.ident.nome),
+            nomeFantasia: user.ident.nomeFantasia, ts: now(),
+          };
+          cross.entrevistaDesfechos.push(registro);
+          cross.entrevistaDesfechos = cross.entrevistaDesfechos.slice(-50);
+          await saveCross(codigo, cross);
+          return { registro };
+        });
+        if (gravado.recusado) return send(gravado.recusado, { error: gravado.error });
+        const st = await loadState();
+        // O diário registra a AÇÃO e o tipo do desfecho — nunca o
+        // conteúdo da observação (mesma regra da não contratação).
+        const ROTULOS_DESFECHO = { compareceu: 'compareceu', 'nao-compareceu': 'NÃO compareceu', remarcou: 'remarcou' };
+        await logActivity(st, `Registrou desfecho de entrevista do código ${codigo} (${ROTULOS_DESFECHO[desfecho]}).`);
+        await saveState(st);
+        return send(200, { ok: true, desfecho: gravado.registro });
+      }
+      case 'removerDesfechoEntrevista': {
+        // Desfazer um desfecho de entrevista: só quem registrou, ou o
+        // admin (Augusto) — a mesma trava dos registros de
+        // contratação e de não contratação.
+        const codigo = codigoAcao;
+        const tsAlvo = String(body.ts || '');
+        if (!tsAlvo) return send(400, { error: 'Desfecho não identificado.' });
+        if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
+        const p = await getParticipant(codigo);
+        if (!p) return send(404, { error: 'Participante não encontrado.' });
+        if (!(await podeVerParticipante(user, p))) return send(404, { error: 'Participante não encontrado.' });
+        const resultado = await withLock(`cross:${codigo}`, async () => {
+          const cross = await getCross(codigo);
+          const lista = cross.entrevistaDesfechos || [];
+          const alvo = lista.find((d) => String(d.ts) === tsAlvo);
+          if (!alvo) return { status: 404, error: 'Desfecho não encontrado para esse código.' };
+          if (alvo.userId !== user.id && user.role !== 'admin') return { status: 403, error: 'Só quem registrou o desfecho (ou o Augusto, admin) pode desfazer.' };
+          cross.entrevistaDesfechos = lista.filter((d) => d !== alvo);
+          await saveCross(codigo, cross);
+          return { status: 200 };
+        });
+        if (resultado.status !== 200) return send(resultado.status, { error: resultado.error });
+        const st = await loadState();
+        await logActivity(st, `Desfez um registro de desfecho de entrevista do código ${codigo}.`);
         await saveState(st);
         return send(200, { ok: true });
       }
