@@ -2216,6 +2216,78 @@ function linhaIndiceCsv(cartao) {
   return [cartao.nome, cartao.codigo, cartao.situacaoRotulo, cartao.vaga, cartao.area, cartao.recebidoEm].map(csvCampo).join(';');
 }
 const CABECALHO_INDICE = 'Nome;Código Único;Situação;Vaga;Área;Recebido em';
+// --- CONVITE EM LOTE PELO WHATSAPP (Etapa 71, 27 dez 2026) ---
+// Ordem do Augusto (~11:56): montar TUDO no painel — seleção pelos 3
+// critérios juntos (cargo + CEP/distância + faixa etária), editor da
+// mensagem com prévia, custo estimado na tela e rascunhos salvos — com
+// o DISPARO TRAVADO: a API oficial do WhatsApp ainda NÃO foi
+// contratada (é o projeto de janeiro, junto da simulação do Fábio) e
+// quem libera o disparo é SÓ o Augusto. Por isso:
+// - a configuração mora no servidor, em panel:config:disparo
+//   ({ habilitado:false } é o padrão de nascimento) e SÓ o login do
+//   Augusto (role admin) liga/desliga (ação definirDisparoConfig);
+// - a API conta como "configurada" só quando a variável de ambiente
+//   PANEL_WHATSAPP_API_KEY existir no servidor (hoje não existe);
+// - a ação dispararLote é um STUB TRAVADO: registra a tentativa no
+//   rascunho e responde o motivo do bloqueio — NÃO existe código de
+//   envio nenhum nesta etapa, para ninguém, em hipótese alguma.
+// Custo estimado: R$ 0,035 por mensagem (utilidade, API oficial — o
+// valor da simulação de 23 dez 2026); a tela avisa que é estimativa e
+// o valor final é o da operadora. O lote é de NO MÁXIMO 200
+// candidatos (o maior tamanho que o Augusto citou: 10–200 por vez).
+const LOTE_CUSTO_UNITARIO = 0.035;
+const LOTE_MAX_CANDIDATOS = 200;
+async function getDisparoConfig() {
+  const cfg = await kvGetJson('panel:config:disparo', null);
+  return {
+    habilitado: Boolean(cfg && cfg.habilitado),
+    atualizadoPor: (cfg && cfg.atualizadoPor) || '',
+    atualizadoEm: (cfg && cfg.atualizadoEm) || '',
+  };
+}
+function whatsApiConfigurada() {
+  return Boolean(process.env.PANEL_WHATSAPP_API_KEY);
+}
+function loteNovoId() {
+  return `lote-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+}
+async function getLote(id) {
+  if (!/^lote-[a-z0-9]+-[a-z0-9]+$/.test(String(id || ''))) return null;
+  return kvGetJson(`panel:lote:${id}`, null);
+}
+function lotePublico(l) {
+  if (!l) return null;
+  return {
+    id: l.id, status: l.status || 'rascunho',
+    criadoPor: l.criadoPor || { userId: '', label: '' }, criadoEm: l.criadoEm || '',
+    criterios: l.criterios || {}, total: (l.candidatos || []).length,
+    custoUnitario: l.custoUnitario ?? LOTE_CUSTO_UNITARIO,
+    custoEstimado: l.custoEstimado ?? 0,
+    tentativasBloqueadas: (l.tentativas || []).length,
+  };
+}
+function loteCompleto(l) {
+  if (!l) return null;
+  return { ...lotePublico(l), candidatos: l.candidatos || [], mensagem: l.mensagem || '', vagaTexto: l.vagaTexto || '', empresaNome: l.empresaNome || '', tentativas: l.tentativas || [] };
+}
+// Idade do candidato a partir do texto de busca do currículo (a mesma
+// régua do nascimento da triagem, agora com VALOR — extrairValor-
+// Nascimento em api/_curriculo.js): ano de nascimento vira idade pelo
+// ano corrente de São Paulo; idade declarada vale como declarada.
+// Sem nenhuma das formas → null (a idade NUNCA é chutada).
+function idadeDoTextoBusca(textoBusca) {
+  const t = String(textoBusca || '');
+  if (!t) return null;
+  const v = curriculo.extrairValorNascimento(t, t);
+  if (!v || (!v.ano && !v.idade)) return null;
+  if (v.ano) {
+    const anoAtual = Number(dataHoraSP().slice(0, 4));
+    const idade = anoAtual - v.ano;
+    if (idade < 14 || idade > 99) return null;
+    return { idade, base: 'ano' };
+  }
+  return { idade: v.idade, base: 'idade' };
+}
 // --- ENTREGA ORGANIZADA (solicitação; a execução é a Fase 3) ---
 function entregaNovoId() {
   return `ent-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
@@ -3626,6 +3698,350 @@ module.exports = async (req, res) => {
           dentro, mesmaCidade, mesmoEstado, semLocalizacao, foraDoRaio,
           totalCargo, totalCandidatos: totalCargo,
         });
+      }
+      case 'buscarParaLote': {
+        // ETAPA 71 — SELEÇÃO DO CONVITE EM LOTE (ordem do Augusto em
+        // 27 dez 2026, ~11:56): os 3 critérios JUNTOS — (a) cargo/
+        // profissão (a mesma régua da buscarCepCargo), (b) distância
+        // (CEP da vaga + raio, a mesma medição da Etapa 68) e (c)
+        // FAIXA ETÁRIA (idade mínima/máxima, da data/ano de nascimento
+        // ou da idade declarada no currículo — idadeDoTextoBusca).
+        // Régras desta ação (documentadas aqui):
+        // - cargo obrigatório (≥3 letras); CEP e raio opcionais como
+        //   na combinada (sem CEP = sem filtro de distância; raio
+        //   vazio com CEP = qualquer distância MEDIDA);
+        // - COM CEP da vaga, só entra quem tem a distância MEDIDA
+        //   dentro do raio: quem não tem CEP medível NÃO entra (não
+        //   dá para afirmar que mora no raio) e é contado em
+        //   semDistanciaMedida; medido fora do raio conta em
+        //   foraDoRaio;
+        // - faixa etária é opcional; COM faixa, quem NÃO tem idade
+        //   registrada no currículo NÃO entra e é contado em
+        //   semIdade (o aviso honesto da tela); quem tem e está fora
+        //   da faixa conta em foraDaFaixaEtaria. Idade nunca é chutada;
+        // - a SEPARAÇÃO POR EMPRESA vale igual (podeVerParticipante);
+        // - a busca só RESOLVE: NÃO registra consulta de ninguém
+        //   (abrir a ficha é que registra — critério da Etapa 62);
+        // - a lista volta com no máximo 500 nomes (o lote em si é de
+        //   até 200 — LOTE_MAX_CANDIDATOS, na hora de salvar).
+        const termoCargoL = textoChave(body.cargo || '');
+        if (termoCargoL.length < 3) {
+          return send(400, { error: 'Digite o cargo ou a profissão (pelo menos 3 letras) para montar o lote.' });
+        }
+        let idadeMin = null;
+        let idadeMax = null;
+        for (const [campo, rotulo] of [['idadeMin', 'idade mínima'], ['idadeMax', 'idade máxima']]) {
+          const bruto = body[campo];
+          if (bruto !== undefined && bruto !== null && String(bruto).trim() !== '') {
+            const n = Number(bruto);
+            if (!Number.isInteger(n) || n < 14 || n > 99) {
+              return send(400, { error: `A ${rotulo} precisa ser um número inteiro de 14 a 99 anos — ou deixe o campo vazio.` });
+            }
+            if (campo === 'idadeMin') idadeMin = n; else idadeMax = n;
+          }
+        }
+        if (idadeMin !== null && idadeMax !== null && idadeMin > idadeMax) {
+          return send(400, { error: 'A idade mínima está maior que a máxima. Confira os dois campos da faixa etária.' });
+        }
+        const comFaixa = idadeMin !== null || idadeMax !== null;
+        const cepBrutoL = String(body.cep || '').trim();
+        let cepVagaL = null;
+        let centroL = null;
+        if (cepBrutoL) {
+          cepVagaL = normalizarCep(cepBrutoL);
+          if (!cepVagaL) return send(400, { error: 'Digite o CEP da vaga com 8 números (ex.: 01311-200) — ou apague o CEP para selecionar sem distância.' });
+          centroL = await coordenadasDoCep(cepVagaL);
+          if (!centroL) return send(400, { error: 'Não consegui localizar esse CEP da vaga. Confira os números e tente de novo.' });
+        }
+        let raioKmL = null;
+        const raioBrutoL = body.raioKm;
+        if (raioBrutoL !== undefined && raioBrutoL !== null && String(raioBrutoL).trim() !== '') {
+          raioKmL = Number(raioBrutoL);
+          if (!Number.isFinite(raioKmL) || raioKmL < 1 || raioKmL > 2000) {
+            return send(400, { error: 'Escolha a distância máxima: qualquer valor de 1 a 2.000 km — ou deixe o campo vazio para qualquer distância.' });
+          }
+        }
+        const semLimiteL = raioKmL === null;
+        const cacheBuscaL = new Map();
+        if (cepVagaL && centroL) cacheBuscaL.set(cepVagaL, centroL);
+        const coordsDeL = (cep8) => cacheBuscaL.get(cep8) || null;
+        const resolverCepsL = async (lista) => {
+          const unicos = [...new Set(lista.map((i) => normalizarCep(i.cep)).filter(Boolean))];
+          const faltam = unicos.filter((c) => !cacheBuscaL.has(c));
+          for (let i = 0; i < faltam.length; i += 4) {
+            const leva = faltam.slice(i, i + 4);
+            await Promise.all(leva.map(async (c) => cacheBuscaL.set(c, await coordenadasDoCep(c))));
+          }
+        };
+        const brutos = [];
+        const stLote = await loadState();
+        // --- recepcionados que casam no cargo ---
+        const metasRecL = await curriculo.listarMetasCurriculos();
+        for (const meta of metasRecL) {
+          if (await isTombstoned(meta.codigo)) continue;
+          let dados = meta.dados || null;
+          let textoBuscaMeta = meta.textoBusca || '';
+          if (!dados) {
+            const arq = await curriculo.lerArquivoCurriculo(meta.codigo);
+            if (arq) {
+              const completo = curriculo.triarCurriculoCompleto(arq.buffer, { nomeArquivo: meta.nomeArquivo || '' });
+              dados = completo.dados || {};
+              textoBuscaMeta = completo.textoBusca || '';
+              await curriculo.atualizarDadosCurriculo(meta.codigo, dados);
+            } else dados = {};
+          }
+          const p = await getParticipant(meta.codigo);
+          const r = curriculo.resumoPublico(meta);
+          const textoExtra = [r.areaInteresse || '', r.vagaTexto || '', r.areaVaga || '', meta.textoBusca || ''].join(' ');
+          const combina = (p && cargoCombina(p, termoCargoL)) || cargoCombinaTexto(textoExtra, termoCargoL);
+          if (!combina) continue;
+          if (p && !(await podeVerParticipante(user, p))) continue;
+          brutos.push({
+            origem: 'recepcionado', codigo: meta.codigo,
+            nome: p ? (p.nome || '') : (dados.nome || ''), celular: p ? (p.celular || '') : (dados.celular || ''),
+            cep: dados.cep || '', cidade: dados.cidade || '', uf: dados.uf || '',
+            cargoRef: r.areaInteresse || r.vagaTexto || (p ? (p.area || '') : ''),
+            scoreCandidato: p ? await obterScoreParticipante(meta.codigo, p, meta, { calcular: false }) : null,
+            idadeInfo: idadeDoTextoBusca(textoBuscaMeta),
+          });
+        }
+        // --- importados que casam no cargo ---
+        const metasImpL = await curriculo.listarMetasImportados();
+        for (const meta of metasImpL) {
+          if (!cargoCombinaTexto(meta.textoBusca, termoCargoL)) continue;
+          const r = curriculo.resumoImportado(meta);
+          brutos.push({
+            origem: 'importado', codigo: r.codigo,
+            nome: r.dados.nome || '', celular: r.dados.celular || '',
+            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
+            cargoRef: '',
+            scoreCandidato: r.scoreCandidato || null,
+            idadeInfo: idadeDoTextoBusca(meta.textoBusca),
+          });
+        }
+        const totalCargo = brutos.length;
+        // --- distância (só com CEP da vaga) ---
+        let pool = brutos;
+        let foraDoRaio = 0;
+        let semDistanciaMedida = 0;
+        if (centroL) {
+          await resolverCepsL(brutos);
+          pool = [];
+          for (const item of brutos) {
+            const cep8 = normalizarCep(item.cep);
+            const c = cep8 ? coordsDeL(cep8) : null;
+            if (!c) { semDistanciaMedida++; continue; }
+            const d = distanciaKm(centroL, c);
+            if (semLimiteL || d <= raioKmL) pool.push({ ...item, distanciaKm: Math.round(d * 10) / 10 });
+            else foraDoRaio++;
+          }
+        }
+        // --- faixa etária (só quando pedida) ---
+        let semIdade = 0;
+        let foraDaFaixaEtaria = 0;
+        if (comFaixa) {
+          const filtrados = [];
+          for (const item of pool) {
+            if (!item.idadeInfo) { semIdade++; continue; }
+            const idd = item.idadeInfo.idade;
+            if ((idadeMin !== null && idd < idadeMin) || (idadeMax !== null && idd > idadeMax)) { foraDaFaixaEtaria++; continue; }
+            filtrados.push(item);
+          }
+          pool = filtrados;
+        }
+        const porNomeL = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR');
+        if (centroL) pool.sort((a, b) => (a.distanciaKm ?? 1e9) - (b.distanciaKm ?? 1e9) || porNomeL(a, b));
+        else pool.sort(porNomeL);
+        const cortados = Math.max(0, pool.length - 500);
+        const itens = pool.slice(0, 500).map((i) => ({
+          origem: i.origem, codigo: i.codigo, nome: i.nome, celular: i.celular,
+          cidade: i.cidade, uf: i.uf, cargoRef: i.cargoRef || '',
+          distanciaKm: i.distanciaKm ?? null,
+          idade: i.idadeInfo ? i.idadeInfo.idade : null,
+          idadeBase: i.idadeInfo ? i.idadeInfo.base : null,
+          scoreCandidato: i.scoreCandidato || null,
+        }));
+        return send(200, {
+          ok: true, paraLote: true,
+          criterios: {
+            cargo: String(body.cargo || '').trim(),
+            cepVaga: cepVagaL ? formatarCep(cepVagaL) : '', raioKm: raioKmL, semLimite: semLimiteL, semCep: !centroL,
+            idadeMin, idadeMax,
+          },
+          itens,
+          contagens: { totalCargo, selecionaveis: pool.length, foraDoRaio, semDistanciaMedida, semIdade, foraDaFaixaEtaria, cortados },
+          custoUnitario: LOTE_CUSTO_UNITARIO, loteMax: LOTE_MAX_CANDIDATOS,
+        });
+      }
+      case 'salvarRascunhoLote': {
+        // ETAPA 71 — SALVAR O LOTE COMO RASCUNHO: qualquer usuário do
+        // painel monta e salva (fica registrado quem montou, quando,
+        // os critérios, quantos e a mensagem). Salvar NÃO dispara
+        // nada — o disparo é outra ação, travada (dispararLote).
+        // Cada candidato é RECONFERIDO na hora de salvar: precisa
+        // existir e ser visível para quem salva (a separação por
+        // empresa vale também aqui); o que não passar é ignorado e
+        // contado, nunca entra escondido.
+        const criteriosIn = (body.criterios && typeof body.criterios === 'object') ? body.criterios : {};
+        const mensagemL = String(body.mensagem || '').trim();
+        if (!mensagemL) return send(400, { error: 'Escreva a mensagem do convite antes de salvar o lote.' });
+        if (mensagemL.length > 1000) return send(400, { error: 'A mensagem ficou longa demais (máximo de 1.000 letras). Encurte um pouco.' });
+        const pedidosL = Array.isArray(body.candidatos) ? body.candidatos : [];
+        if (!pedidosL.length) return send(400, { error: 'Selecione pelo menos 1 candidato para salvar o lote.' });
+        if (pedidosL.length > LOTE_MAX_CANDIDATOS) return send(400, { error: `O lote é de no máximo ${LOTE_MAX_CANDIDATOS} candidatos por vez. Diminua a seleção.` });
+        const metasImpSalvar = await curriculo.listarMetasImportados();
+        const impPorCodigo = new Map();
+        for (const m of metasImpSalvar) {
+          const rr = curriculo.resumoImportado(m);
+          impPorCodigo.set(rr.codigo, rr);
+        }
+        const vistosL = new Set();
+        const candidatosL = [];
+        let ignoradosL = 0;
+        for (const ped of pedidosL) {
+          const origem = ped && ped.origem === 'importado' ? 'importado' : 'recepcionado';
+          const codigo = String((ped && ped.codigo) || '');
+          const chaveL = `${origem}:${codigo}`;
+          if (!codigo || vistosL.has(chaveL)) { ignoradosL++; continue; }
+          vistosL.add(chaveL);
+          if (origem === 'importado') {
+            const rr = impPorCodigo.get(codigo);
+            if (!rr) { ignoradosL++; continue; }
+            candidatosL.push({ origem, codigo, nome: rr.dados.nome || '', celular: rr.dados.celular || '' });
+          } else {
+            if (await isTombstoned(codigo)) { ignoradosL++; continue; }
+            const p = await getParticipant(codigo);
+            if (!p || !(await podeVerParticipante(user, p))) { ignoradosL++; continue; }
+            candidatosL.push({ origem, codigo, nome: p.nome || '', celular: p.celular || '' });
+          }
+        }
+        if (!candidatosL.length) return send(400, { error: 'Nenhum dos candidatos selecionados pôde entrar no lote (não encontrados ou fora da sua visão). Refaça a seleção.' });
+        const lote = {
+          id: loteNovoId(), status: 'rascunho',
+          criadoPor: { userId: user.id, label: user.label || user.id },
+          criadoEm: now(),
+          criterios: {
+            cargo: String(criteriosIn.cargo || '').slice(0, 120),
+            cepVaga: String(criteriosIn.cepVaga || '').slice(0, 20),
+            raioKm: (criteriosIn.raioKm === null || criteriosIn.raioKm === undefined || criteriosIn.raioKm === '') ? null : Number(criteriosIn.raioKm),
+            idadeMin: (criteriosIn.idadeMin === null || criteriosIn.idadeMin === undefined || criteriosIn.idadeMin === '') ? null : Number(criteriosIn.idadeMin),
+            idadeMax: (criteriosIn.idadeMax === null || criteriosIn.idadeMax === undefined || criteriosIn.idadeMax === '') ? null : Number(criteriosIn.idadeMax),
+          },
+          candidatos: candidatosL,
+          mensagem: mensagemL,
+          vagaTexto: String(body.vagaTexto || '').slice(0, 120),
+          empresaNome: String(body.empresaNome || '').slice(0, 120),
+          custoUnitario: LOTE_CUSTO_UNITARIO,
+          custoEstimado: Math.round(candidatosL.length * LOTE_CUSTO_UNITARIO * 100) / 100,
+          tentativas: [],
+        };
+        await kvSetJson(`panel:lote:${lote.id}`, lote);
+        await kvCmd(['SADD', 'panel:lotes:index', lote.id]);
+        await kvCmd(['SADD', `panel:lotes:byuser:${user.id}`, lote.id]);
+        const stSalvarL = await loadState();
+        await logActivity(stSalvarL, `Montou um rascunho de lote de convites no WhatsApp: ${candidatosL.length} candidato(s)${lote.criterios.cargo ? `, cargo "${lote.criterios.cargo}"` : ''} — disparo travado (só o Augusto libera).`);
+        await saveState(stSalvarL);
+        return send(200, { ok: true, lote: loteCompleto(lote), ignorados: ignoradosL });
+      }
+      case 'listarRascunhosLote': {
+        // ETAPA 71 — RASCUNHOS DE LOTE: o recrutador vê os DELE; o
+        // Augusto (admin) vê TODOS. Resumo apenas (a lista completa
+        // de candidatos vem no carregarRascunhoLote).
+        const idsL = user.role === 'admin'
+          ? ((await kvCmd(['SMEMBERS', 'panel:lotes:index'])) || [])
+          : ((await kvCmd(['SMEMBERS', `panel:lotes:byuser:${user.id}`])) || []);
+        const outL = [];
+        for (const id of idsL) {
+          const l = await getLote(id);
+          if (l) outL.push(lotePublico(l));
+        }
+        outL.sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
+        return send(200, { ok: true, lotes: outL.slice(0, 100) });
+      }
+      case 'carregarRascunhoLote': {
+        // ETAPA 71 — o rascunho completo (candidatos + mensagem) só
+        // para quem montou ou para o admin; para os demais é 404,
+        // como se não existisse (não vaza lote de outra empresa).
+        const l = await getLote(String(body.id || ''));
+        if (!l || (user.role !== 'admin' && l.criadoPor.userId !== user.id)) {
+          return send(404, { error: 'Rascunho de lote não encontrado.' });
+        }
+        return send(200, { ok: true, lote: loteCompleto(l) });
+      }
+      case 'excluirRascunhoLote': {
+        // ETAPA 71 — excluir o rascunho: quem montou ou o admin.
+        const l = await getLote(String(body.id || ''));
+        if (!l || (user.role !== 'admin' && l.criadoPor.userId !== user.id)) {
+          return send(404, { error: 'Rascunho de lote não encontrado.' });
+        }
+        await kvCmd(['DEL', `panel:lote:${l.id}`]);
+        await kvCmd(['SREM', 'panel:lotes:index', l.id]);
+        await kvCmd(['SREM', `panel:lotes:byuser:${l.criadoPor.userId}`, l.id]);
+        const stExcL = await loadState();
+        await logActivity(stExcL, `Apagou o rascunho de lote de convites ${l.id} (${(l.candidatos || []).length} candidato(s)).`);
+        await saveState(stExcL);
+        return send(200, { ok: true });
+      }
+      case 'obterDisparoConfig': {
+        // ETAPA 71 — o estado da trava do disparo, para a tela
+        // desenhar o cadeado certo: qualquer usuário logado lê;
+        // LIGAR/DESLIGAR é só na ação definirDisparoConfig (admin).
+        const cfgL = await getDisparoConfig();
+        return send(200, {
+          ok: true, habilitado: cfgL.habilitado, apiConfigurada: whatsApiConfigurada(),
+          custoUnitario: LOTE_CUSTO_UNITARIO, loteMax: LOTE_MAX_CANDIDATOS,
+          souAdmin: user.role === 'admin',
+          atualizadoPor: cfgL.atualizadoPor, atualizadoEm: cfgL.atualizadoEm,
+        });
+      }
+      case 'definirDisparoConfig': {
+        // ETAPA 71 — A CHAVE DO DISPARO: SÓ o Augusto (login admin)
+        // liga/desliga. A configuração mora no SERVIDOR
+        // (panel:config:disparo) — não é um botão da tela: sem o
+        // login dele, ninguém muda, nem por chamada direta.
+        if (user.role !== 'admin') {
+          return send(403, { error: 'Quem libera ou trava o disparo em lote é só o Augusto.' });
+        }
+        const cfgNova = {
+          habilitado: body.habilitado === true,
+          atualizadoPor: user.id, atualizadoEm: now(),
+        };
+        await kvSetJson('panel:config:disparo', cfgNova);
+        const stCfg = await loadState();
+        await logActivity(stCfg, cfgNova.habilitado
+          ? 'LIBEROU o disparo de convites em lote (a API oficial do WhatsApp ainda precisa estar configurada para sair mensagem).'
+          : 'TRAVOU o disparo de convites em lote (ninguém dispara).');
+        await saveState(stCfg);
+        return send(200, { ok: true, habilitado: cfgNova.habilitado, apiConfigurada: whatsApiConfigurada() });
+      }
+      case 'dispararLote': {
+        // ETAPA 71 — O DISPARO (STUB TRAVADO): nesta etapa NÃO existe
+        // envio — a API oficial do WhatsApp ainda não foi contratada.
+        // A ação confere a trava do servidor e a API, REGISTRA a
+        // tentativa no rascunho (auditoria) e responde o motivo do
+        // bloqueio. Nenhuma mensagem sai daqui, para ninguém.
+        const l = await getLote(String(body.id || ''));
+        if (!l || (user.role !== 'admin' && l.criadoPor.userId !== user.id)) {
+          return send(404, { error: 'Rascunho de lote não encontrado.' });
+        }
+        const cfgDisp = await getDisparoConfig();
+        const apiOk = whatsApiConfigurada();
+        const registrarTentativa = async (motivo) => {
+          l.tentativas = [...(l.tentativas || []), { por: user.id, label: user.label || user.id, em: now(), motivo }].slice(-50);
+          await kvSetJson(`panel:lote:${l.id}`, l);
+        };
+        if (!cfgDisp.habilitado) {
+          await registrarTentativa('disparo-nao-habilitado');
+          return send(403, { error: '🔒 Disparo não habilitado: quem libera o disparo em lote é só o Augusto. O lote ficou salvo como rascunho — nenhum convite foi enviado.', codigo: 'NAO_HABILITADO' });
+        }
+        if (!apiOk) {
+          await registrarTentativa('api-nao-configurada');
+          return send(503, { error: 'A API oficial do WhatsApp ainda não foi configurada neste painel — nenhum convite foi enviado. A liberação completa é a novidade de janeiro.', codigo: 'API_NAO_CONFIGURADA' });
+        }
+        // Mesmo com a chave ligada E a API configurada, o envio em si
+        // entra só na etapa de janeiro: aqui segue travado.
+        await registrarTentativa('envio-em-breve');
+        return send(503, { error: 'O envio em lote entra no ar em janeiro, com a API oficial do WhatsApp. Nenhum convite foi enviado.', codigo: 'EM_BREVE' });
       }
       case 'textoCurriculo': {
         // Texto COMPLETO do currículo recepcionado (item 16): a
