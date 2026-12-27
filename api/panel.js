@@ -3298,6 +3298,179 @@ module.exports = async (req, res) => {
           totalCandidatos: dentro.length + mesmaCidade.length + mesmoEstado.length + semLocalizacao.length + foraDoRaio,
         });
       }
+      case 'buscarCepCargo': {
+        // ETAPA 68 — BUSCA COMBINADA: CEP DA VAGA + DISTÂNCIA + CARGO
+        // OU PROFISSÃO, tudo junto numa busca só (ordem do Augusto em
+        // 27 dez 2026, ~10:37 — Missão 1). Junta as réguas que já
+        // existiam separadas: a busca por CEP com raio (item 16, ação
+        // buscarPorCep) e a busca por cargo/profissão (Etapa 53-B,
+        // ação buscarPorCargo) — NENHUMA das duas muda; esta ação é
+        // nova e aditiva, e cobre as DUAS coleções (recepcionados e
+        // importados) ao mesmo tempo.
+        // RÉGUAS DESTA AÇÃO (decididas e documentadas aqui):
+        // - o CARGO é o coração da busca: obrigatório, pelo menos 3
+        //   letras (a mesma régua do buscarPorCargo), casado sem
+        //   acento/caixa, parcial, todas as palavras — no participante
+        //   pela ÁREA e pela VAGA (cargoCombina) e também pela área de
+        //   interesse/vaga do envio e pelo TEXTO do currículo
+        //   guardado; no IMPORTADO, pelo texto do currículo
+        //   (textoBusca), como no buscarPorCargo;
+        // - a SEPARAÇÃO POR EMPRESA (Central Digital, Fase 2) vale
+        //   igual: participante de link exclusivo NÃO aparece para
+        //   quem não é recrutador autorizado (podeVerParticipante);
+        // - o CEP é OPCIONAL: sem CEP, a busca é só pelo cargo (todos
+        //   os que casam, por nome, sem distância — centro null);
+        // - a DISTÂNCIA é OPCIONAL: campo vazio = QUALQUER distância
+        //   (semLimite) — quem tem CEP medido entra ordenado pela
+        //   distância; preenchida, vale a régua de sempre (1 a
+        //   2.000 km, sempre ATÉ o valor);
+        // - ninguém some: com CEP da vaga, quem casa no cargo mas não
+        //   tem distância medida cai nos grupos da CIDADE, do ESTADO
+        //   ou semLocalizacao, com o motivo — o mesmo desenho do
+        //   buscarPorCep, restrito a quem casa no cargo;
+        // - a busca só RESOLVE: NÃO registra consulta de ninguém
+        //   (critério da Etapa 62 — abrir a ficha é que registra).
+        const termoCargo = textoChave(body.cargo || '');
+        if (termoCargo.length < 3) {
+          return send(400, { error: 'Digite o cargo ou a profissão (pelo menos 3 letras) para buscar.' });
+        }
+        const cepBruto = String(body.cep || '').trim();
+        let cepVaga = null;
+        let centro = null;
+        if (cepBruto) {
+          cepVaga = normalizarCep(cepBruto);
+          if (!cepVaga) return send(400, { error: 'Digite o CEP da vaga com 8 números (ex.: 01311-200) — ou apague o CEP para buscar só pelo cargo.' });
+          centro = await coordenadasDoCep(cepVaga);
+          if (!centro) return send(400, { error: 'Não consegui localizar esse CEP da vaga. Confira os números e tente de novo.' });
+        }
+        let raioKm = null;
+        const raioBruto = body.raioKm;
+        if (raioBruto !== undefined && raioBruto !== null && String(raioBruto).trim() !== '') {
+          raioKm = Number(raioBruto);
+          if (!Number.isFinite(raioKm) || raioKm < 1 || raioKm > 2000) {
+            return send(400, { error: 'Escolha a distância máxima: qualquer valor de 1 a 2.000 km — ou deixe o campo vazio para qualquer distância.' });
+          }
+        }
+        const semLimite = raioKm === null;
+        // Coordenadas por CEP dentro DESTA busca (o cache do KV já
+        // evita repetir a consulta externa entre buscas diferentes);
+        // resoluções novas em LEVAS DE 4, como no buscarPorCep.
+        const cacheBusca = new Map();
+        if (cepVaga && centro) cacheBusca.set(cepVaga, centro);
+        const coordsDe = (cep8) => cacheBusca.get(cep8) || null;
+        const resolverCepsDosItens = async (lista) => {
+          const unicos = [...new Set(lista.map((i) => normalizarCep(i.cep)).filter(Boolean))];
+          const faltam = unicos.filter((c) => !cacheBusca.has(c));
+          for (let i = 0; i < faltam.length; i += 4) {
+            const leva = faltam.slice(i, i + 4);
+            await Promise.all(leva.map(async (c) => cacheBusca.set(c, await coordenadasDoCep(c))));
+          }
+        };
+        const itens = [];
+        const stComb = await loadState();
+        // --- recepcionados (panel:cv*) que casam no cargo ---
+        const metasRec = await curriculo.listarMetasCurriculos();
+        for (const meta of metasRec) {
+          if (await isTombstoned(meta.codigo)) continue;
+          let dados = meta.dados || null;
+          if (!dados) {
+            // Meta antiga, sem os dados extraídos: lê o arquivo UMA
+            // vez, extrai e grava de volta na meta (igual ao
+            // buscarPorCep) — nas próximas buscas o CEP já está lá.
+            const arq = await curriculo.lerArquivoCurriculo(meta.codigo);
+            if (arq) {
+              const completo = curriculo.triarCurriculoCompleto(arq.buffer, { nomeArquivo: meta.nomeArquivo || '' });
+              dados = completo.dados || {};
+              await curriculo.atualizarDadosCurriculo(meta.codigo, dados);
+            } else dados = {};
+          }
+          const p = await getParticipant(meta.codigo);
+          const r = curriculo.resumoPublico(meta);
+          const textoExtra = [r.areaInteresse || '', r.vagaTexto || '', r.areaVaga || '', meta.textoBusca || ''].join(' ');
+          const combina = (p && cargoCombina(p, termoCargo)) || cargoCombinaTexto(textoExtra, termoCargo);
+          if (!combina) continue;
+          // Separação por empresa: invisível para quem não pode ver.
+          if (p && !(await podeVerParticipante(user, p))) continue;
+          itens.push({
+            origem: 'recepcionado', codigo: meta.codigo,
+            nome: p ? (p.nome || '') : (dados.nome || ''), celular: p ? (p.celular || '') : '',
+            cep: dados.cep || '', cidade: dados.cidade || '', uf: dados.uf || '',
+            status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
+            caminho: r.caminho, vagaTexto: r.vagaTexto, areaInteresse: r.areaInteresse,
+            nomeArquivo: r.nomeArquivo, tipo: r.tipo, enviadoEm: r.enviadoEm,
+            myFolders: FOLDERS.filter((f) => (stComb.folders[f] || []).includes(meta.codigo)),
+          });
+        }
+        // --- importados (panel:cvimp*) que casam no cargo ---
+        const metasImp = await curriculo.listarMetasImportados();
+        for (const meta of metasImp) {
+          if (!cargoCombinaTexto(meta.textoBusca, termoCargo)) continue;
+          const r = curriculo.resumoImportado(meta);
+          itens.push({
+            origem: 'importado', id: r.id, codigo: r.codigo,
+            nome: r.dados.nome || '', celular: r.dados.celular || '',
+            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
+            status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
+            nomeArquivo: r.nomeArquivo, tipo: r.tipo, importadoEm: r.importadoEm, importadoPor: r.importadoPor,
+            myFoldersImp: FOLDERS.filter((f) => (stComb.folders[f] || []).includes(r.codigo)),
+          });
+        }
+        // Agrupamento: com centro (CEP da vaga), a mesma régua do
+        // buscarPorCep — dentro do raio (ou qualquer distância, no
+        // semLimite) → mesma cidade → mesmo estado → sem localização.
+        // Sem centro (busca só pelo cargo), todos os que casam vão
+        // para `dentro`, por nome, sem distância medida.
+        const dentro = [];
+        const mesmaCidade = [];
+        const mesmoEstado = [];
+        const semLocalizacao = [];
+        let foraDoRaio = 0;
+        const porNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR');
+        if (!centro) {
+          dentro.push(...itens);
+          dentro.sort(porNome);
+        } else {
+          const cidadeVagaChave = textoChave(centro.cidade || '');
+          const ufVaga = String(centro.uf || '').toUpperCase();
+          await resolverCepsDosItens(itens);
+          for (const item of itens) {
+            const cep8 = normalizarCep(item.cep);
+            let medido = false;
+            if (cep8) {
+              const c = coordsDe(cep8);
+              if (c) {
+                medido = true;
+                const d = distanciaKm(centro, c);
+                if (semLimite || d <= raioKm) dentro.push({ ...item, lat: c.lat, lng: c.lng, distanciaKm: Math.round(d * 10) / 10 });
+                else foraDoRaio++;
+              }
+            }
+            if (medido) continue;
+            const naoLocalizado = Boolean(cep8); // tinha CEP, a fonte não localizou
+            if (cidadeVagaChave && textoChave(item.cidade || '') === cidadeVagaChave) {
+              mesmaCidade.push({ ...item, viaFallback: 'cidade', cepNaoLocalizado: naoLocalizado });
+            } else if (ufVaga && String(item.uf || '').toUpperCase() === ufVaga) {
+              mesmoEstado.push({ ...item, viaFallback: 'estado', cepNaoLocalizado: naoLocalizado });
+            } else {
+              semLocalizacao.push({ ...item, motivo: naoLocalizado ? 'CEP não localizado' : 'sem CEP no currículo' });
+            }
+          }
+          dentro.sort((a, b) => a.distanciaKm - b.distanciaKm);
+          mesmaCidade.sort(porNome);
+          mesmoEstado.sort(porNome);
+          semLocalizacao.sort(porNome);
+        }
+        const totalCargo = dentro.length + mesmaCidade.length + mesmoEstado.length + semLocalizacao.length + foraDoRaio;
+        return send(200, {
+          ok: true, combinada: true, cargo: String(body.cargo || '').trim(),
+          cepVaga: cepVaga ? formatarCep(cepVaga) : '', raioKm, semLimite, semCep: !centro,
+          centro: centro ? { lat: centro.lat, lng: centro.lng } : null,
+          vagaCidade: centro ? (centro.cidade || '') : '', vagaUf: centro ? (centro.uf || '') : '',
+          vagaRua: centro ? (centro.rua || '') : '', vagaBairro: centro ? (centro.bairro || '') : '',
+          dentro, mesmaCidade, mesmoEstado, semLocalizacao, foraDoRaio,
+          totalCargo, totalCandidatos: totalCargo,
+        });
+      }
       case 'textoCurriculo': {
         // Texto COMPLETO do currículo recepcionado (item 16): a
         // leitura em texto do "Ver currículo completo" — sem o
