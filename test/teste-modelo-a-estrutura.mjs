@@ -225,7 +225,10 @@ await call('syncParticipants', { records: [
   // Augusto às 19:19 e implantação autorizada às 19:21): a aba
   // "🏢 Empresas e Vagas" entra no FIM da lateral, sem mexer na
   // ordem de nenhuma aba existente.
-  ok(JSON.stringify(estrutura.abas) === JSON.stringify(['inicio', 'consulta', 'anunciar', 'meuspedidos', 'curriculos', 'importados', 'alertas', 'quarentena', 'pendentes', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'central', 'empresas']), 'P6 PAINEL: lateral com as abas de sempre + as do Anunciar Vaga (Etapa 30), SEM a aba Contratos (removida por ordem do Augusto, 23 dez) e COM a pasta 🔴 Candidatos em Alerta (Etapa 37, 23 dez) e a pasta ⏳ Aguardando o candidato (Etapa 40, 23 dez) e a aba 🏢 Empresas e Vagas (Central Digital — Fase 2, 25 dez), na ordem certa', estrutura.abas.join(','));
+  // ETAPA 71 (27 dez 2026, ordem do Augusto): a aba "📣 Convite em
+  // lote" entra no FIM da lateral, depois de Empresas e Vagas, sem
+  // mexer na ordem de nenhuma aba existente.
+  ok(JSON.stringify(estrutura.abas) === JSON.stringify(['inicio', 'consulta', 'anunciar', 'meuspedidos', 'curriculos', 'importados', 'alertas', 'quarentena', 'pendentes', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'central', 'empresas', 'lote']), 'P6 PAINEL: lateral com as abas de sempre + as do Anunciar Vaga (Etapa 30), SEM a aba Contratos (removida por ordem do Augusto, 23 dez) e COM a pasta 🔴 Candidatos em Alerta (Etapa 37, 23 dez) e a pasta ⏳ Aguardando o candidato (Etapa 40, 23 dez) e a aba 🏢 Empresas e Vagas (Central Digital — Fase 2, 25 dez) e a aba 📣 Convite em lote (Etapa 71, 27 dez), na ordem certa', estrutura.abas.join(','));
   ok(estrutura.quarentenaEscondida && estrutura.adminEscondido, 'P7 PAINEL: Quarentena e Admin escondidos para quem não é diretoria/admin');
 
   const limpar = () => page.evaluate(() => {
