@@ -81,6 +81,21 @@
     .fila-item{ padding:12px 4px; }
   }
 </style>
+<style id="perto-vaga-css">
+/* ETAPA 68 — BUSCA COMBINADA "Perto da vaga" (Início) + Passo do
+   cargo na busca por proximidade (Consulta). Mobile primeiro:
+   campos grandes, chips que quebram de linha, botão de 56px. */
+#inicio-perto-box label{ display:block; font-weight:800; color:#102D50; margin:12px 0 4px; font-size:15px; }
+#inicio-perto-box label:first-of-type{ margin-top:2px; }
+#inicio-perto-box input{ width:100%; box-sizing:border-box; }
+.perto-raio-linha{ display:flex; gap:8px; align-items:center; }
+.perto-raio-linha > input{ flex:1 1 auto; min-width:0; }
+#perto-raios{ display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px; }
+#perto-raios button{ border-radius:999px; padding:8px 14px; border:2px solid var(--azul); background:#fff; color:var(--azul); font-weight:700; cursor:pointer; font-family:inherit; min-height:44px; }
+#perto-raios button.ativa{ background:var(--azul); color:#fff; }
+#btn-perto-buscar{ width:100%; min-height:56px; font-size:18px; font-weight:800; border-radius:12px; margin-top:12px; cursor:pointer; font-family:inherit; }
+#cep-cargo{ width:100%; box-sizing:border-box; }
+</style>
 <style id="cartao-leve-css">
 /* ETAPA 64 — cartão leve em blocos + recado ao candidato */
 .bloco-cartao{border:1.5px solid #cfdeef;border-radius:12px;margin:10px 0;background:#fff;overflow:hidden}
@@ -665,6 +680,36 @@
         <button id="inicio-cep-link" type="button">+ Consulta avançada por CEP</button>
         <p class="muted" style="margin:2px 0 0">A busca só localiza: o cartão do candidato só abre — e só registra a sua consulta — quando você tocar em abrir a ficha, como sempre.</p>
       </div>
+      <!-- ETAPA 68 — BUSCA COMBINADA "PERTO DA VAGA" (ordem do
+           Augusto em 27 dez 2026, Missão 1): CEP da vaga + distância
+           máxima + cargo/profissão, tudo junto numa busca só, logo
+           no Início. A ação é a buscarCepCargo do servidor; a mesma
+           busca mora também na aba Consultar, no cartão de
+           proximidade (Passo 2). -->
+      <div class="cartao" id="inicio-perto-box">
+        <h2>📍🔎 Perto da vaga</h2>
+        <p class="muted" style="margin-top:0">A busca completa, logo de início: digite o <strong>cargo</strong>, o <strong>CEP da vaga</strong> e a <strong>distância máxima</strong> — eu junto os três e mostro quem tem aquele cargo e mora perto. Procura nos currículos <strong>recepcionados</strong> e <strong>importados</strong> ao mesmo tempo. Sem CEP, busco só pelo cargo; sem distância, vale qualquer distância.</p>
+        <label for="perto-cargo">💼 Cargo ou profissão</label>
+        <input id="perto-cargo" autocomplete="off" placeholder="Ex.: agente de cobrança, recepcionista…" />
+        <label for="perto-cep">📍 CEP da vaga (onde a pessoa vai trabalhar)</label>
+        <input id="perto-cep" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01311-200" />
+        <label>📏 Distância máxima da casa do candidato</label>
+        <div id="perto-raios">
+          <button type="button" data-raio="5">5 km</button>
+          <button type="button" data-raio="10">10 km</button>
+          <button type="button" data-raio="20">20 km</button>
+          <button type="button" data-raio="30">30 km</button>
+          <button type="button" data-raio="50">50 km</button>
+          <button type="button" data-raio="" class="ativa">Qualquer distância</button>
+        </div>
+        <div class="perto-raio-linha">
+          <input id="perto-raio" type="number" min="1" max="2000" step="1" placeholder="Qualquer distância" />
+          <span class="fixo">km</span>
+        </div>
+        <button id="btn-perto-buscar" class="dourado" type="button">🔎 Buscar perto da vaga</button>
+        <div id="perto-erro"></div>
+        <div id="perto-resultado"></div>
+      </div>
       <div class="inicio-contadores" id="inicio-contadores">
         <button class="inicio-contador novos" id="btn-cont-novos" type="button"><span class="num" id="cont-novos">–</span><span class="rot">🟦 Novos</span></button>
         <button class="inicio-contador analise" id="btn-cont-analise" type="button"><span class="num" id="cont-analise">–</span><span class="rot">🟨 Em análise</span></button>
@@ -742,7 +787,12 @@
         <div class="linha">
           <input id="cep-vaga" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01311-200" style="flex:0 0 220px" />
         </div>
-        <p style="margin:16px 0 6px"><strong>Passo 2 — Escolha o raio de moradia do candidato</strong></p>
+        <p style="margin:16px 0 6px"><strong>Passo 2 (opcional) — Cargo ou profissão</strong></p>
+        <p class="muted" style="margin-top:0">Preenchendo o cargo, a busca vira a <strong>combinada</strong>: CEP + distância + cargo juntos (a mesma do cartão <strong>“Perto da vaga”</strong> da tela inicial). Vazio, segue a busca por proximidade de sempre.</p>
+        <div class="linha">
+          <input id="cep-cargo" autocomplete="off" placeholder="Ex.: recepcionista, agente de cobrança…" />
+        </div>
+        <p style="margin:16px 0 6px"><strong>Passo 3 — Escolha o raio de moradia do candidato</strong></p>
         <p class="muted" style="margin-top:0">É a distância máxima entre a vaga e a casa do candidato — onde o candidato <strong>MORA</strong>. Toque num raio pronto ou digite quantos quilômetros quiser (de 1 a 2.000 km).</p>
         <div class="abas" id="cep-raios" style="margin-bottom:8px">
           <button data-raio="5">5 km</button>
@@ -2280,7 +2330,9 @@ function desenharMapaCep(r) {
     }
     cepMapa.eachLayer((l) => { if (!(l instanceof L.TileLayer)) cepMapa.removeLayer(l); });
     const centro = [r.centro.lat, r.centro.lng];
-    L.circle(centro, { radius: r.raioKm * 1000, color: '#0b3d91', weight: 1, fillOpacity: 0.05 }).addTo(cepMapa);
+    // ETAPA 68: na busca combinada SEM LIMITE de distância o raio
+    // vem null — sem círculo (não há raio para desenhar).
+    if (r.raioKm) L.circle(centro, { radius: r.raioKm * 1000, color: '#0b3d91', weight: 1, fillOpacity: 0.05 }).addTo(cepMapa);
     // Privacidade: o marcador da vaga é a RUA + BAIRRO do CEP — nunca
     // o número/prédio exato da empresa. Os pinos dos candidatos são o
     // ponto do CEP deles (rua/região), nunca a casa de ninguém. Vale
@@ -2338,8 +2390,22 @@ function renderBuscaCep(r) {
 }
 async function buscarPorCep() {
   erro($('cep-erro'), '');
+  // ETAPA 68: com o cargo do Passo 2 preenchido, esta busca é a
+  // COMBINADA (ação buscarCepCargo: CEP + distância + cargo); sem
+  // cargo, é a busca por CEP de sempre, sem mudar nada.
+  const cargoCep = $('cep-cargo') ? $('cep-cargo').value.trim() : '';
+  if (cargoCep && cargoCep.length < 3) {
+    $('cep-resultado').innerHTML = '';
+    erro($('cep-erro'), 'Digite o cargo ou a profissão com pelo menos 3 letras — ou apague o campo para buscar só pelo CEP.');
+    return;
+  }
   $('cep-resultado').innerHTML = '<p class="muted">Buscando candidatos…</p>';
   try {
+    if (cargoCep) {
+      const r = await api('buscarCepCargo', { cep: $('cep-vaga').value, raioKm: $('cep-raio').value, cargo: cargoCep });
+      renderBuscaCepCargo(r, 'cep-resultado', true);
+      return;
+    }
     const r = await api('buscarPorCep', { cep: $('cep-vaga').value, raioKm: Number($('cep-raio').value) });
     renderBuscaCep(r);
   } catch (e) {
@@ -4239,6 +4305,12 @@ $('an-conf-outra').addEventListener('click', () => {
       criarMic(document.getElementById('busca-celular'), 'digitos');
       criarMic(document.getElementById('busca-nome'), 'texto');
       criarMic(document.getElementById('busca-cargo'), 'texto');
+      // ETAPA 68: os campos da busca combinada ganham o mesmo
+      // microfone (cargo e cargo-da-proximidade por texto; o CEP
+      // do cartão do Início por dígitos).
+      criarMic(document.getElementById('perto-cargo'), 'texto');
+      criarMic(document.getElementById('perto-cep'), 'digitos');
+      criarMic(document.getElementById('cep-cargo'), 'texto');
     }
     function ligarDoCartao() {
       criarMic(document.getElementById('nota'), 'nota');
@@ -4468,6 +4540,101 @@ $('an-conf-outra').addEventListener('click', () => {
     }
     if (tela && !tela.classList.contains('escondido') && !carregou) { carregou = true; carregarInicio(); }
   })();
+  </script>
+  <script id="perto-vaga-js">
+  // ================= ETAPA 68 — BUSCA COMBINADA "PERTO DA VAGA" =================
+  // CEP da vaga + distância máxima + cargo/profissão numa busca só
+  // (ação buscarCepCargo do servidor), em DOIS lugares coerentes:
+  // o cartão "📍🔎 Perto da vaga" da aba Início (buscarPertoVaga) e
+  // o Passo 2 do cartão de proximidade da aba Consultar (despacho
+  // dentro de buscarPorCep). A apresentação dos resultados é UMA
+  // só (renderBuscaCepCargo), com os cartões de sempre
+  // (cepItemHtml: pastas, WhatsApp, ver/baixar/texto do currículo).
+  // A busca só localiza — abrir a ficha é que registra a consulta.
+  function renderBuscaCepCargo(r, destinoId, comMapa) {
+    const fmtKm = (v) => String(v).replace('.', ',');
+    const partes = [];
+    const cargoTxt = esc(r.cargo || '');
+    if (r.semCep) {
+      partes.push(`<div class="ok" style="font-size:18px">💼 Achei <strong>${r.totalCargo} candidato(s)</strong> com o cargo ou profissão <strong>“${cargoTxt}”</strong> nas duas bases (recepcionados e importados).</div>`);
+      partes.push('<p class="muted">Sem o CEP da vaga, a lista vem <strong>por nome</strong>, sem medir distância. Para saber quem mora <strong>perto da vaga</strong>, preencha o CEP e a distância e busque de novo.</p>');
+    } else {
+      const regiao = [r.vagaRua, r.vagaBairro].filter(Boolean).join(', ');
+      const local = `${r.vagaCidade ? ` — ${esc(r.vagaCidade)}${r.vagaUf ? `/${esc(r.vagaUf)}` : ''}` : ''} (CEP ${esc(r.cepVaga)}${regiao ? ` · ${esc(regiao)}` : ''})`;
+      if (r.semLimite) {
+        partes.push(`<div class="ok" style="font-size:18px">🎯 <strong>${r.dentro.length} candidato(s)</strong> de <strong>“${cargoTxt}”</strong> com a distância medida desta vaga${local} — <strong>sem limite de distância</strong>.</div>`);
+      } else {
+        partes.push(`<div class="ok" style="font-size:18px">🎯 Tem <strong>${r.dentro.length} candidato(s)</strong> de <strong>“${cargoTxt}”</strong> até <strong>${fmtKm(r.raioKm)} km</strong> desta vaga${local}.</div>`);
+      }
+      partes.push(`<p class="muted">${r.totalCargo} candidato(s) com esse cargo ou profissão nas duas bases${r.foraDoRaio ? ` · ${r.foraDoRaio} com CEP medido e <strong>fora do raio</strong>` : ''}. O raio é sempre <strong>até</strong> o valor escolhido (de zero até ele), nunca "exatamente a" aquele valor.</p>`);
+    }
+    if (!r.totalCargo) {
+      partes.push('<p class="muted">Nenhum candidato com esse cargo ou profissão nas bases. Confira a escrita ou tente um termo mais curto — ex.: “recepcionista”, “vendedor”, “cobrador”.</p>');
+    }
+    if (r.dentro.length) {
+      const tituloDentro = r.semCep
+        ? `<h3>💼 Com esse cargo ou profissão (${r.dentro.length})</h3>`
+        : r.semLimite
+          ? `<h3>📍 Com CEP — distância medida (${r.dentro.length})</h3>`
+          : `<h3>📍 Com CEP — até ${fmtKm(r.raioKm)} km da vaga (${r.dentro.length})</h3>`;
+      partes.push(tituloDentro);
+      partes.push(r.dentro.map(cepItemHtml).join(''));
+    }
+    if (r.mesmaCidade.length) {
+      partes.push(`<h3>🏙️ Achados pela cidade — sem CEP: distância não medida (${r.mesmaCidade.length})</h3>`);
+      partes.push('<p class="muted">São da <strong>mesma cidade da vaga</strong> e têm o cargo, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar o bairro/região.</p>');
+      partes.push(r.mesmaCidade.map(cepItemHtml).join(''));
+    }
+    if (r.mesmoEstado.length) {
+      partes.push(`<h3>🗺️ Achados pelo estado — sem CEP: distância não medida (${r.mesmoEstado.length})</h3>`);
+      partes.push('<p class="muted">São do <strong>mesmo estado da vaga</strong> e têm o cargo, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar a cidade/bairro.</p>');
+      partes.push(r.mesmoEstado.map(cepItemHtml).join(''));
+    }
+    if (r.semLocalizacao.length) {
+      partes.push(`<h3>Sem localização pelo CEP (${r.semLocalizacao.length})</h3>`);
+      partes.push('<p class="muted">Têm o cargo, mas o currículo não tem CEP nem cidade/estado que cruzem com esta vaga — ficam visíveis aqui para ninguém sumir da busca.</p>');
+      partes.push(r.semLocalizacao.map(cepItemHtml).join(''));
+    }
+    document.getElementById(destinoId).innerHTML = partes.join('');
+    if (comMapa) desenharMapaCep(r);
+  }
+  async function buscarPertoVaga() {
+    const campoErro = document.getElementById('perto-erro');
+    const resultado = document.getElementById('perto-resultado');
+    erro(campoErro, '');
+    const cargo = document.getElementById('perto-cargo').value.trim();
+    if (cargo.length < 3) {
+      resultado.innerHTML = '';
+      erro(campoErro, 'Digite o cargo ou a profissão (pelo menos 3 letras) — é ele que manda nesta busca.');
+      return;
+    }
+    resultado.innerHTML = '<p class="muted">Buscando candidatos…</p>';
+    try {
+      const r = await api('buscarCepCargo', {
+        cep: document.getElementById('perto-cep').value,
+        raioKm: document.getElementById('perto-raio').value,
+        cargo,
+      });
+      renderBuscaCepCargo(r, 'perto-resultado', false);
+    } catch (e) {
+      resultado.innerHTML = '';
+      erro(campoErro, e.message);
+    }
+  }
+  document.getElementById('btn-perto-buscar').addEventListener('click', buscarPertoVaga);
+  ['perto-cargo', 'perto-cep'].forEach((id) => {
+    document.getElementById(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') buscarPertoVaga(); });
+  });
+  document.querySelectorAll('#perto-raios button').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#perto-raios button').forEach((x) => x.classList.remove('ativa'));
+      b.classList.add('ativa');
+      document.getElementById('perto-raio').value = b.dataset.raio;
+    });
+  });
+  document.getElementById('perto-raio').addEventListener('input', () => {
+    document.querySelectorAll('#perto-raios button').forEach((x) => x.classList.toggle('ativa', x.dataset.raio === document.getElementById('perto-raio').value));
+  });
   </script>
 </body>
 </html>
