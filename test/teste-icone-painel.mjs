@@ -127,6 +127,65 @@ if (fs.existsSync(ANTES)) {
     resto = resto.slice(0, a) + resto.slice(b + fins[i].length);
   }
   ok(localizou, 'P34: os 3 acréscimos localizados para a prova de aditividade');
+  // ETAPA 68 (27 dez 2026): a BUSCA COMBINADA "Perto da vaga"
+  // (CEP + distância + cargo, Missão 1 do Augusto) entrou DEPOIS
+  // da Etapa 64. A prova desfaz TAMBÉM a Etapa 68 — PRIMEIRO,
+  // antes das demais: tira a camada de CSS e o script novo e
+  // restaura o Passo 2 da Consulta, o despacho de buscarPorCep,
+  // o círculo do mapa e os microfones de ligarFixos com os bytes
+  // exatos de antes da etapa. (O cartão do Início some junto com
+  // a seção da Etapa 62, dentro da qual ele foi inserido.)
+  if (localizou) {
+    const desfazer68 = [
+      [/<style id="perto-vaga-css">[\s\S]*?<\/style>\n/, ''],
+      [/\n  <script id="perto-vaga-js">[\s\S]*?<\/script>/, ''],
+      [`        <p style="margin:16px 0 6px"><strong>Passo 2 (opcional) — Cargo ou profissão</strong></p>
+        <p class="muted" style="margin-top:0">Preenchendo o cargo, a busca vira a <strong>combinada</strong>: CEP + distância + cargo juntos (a mesma do cartão <strong>“Perto da vaga”</strong> da tela inicial). Vazio, segue a busca por proximidade de sempre.</p>
+        <div class="linha">
+          <input id="cep-cargo" autocomplete="off" placeholder="Ex.: recepcionista, agente de cobrança…" />
+        </div>
+        <p style="margin:16px 0 6px"><strong>Passo 3 — Escolha o raio de moradia do candidato</strong></p>`, '        <p style="margin:16px 0 6px"><strong>Passo 2 — Escolha o raio de moradia do candidato</strong></p>'],
+      [`async function buscarPorCep() {
+  erro($('cep-erro'), '');
+  // ETAPA 68: com o cargo do Passo 2 preenchido, esta busca é a
+  // COMBINADA (ação buscarCepCargo: CEP + distância + cargo); sem
+  // cargo, é a busca por CEP de sempre, sem mudar nada.
+  const cargoCep = $('cep-cargo') ? $('cep-cargo').value.trim() : '';
+  if (cargoCep && cargoCep.length < 3) {
+    $('cep-resultado').innerHTML = '';
+    erro($('cep-erro'), 'Digite o cargo ou a profissão com pelo menos 3 letras — ou apague o campo para buscar só pelo CEP.');
+    return;
+  }
+  $('cep-resultado').innerHTML = '<p class="muted">Buscando candidatos…</p>';
+  try {
+    if (cargoCep) {
+      const r = await api('buscarCepCargo', { cep: $('cep-vaga').value, raioKm: $('cep-raio').value, cargo: cargoCep });
+      renderBuscaCepCargo(r, 'cep-resultado', true);
+      return;
+    }
+    const r = await api('buscarPorCep', { cep: $('cep-vaga').value, raioKm: Number($('cep-raio').value) });
+    renderBuscaCep(r);`, `async function buscarPorCep() {
+  erro($('cep-erro'), '');
+  $('cep-resultado').innerHTML = '<p class="muted">Buscando candidatos…</p>';
+  try {
+    const r = await api('buscarPorCep', { cep: $('cep-vaga').value, raioKm: Number($('cep-raio').value) });
+    renderBuscaCep(r);`],
+      [`    // ETAPA 68: na busca combinada SEM LIMITE de distância o raio
+    // vem null — sem círculo (não há raio para desenhar).
+    if (r.raioKm) L.circle(centro, { radius: r.raioKm * 1000, color: '#0b3d91', weight: 1, fillOpacity: 0.05 }).addTo(cepMapa);`, `    L.circle(centro, { radius: r.raioKm * 1000, color: '#0b3d91', weight: 1, fillOpacity: 0.05 }).addTo(cepMapa);`],
+      [`      criarMic(document.getElementById('busca-cargo'), 'texto');
+      // ETAPA 68: os campos da busca combinada ganham o mesmo
+      // microfone (cargo e cargo-da-proximidade por texto; o CEP
+      // do cartão do Início por dígitos).
+      criarMic(document.getElementById('perto-cargo'), 'texto');
+      criarMic(document.getElementById('perto-cep'), 'digitos');
+      criarMic(document.getElementById('cep-cargo'), 'texto');`, `      criarMic(document.getElementById('busca-cargo'), 'texto');`],
+    ];
+    for (const [de, para] of desfazer68) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
   // ETAPA 64 (26 dez 2026): o CARTÃO LEVE em blocos + o RECADO AO
   // CANDIDATO entraram DEPOIS das Etapas 59/61/62/63. A prova desfaz
   // TAMBÉM a Etapa 64 — PRIMEIRO, antes das demais: tira a camada de
@@ -233,7 +292,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
