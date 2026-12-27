@@ -127,6 +127,45 @@ if (fs.existsSync(ANTES)) {
     resto = resto.slice(0, a) + resto.slice(b + fins[i].length);
   }
   ok(localizou, 'P34: os 3 acréscimos localizados para a prova de aditividade');
+  // ETAPA 71 (27 dez 2026): o CONVITE EM LOTE PELO WHATSAPP
+  // (seleção + mensagem + rascunhos, com o disparo travado) entrou
+  // DEPOIS da Etapa 70. A prova desfaz TAMBÉM a Etapa 71 — PRIMEIRO
+  // de todas: tira a camada de CSS, o botão da aba nova, a seção
+  // aba-lote inteira, o cartão da chave na Administração e o script
+  // próprio. (O destaque do Início some junto com a seção da Etapa
+  // 62, dentro da qual ele foi inserido; o servidor não entra nesta
+  // prova — é da Etapa 59, só da tela.)
+  if (localizou) {
+    const desfazer71 = [
+      [/<style id="convite-lote-css">[\s\S]*?<\/style>\n/, ''],
+      ['\n      <button data-aba="lote" id="aba-lote-btn">📣 Convite em lote</button>', ''],
+      [/\n    <!-- ETAPA 71 — ABA CONVITE EM LOTE -->[\s\S]*?<!-- \/ETAPA 71 — ABA CONVITE EM LOTE -->\n/, ''],
+      [/\n      <!-- ETAPA 71 — ADMIN LOTE -->[\s\S]*?<!-- \/ETAPA 71 — ADMIN LOTE -->/, ''],
+      [/\n  <script id="convite-lote-js">[\s\S]*?<\/script>/, ''],
+    ];
+    for (const [de, para] of desfazer71) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
+  // ETAPA 70 (27 dez 2026): o DESFECHO DA ENTREVISTA (compareceu /
+  // não compareceu / remarcou no histórico cruzado) entrou DEPOIS
+  // da Etapa 69. A prova desfaz TAMBÉM a Etapa 70 — PRIMEIRO de
+  // todas: tira as tags do desfecho e o bloco dfHtml de consultar(),
+  // restaura a linha do ctx do cartão e remove as 2 funções novas.
+  // (O servidor não entra nesta prova — é da Etapa 59, só da tela.)
+  if (localizou) {
+    const desfazer70 = [
+      [/    for \(const d of cross\.entrevistaDesfechos \|\| \[\]\) \{[\s\S]*?\n    \}\n(?=    if \(cross\.reservation\))/, ''],
+      [/    \/\/ --- Desfecho da entrevista \(27 dez 2026\):[\s\S]*?(?=    \/\/ --- Currículo enviado pela ferramenta)/, ''],
+      ['      grupoObsHtml, ncHtml: ncHtml + dfHtml, cvHtml, docsHtml, wppNumero, wppTexto,', '      grupoObsHtml, ncHtml, cvHtml, docsHtml, wppNumero, wppTexto,'],
+      [/async function registrarDesfechoEntrevista\(\) \{[\s\S]*?(?=\/\/ ---------- Nível diretoria)/, ''],
+    ];
+    for (const [de, para] of desfazer70) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
   // ETAPA 69 (27 dez 2026): o SCORE DO CANDIDATO (bolinha 0–100,
   // Missão 2 do Augusto) entrou DEPOIS da Etapa 68. A prova desfaz
   // TAMBÉM a Etapa 69 — PRIMEIRO de todas, antes das demais: tira a
@@ -317,7 +356,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
