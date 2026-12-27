@@ -118,7 +118,7 @@ const PAGINAS = [
   // ga-imp-* do cartão do importado, e os 7 handlers onclick novos
   // enumerados em handlersNovos (abrir cartão da aba, tirar do alerta
   // da aba e mandar/tirar do alerta no cartão do importado).
-  { nome: 'painel', antes: 'painel-ANTES-CORRECAO.html', depois: path.join(pacote, 'painel', 'index.html'), script: true, idsRemovidos: ['aba-contratos', 'modelos-lista'], funcoesRemovidas: ['carregarModelos'], handlersNovos: [' onclick="abrirCartaoAlerta(\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoAlerta(\'${esc(e.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(a.impId || \'\'))}\',\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(e.impId))}\',\'${esc(e.codigoImp || \'\')}\')"', ' onclick="registrarAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaLista(\'${esc(a.codigo)}\')"', ' onclick="document.querySelector(\'#cv-filtros button[data-filtro=banco]\').click()"', ' onclick="alternarBlocoCartao(this)"', ' onclick="document.getElementById(\'conf-completa\').classList.toggle(\'escondido\')"', ' onclick="editarRecado(\'${esc(r.id)}\')"', ' onclick="apagarRecado(\'${esc(r.id)}\')"', ' onclick="cancelarEdicaoRecado()"', ' onclick="salvarRecado()"', ' onclick="alternarDetalheCv(this)"'], idsNovos: ['aba-admin-btn', 'btn-pesquisar-tudo',
+  { nome: 'painel', antes: 'painel-ANTES-CORRECAO.html', depois: path.join(pacote, 'painel', 'index.html'), script: true, idsRemovidos: ['aba-contratos', 'modelos-lista'], funcoesRemovidas: ['carregarModelos'], handlersNovos: [' onclick="abrirCartaoAlerta(\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoAlerta(\'${esc(e.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(a.impId || \'\'))}\',\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(e.impId))}\',\'${esc(e.codigoImp || \'\')}\')"', ' onclick="registrarAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaLista(\'${esc(a.codigo)}\')"', ' onclick="document.querySelector(\'#cv-filtros button[data-filtro=banco]\').click()"', ' onclick="alternarBlocoCartao(this)"', ' onclick="document.getElementById(\'conf-completa\').classList.toggle(\'escondido\')"', ' onclick="editarRecado(\'${esc(r.id)}\')"', ' onclick="apagarRecado(\'${esc(r.id)}\')"', ' onclick="cancelarEdicaoRecado()"', ' onclick="salvarRecado()"', ' onclick="alternarDetalheCv(this)"', ' onclick="alternarScoreExplica(this)"'], idsNovos: ['aba-admin-btn', 'btn-pesquisar-tudo',
     'aba-alertas', 'aba-alertas-btn', 'alertas-lista', 'alertas-lista-importada', 'contador-alertas', 'ga-imp-erro', 'ga-imp-motivo', 'ga-imp-texto',
     'aba-anunciar', 'aba-anunciar-btn', 'aba-central', 'aba-central-btn', 'aba-meuspedidos', 'aba-meuspedidos-btn',
     'an-alerta-box', 'an-atalho', 'an-btn-buscar', 'an-busca', 'an-conf-cc', 'an-conf-outra', 'an-conf-pedidos',
@@ -186,7 +186,13 @@ const PAGINAS = [
     // inicio-perto-box da aba Início com a família perto-* e o
     // campo cep-cargo (Passo 2) do cartão de proximidade da
     // Consulta — estritamente aditivo, nenhum id removido.
-    'perto-vaga-css', 'perto-vaga-js', 'inicio-perto-box', 'perto-cargo', 'perto-cep', 'perto-raios', 'perto-raio', 'btn-perto-buscar', 'perto-erro', 'perto-resultado', 'cep-cargo'] },
+    'perto-vaga-css', 'perto-vaga-js', 'inicio-perto-box', 'perto-cargo', 'perto-cep', 'perto-raios', 'perto-raio', 'btn-perto-buscar', 'perto-erro', 'perto-resultado', 'cep-cargo',
+    // ETAPA 69 (27 dez 2026, Missão 2 do Augusto): o SCORE DO
+    // CANDIDATO soma só a camada score-candidato-css — a bolinha
+    // das listas é por CLASSE (sem id novo) e a do cartão é o
+    // botão com o handler onclick alternarScoreExplica(this),
+    // enumerado em handlersNovos. Estritamente aditivo.
+    'score-candidato-css'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {
