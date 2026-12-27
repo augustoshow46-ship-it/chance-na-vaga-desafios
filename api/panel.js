@@ -610,6 +610,7 @@
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
+const scoreMotor = require('./_score.js');
 
 const PBKDF2_ITER = 210000;
 const SESSION_TTL_S = 12 * 60 * 60;
@@ -1339,6 +1340,94 @@ function cardResumo(p) {
     celularValidado: p.celularValidado === true ? true : (p.celularValidado === false ? false : null),
   };
 }
+// ------------------------------------------------ SCORE DO CANDIDATO
+// (Missão 2 do Augusto, aprovada em 27 dez 2026 — desenho e
+// calibração em hidden_files/score-prototipo-27dez/RELATORIO.md).
+// Bolinha 0–100 que mede o quanto o currículo combina com a ÁREA do
+// candidato, pesando os últimos 3 anos (motor determinístico em
+// api/_score.js — sem IA generativa). O score é INTERNO: só viaja nas
+// respostas AUTENTICADAS deste painel. A Área do Participante
+// (api/participante.js) NUNCA recebe campo de score — há teste de
+// regressão dedicado (teste-score-candidato.mjs).
+// Participante da ferramenta: cálculo sob demanda na 1ª abertura +
+// CACHE em KV (panel:score:<codigo>) amarrado à MARCA do arquivo —
+// currículo trocado (ou motor novo) recalcula sozinho.
+// Importado: o score fica gravado NA META do currículo
+// (curriculo.atualizarScoreImportado) e o resumoImportado já o expõe.
+// Sem currículo guardado = sem bolinha (scoreCandidato ausente).
+// Sem leitura (foto/ilegível) = { score: null } (bolinha cinza "—").
+function mesAtualIdxPainel() {
+  const ym = dataHoraSP().slice(0, 7).split('-');
+  return Number(ym[0]) * 12 + (Number(ym[1]) - 1);
+}
+function marcaDoCurriculo(cvMeta) {
+  if (!cvMeta) return '';
+  return String(cvMeta.hashConteudo || `${cvMeta.guardadoEm || ''}|${cvMeta.tamanhoBytes || 0}`);
+}
+function scoreInfoDeCalculo(r) {
+  if (!r) return { score: null, explicacao: '', areaRef: '' };
+  return {
+    score: r.score != null ? r.score : null,
+    explicacao: r.explicacao || '',
+    areaRef: r.alvo ? (r.alvo.rotulo || '') : '',
+  };
+}
+// Participante: devolve { score, explicacao, areaRef } ou null (sem
+// currículo). opts.calcular=false => só o cache (listas que varrem a
+// base inteira não disparam cálculo em massa).
+async function obterScoreParticipante(codigo, p, cvMeta, opts = {}) {
+  if (!cvMeta) return null;
+  const marca = marcaDoCurriculo(cvMeta);
+  const chave = `panel:score:${codigo}`;
+  const cache = await kvGetJson(chave, null);
+  if (cache && cache.v === scoreMotor.VERSAO_MOTOR && cache.marca === marca) {
+    return { score: cache.score != null ? cache.score : null, explicacao: cache.explicacao || '', areaRef: cache.areaRef || '' };
+  }
+  if (!opts.calcular) return null;
+  const { texto } = await curriculo.textoCompletoCurriculo(codigo);
+  const r = scoreMotor.calcularScore(texto || '', (p && p.area) || '', (p && p.vaga) || '', {
+    triagemStatus: cvMeta.triagem ? cvMeta.triagem.status : '',
+    mesAtualIdx: mesAtualIdxPainel(),
+  });
+  const info = scoreInfoDeCalculo(r);
+  try {
+    await kvSetJson(chave, { v: scoreMotor.VERSAO_MOTOR, marca, ...info, calculadoEm: now() });
+  } catch { /* cache é otimização: sem ele, recalcula na próxima */ }
+  return info;
+}
+// Buscas: anexa scoreCandidato em cada item { codigo } de
+// participante (calcula e cacheia — as listas de busca são curtas).
+async function anexarScoresBusca(itens) {
+  for (const it of itens || []) {
+    const p = await getParticipant(it.codigo);
+    if (!p) { it.scoreCandidato = null; continue; }
+    const cvMeta = await curriculo.lerMetaCurriculo(it.codigo);
+    it.scoreCandidato = await obterScoreParticipante(it.codigo, p, cvMeta, { calcular: true });
+  }
+  return itens;
+}
+// Importado: a meta é a fonte. opts.calcular=true calcula e GRAVA na
+// meta (cartão e lote administrativo); sem calcular, devolve o que a
+// meta já tem (ou null = bolinha ainda não calculada).
+async function obterScoreImportado(meta, opts = {}) {
+  if (!meta) return null;
+  if (meta.score && typeof meta.score === 'object' && meta.score.v === scoreMotor.VERSAO_MOTOR && !opts.forcar) {
+    return { score: meta.score.score != null ? meta.score.score : null, explicacao: meta.score.explicacao || '', areaRef: meta.score.areaRef || '' };
+  }
+  if (!opts.calcular) return null;
+  const { texto } = await curriculo.textoCompletoCurriculoImportado(meta.id);
+  const alvoImp = scoreMotor.alvoDoTextoObjetivo(texto || '') || scoreMotor.familiaDominante(texto || '', mesAtualIdxPainel());
+  const r = scoreMotor.calcularScore(texto || '', '', '', {
+    triagemStatus: meta.triagem ? meta.triagem.status : '',
+    alvoOverride: alvoImp || undefined,
+    mesAtualIdx: mesAtualIdxPainel(),
+  });
+  const info = scoreInfoDeCalculo(r);
+  try {
+    await curriculo.atualizarScoreImportado(meta.id, { v: scoreMotor.VERSAO_MOTOR, ...info, calculadoEm: now() });
+  } catch { /* gravar é o cache do importado: sem ele, recalcula */ }
+  return info;
+}
 // ------------------------------------------------- "só participou" (item 11)
 // Texto comparável: sem acento, minúsculo, aparado.
 function textoChave(s) {
@@ -1775,6 +1864,10 @@ async function excluirParticipanteDefinitivo(p, motivo) {
   resumo.recadosApagados = (await getCandidateNotes(codigo)).length;
   await kvCmd(['DEL', `panel:recados:${codigo}`]);
 
+  // SCORE DO CANDIDATO (Missão 2): o cache do score também morre na
+  // exclusão definitiva — é leitura derivada do currículo da pessoa.
+  await kvCmd(['DEL', `panel:score:${codigo}`]);
+
   const gruposDoCodigo = await kvCmd(['SMEMBERS', `panel:galert:bycode:${codigo}`]);
   for (const g of gruposDoCodigo) {
     await kvCmd(['DEL', `panel:galert:${g}:${codigo}`]);
@@ -2048,6 +2141,9 @@ async function cartaoVaga(user, p) {
     situacao: sit, situacaoRotulo: SITUACOES_VAGA[sit],
     recebidoEm: dataIsoDe(meta ? meta.guardadoEm : '') || dataIsoDe(p.data_hora),
     temCurriculo: Boolean(meta),
+    // SCORE DO CANDIDATO (Missão 2, Etapa C): bolinha na lista de
+    // candidatos da vaga também.
+    scoreCandidato: await obterScoreParticipante(p.codigo, p, meta, { calcular: true }),
   };
 }
 async function contadoresDaVaga(user, vagaLinkId) {
@@ -2484,7 +2580,7 @@ module.exports = async (req, res) => {
     }
 
     // --- rotas de administração do sistema (seed/sync), protegidas pela PANEL_API_KEY
-    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos' || action === 'reprocessarCurriculos' || action === 'estatisticasPendentes') {
+    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos' || action === 'reprocessarCurriculos' || action === 'estatisticasPendentes' || action === 'recalcularScores') {
       const key = req.headers['x-panel-key'] || '';
       const expected = process.env.PANEL_API_KEY || '';
       if (!expected) return send(503, { error: 'PANEL_API_KEY não configurada na Vercel.' });
@@ -2503,6 +2599,51 @@ module.exports = async (req, res) => {
         const stats = (await kvGetJson(`panel:pendstats:${diaPed}`, null)) || { recebidos: 0, barrados: 0, corrigidos: 0, desistencias: 0, expirados: 0 };
         const pendentesAgora = (await kvCmd(['SMEMBERS', 'panel:pend:index'])).length;
         return send(200, { ok: true, dia: diaPed, ...stats, pendentesAgora });
+      }
+
+      if (action === 'recalcularScores') {
+        // SCORE DO CANDIDATO (Missão 2, 27 dez 2026) — LOTE
+        // ADMINISTRATIVO no padrão do reprocessarCurriculos (mesma
+        // chave de API): calcula/grava o score de quem ainda não tem
+        // (ou de todos, com body.forcar=true), em FATIAS
+        // (body.limit/offset sobre a lista ordenada de importados +
+        // participantes com currículo). Participante: aquece o cache
+        // panel:score:<codigo>. Importado: grava na meta. Devolve as
+        // contagens da fatia e o total pra paginação.
+        const forcar = body.forcar === true;
+        const limit = Math.min(Math.max(Number(body.limit) || 100, 1), 500);
+        const offset = Math.max(Number(body.offset) || 0, 0);
+        const trabalho = [];
+        for (const metaImp of await curriculo.listarMetasImportados()) trabalho.push({ tipo: 'imp', meta: metaImp });
+        const codsPart = (await kvCmd(['SMEMBERS', 'panel:participants:index'])) || [];
+        for (const codigo of codsPart) {
+          if (await isTombstoned(codigo)) continue;
+          const cvMeta = await curriculo.lerMetaCurriculo(codigo);
+          if (cvMeta) trabalho.push({ tipo: 'part', codigo, cvMeta });
+        }
+        const fatia = trabalho.slice(offset, offset + limit);
+        let calculados = 0, semLeitura = 0, jaTinham = 0;
+        for (const item of fatia) {
+          if (item.tipo === 'imp') {
+            const tinha = item.meta.score && item.meta.score.v === scoreMotor.VERSAO_MOTOR;
+            if (tinha && !forcar) { jaTinham++; continue; }
+            const info = await obterScoreImportado(item.meta, { calcular: true, forcar });
+            calculados++;
+            if (info && info.score == null) semLeitura++;
+          } else {
+            const p = await getParticipant(item.codigo);
+            if (!p) continue;
+            const marca = marcaDoCurriculo(item.cvMeta);
+            const cache = await kvGetJson(`panel:score:${item.codigo}`, null);
+            const tinha = cache && cache.v === scoreMotor.VERSAO_MOTOR && cache.marca === marca;
+            if (tinha && !forcar) { jaTinham++; continue; }
+            if (forcar) await kvCmd(['DEL', `panel:score:${item.codigo}`]);
+            const info = await obterScoreParticipante(item.codigo, p, item.cvMeta, { calcular: true });
+            calculados++;
+            if (info && info.score == null) semLeitura++;
+          }
+        }
+        return send(200, { ok: true, total: trabalho.length, offset, processados: fatia.length, calculados, semLeitura, jaTinham, versaoMotor: scoreMotor.VERSAO_MOTOR });
       }
 
       if (action === 'backfillHashImportados') {
@@ -2989,6 +3130,9 @@ module.exports = async (req, res) => {
           // do currículo x o validado) — só o painel vê.
           r.celularValidado = p ? (p.celularValidado === true ? true : (p.celularValidado === false ? false : null)) : null;
           r.conferenciaCelular = meta.conferenciaCelular || null;
+          // SCORE DO CANDIDATO (Missão 2, Etapa C): bolinha na lista
+          // de Currículos Recepcionados (a área vem da meta).
+          r.scoreCandidato = p ? await obterScoreParticipante(meta.codigo, p, meta, { calcular: true }) : null;
           itens.push(r);
         }
         return send(200, { ok: true, contadores: curriculo.contadoresDeMetas(metas), itens });
@@ -3228,6 +3372,11 @@ module.exports = async (req, res) => {
             caminho: r.caminho, vagaTexto: r.vagaTexto, areaInteresse: r.areaInteresse,
             nomeArquivo: r.nomeArquivo, tipo: r.tipo, enviadoEm: r.enviadoEm,
             myFolders: FOLDERS.filter((f) => (stCep.folders[f] || []).includes(meta.codigo)),
+            // SCORE DO CANDIDATO (Missão 2, Etapa C): esta busca
+            // varre a base inteira — aqui a bolinha vem SÓ do cache
+            // (quem nunca abriu o cartão aparece sem bolinha até a
+            // primeira abertura ou o lote administrativo).
+            scoreCandidato: p ? await obterScoreParticipante(meta.codigo, p, meta, { calcular: false }) : null,
           });
         }
         // --- importados (panel:cvimp*) ---
@@ -3240,6 +3389,9 @@ module.exports = async (req, res) => {
             cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
             status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
             nomeArquivo: r.nomeArquivo, tipo: r.tipo, importadoEm: r.importadoEm, importadoPor: r.importadoPor,
+            // SCORE DO CANDIDATO (Missão 2): o importado traz a
+            // bolinha da meta (null até o 1º cálculo).
+            scoreCandidato: r.scoreCandidato || null,
             // Pastas de quem busca para o IMPORTADO (item 18): os
             // botões de pasta do resultado funcionam também para ele,
             // pela ação toggleFolderImportado (a chave é o código IMP).
@@ -3399,6 +3551,9 @@ module.exports = async (req, res) => {
             caminho: r.caminho, vagaTexto: r.vagaTexto, areaInteresse: r.areaInteresse,
             nomeArquivo: r.nomeArquivo, tipo: r.tipo, enviadoEm: r.enviadoEm,
             myFolders: FOLDERS.filter((f) => (stComb.folders[f] || []).includes(meta.codigo)),
+            // SCORE DO CANDIDATO (Missão 2, Etapa C): busca que
+            // varre a base — bolinha SÓ do cache, como no buscarPorCep.
+            scoreCandidato: p ? await obterScoreParticipante(meta.codigo, p, meta, { calcular: false }) : null,
           });
         }
         // --- importados (panel:cvimp*) que casam no cargo ---
@@ -3412,6 +3567,7 @@ module.exports = async (req, res) => {
             cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
             status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
             nomeArquivo: r.nomeArquivo, tipo: r.tipo, importadoEm: r.importadoEm, importadoPor: r.importadoPor,
+            scoreCandidato: r.scoreCandidato || null,
             myFoldersImp: FOLDERS.filter((f) => (stComb.folders[f] || []).includes(r.codigo)),
           });
         }
@@ -3508,6 +3664,11 @@ module.exports = async (req, res) => {
             // para a visão de leads, fora das pastas de trabalho.
             card.caminho = caminhoDoParticipante(p, cvMetaLista);
             card.soParticipou = soParticipou(p, cvMetaLista);
+            // SCORE DO CANDIDATO (Missão 2, Etapa C): a bolinha
+            // aparece nas listas ANTES de abrir o cartão. Aqui pode
+            // calcular: a base de participantes é pequena e o cache
+            // faz as rodadas seguintes serem só leitura.
+            card.scoreCandidato = await obterScoreParticipante(codigo, p, cvMetaLista, { calcular: true });
             all.push(card);
           }
         }
@@ -3600,6 +3761,9 @@ module.exports = async (req, res) => {
             filaIni.push({
               codigo: pIni.codigo, nome: pIni.nome || '', area: pIni.area || '', vaga: pIni.vaga || '',
               ts: recebidoTsDe(pIni, metaIni),
+              // SCORE DO CANDIDATO (Missão 2, Etapa C): a fila é a
+              // lista principal — calcula e cacheia como as demais.
+              scoreCandidato: await obterScoreParticipante(codigoIni, pIni, metaIni, { calcular: true }),
             });
           }
         }
@@ -3615,6 +3779,7 @@ module.exports = async (req, res) => {
           fila: filaIni.slice(0, 300).map((f) => ({
             codigo: f.codigo, nome: f.nome, area: f.area, vaga: f.vaga,
             recebidoRotulo: rotuloRecebido(f.ts), ts: f.ts,
+            scoreCandidato: f.scoreCandidato || null,
           })),
         });
       }
@@ -3637,6 +3802,10 @@ module.exports = async (req, res) => {
         if (impMetaConsulta) {
           impMetaConsulta = await registrarVistaImportado(impMetaConsulta, user);
           importadoConsulta = curriculo.resumoImportadoComVistas(impMetaConsulta);
+          // SCORE DO CANDIDATO (Missão 2): abrir o cartão do importado
+          // calcula (e grava na meta) na 1ª vez; depois vem da meta.
+          const scImpConsulta = await obterScoreImportado(impMetaConsulta, { calcular: true });
+          if (scImpConsulta) importadoConsulta.scoreCandidato = scImpConsulta;
           const stImp = await loadState();
           importadoConsulta.myFoldersImp = FOLDERS.filter((f) => (stImp.folders[f] || []).includes(importadoConsulta.codigo));
         }
@@ -3710,6 +3879,10 @@ module.exports = async (req, res) => {
         const minhaEntradaImportada = await getGroupImportParaCodigo(meuGrupoId, p.celular, codigo);
         const meuGrupoReg = meuGrupoId ? await getGroup(meuGrupoId) : null;
         const cvMeta = await curriculo.lerMetaCurriculo(codigo);
+        // SCORE DO CANDIDATO (Missão 2): abrir o cartão calcula na 1ª
+        // vez e guarda em cache; CV trocado recalcula. Sem currículo
+        // guardado, scoreCandidato fica null (sem bolinha).
+        const scoreCandidato = await obterScoreParticipante(codigo, p, cvMeta, { calcular: true });
         const gaPub = groupAlertPublico(meuAlerta, user);
         if (gaPub) gaPub.podeRemover = alertaPodeRemover(meuAlerta, user, session);
         const prefAvisos = await kvGetJson(`panel:pref:${codigo}`, null);
@@ -3727,6 +3900,9 @@ module.exports = async (req, res) => {
           avisosCelular: Boolean(prefAvisos && prefAvisos.avisos_celular),
           avisosPush: Boolean(prefAvisos && prefAvisos.push),
           curriculo: curriculo.resumoPublico(cvMeta),
+          // SCORE DO CANDIDATO (Missão 2): a bolinha do cartão lê
+          // daqui. INTERNO do painel — nunca vai pra Área.
+          scoreCandidato,
           // Item 14: importado com a mesma sequência de dígitos da
           // consulta (ou null) — a tela mostra os dois cartões.
           curriculoImportado: importadoConsulta,
@@ -3794,7 +3970,7 @@ module.exports = async (req, res) => {
         }
         return send(200, {
           ok: true, celular: cel,
-          participantes: parts.map((p) => ({ codigo: p.codigo, nome: p.nome || '', celular: p.celular || '' })),
+          participantes: await anexarScoresBusca(parts.map((p) => ({ codigo: p.codigo, nome: p.nome || '', celular: p.celular || '' }))),
           importados: imps.map((m) => curriculo.resumoImportado(m)).filter(Boolean),
         });
       }
@@ -3828,7 +4004,7 @@ module.exports = async (req, res) => {
         achadosI.sort((a, b) => ordemNome((a.dados || {}).nome, (b.dados || {}).nome));
         return send(200, {
           ok: true,
-          participantes: achadosP.slice(0, 30).map((p) => ({ codigo: p.codigo, nome: p.nome || '', celular: p.celular || '' })),
+          participantes: await anexarScoresBusca(achadosP.slice(0, 30).map((p) => ({ codigo: p.codigo, nome: p.nome || '', celular: p.celular || '' }))),
           importados: achadosI.slice(0, 30),
           truncado: achadosP.length > 30 || achadosI.length > 30,
         });
@@ -3867,7 +4043,7 @@ module.exports = async (req, res) => {
         achadosICargo.sort((a, b) => ordemNomeCargo((a.dados || {}).nome, (b.dados || {}).nome));
         return send(200, {
           ok: true,
-          participantes: achadosPCargo.slice(0, 30).map((p) => ({ codigo: p.codigo, nome: p.nome || '', celular: p.celular || '', area: p.area || '', vaga: p.vaga || '' })),
+          participantes: await anexarScoresBusca(achadosPCargo.slice(0, 30).map((p) => ({ codigo: p.codigo, nome: p.nome || '', celular: p.celular || '', area: p.area || '', vaga: p.vaga || '' }))),
           importados: achadosICargo.slice(0, 30),
           truncado: achadosPCargo.length > 30 || achadosICargo.length > 30,
         });
@@ -3915,6 +4091,10 @@ module.exports = async (req, res) => {
         if (!metaImp) return send(404, { error: 'Currículo importado não encontrado.' });
         metaImp = await registrarVistaImportado(metaImp, user);
         const resumoImp = curriculo.resumoImportadoComVistas(metaImp);
+        // SCORE DO CANDIDATO (Missão 2): abrir o cartão do importado
+        // calcula (e grava na meta) na 1ª vez; depois vem da meta.
+        const scImpCartao = await obterScoreImportado(metaImp, { calcular: true });
+        if (scImpCartao) resumoImp.scoreCandidato = scImpCartao;
         const st = await loadState();
         resumoImp.myFoldersImp = FOLDERS.filter((f) => (st.folders[f] || []).includes(resumoImp.codigo));
         // Item 25: abrir o cartão do importado também cruza com a
@@ -4000,6 +4180,10 @@ module.exports = async (req, res) => {
                 card.curriculoStatus = cvMetaPasta.triagem.status || '';
                 card.curriculoRotulo = cvMetaPasta.triagem.rotulo || '';
               }
+              // SCORE DO CANDIDATO (Missão 2, Etapa C): bolinha na
+              // lista de pastas também (importados já trazem o campo
+              // pelo resumoImportado).
+              card.scoreCandidato = await obterScoreParticipante(c, p, cvMetaPasta, { calcular: true });
               lista.push(card);
             }
           }
