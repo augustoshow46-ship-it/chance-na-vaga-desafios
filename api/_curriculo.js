@@ -988,6 +988,76 @@ function detectarNascimento(original, norm) {
   return { presente: false, forma: null };
 }
 
+// ------------------------------------------------- valor do nascimento
+// ETAPA 71 (27 dez 2026): extrairValorNascimento devolve o VALOR que a
+// régua de cima só apontava como presente — o ANO de nascimento (forma
+// 'data' ou 'ano') ou a IDADE declarada (forma 'idade') — para a faixa
+// etária da seleção do convite em lote (api/panel.js, ação
+// buscarParaLote). É a MESMA régua do detectarNascimento (mesma
+// prioridade data > ano > idade, mesmos contextos de evento que NÃO
+// contam, mesmas plausibilidades) — quem não tem nenhuma das 3 formas
+// devolve tudo null: a idade NUNCA é chutada. Função nova e aditiva: o
+// detectarNascimento (e a triagem que depende dele) não muda em nada.
+function extrairValorNascimento(original, norm) {
+  original = String(original || '');
+  norm = String(norm || '');
+  const anoAtual = new Date().getFullYear();
+  const anoPlausivel = (a) => a >= 1935 && a <= anoAtual - 14;
+  const idadePlausivel = (i) => i >= 14 && i <= 90;
+
+  const MESES = 'janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro';
+  const RE_DATA_NUM = /\b(0?[1-9]|[12]\d|3[01])[\/.\-](0?[1-9]|1[0-2])[\/.\-]((?:19|20)\d{2})\b/;
+  const RE_DATA_EXT = new RegExp(`\\b(0?[1-9]|[12]\\d|3[01]) de (${MESES}) de ((?:19|20)\\d{2})\\b`);
+
+  // (a1) rótulo de nascimento + data na janela seguinte → o ano.
+  const reRotulo = /\b(data de nascimento|nascimento|nascid[oa]s?|nasceu|nasci|nasc\.?)\b/g;
+  let mRot;
+  while ((mRot = reRotulo.exec(norm)) !== null) {
+    const janela = norm.slice(mRot.index, mRot.index + 60);
+    const md = janela.match(RE_DATA_NUM);
+    if (md && anoPlausivel(Number(md[3]))) return { ano: Number(md[3]), idade: null, forma: 'data' };
+    const me = janela.match(RE_DATA_EXT);
+    if (me && anoPlausivel(Number(me[3]))) return { ano: Number(me[3]), idade: null, forma: 'data' };
+  }
+
+  // (a2) varredura de TODAS as datas fora de contexto de evento → o ano.
+  const CONTEXTO_EVENTO = /(atualiz|emiss|emitid|exped|validade|venc|conclus|formatur|formad|gradua|curso|faculdade|universidade|escola|admiss|demiss|experi|trabalh|empreg|empresa|inici|termin|desde|contrat|matricula|casam|habilitacao|vacin)/;
+  const varre = (texto, reGlobal, grupoAno) => {
+    let m;
+    while ((m = reGlobal.exec(texto)) !== null) {
+      if (!anoPlausivel(Number(m[grupoAno]))) continue;
+      const antes = texto.slice(Math.max(0, m.index - 40), m.index).toLowerCase();
+      if (CONTEXTO_EVENTO.test(antes)) continue;
+      return Number(m[grupoAno]);
+    }
+    return null;
+  };
+  const anoSolto = varre(original, new RegExp(RE_DATA_NUM.source, 'g'), 3)
+    ?? varre(norm, new RegExp(RE_DATA_EXT.source, 'g'), 3);
+  if (anoSolto) return { ano: anoSolto, idade: null, forma: 'data' };
+
+  // (b) ano com rótulo/contexto de nascimento → o ano.
+  const mAno = norm.match(/\b(nascimento|nascid[oa]s?|nasceu|nasci|nasc\.?|idade)\b[^0-9]{0,16}((?:19|20)\d{2})\b/);
+  if (mAno && anoPlausivel(Number(mAno[2]))) return { ano: Number(mAno[2]), idade: null, forma: 'ano' };
+
+  // (c) idade escrita → a idade declarada.
+  const mIdadeRot = norm.match(/\bidade[:\s]+(\d{1,3})(?!\d)/);
+  if (mIdadeRot && idadePlausivel(Number(mIdadeRot[1]))) return { ano: null, idade: Number(mIdadeRot[1]), forma: 'idade' };
+  const reAnos = /\b(\d{1,3})\s*anos\b/g;
+  let m;
+  while ((m = reAnos.exec(norm)) !== null) {
+    if (!idadePlausivel(Number(m[1]))) continue;
+    const antes = norm.slice(Math.max(0, m.index - 30), m.index);
+    const depois = norm.slice(m.index + m[0].length, m.index + m[0].length + 30);
+    if (/^\s*de\s+idade\b/.test(depois)) return { ano: null, idade: Number(m[1]), forma: 'idade' };
+    if (/^\s*(de|na|no)\s+(experiencia|atuacao|mercado|carreira|profissao|trabalho|formacao|formado|empresa|ramo|area|tradicao)\b/.test(depois)) continue;
+    if (/\b(experiencia|atuacao|tempo|mais)\s+de\s*$/.test(antes)) continue;
+    if (/\bha\s*$/.test(antes)) continue;
+    return { ano: null, idade: Number(m[1]), forma: 'idade' };
+  }
+  return { ano: null, idade: null, forma: null };
+}
+
 function analisarTexto(texto, nomeEsperado) {
   const original = String(texto || '');
   const norm = normTexto(original);
@@ -1896,6 +1966,7 @@ module.exports = {
   detectarTipo, contarPaginasPdf, paginasDocx,
   extrairTextoPdf, extrairTextoDocx, extrairTextoDoc,
   analisarTexto, triarCurriculo, extrairDados, triarCurriculoCompleto,
+  extrairValorNascimento,
   celularValidoDeTexto, celularesValidosDeTexto,
   salvarCurriculo, lerMetaCurriculo, lerArquivoCurriculo, apagarCurriculo,
   listarMetasCurriculos, contadoresDeMetas, resumoPublico,
