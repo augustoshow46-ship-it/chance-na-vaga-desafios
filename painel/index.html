@@ -96,6 +96,45 @@
 #btn-perto-buscar{ width:100%; min-height:56px; font-size:18px; font-weight:800; border-radius:12px; margin-top:12px; cursor:pointer; font-family:inherit; }
 #cep-cargo{ width:100%; box-sizing:border-box; }
 </style>
+<style id="convite-lote-css">
+/* ETAPA 71 — CONVITE EM LOTE PELO WHATSAPP (27 dez 2026): o cantinho
+   novo do painel — destaque no Início, a aba própria com seleção
+   (cargo + distância + faixa etária), editor da mensagem com prévia,
+   custo estimado e rascunhos; o botão de disparar nasce TRAVADO.
+   Mobile primeiro, no padrão visual da casa. */
+.lote-selo{ display:inline-block; background:#F5CE6B; color:#102D50; font-weight:900; font-size:12px; letter-spacing:.4px; border-radius:999px; padding:3px 10px; margin-left:8px; vertical-align:middle; }
+#inicio-lote-box{ border:2px solid #F5CE6B; }
+#inicio-lote-box h2{ color:#102D50; }
+#inicio-lote-ir{ width:100%; min-height:56px; font-size:17px; font-weight:800; border-radius:12px; margin-top:10px; cursor:pointer; font-family:inherit; }
+#aba-lote label{ display:block; font-weight:800; color:#102D50; margin:12px 0 4px; font-size:15px; }
+#aba-lote input[type="text"], #aba-lote input:not([type]), #aba-lote input[type="number"], #aba-lote textarea{ width:100%; box-sizing:border-box; font-family:inherit; }
+#aba-lote textarea{ min-height:120px; font-size:16px; line-height:1.45; padding:10px; border-radius:10px; border:2px solid #B9C9DC; }
+.lote-raios{ display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px; }
+.lote-raios button{ border-radius:999px; padding:8px 14px; border:2px solid var(--azul); background:#fff; color:var(--azul); font-weight:700; cursor:pointer; font-family:inherit; min-height:44px; }
+.lote-raios button.ativa{ background:var(--azul); color:#fff; }
+.lote-duas{ display:flex; gap:10px; }
+.lote-duas > div{ flex:1 1 0; min-width:0; }
+#btn-lote-buscar{ width:100%; min-height:56px; font-size:18px; font-weight:800; border-radius:12px; margin-top:12px; cursor:pointer; font-family:inherit; }
+.lote-item{ display:flex; gap:10px; align-items:flex-start; background:#fff; border:2px solid #D7E2EE; border-radius:12px; padding:10px 12px; margin:8px 0; }
+.lote-item input[type="checkbox"]{ width:26px; height:26px; flex:0 0 auto; margin-top:2px; accent-color:#16803D; cursor:pointer; }
+.lote-item .lote-item-corpo{ flex:1 1 auto; min-width:0; }
+.lote-item .lote-item-nome{ font-weight:800; color:#102D50; font-size:16px; }
+.lote-item .lote-item-det{ color:#44546A; font-size:14px; margin-top:2px; }
+.lote-item.sem-fone{ opacity:.65; }
+.lote-qtd{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.lote-qtd button{ border-radius:999px; padding:8px 12px; border:2px solid #16803D; background:#fff; color:#16803D; font-weight:700; cursor:pointer; font-family:inherit; min-height:44px; }
+.lote-custo{ background:#EAF4EC; border:2px solid #16803D; border-radius:12px; padding:10px 12px; font-size:16px; color:#102D50; margin:10px 0; }
+.lote-trava{ background:#FDECEC; border:2px solid #B3261E; color:#7B1E1E; border-radius:12px; padding:12px; font-size:16px; font-weight:700; margin:10px 0; }
+.lote-trava.liberado{ background:#FFF6DB; border-color:#C9A227; color:#5C4A00; }
+#btn-lote-disparar{ width:100%; min-height:56px; font-size:18px; font-weight:900; border-radius:12px; margin-top:10px; font-family:inherit; background:#C7D0DB; color:#5A6B80; border:2px dashed #8FA3B8; cursor:not-allowed; }
+#btn-lote-salvar{ width:100%; min-height:56px; font-size:17px; font-weight:800; border-radius:12px; margin-top:10px; cursor:pointer; font-family:inherit; }
+.lote-previa{ background:#E7F6E9; border:2px solid #16803D; border-radius:14px; padding:12px 14px; font-size:16px; line-height:1.5; color:#102D50; white-space:pre-wrap; margin:8px 0; }
+.lote-rascunho{ background:#fff; border:2px solid #D7E2EE; border-radius:12px; padding:10px 12px; margin:8px 0; }
+.lote-rascunho .linha-botoes{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.lote-rascunho .linha-botoes button{ min-height:44px; border-radius:10px; font-weight:700; cursor:pointer; font-family:inherit; padding:6px 14px; }
+#admin-lote-box .lote-admin-estado{ font-size:16px; margin:6px 0 10px; }
+#btn-admin-lote-toggle{ min-height:52px; font-size:16px; font-weight:800; border-radius:12px; padding:8px 18px; cursor:pointer; font-family:inherit; }
+</style>
 <style id="cartao-leve-css">
 /* ETAPA 64 — cartão leve em blocos + recado ao candidato */
 .bloco-cartao{border:1.5px solid #cfdeef;border-radius:12px;margin:10px 0;background:#fff;overflow:hidden}
@@ -672,6 +711,7 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
       <button data-aba="admin" id="aba-admin-btn" class="escondido">🛡️ Admin</button>
       <button data-aba="central" id="aba-central-btn" class="escondido">📣 Pedidos de anúncio <span id="contador-central"></span></button>
       <button data-aba="empresas" id="aba-empresas-btn">🏢 Empresas e Vagas</button>
+      <button data-aba="lote" id="aba-lote-btn">📣 Convite em lote</button>
     </div>
 
     <!-- ETAPA 62 — INÍCIO: a nova tela inicial do painel (Fase 1 da
@@ -726,6 +766,15 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
         <div id="perto-erro"></div>
         <div id="perto-resultado"></div>
       </div>
+      <!-- ETAPA 71 — DESTAQUE DO CONVITE EM LOTE no Início (ordem do
+           Augusto em 27 dez 2026): o cantinho novo aparece logo de
+           início; a tela completa mora na aba "📣 Convite em lote".
+           O disparo nasce TRAVADO — só o Augusto libera, em janeiro. -->
+      <div class="cartao" id="inicio-lote-box">
+        <h2>📣 Convite em lote — WhatsApp <span class="lote-selo">NOVIDADE DE JANEIRO</span></h2>
+        <p class="muted" style="margin-top:0">Monte um lote de candidatos por <strong>cargo</strong>, <strong>distância da vaga</strong> e <strong>faixa etária</strong>, escreva a mensagem de convite para a entrevista e <strong>salve o lote pronto</strong>. O disparo em massa pelo WhatsApp é a novidade de janeiro: ele fica <strong>travado</strong> até o Augusto liberar.</p>
+        <button id="inicio-lote-ir" class="dourado" type="button">📣 Montar um lote de convites</button>
+      </div>
       <div class="inicio-contadores" id="inicio-contadores">
         <button class="inicio-contador novos" id="btn-cont-novos" type="button"><span class="num" id="cont-novos">–</span><span class="rot">🟦 Novos</span></button>
         <button class="inicio-contador analise" id="btn-cont-analise" type="button"><span class="num" id="cont-analise">–</span><span class="rot">🟨 Em análise</span></button>
@@ -757,6 +806,80 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
       </div>
     </div>
     <!-- /ETAPA 62 — INÍCIO -->
+
+    <!-- ETAPA 71 — ABA CONVITE EM LOTE -->
+    <div id="aba-lote" class="escondido">
+      <div class="cartao">
+        <h2>📣 Convite em lote — WhatsApp <span class="lote-selo">NOVIDADE DE JANEIRO</span></h2>
+        <p class="muted" style="margin-top:0">Selecione os candidatos pelos <strong>3 critérios juntos</strong> — <strong>cargo</strong>, <strong>distância da vaga</strong> e <strong>faixa etária</strong> —, monte a mensagem de convite para a entrevista e salve o lote. Vale para os currículos <strong>recepcionados</strong> e <strong>importados</strong>. A seleção só localiza: <strong>nada é enviado</strong> nesta tela.</p>
+        <div id="lote-trava-aviso" class="lote-trava">🔒 Disparo liberado somente com autorização do Augusto — novidade de janeiro</div>
+        <label for="lote-cargo">💼 Cargo ou profissão (obrigatório)</label>
+        <input id="lote-cargo" autocomplete="off" placeholder="Ex.: agente de cobrança, recepcionista, vendedor…" />
+        <label for="lote-cep">📍 CEP da vaga (onde a pessoa vai trabalhar) — vazio, sem filtro de distância</label>
+        <input id="lote-cep" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01311-200" />
+        <label>📏 Distância máxima da casa do candidato</label>
+        <div class="lote-raios" id="lote-raios">
+          <button type="button" data-raio="5">5 km</button>
+          <button type="button" data-raio="10">10 km</button>
+          <button type="button" data-raio="20">20 km</button>
+          <button type="button" data-raio="30">30 km</button>
+          <button type="button" data-raio="50">50 km</button>
+          <button type="button" data-raio="" class="ativa">Qualquer distância</button>
+        </div>
+        <div class="perto-raio-linha">
+          <input id="lote-raio" type="number" min="1" max="2000" step="1" placeholder="Qualquer distância" />
+          <span class="fixo">km</span>
+        </div>
+        <label>🎂 Faixa etária (opcional) — pela data de nascimento ou idade do currículo</label>
+        <div class="lote-duas">
+          <div><input id="lote-idade-min" type="number" min="14" max="99" step="1" placeholder="Idade mínima (ex.: 25)" /></div>
+          <div><input id="lote-idade-max" type="number" min="14" max="99" step="1" placeholder="Idade máxima (ex.: 45)" /></div>
+        </div>
+        <p class="muted" style="margin:6px 0 0">Com a faixa etária preenchida, quem <strong>não tem idade registrada</strong> no currículo fica fora da seleção — e a tela avisa quantos foram. A idade <strong>nunca é chutada</strong>.</p>
+        <button id="btn-lote-buscar" class="dourado" type="button">🔎 Buscar candidatos para o lote</button>
+        <div id="lote-erro"></div>
+        <div id="lote-resumo"></div>
+        <div id="lote-avisos"></div>
+        <div class="lote-qtd escondido" id="lote-qtd-box">
+          <button type="button" data-qtd="10">Só os 10 primeiros</button>
+          <button type="button" data-qtd="20">20</button>
+          <button type="button" data-qtd="30">30</button>
+          <button type="button" data-qtd="50">50</button>
+          <button type="button" data-qtd="100">100</button>
+          <button type="button" data-qtd="200">200</button>
+          <button type="button" data-qtd="todos">Marcar todos</button>
+          <button type="button" data-qtd="nenhum">Desmarcar todos</button>
+        </div>
+        <div id="lote-lista"></div>
+      </div>
+      <div class="cartao">
+        <h2>✉️ A mensagem do convite</h2>
+        <p class="muted" style="margin-top:0">O modelo já vem pronto — ajuste se quiser. Os campos <strong>{primeironome}</strong>, <strong>{vaga}</strong> e <strong>{empresa}</strong> se preenchem sozinhos para cada candidato na hora do disparo.</p>
+        <label for="lote-vaga">💼 Vaga ou área do convite</label>
+        <input id="lote-vaga" autocomplete="off" placeholder="Ex.: agente de cobrança" />
+        <label for="lote-empresa">🏢 Empresa que convida</label>
+        <input id="lote-empresa" autocomplete="off" placeholder="Ex.: Chance na Vaga" />
+        <label for="lote-mensagem">💬 Texto da mensagem</label>
+        <textarea id="lote-mensagem">Olá, {primeironome}! Aqui é da equipe de recrutamento da {empresa}. Vimos o seu currículo para a área de {vaga} e queremos te convidar para uma entrevista. Podemos conversar por aqui para combinar o melhor dia e o melhor horário? Obrigado!</textarea>
+        <label>👀 Prévia — como a mensagem fica para o primeiro candidato marcado</label>
+        <div class="lote-previa" id="lote-previa"></div>
+        <div class="lote-custo" id="lote-custo">Nenhum candidato marcado ainda.</div>
+        <p class="muted" style="margin:4px 0 0">Custo estimado da API oficial do WhatsApp: <strong>R$ 0,035 por mensagem</strong> (faixa de utilidade). Valor final conforme a operadora.</p>
+        <div class="linha" style="margin-top:6px; align-items:center">
+          <span id="lote-contagem" class="muted" style="flex:1 1 auto">0 candidato(s) no lote</span>
+        </div>
+        <button id="btn-lote-salvar" class="verde" type="button">💾 Salvar o lote como rascunho</button>
+        <button id="btn-lote-disparar" type="button" aria-disabled="true">🔒 DISPARAR CONVITES — travado</button>
+        <div id="lote-acao-msg" aria-live="polite"></div>
+      </div>
+      <div class="cartao">
+        <h2>🗂️ Meus rascunhos de lote</h2>
+        <p class="muted" style="margin-top:0">Os lotes que você montou ficam salvos aqui, prontos para o dia da liberação. O Augusto enxerga todos os rascunhos.</p>
+        <button id="btn-lote-rascunhos-atualizar" type="button">🔄 Atualizar a lista</button>
+        <div id="lote-rascunhos-lista"></div>
+      </div>
+    </div>
+    <!-- /ETAPA 71 — ABA CONVITE EM LOTE -->
 
     <!-- CONSULTA -->
     <div id="aba-consulta" class="escondido">
@@ -974,6 +1097,14 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
         <h2>Usuários do painel (admin)</h2>
         <div id="admin-lista"></div>
       </div>
+      <!-- ETAPA 71 — ADMIN LOTE -->
+      <div class="cartao" id="admin-lote-box">
+        <h2>📣 Disparo de convites em lote (WhatsApp)</h2>
+        <p class="muted" style="margin-top:0">A chave do disparo mora no <strong>servidor</strong> — só o seu login (Augusto, admin) liga e desliga. Recrutador monta e salva o lote, mas <strong>não dispara</strong> enquanto a chave estiver desligada. E mesmo com a chave ligada, nada sai enquanto a <strong>API oficial do WhatsApp</strong> não estiver configurada (projeto de janeiro).</p>
+        <p class="lote-admin-estado" id="admin-lote-estado">Carregando o estado da chave…</p>
+        <button id="btn-admin-lote-toggle" type="button">…</button>
+      </div>
+      <!-- /ETAPA 71 — ADMIN LOTE -->
     </div>
     <!-- ANUNCIAR VAGA (item 24 do api/panel.js) -->
     <div id="aba-anunciar" class="escondido">
@@ -4736,6 +4867,316 @@ $('an-conf-outra').addEventListener('click', () => {
   document.getElementById('perto-raio').addEventListener('input', () => {
     document.querySelectorAll('#perto-raios button').forEach((x) => x.classList.toggle('ativa', x.dataset.raio === document.getElementById('perto-raio').value));
   });
+  </script>
+  <script id="convite-lote-js">
+  // ================= ETAPA 71 — CONVITE EM LOTE PELO WHATSAPP =================
+  // O cantinho novo do painel (ordem do Augusto, 27 dez 2026): a aba
+  // "📣 Convite em lote" monta a seleção pelos 3 critérios juntos
+  // (ação buscarParaLote), o editor da mensagem com prévia, o custo
+  // estimado e os rascunhos salvos (salvarRascunhoLote e família).
+  // O DISPARO nasce TRAVADO: o botão existe, mas quem libera é só o
+  // Augusto, na chave do SERVIDOR (panel:config:disparo) — e a API
+  // oficial do WhatsApp só entra em janeiro. Disparar aqui chama a
+  // ação dispararLote, que nesta etapa só registra a tentativa e
+  // devolve o motivo do bloqueio: nenhuma mensagem sai.
+  // A troca de abas de sempre não conhece a seção nova: este script
+  // esconde a aba lote quando qualquer outra aba é escolhida (o
+  // mesmo desenho que a Etapa 62 fez para o Início) — nenhum handler
+  // antigo foi tocado.
+  let loteItens = [];
+  let loteCriterios = null;
+  let loteRascunhoAtual = '';
+  let loteCfg = { habilitado: false, apiConfigurada: false, custoUnitario: 0.035, loteMax: 200 };
+  const loteFmtR$ = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+  const loteEl = (id) => document.getElementById(id);
+
+  document.querySelectorAll('button[data-aba]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const sec = loteEl('aba-lote');
+      if (!sec) return;
+      if (b.dataset.aba === 'lote') loteAoAbrir();
+      else sec.classList.add('escondido');
+    });
+  });
+  loteEl('inicio-lote-ir').addEventListener('click', () => { loteEl('aba-lote-btn').click(); });
+  loteEl('aba-admin-btn').addEventListener('click', () => { loteAdminCarregar(); });
+
+  function lotePintarTrava() {
+    const aviso = loteEl('lote-trava-aviso');
+    const btn = loteEl('btn-lote-disparar');
+    if (loteCfg.habilitado && !loteCfg.apiConfigurada) {
+      aviso.className = 'lote-trava liberado';
+      aviso.textContent = '🟡 O Augusto já liberou a chave, mas a API oficial do WhatsApp ainda não foi configurada — o disparo entra em janeiro. Por enquanto, monte e salve os lotes.';
+      btn.textContent = '📣 DISPARAR CONVITES';
+    } else if (loteCfg.habilitado && loteCfg.apiConfigurada) {
+      aviso.className = 'lote-trava liberado';
+      aviso.textContent = '🟢 Disparo liberado pelo Augusto.';
+      btn.textContent = '📣 DISPARAR CONVITES';
+    } else {
+      aviso.className = 'lote-trava';
+      aviso.textContent = '🔒 Disparo liberado somente com autorização do Augusto — novidade de janeiro';
+      btn.textContent = '🔒 DISPARAR CONVITES — travado';
+    }
+  }
+  async function loteAoAbrir() {
+    try {
+      const cfg = await api('obterDisparoConfig', {});
+      loteCfg = { habilitado: !!cfg.habilitado, apiConfigurada: !!cfg.apiConfigurada, custoUnitario: cfg.custoUnitario || 0.035, loteMax: cfg.loteMax || 200 };
+    } catch (e) { /* sem a configuração, vale o padrão travado */ }
+    lotePintarTrava();
+    loteCarregarRascunhos();
+  }
+
+  // ---------- seleção (os 3 critérios juntos) ----------
+  document.querySelectorAll('#lote-raios button').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#lote-raios button').forEach((x) => x.classList.remove('ativa'));
+      b.classList.add('ativa');
+      loteEl('lote-raio').value = b.dataset.raio;
+    });
+  });
+  loteEl('lote-raio').addEventListener('input', () => {
+    document.querySelectorAll('#lote-raios button').forEach((x) => x.classList.toggle('ativa', x.dataset.raio === loteEl('lote-raio').value));
+  });
+  loteEl('btn-lote-buscar').addEventListener('click', loteBuscar);
+  async function loteBuscar() {
+    const campoErro = loteEl('lote-erro');
+    erro(campoErro, '');
+    const cargo = loteEl('lote-cargo').value.trim();
+    if (cargo.length < 3) {
+      erro(campoErro, 'Digite o cargo ou a profissão (pelo menos 3 letras) — é ele que manda nesta seleção.');
+      return;
+    }
+    loteEl('lote-lista').innerHTML = '<p class="muted">Buscando candidatos…</p>';
+    loteEl('lote-resumo').innerHTML = '';
+    loteEl('lote-avisos').innerHTML = '';
+    try {
+      const r = await api('buscarParaLote', {
+        cargo,
+        cep: loteEl('lote-cep').value,
+        raioKm: loteEl('lote-raio').value,
+        idadeMin: loteEl('lote-idade-min').value,
+        idadeMax: loteEl('lote-idade-max').value,
+      });
+      loteCriterios = r.criterios;
+      loteItens = r.itens || [];
+      loteRascunhoAtual = '';
+      if (!loteEl('lote-vaga').value.trim()) loteEl('lote-vaga').value = cargo;
+      loteRenderResumo(r);
+      loteRenderItens();
+    } catch (e) {
+      loteEl('lote-lista').innerHTML = '';
+      erro(campoErro, e.message);
+    }
+  }
+  function loteRenderResumo(r) {
+    const c = r.contagens || {};
+    const crit = r.criterios || {};
+    const partes = [`<div class="ok" style="font-size:17px">🎯 <strong>${c.selecionaveis} candidato(s)</strong> entraram na seleção de <strong>“${esc(crit.cargo || '')}”</strong>${crit.semCep ? ' (sem filtro de distância)' : crit.semLimite ? ' (qualquer distância medida)' : ` (até ${String(crit.raioKm).replace('.', ',')} km da vaga)`}${(crit.idadeMin || crit.idadeMax) ? ` · faixa etária ${crit.idadeMin || '…'} a ${crit.idadeMax || '…'} anos` : ''}.</div>`];
+    partes.push(`<p class="muted">${c.totalCargo} com esse cargo ou profissão nas duas bases. Marque e desmarque quem você quiser — o lote fecha com até <strong>${r.loteMax || 200}</strong> candidatos.</p>`);
+    loteEl('lote-resumo').innerHTML = partes.join('');
+    const avisos = [];
+    if (c.semIdade) avisos.push(`⚠️ <strong>${c.semIdade} candidato(s) ficaram fora</strong> porque o currículo não traz a idade registrada (sem data de nascimento nem idade declarada) — com a faixa etária preenchida, eles não entram. A idade nunca é chutada.`);
+    if (c.foraDaFaixaEtaria) avisos.push(`🎂 ${c.foraDaFaixaEtaria} candidato(s) têm idade registrada, mas fora da faixa pedida.`);
+    if (c.semDistanciaMedida) avisos.push(`📍 ${c.semDistanciaMedida} candidato(s) têm o cargo, mas o currículo não tem CEP para medir a distância desta vaga — com o CEP preenchido, eles ficam fora (não dá para afirmar que moram no raio).`);
+    if (c.foraDoRaio) avisos.push(`📏 ${c.foraDoRaio} candidato(s) com CEP medido ficaram fora do raio.`);
+    if (c.cortados) avisos.push(`A lista mostra os primeiros 500 — refine os critérios para ver o restante.`);
+    loteEl('lote-avisos').innerHTML = avisos.length ? `<div class="lote-trava liberado">${avisos.join('<br>')}</div>` : '';
+  }
+  function loteRenderItens() {
+    const box = loteEl('lote-lista');
+    loteEl('lote-qtd-box').classList.toggle('escondido', !loteItens.length);
+    if (!loteItens.length) {
+      box.innerHTML = '<p class="muted">Nenhum candidato nesta seleção. Ajuste o cargo, a distância ou a faixa etária e busque de novo.</p>';
+      loteAtualizarContagem();
+      return;
+    }
+    box.innerHTML = loteItens.map((i, idx) => {
+      const det = [];
+      if (i.cargoRef) det.push(esc(i.cargoRef));
+      const local = [i.cidade, i.uf].filter(Boolean).join('/');
+      if (local) det.push(esc(local));
+      if (i.distanciaKm !== null && i.distanciaKm !== undefined) det.push(`📍 ${String(i.distanciaKm).replace('.', ',')} km`);
+      if (i.idade) det.push(`🎂 ${i.idade} anos${i.idadeBase === 'idade' ? ' (idade do currículo)' : ''}`);
+      else det.push('🎂 idade não registrada');
+      det.push(i.celular ? `📱 ${esc(mascaraCel(i.celular))}` : 'sem celular no currículo — não recebe WhatsApp');
+      return `<div class="lote-item${i.celular ? '' : ' sem-fone'}">
+        <input type="checkbox" class="lote-chk" data-idx="${idx}" ${i.celular ? 'checked' : 'disabled'} />
+        <div class="lote-item-corpo">
+          <div class="lote-item-nome">${esc(i.nome || '(nome não identificado)')}${bolinhaScoreListaHtml(i.scoreCandidato)}</div>
+          <div class="lote-item-det">${det.join(' · ')}</div>
+        </div>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('.lote-chk').forEach((chk) => chk.addEventListener('change', loteAtualizarContagem));
+    loteAtualizarContagem();
+  }
+  document.querySelectorAll('#lote-qtd-box button').forEach((b) => {
+    b.addEventListener('click', () => {
+      const q = b.dataset.qtd;
+      const chks = [...document.querySelectorAll('.lote-chk:not([disabled])')];
+      chks.forEach((chk, i) => {
+        chk.checked = q === 'todos' ? true : q === 'nenhum' ? false : i < Number(q);
+      });
+      loteAtualizarContagem();
+    });
+  });
+  function loteMarcados() {
+    return [...document.querySelectorAll('.lote-chk')].filter((c) => c.checked).map((c) => loteItens[Number(c.dataset.idx)]).filter(Boolean);
+  }
+  function loteAtualizarContagem() {
+    const marcados = loteMarcados();
+    const n = marcados.length;
+    loteEl('lote-contagem').textContent = `${n} candidato(s) no lote`;
+    loteEl('lote-custo').innerHTML = n
+      ? `<strong>${n} candidato(s) × ${loteFmtR$(loteCfg.custoUnitario)} = ${loteFmtR$(n * loteCfg.custoUnitario)}</strong> — custo estimado da API oficial do WhatsApp; valor final conforme a operadora.${n > (loteCfg.loteMax || 200) ? `<br>⚠️ O lote é de no máximo ${loteCfg.loteMax || 200} por vez — desmarque alguns antes de salvar.` : ''}`
+      : 'Nenhum candidato marcado ainda.';
+    loteRenderPrevia(marcados);
+  }
+  function loteRenderPrevia(marcados) {
+    const lista = marcados || loteMarcados();
+    const primeiro = lista.length ? String(lista[0].nome || '').trim().split(/\s+/)[0] : 'Maria';
+    const vaga = loteEl('lote-vaga').value.trim() || 'a sua área';
+    const empresa = loteEl('lote-empresa').value.trim() || 'Chance na Vaga';
+    loteEl('lote-previa').textContent = loteEl('lote-mensagem').value
+      .split('{primeironome}').join(primeiro)
+      .split('{vaga}').join(vaga)
+      .split('{empresa}').join(empresa);
+  }
+  ['lote-vaga', 'lote-empresa', 'lote-mensagem'].forEach((id) => {
+    loteEl(id).addEventListener('input', () => loteRenderPrevia());
+  });
+
+  // ---------- salvar / disparar ----------
+  loteEl('btn-lote-salvar').addEventListener('click', async () => {
+    const marcados = loteMarcados();
+    const msg = loteEl('lote-acao-msg');
+    if (!marcados.length) { erro(msg, 'Marque pelo menos 1 candidato (busque e deixe as caixinhas marcadas) antes de salvar.'); return; }
+    try {
+      const r = await api('salvarRascunhoLote', {
+        criterios: loteCriterios || { cargo: loteEl('lote-cargo').value.trim() },
+        candidatos: marcados.map((i) => ({ origem: i.origem, codigo: i.codigo })),
+        mensagem: loteEl('lote-mensagem').value,
+        vagaTexto: loteEl('lote-vaga').value,
+        empresaNome: loteEl('lote-empresa').value,
+      });
+      loteRascunhoAtual = r.lote.id;
+      erro(msg, '');
+      msg.innerHTML = `<div class="ok">💾 Lote salvo como rascunho: <strong>${r.lote.total} candidato(s)</strong>, custo estimado de <strong>${loteFmtR$(r.lote.custoEstimado)}</strong>.${r.ignorados ? ` ${r.ignorados} selecionado(s) não entraram (não encontrados ou fora da sua visão).` : ''} O disparo segue travado — quem libera é o Augusto.</div>`;
+      loteCarregarRascunhos();
+    } catch (e) { erro(msg, e.message); }
+  });
+  loteEl('btn-lote-disparar').addEventListener('click', async () => {
+    const msg = loteEl('lote-acao-msg');
+    if (!loteRascunhoAtual) {
+      erro(msg, 'Primeiro monte a seleção e toque em "💾 Salvar o lote como rascunho". O disparo — quando o Augusto liberar — sai de um lote salvo.');
+      return;
+    }
+    try {
+      await api('dispararLote', { id: loteRascunhoAtual });
+      erro(msg, '');
+      msg.innerHTML = '<div class="ok">Disparo registrado.</div>';
+      loteCarregarRascunhos();
+    } catch (e) { erro(msg, e.message); }
+  });
+
+  // ---------- rascunhos ----------
+  loteEl('btn-lote-rascunhos-atualizar').addEventListener('click', loteCarregarRascunhos);
+  async function loteCarregarRascunhos() {
+    const box = loteEl('lote-rascunhos-lista');
+    try {
+      const r = await api('listarRascunhosLote', {});
+      const lotes = r.lotes || [];
+      if (!lotes.length) { box.innerHTML = '<p class="muted">Nenhum rascunho salvo ainda.</p>'; return; }
+      box.innerHTML = lotes.map((l) => {
+        const crit = l.criterios || {};
+        const det = [];
+        if (crit.cargo) det.push(`💼 ${esc(crit.cargo)}`);
+        if (crit.cepVaga) det.push(`📍 CEP ${esc(crit.cepVaga)}${crit.raioKm ? ` · até ${String(crit.raioKm).replace('.', ',')} km` : ''}`);
+        if (crit.idadeMin || crit.idadeMax) det.push(`🎂 ${crit.idadeMin || '…'}–${crit.idadeMax || '…'} anos`);
+        const quando = l.criadoEm ? new Date(l.criadoEm).toLocaleString('pt-BR') : '';
+        return `<div class="lote-rascunho">
+          <div class="lote-item-nome">${l.total} candidato(s) · ${loteFmtR$(l.custoEstimado)} estimados</div>
+          <div class="lote-item-det">${det.join(' · ') || 'Sem critérios registrados'}<br>Montado por ${esc((l.criadoPor && l.criadoPor.label) || '')}${quando ? ` em ${esc(quando)}` : ''}${l.tentativasBloqueadas ? ` · ${l.tentativasBloqueadas} tentativa(s) de disparo bloqueada(s)` : ''}</div>
+          <div class="linha-botoes">
+            <button type="button" data-acao="carregar" data-id="${esc(l.id)}">📂 Carregar</button>
+            <button type="button" data-acao="disparar" data-id="${esc(l.id)}">🔒 Disparar</button>
+            <button type="button" data-acao="excluir" data-id="${esc(l.id)}">🗑️ Excluir</button>
+          </div>
+        </div>`;
+      }).join('');
+    } catch (e) {
+      box.innerHTML = `<p class="muted">Não consegui carregar os rascunhos agora: ${esc(e.message)}</p>`;
+    }
+  }
+  loteEl('lote-rascunhos-lista').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button[data-acao]');
+    if (!b) return;
+    const id = b.dataset.id;
+    const msg = loteEl('lote-acao-msg');
+    if (b.dataset.acao === 'excluir') {
+      if (!confirm('Apagar este rascunho de lote?')) return;
+      try { await api('excluirRascunhoLote', { id }); if (loteRascunhoAtual === id) loteRascunhoAtual = ''; loteCarregarRascunhos(); }
+      catch (e) { erro(msg, e.message); }
+    } else if (b.dataset.acao === 'disparar') {
+      try { await api('dispararLote', { id }); loteCarregarRascunhos(); }
+      catch (e) { erro(msg, e.message); }
+    } else if (b.dataset.acao === 'carregar') {
+      try {
+        const r = await api('carregarRascunhoLote', { id });
+        const l = r.lote;
+        const crit = l.criterios || {};
+        loteCriterios = crit;
+        loteEl('lote-cargo').value = crit.cargo || '';
+        loteEl('lote-cep').value = crit.cepVaga || '';
+        loteEl('lote-raio').value = crit.raioKm || '';
+        loteEl('lote-idade-min').value = crit.idadeMin || '';
+        loteEl('lote-idade-max').value = crit.idadeMax || '';
+        loteEl('lote-vaga').value = l.vagaTexto || crit.cargo || '';
+        loteEl('lote-empresa').value = l.empresaNome || '';
+        loteEl('lote-mensagem').value = l.mensagem || '';
+        loteItens = (l.candidatos || []).map((c) => ({ origem: c.origem, codigo: c.codigo, nome: c.nome, celular: c.celular, cidade: '', uf: '', cargoRef: '', distanciaKm: null, idade: null, idadeBase: null, scoreCandidato: null }));
+        loteRascunhoAtual = l.id;
+        loteEl('lote-resumo').innerHTML = `<div class="ok" style="font-size:17px">📂 Rascunho carregado: <strong>${loteItens.length} candidato(s)</strong>. Confira a mensagem e a seleção.</div>`;
+        loteEl('lote-avisos').innerHTML = '';
+        loteRenderItens();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) { erro(msg, e.message); }
+    }
+  });
+
+  // ---------- a chave do disparo (só o Augusto, na Administração) ----------
+  async function loteAdminCarregar() {
+    const estado = loteEl('admin-lote-estado');
+    const btn = loteEl('btn-admin-lote-toggle');
+    if (!estado || !btn) return;
+    try {
+      const cfg = await api('obterDisparoConfig', {});
+      loteCfg = { habilitado: !!cfg.habilitado, apiConfigurada: !!cfg.apiConfigurada, custoUnitario: cfg.custoUnitario || 0.035, loteMax: cfg.loteMax || 200 };
+      estado.innerHTML = cfg.habilitado
+        ? '🟡 <strong>Chave LIGADA</strong> — os recrutadores já enxergam o disparo como liberado.' + (cfg.apiConfigurada ? '' : ' Mas a <strong>API oficial do WhatsApp ainda NÃO está configurada</strong>: nenhuma mensagem sai até ela entrar (janeiro).')
+        : '🔒 <strong>Chave DESLIGADA</strong> — ninguém dispara. Os recrutadores montam e salvam os lotes; o disparo responde que está travado.';
+      btn.textContent = cfg.habilitado ? '🔒 Travar o disparo' : '🔓 Liberar o disparo';
+    } catch (e) {
+      estado.textContent = 'Não consegui ler o estado da chave agora: ' + e.message;
+    }
+  }
+  loteEl('btn-admin-lote-toggle').addEventListener('click', async () => {
+    const btn = loteEl('btn-admin-lote-toggle');
+    btn.disabled = true;
+    try {
+      const r = await api('definirDisparoConfig', { habilitado: !loteCfg.habilitado });
+      loteCfg.habilitado = !!r.habilitado;
+      loteCfg.apiConfigurada = !!r.apiConfigurada;
+      lotePintarTrava();
+    } catch (e) {
+      loteEl('admin-lote-estado').textContent = 'Não consegui mudar a chave: ' + e.message;
+    }
+    btn.disabled = false;
+    loteAdminCarregar();
+  });
+
+  loteRenderPrevia([]);
   </script>
 </body>
 </html>
