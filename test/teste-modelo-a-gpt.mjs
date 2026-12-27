@@ -179,7 +179,14 @@ const PAGINAS = [
     // base foi removido: as peças do cartão só mudaram de lugar. Na
     // Área do Participante, a mesma etapa soma o id lista-recados
     // (bloco "✉️ Recados da equipe"), enumerado na entrada dela.
-    'cartao-leve-css', 'conf-completa', 'recado-editando', 'recado-erro', 'recado-salvar', 'recado-texto'] },
+    'cartao-leve-css', 'conf-completa', 'recado-editando', 'recado-erro', 'recado-salvar', 'recado-texto',
+    // ETAPA 68 (27 dez 2026, Missão 1 do Augusto): a BUSCA
+    // COMBINADA (CEP + distância + cargo) soma a camada
+    // perto-vaga-css, o script perto-vaga-js, o cartão
+    // inicio-perto-box da aba Início com a família perto-* e o
+    // campo cep-cargo (Passo 2) do cartão de proximidade da
+    // Consulta — estritamente aditivo, nenhum id removido.
+    'perto-vaga-css', 'perto-vaga-js', 'inicio-perto-box', 'perto-cargo', 'perto-cep', 'perto-raios', 'perto-raio', 'btn-perto-buscar', 'perto-erro', 'perto-resultado', 'cep-cargo'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {
