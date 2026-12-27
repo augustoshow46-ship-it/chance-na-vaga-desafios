@@ -1424,6 +1424,18 @@ async function atualizarExtracaoImportado(id, extracao) {
   if (celNovo) await kvCmd(['SADD', `panel:cvimp:bycel:${celNovo}`, String(id)]);
   return nova;
 }
+// SCORE DO CANDIDATO (Missão 2, 27 dez 2026): o importado guarda o
+// score NA PRÓPRIA META (campo `score`), no mesmo espírito do
+// registrarConferenciaCurriculo — assim TODAS as listas de importados
+// leem a bolinha sem custo extra. Grava { v, score, explicacao,
+// areaRef, calculadoEm } ou null (sem leitura). Nunca apaga a meta.
+async function atualizarScoreImportado(id, scoreInfo) {
+  const meta = await lerMetaDaColecao(COLECAO_IMPORTADOS, id);
+  if (!meta) return null;
+  const nova = { ...meta, score: scoreInfo || null };
+  await kvSetJson(COLECAO_IMPORTADOS.meta(id), nova);
+  return nova;
+}
 async function atualizarExtracaoRecebido(codigo, extracao) {
   const meta = await lerMetaDaColecao(COLECAO_RECEBIDOS, codigo);
   if (!meta) return null;
@@ -1730,6 +1742,12 @@ function resumoImportado(meta) {
       nome: d.nome || '', celular: d.celular || '', email: d.email || '',
       cep: d.cep || '', cidade: d.cidade || '', uf: d.uf || '',
     },
+    // SCORE DO CANDIDATO (Missão 2): gravado na meta pelo painel;
+    // null = ainda não calculado (a bolinha aparece quando o cartão
+    // abrir ou o lote administrativo rodar). INTERNO do painel.
+    scoreCandidato: (meta.score && typeof meta.score === 'object')
+      ? { score: meta.score.score != null ? meta.score.score : null, explicacao: meta.score.explicacao || '', areaRef: meta.score.areaRef || '' }
+      : null,
   };
 }
 
@@ -1882,6 +1900,7 @@ module.exports = {
   salvarCurriculo, lerMetaCurriculo, lerArquivoCurriculo, apagarCurriculo,
   listarMetasCurriculos, contadoresDeMetas, resumoPublico,
   atualizarDadosCurriculo, atualizarExtracaoImportado, atualizarExtracaoRecebido, registrarConferenciaCurriculo, textoCompletoCurriculo, textoCompletoCurriculoImportado,
+  atualizarScoreImportado,
   salvarCurriculoImportado, lerMetaCurriculoImportado, lerArquivoCurriculoImportado,
   apagarCurriculoImportado, listarMetasImportados, listarIdsImportadosPorCelular,
   buscarImportadoPorCodigo,
