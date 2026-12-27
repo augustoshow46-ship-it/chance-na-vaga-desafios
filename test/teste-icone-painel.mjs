@@ -127,6 +127,31 @@ if (fs.existsSync(ANTES)) {
     resto = resto.slice(0, a) + resto.slice(b + fins[i].length);
   }
   ok(localizou, 'P34: os 3 acréscimos localizados para a prova de aditividade');
+  // ETAPA 69 (27 dez 2026): o SCORE DO CANDIDATO (bolinha 0–100,
+  // Missão 2 do Augusto) entrou DEPOIS da Etapa 68. A prova desfaz
+  // TAMBÉM a Etapa 69 — PRIMEIRO de todas, antes das demais: tira a
+  // camada de CSS nova e as mini-bolinhas costuradas nas listas do
+  // script principal (cartão-resumo, resultados das buscas, CEP,
+  // importados e Empresas e Vagas). O resto da etapa some sozinho
+  // nas listas seguintes: os helpers e as bolinhas do cartão leve
+  // moram DENTRO do bloco da Etapa 64 (removido inteiro), a linha
+  // do score em consultar() é restaurada pela troca de região da
+  // 64 e a bolinha da fila some com o script da Etapa 62.
+  if (localizou) {
+    const desfazer69 = [
+      [/<style id="score-candidato-css">[\s\S]*?<\/style>\n/, ''],
+      ['${esc(p.area || \'—\')}${bolinhaScoreListaHtml(p.scoreCandidato)}', '${esc(p.area || \'—\')}'],
+      ['${esc(p.nome || \'Participante\')}${bolinhaScoreListaHtml(p.scoreCandidato)}', '${esc(p.nome || \'Participante\')}'],
+      ['${esc((m.dados && m.dados.nome) || \'Currículo importado\')}${bolinhaScoreListaHtml(m.scoreCandidato)}', '${esc((m.dados && m.dados.nome) || \'Currículo importado\')}'],
+      ['${esc(m.nome || m.nomeArquivo || \'Candidato\')}${bolinhaScoreListaHtml(m.scoreCandidato)}', '${esc(m.nome || m.nomeArquivo || \'Candidato\')}'],
+      ['${esc(d.nome || m.nomeArquivo || \'Currículo importado\')}${bolinhaScoreListaHtml(m.scoreCandidato)}', '${esc(d.nome || m.nomeArquivo || \'Currículo importado\')}'],
+      ['${esc(c.nome || \'(nome não identificado)\')}</strong>${bolinhaScoreListaHtml(c.scoreCandidato)}', '${esc(c.nome || \'(nome não identificado)\')}</strong>'],
+    ];
+    for (const [de, para] of desfazer69) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
   // ETAPA 68 (27 dez 2026): a BUSCA COMBINADA "Perto da vaga"
   // (CEP + distância + cargo, Missão 1 do Augusto) entrou DEPOIS
   // da Etapa 64. A prova desfaz TAMBÉM a Etapa 68 — PRIMEIRO,
@@ -292,7 +317,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
