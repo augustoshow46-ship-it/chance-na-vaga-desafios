@@ -107,6 +107,22 @@
 .recado-acoes{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
 .recado-acoes button{min-height:40px}
 </style>
+<style id="score-candidato-css">
+/* MISSÃO 2 (27 dez 2026) — bolinha do SCORE DO CANDIDATO: círculo de
+   30px com o número (26px nas listas), ao lado da área no cartão e
+   nas listas antes de abrir. Faixas do desenho aprovado:
+   0–39 rosa/vermelho · 40–69 dourado · 70–100 verde · sem leitura
+   cinza com "—". A explicação completa abre no cartão, fechada por
+   padrão (não aumenta a altura do cartão fechado). */
+.bolinha-score{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-size:13px;font-weight:800;line-height:1;vertical-align:middle;margin-left:6px;flex:none;padding:0;font-family:inherit}
+.bolinha-score.mini{width:26px;height:26px;font-size:12px}
+button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;background-clip:padding-box}
+.bs-fraca{background:#F2B8B5;color:#7B1E1E}
+.bs-media{background:#F5CE6B;color:#102D50}
+.bs-forte{background:#16803D;color:#fff}
+.bs-sem{background:#E1E6EB;color:#5A6B7B}
+.score-explica{margin:8px 0 2px;padding:8px 10px;border:1px dashed #b9c9dc;border-radius:10px;background:#f7fbff;font-size:14px}
+</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -1426,7 +1442,7 @@ function conferenciaHtml(conf) {
 function cartaoParticipante(p, clicavel = true) {
   return `<div class="participante">
     <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
-    <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
+    <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')}${bolinhaScoreListaHtml(p.scoreCandidato)} · 💼 ${esc(p.vaga || '—')}</div>
     <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
@@ -1712,6 +1728,7 @@ async function consultar() {
       detalheHtml, alertaBannerHtml, importadoBannerHtml, alertaFormHtml,
       grupoObsHtml, ncHtml, cvHtml, docsHtml, wppNumero, wppTexto,
       conferencia: r.conferenciaCelular, curriculo: r.curriculo,
+      score: r.scoreCandidato || null,
       minhasPastas: r.myFolders || [], minhaNota: r.myNote || '',
       recados: r.candidateNotes || [],
     }) + (impConsulta ? `<h3 style="margin-top:16px">📥 Currículo importado com o mesmo número (${esc(impConsulta.codigo)})</h3>${impItemHtml(impConsulta)}` : '');
@@ -1741,14 +1758,14 @@ function mostrarAchados(r, rotulo, comCargo = false) {
   }
   let html = `<h3>Achei ${total} pessoas ${rotulo} — toque para abrir o cartão:</h3>`;
   for (const p of parts) {
-    html += `<div class="cartao" style="margin:8px 0"><h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
+    html += `<div class="cartao" style="margin:8px 0"><h3>${esc(p.nome || 'Participante')}${bolinhaScoreListaHtml(p.scoreCandidato)} <span class="muted">· código ${esc(p.codigo)}</span></h3>
       <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · participante do Desafio</p>${comCargo ? `
       <p class="muted" style="margin:4px 0">🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</p>` : ''}
       <p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p></div>`;
   }
   for (const m of imps) {
     if (m && m.id) impRegistro[String(m.id)] = m;
-    html += `<div class="cartao" style="margin:8px 0"><h3>${esc((m.dados && m.dados.nome) || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span></h3>
+    html += `<div class="cartao" style="margin:8px 0"><h3>${esc((m.dados && m.dados.nome) || 'Currículo importado')}${bolinhaScoreListaHtml(m.scoreCandidato)} <span class="muted">· ${esc(m.codigo || '')}</span></h3>
       <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(m.dados && m.dados.celular))}${waIconeHtml(m.dados && m.dados.celular)} · 📥 currículo importado</p>${comCargo ? `
       <p class="muted" style="margin:4px 0">💼 cargo/profissão achado no texto do currículo</p>` : ''}
       <p style="margin:8px 0 0"><button class="cinza" onclick="verCartaoImportado('${esc(String(m.id))}','${esc(String(m.codigo || ''))}')">Ver cartão completo</button></p></div>`;
@@ -1908,6 +1925,32 @@ async function apagarRecado(id) {
     await consultar();
   } catch (e) { erro($('recado-erro'), e.message); }
 }
+// ------------------------------------------------ SCORE DO CANDIDATO
+// (Missão 2, 27 dez 2026): a bolinha colorida com o número. No CARTÃO
+// ela é um BOTÃO: tocar abre a explicação de 1 frase + a salvaguarda
+// (fechada por padrão — o cartão fechado NÃO cresce). Nas LISTAS é só
+// o número colorido (mini). Sem score (sem currículo) = nada.
+function bolinhaScoreHtml(sc, opts) {
+  opts = opts || {};
+  if (!sc || typeof sc !== 'object') return '';
+  const faixa = sc.score == null ? 'bs-sem' : (sc.score < 40 ? 'bs-fraca' : (sc.score < 70 ? 'bs-media' : 'bs-forte'));
+  const rotulo = sc.score == null ? '—' : String(sc.score);
+  const titulo = sc.score == null ? 'Score do candidato: sem leitura do currículo' : `Score do candidato: ${sc.score} de 100`;
+  if (opts.botao) {
+    return `<button type="button" class="bolinha-score ${faixa}" title="${titulo}" aria-label="${titulo}" onclick="alternarScoreExplica(this)">${rotulo}</button>`;
+  }
+  return `<span class="bolinha-score${opts.mini ? ' mini' : ''} ${faixa}" title="${titulo}" aria-label="${titulo}">${rotulo}</span>`;
+}
+function bolinhaScoreListaHtml(sc) { return bolinhaScoreHtml(sc, { mini: true }); }
+function scoreExplicaHtml(sc) {
+  if (!sc || typeof sc !== 'object') return '';
+  return `<div class="score-explica escondido">${esc(sc.explicacao || '')}<br><span class="muted">Leitura automática do currículo — o score é só um apoio e não é corte: confira sempre o currículo.</span></div>`;
+}
+function alternarScoreExplica(btn) {
+  const cont = btn.closest('.participante, .cartao-leve') || btn.parentElement;
+  const alvo = cont ? cont.querySelector('.score-explica') : null;
+  if (alvo) alvo.classList.toggle('escondido');
+}
 // ------------------------------------------------ montagem do cartão leve
 function montarCartaoLeve(ctx) {
   const p = ctx.p;
@@ -1948,7 +1991,8 @@ function montarCartaoLeve(ctx) {
   return `<div class="participante">
         ${BARRA_FECHAR_CARTAO}
         <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
-        <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
+        <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')}${bolinhaScoreHtml(ctx.score, { botao: true })} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
+        ${scoreExplicaHtml(ctx.score)}
         <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · Respondidas: ${esc(p.questoes_respondidas || '—')}/${esc(p.total_questoes || '—')} · Acertos: ${esc(p.acertos || '—')} · ${esc(p.data_hora || '')} · Origem: ${esc(p.origem || '—')}</div>
         ${destinoTopo ? `<div>${destinoTopo}</div>` : ''}
         ${pastasChips}
@@ -1989,6 +2033,8 @@ function montarCartaoImportadoLeve(m) {
   return `<div class="participante">
     <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo || '')}</span></h3>
     <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
+    ${m.scoreCandidato ? `<div>🎯 ${esc(m.scoreCandidato.areaRef || 'área do currículo')}${bolinhaScoreHtml(m.scoreCandidato, { botao: true })}</div>
+    ${scoreExplicaHtml(m.scoreCandidato)}` : ''}
     ${m.faltantes && m.faltantes.length ? `<div>Para ficar completo, falta: <strong>${m.faltantes.map(esc).join(', ')}</strong>.</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div>⚠️ Contém dado que não devia estar no currículo: <strong>${m.sensiveis.map(esc).join(', ')}</strong> — orientar o candidato a tirar.</div>` : ''}
     ${wppNumero && numeroEhCelular(d.celular) ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
@@ -2006,7 +2052,7 @@ function cvItemLeveHtml(m) {
   const linksCv = linksArquivoCv('verCurriculo', 'downloadCurriculo', 'codigo', m.codigo);
   const confLinha = conferenciaResumoLinha(m.conferenciaCelular);
   return `<div class="participante">
-    <h3>${esc(m.nome || 'Participante')} <span class="muted">· código ${esc(m.codigo)}</span></h3>
+    <h3>${esc(m.nome || 'Participante')}${bolinhaScoreListaHtml(m.scoreCandidato)} <span class="muted">· código ${esc(m.codigo)}</span></h3>
     <div>📱 ${esc(mascaraCel(m.celular))}${waIconeHtml(m.celular)} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.celularValidado === false ? ' · <span class="tag alerta">📵 celular não validado</span>' : ''}</div>
     <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''} · enviado em ${esc(new Date(m.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(m)}</div>
     ${confLinha ? `<p class="conf-resumo">${confLinha}</p>` : ''}
@@ -2257,7 +2303,7 @@ function cepItemHtml(m) {
   const localTxt = `${m.cidade || m.uf ? `📍 ${esc(m.cidade || '')}${m.uf ? ` - ${esc(m.uf)}` : ''} · ` : ''}${m.cep ? `CEP ${esc(m.cep)}${m.cepNaoLocalizado ? ' (não localizado)' : ''}` : 'sem CEP no currículo'}`;
   const whats = numeroEhCelular(m.celular) ? `<a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${digitosCel(m.celular)}">💬 WhatsApp</a>` : '';
   return `<div class="participante" id="cep-item-${chave}">
-    <h3>${esc(m.nome || m.nomeArquivo || 'Candidato')} ${seloOrigem} ${dist} ${seloFallback} <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></h3>
+    <h3>${esc(m.nome || m.nomeArquivo || 'Candidato')}${bolinhaScoreListaHtml(m.scoreCandidato)} ${seloOrigem} ${dist} ${seloFallback} <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></h3>
     <div>${m.celular ? `📱 ${esc(mascaraCel(m.celular))}${waIconeHtml(m.celular)} · ` : ''}${localTxt}</div>
     ${m.motivo ? `<div class="muted">⚠️ ${esc(m.motivo)}</div>` : ''}
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
@@ -2541,7 +2587,7 @@ function impItemHtml(m) {
   const linksImp = linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id);
   if (m && m.id) impRegistro[String(m.id)] = m;
   return `<div class="participante">
-    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.alertaGrupo ? ' <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''}</h3>
+    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')}${bolinhaScoreListaHtml(m.scoreCandidato)} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.alertaGrupo ? ' <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''}</h3>
     <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}</div>
     <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
@@ -3075,7 +3121,7 @@ async function evCarregarParticipantes() {
     $('ev-lista').innerHTML = evParticipantesAtual.map((c) => `<div class="pasta">
       <label style="display:block">
         <input type="checkbox" class="ev-check" data-codigo="${esc(c.codigo)}" />
-        <strong>${esc(c.nome || '(nome não identificado)')}</strong> — código <strong>${esc(c.codigo)}</strong>
+        <strong>${esc(c.nome || '(nome não identificado)')}</strong>${bolinhaScoreListaHtml(c.scoreCandidato)} — código <strong>${esc(c.codigo)}</strong>
       </label>
       <div class="muted">${c.vaga ? `vaga: ${esc(c.vaga)} · ` : ''}${c.area ? `área: ${esc(c.area)} · ` : ''}${c.recebidoEm ? `recebido em ${esc(c.recebidoEm)} · ` : ''}<strong>${esc(c.situacaoRotulo)}</strong>${c.temCurriculo ? '' : ' · (sem currículo guardado)'}</div>
     </div>`).join('');
@@ -4396,7 +4442,7 @@ $('an-conf-outra').addEventListener('click', () => {
         if (f.area) meta.push('🎯 ' + f.area);
         if (f.vaga) meta.push('💼 ' + f.vaga);
         partes.push('<div class="fila-item"><div class="fila-dados">'
-          + '<div class="fila-nome">' + esc(f.nome || 'Participante') + ' <span class="fila-selo">NOVO</span></div>'
+          + '<div class="fila-nome">' + esc(f.nome || 'Participante') + ' <span class="fila-selo">NOVO</span>' + bolinhaScoreListaHtml(f.scoreCandidato) + '</div>'
           + '<div class="fila-meta">' + esc(meta.join(' · ')) + ' · código ' + esc(f.codigo) + '</div>'
           + '</div><button type="button" class="fila-abrir" data-codigo="' + esc(f.codigo) + '">Abrir ficha</button></div>');
       }
