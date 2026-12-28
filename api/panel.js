@@ -2077,6 +2077,35 @@ function recebidoTsDe(p, meta) {
   const t2 = Date.parse(dh);
   return Number.isNaN(t2) ? 0 : t2;
 }
+// ------------------------------------------------------ ETAPA 72
+// FORMATO VIVO DO INÍCIO (aprovado pelo Augusto em 28 dez 2026): a
+// SÉRIE DA SEMANA do gráfico "📊 Movimento de Candidatos". Dia civil
+// em São Paulo ('AAAA-MM-DD') de um instante, e as 5 chaves Seg–Sex
+// da semana corrente (a semana de hoje, em São Paulo).
+function diaChaveSP(ts) {
+  try {
+    const partes = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ts));
+    const g = {};
+    for (const parte of partes) g[parte.type] = parte.value;
+    return `${g.year}-${g.month}-${g.day}`;
+  } catch { return ''; }
+}
+function chavesSemanaSP() {
+  const hoje = diaChaveSP(instantePainel().getTime());
+  const m = hoje.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return [];
+  const base = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  const dow = new Date(base).getUTCDay(); // 0=dom..6=sáb, no calendário civil de SP
+  const segunda = base - ((dow + 6) % 7) * 86400000;
+  const chaves = [];
+  for (let i = 0; i < 5; i++) {
+    const d = new Date(segunda + i * 86400000);
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+    chaves.push(`${d.getUTCFullYear()}-${mm}-${dd}`);
+  }
+  return chaves;
+}
 // Rótulo curto do recebimento, em São Paulo: '26/12 · 08:10'.
 function rotuloRecebido(ts) {
   if (!ts) return '';
@@ -4161,6 +4190,20 @@ module.exports = async (req, res) => {
         const codigosIni = await kvCmd(['SMEMBERS', 'panel:participants:index']);
         let novosIni = 0, emAnaliseIni = 0, entrevistasIni = 0;
         const filaIni = [];
+        // ETAPA 72 — SÉRIE DA SEMANA (campo NOVO serieSemana na
+        // resposta, ESTRITAMENTE ADITIVO — nenhum campo existente
+        // muda): por dia útil (Seg–Sex) da semana corrente, quantos
+        // participantes do MESMO universo deste resumo foram
+        // RECEBIDOS naquele dia (o carimbo de recepção recebidoTsDe,
+        // o mesmo da fila) e, DESSES, quantos já AVANÇARAM — situação
+        // ATUAL diferente de 'novo' (situacaoParticipante: alguém
+        // abriu o cartão, ou há convite/reserva/contratação). Quem
+        // não tem carimbo de recepção (ts 0) não entra na série;
+        // sábado e domingo ficam fora (a régua do gráfico é Seg–Sex).
+        const serieChaves = chavesSemanaSP();
+        const serieIdx = new Map(serieChaves.map((k, i) => [k, i]));
+        const serieRecebidos = [0, 0, 0, 0, 0];
+        const serieAvancaram = [0, 0, 0, 0, 0];
         for (const codigoIni of codigosIni || []) {
           if (await isTombstoned(codigoIni)) continue;
           const pIni = await getParticipant(codigoIni);
@@ -4170,13 +4213,21 @@ module.exports = async (req, res) => {
           if (soParticipou(pIni, metaIni)) continue;
           const crossIni = await getCross(codigoIni);
           const sitIni = situacaoParticipante(crossIni);
+          const tsIni = recebidoTsDe(pIni, metaIni);
+          if (tsIni > 0) {
+            const idxSerie = serieIdx.get(diaChaveSP(tsIni));
+            if (idxSerie !== undefined) {
+              serieRecebidos[idxSerie]++;
+              if (sitIni !== 'novo') serieAvancaram[idxSerie]++;
+            }
+          }
           if (sitIni === 'em-analise') emAnaliseIni++;
           if (Array.isArray(crossIni.invites) && crossIni.invites.length) entrevistasIni++;
           if (sitIni === 'novo' && !emPastas.has(String(codigoIni))) {
             novosIni++;
             filaIni.push({
               codigo: pIni.codigo, nome: pIni.nome || '', area: pIni.area || '', vaga: pIni.vaga || '',
-              ts: recebidoTsDe(pIni, metaIni),
+              ts: tsIni,
               // SCORE DO CANDIDATO (Missão 2, Etapa C): a fila é a
               // lista principal — calcula e cacheia como as demais.
               scoreCandidato: await obterScoreParticipante(codigoIni, pIni, metaIni, { calcular: true }),
@@ -4191,6 +4242,12 @@ module.exports = async (req, res) => {
         return send(200, {
           ok: true,
           contadores: { novos: novosIni, emAnalise: emAnaliseIni, entrevistas: entrevistasIni, pendencias: pendenciasIni },
+          serieSemana: {
+            dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'],
+            recebidos: serieRecebidos,
+            avancaram: serieAvancaram,
+            semana: serieChaves.length === 5 ? `${serieChaves[0].slice(8, 10)}/${serieChaves[0].slice(5, 7)} a ${serieChaves[4].slice(8, 10)}/${serieChaves[4].slice(5, 7)}` : '',
+          },
           filaTotal: filaIni.length,
           fila: filaIni.slice(0, 300).map((f) => ({
             codigo: f.codigo, nome: f.nome, area: f.area, vaga: f.vaga,
