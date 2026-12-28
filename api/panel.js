@@ -2080,7 +2080,7 @@ function recebidoTsDe(p, meta) {
 // ------------------------------------------------------ ETAPA 72
 // FORMATO VIVO DO INÍCIO (aprovado pelo Augusto em 28 dez 2026): a
 // SÉRIE DA SEMANA do gráfico "📊 Movimento de Candidatos". Dia civil
-// em São Paulo ('AAAA-MM-DD') de um instante, e as 5 chaves Seg–Sex
+// em São Paulo ('AAAA-MM-DD') de um instante, e as 7 chaves Seg–Dom
 // da semana corrente (a semana de hoje, em São Paulo).
 function diaChaveSP(ts) {
   try {
@@ -2098,7 +2098,7 @@ function chavesSemanaSP() {
   const dow = new Date(base).getUTCDay(); // 0=dom..6=sáb, no calendário civil de SP
   const segunda = base - ((dow + 6) % 7) * 86400000;
   const chaves = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 7; i++) {
     const d = new Date(segunda + i * 86400000);
     const dd = String(d.getUTCDate()).padStart(2, '0');
     const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
@@ -4192,18 +4192,20 @@ module.exports = async (req, res) => {
         const filaIni = [];
         // ETAPA 72 — SÉRIE DA SEMANA (campo NOVO serieSemana na
         // resposta, ESTRITAMENTE ADITIVO — nenhum campo existente
-        // muda): por dia útil (Seg–Sex) da semana corrente, quantos
-        // participantes do MESMO universo deste resumo foram
-        // RECEBIDOS naquele dia (o carimbo de recepção recebidoTsDe,
-        // o mesmo da fila) e, DESSES, quantos já AVANÇARAM — situação
-        // ATUAL diferente de 'novo' (situacaoParticipante: alguém
-        // abriu o cartão, ou há convite/reserva/contratação). Quem
-        // não tem carimbo de recepção (ts 0) não entra na série;
-        // sábado e domingo ficam fora (a régua do gráfico é Seg–Sex).
+        // muda): por dia (Seg–Dom, SEMANA COMPLETA — Etapa 74) da
+        // semana corrente, quantos participantes do MESMO universo
+        // deste resumo foram RECEBIDOS naquele dia (o carimbo de
+        // recepção recebidoTsDe, o mesmo da fila) e, DESSES, quantos
+        // já AVANÇARAM — situação ATUAL diferente de 'novo'
+        // (situacaoParticipante: alguém abriu o cartão, ou há
+        // convite/reserva/contratação). Quem não tem carimbo de
+        // recepção (ts 0) não entra na série; sábado e domingo
+        // entram (a régua do gráfico é a semana inteira, Seg–Dom);
+        // dias futuros da semana ficam em 0.
         const serieChaves = chavesSemanaSP();
         const serieIdx = new Map(serieChaves.map((k, i) => [k, i]));
-        const serieRecebidos = [0, 0, 0, 0, 0];
-        const serieAvancaram = [0, 0, 0, 0, 0];
+        const serieRecebidos = [0, 0, 0, 0, 0, 0, 0];
+        const serieAvancaram = [0, 0, 0, 0, 0, 0, 0];
         for (const codigoIni of codigosIni || []) {
           if (await isTombstoned(codigoIni)) continue;
           const pIni = await getParticipant(codigoIni);
@@ -4243,10 +4245,10 @@ module.exports = async (req, res) => {
           ok: true,
           contadores: { novos: novosIni, emAnalise: emAnaliseIni, entrevistas: entrevistasIni, pendencias: pendenciasIni },
           serieSemana: {
-            dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'],
+            dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
             recebidos: serieRecebidos,
             avancaram: serieAvancaram,
-            semana: serieChaves.length === 5 ? `${serieChaves[0].slice(8, 10)}/${serieChaves[0].slice(5, 7)} a ${serieChaves[4].slice(8, 10)}/${serieChaves[4].slice(5, 7)}` : '',
+            semana: serieChaves.length === 7 ? `${serieChaves[0].slice(8, 10)}/${serieChaves[0].slice(5, 7)} a ${serieChaves[6].slice(8, 10)}/${serieChaves[6].slice(5, 7)}` : '',
           },
           filaTotal: filaIni.length,
           fila: filaIni.slice(0, 300).map((f) => ({
