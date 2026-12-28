@@ -422,9 +422,10 @@ check('buscarPorCargo de sempre segue respondendo', r.status === 200 && (r.data.
     `admin=${iAdmin} lote=${iAdminLote} anunciar=${iAnunciar}`);
   const iPerto = html.indexOf('id="inicio-perto-box"');
   const iLoteBox = html.indexOf('id="inicio-lote-box"');
-  const iContadores = html.indexOf('id="inicio-contadores"');
-  check('tela: o destaque do lote mora no Início, depois do Perto da vaga e antes dos contadores',
-    iPerto > -1 && iLoteBox > iPerto && iLoteBox < iContadores, `perto=${iPerto} lote=${iLoteBox} cont=${iContadores}`);
+  const iFila = html.indexOf('id="inicio-fila-box"');
+  const iModulos = html.indexOf('id="inicio-modulos-box"');
+  check('tela: o destaque do lote mora no Início, na ordem nova da Etapa 76 (depois da fila e do Perto da vaga, antes dos Módulos; lote e perto recolhidos em colchetes)',
+    iPerto > -1 && iFila > -1 && iFila < iPerto && iLoteBox > iPerto && iLoteBox < iModulos, `fila=${iFila} perto=${iPerto} lote=${iLoteBox} mod=${iModulos}`);
   check('tela: a aba chama as ações certas (buscarParaLote, salvar, disparar, config)',
     html.includes("api('buscarParaLote'") && html.includes("api('salvarRascunhoLote'")
     && html.includes("api('dispararLote'") && html.includes("api('obterDisparoConfig'")
