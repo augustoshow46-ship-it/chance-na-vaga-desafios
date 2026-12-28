@@ -1816,7 +1816,7 @@ function resumoImportado(meta) {
     // null = ainda não calculado (a bolinha aparece quando o cartão
     // abrir ou o lote administrativo rodar). INTERNO do painel.
     scoreCandidato: (meta.score && typeof meta.score === 'object')
-      ? { score: meta.score.score != null ? meta.score.score : null, explicacao: meta.score.explicacao || '', areaRef: meta.score.areaRef || '', resumoCurto: meta.score.resumoCurto || '', ultimasEmpresas: Array.isArray(meta.score.ultimasEmpresas) ? meta.score.ultimasEmpresas : [] }
+      ? { score: meta.score.score != null ? meta.score.score : null, explicacao: meta.score.explicacao || '', areaRef: meta.score.areaRef || '', resumoCurto: meta.score.resumoCurto || '', ultimasEmpresas: Array.isArray(meta.score.ultimasEmpresas) ? meta.score.ultimasEmpresas : [], areasIndicadas: Array.isArray(meta.score.areasIndicadas) ? meta.score.areasIndicadas : [] }
       : null,
   };
 }
