@@ -127,6 +127,15 @@ if (fs.existsSync(ANTES)) {
     resto = resto.slice(0, a) + resto.slice(b + fins[i].length);
   }
   ok(localizou, 'P34: os 3 acréscimos localizados para a prova de aditividade');
+  // ETAPA 76 (28 dez 2026): o INÍCIO CURTO (nova ordem da aba
+  // Início, Perto/Lote como colchetes inteiros, textos do herói/
+  // fila/módulos em colchetes74 novos) NÃO precisa de desfazer
+  // próprio nesta prova: TODAS as mudanças moram DENTRO da região
+  // da Etapa 62 (removida inteira pelo desfazer62) ou dentro do
+  // script autoupdate-js (removido inteiro pelo desfazer75 — a
+  // troca de VERSAO_PAINEL 74.1 -> 76.1 vai junto). Os colchetes74
+  // novos seguem o formato exato que o desfazer74 desembrulha por
+  // regex genérica antes de a região sumir.
   // ETAPA 75 (28 dez 2026): a ATUALIZAÇÃO AUTOMÁTICA DO PAINEL
   // entrou DEPOIS da Etapa 74 — é um script próprio no fim do
   // corpo (autoupdate-js) e mais nada na página. A prova desfaz
@@ -424,7 +433,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73+74+75), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73+74+75+76), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
