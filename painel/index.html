@@ -5441,17 +5441,28 @@ $('an-conf-outra').addEventListener('click', () => {
       if (!GRAF77.refs || !GRAF77.aplicar || !GRAF77.rec || reduzMovimento) { GRAF77.raf = 0; return; }
       if (!GRAF78.t0) GRAF78.t0 = ts;
       var t = (ts - GRAF78.t0) / 1000;
-      function onda(pts, fase, amp) {
+      function onda(pts, freq, fase, amp, passo) {
         return pts.map(function (p, i) {
-          var y = p.y + Math.sin(t * 1.15 + fase + i * 0.85) * amp;
+          var y = p.y + Math.sin(t * freq + fase + i * passo) * amp;
           if (y > GRAF_GEO.base) y = GRAF_GEO.base;
           if (y < GRAF_GEO.topo) y = GRAF_GEO.topo;
           return { x: p.x, y: y };
         });
       }
-      GRAF77.aplicar(onda(GRAF77.rec, 0, 2.6), onda(GRAF77.av, 2.1, 2.2));
-      var rPonto = 4.5 + Math.sin(t * 1.6) * 0.55;
-      GRAF77.refs.pontos.forEach(function (c) { c.setAttribute('r', rPonto.toFixed(2)); });
+      // ETAPA 78.2 — as DUAS "cobrinhas" visíveis: cada linha respira
+      // com frequência, fase e passo PRÓPRIOS (dessincronizadas), pra
+      // que, mesmo nos dias em que recebidos == avançaram, elas se
+      // separem visualmente na maior parte do ciclo. A azul é mais
+      // grossa (3.5) e desenhada primeiro; a verde (2.5) vai por cima
+      // — quando coincidem, a borda azul aparece em volta da verde.
+      // Os pontos-âncora seguem nos valores REAIS; só a ondulação
+      // decorativa em volta deles muda.
+      GRAF77.aplicar(onda(GRAF77.rec, 1.15, 0, 3.6, 0.85), onda(GRAF77.av, 0.82, 2.4, 3.2, 0.6));
+      GRAF77.refs.pontos.forEach(function (c, k) {
+        var rec = k < 7;
+        var r = (rec ? 5.5 : 4.5) + Math.sin(t * 1.6 + (rec ? 0 : 1.4)) * 0.5;
+        c.setAttribute('r', r.toFixed(2));
+      });
       GRAF77.raf = requestAnimationFrame(grafRespirar);
     }
     var GRAF_GEO = { w: 600, h: 220, esq: 18, dir: 18, topo: 20, base: 196 };
@@ -5484,10 +5495,10 @@ $('an-conf-outra').addEventListener('click', () => {
       }
       return d;
     }
-    function grafPontosHtml(pts, valores, dias, cor, rotulo) {
+    function grafPontosHtml(pts, valores, dias, cor, rotulo, raio) {
       var out = '';
       for (var i = 0; i < 7; i++) {
-        out += '<circle class="graf-ponto" cx="' + pts[i].x.toFixed(1) + '" cy="' + pts[i].y.toFixed(1) + '" r="4.5" fill="#fff" stroke="' + cor + '" stroke-width="2.5" vector-effect="non-scaling-stroke"><title>' + esc(dias[i]) + ': ' + valores[i] + ' ' + rotulo + '</title></circle>';
+        out += '<circle class="graf-ponto" cx="' + pts[i].x.toFixed(1) + '" cy="' + pts[i].y.toFixed(1) + '" r="' + raio + '" fill="#fff" stroke="' + cor + '" stroke-width="2.5" vector-effect="non-scaling-stroke"><title>' + esc(dias[i]) + ': ' + valores[i] + ' ' + rotulo + '</title></circle>';
       }
       return out;
     }
@@ -5524,10 +5535,10 @@ $('an-conf-outra').addEventListener('click', () => {
       box.innerHTML = '<svg viewBox="0 0 ' + g.w + ' ' + g.h + '" preserveAspectRatio="none" aria-hidden="true">'
         + grade
         + '<path class="graf-area" fill="#2E7CF6" opacity="0.10"/>'
-        + '<path class="graf-linha-rec" fill="none" stroke="#2E7CF6" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
+        + '<path class="graf-linha-rec" fill="none" stroke="#2E7CF6" stroke-width="3.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
         + '<path class="graf-linha-av" fill="none" stroke="#22B573" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
-        + grafPontosHtml(deRec, s.rec, s.dias, '#2E7CF6', 'recebidos')
-        + grafPontosHtml(deAv, s.av, s.dias, '#22B573', 'avançaram')
+        + grafPontosHtml(deRec, s.rec, s.dias, '#2E7CF6', 'recebidos', 5.5)
+        + grafPontosHtml(deAv, s.av, s.dias, '#22B573', 'avançaram', 4.5)
         + '</svg>';
       var refs = {
         area: box.querySelector('.graf-area'), rec: box.querySelector('.graf-linha-rec'), av: box.querySelector('.graf-linha-av'),
@@ -6249,7 +6260,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '78.1';
+  var VERSAO_PAINEL = '78.2';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
