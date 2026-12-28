@@ -209,7 +209,7 @@ function scriptMock() {
     if (a === 'me') return R({ ok: true, ident: { nome: 'Recrutador Teste', nomeFantasia: 'Empresa Teste', cnpj: '' }, label: 'Recrutador', role: 'recruiter', temSenhaDiretoria: false, diretoriaDesbloqueada: false, canImportCurriculos: false });
     if (a === 'listParticipants') return R({ ok: true, completos: [], outros: [], soParticiparam: [], soParticiparamTotal: 0 });
     if (a === 'listPendentes') return R({ ok: true, total: 1, itens: [] });
-    if (a === 'resumoInicio') return R({ ok: true, contadores: { novos: 12, emAnalise: 1, entrevistas: 2, pendencias: 1 }, serieSemana: { dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'], recebidos: [4, 6, 3, 5, 2], avancaram: [1, 2, 0, 3, 1], semana: '22/12 a 26/12' }, filaTotal: 12, fila: filaMock });
+    if (a === 'resumoInicio') return R({ ok: true, contadores: { novos: 12, emAnalise: 1, entrevistas: 2, pendencias: 1 }, serieSemana: { dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'], recebidos: [4, 6, 3, 5, 2, 1, 0], avancaram: [1, 2, 0, 3, 1, 0, 0], semana: '22/12 a 28/12' }, filaTotal: 12, fila: filaMock });
     if (a === 'lookupParticipant') return R({ ok: true, participant: participante, cross: { consultedByOthers: [], invites: [], invitedByMe: false, reservation: null, hiring: null, naoContratacao: null, consultations: [] }, myFolders: [], myNote: '', groupAlert: null, groupObservations: [], groupImportAlert: null, curriculo: null, conferenciaCelular: null, curriculoImportado: null, avisosCelular: false });
     return R({ ok: true });
   };
