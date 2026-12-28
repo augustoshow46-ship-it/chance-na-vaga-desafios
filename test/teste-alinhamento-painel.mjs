@@ -10,7 +10,8 @@
 // a Diretoria vira colchete cuja manchete acompanha o estado de
 // #dir-livre ("— desbloqueado ✓"). Listas/resultados e campos de
 // formulário ficam FORA dos colchetes, visíveis como sempre. Prova:
-// - ESTÁTICO: os 20 colchetes74 com marcadores e manchetes certas;
+// - ESTÁTICO: os colchetes74 com marcadores e manchetes certas
+//   (20 na Etapa 74; 23 com a Etapa 76);
 //   nenhum nasce aberto; CSS do padrão com reduced-motion; o
 //   conteúdo original DENTRO de cada corpo (textos-chave e, onde a
 //   casca envolve blocos inteiros, os campos/botões de sempre);
@@ -19,6 +20,14 @@
 //   por vez na mesma tela (Início); trocar de aba recolhe todos;
 //   diretoria: manchete muda quando #dir-livre fica visível;
 //   instalar: o colchete some em modo standalone simulado.
+// ETAPA 76 (28 dez 2026): o Início encurtou e o gráfico subiu —
+// Perto da Vaga e Convite em Lote viraram colchetes INTEIROS (a
+// manchete é o nome do cartão; explicação + campos dentro,
+// idênticos; erro/resultado do Perto FORA do colchete) e os textos
+// do herói, da fila e dos módulos ganharam colchetes próprios
+// (inicio-busca, inicio-fila, inicio-modulos): 23 colchetes74,
+// 19 manchetes "❓ Como funciona". A ordem nova do Início é:
+// herói → contadores → gráfico → fila → perto → lote → módulos.
 // TUDO fictício. Rode: node test/teste-alinhamento-painel.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,9 +53,12 @@ const COLCHETES = [
   ['login-intro', '❓ Como funciona', 'senha forte'],
   ['instalar', '📲 Instalar o Painel no celular', 'id="btnInstalarPainel"'],
   ['dir', '🔒 Nível diretoria', 'id="dir-travado"'],
-  ['inicio-perto', '❓ Como funciona', 'A busca completa, logo de início'],
-  ['inicio-lote', '❓ Como funciona', 'Monte um lote de candidatos'],
+  ['inicio-busca', '❓ Como funciona', 'A busca só localiza'],
+  ['inicio-perto', '📍🔎 Perto da vaga', 'A busca completa, logo de início'],
+  ['inicio-lote', '📣 Convite em lote — WhatsApp · NOVIDADE DE JANEIRO', 'Monte um lote de candidatos'],
   ['inicio-grafico', '❓ Como funciona', 'Atualiza sozinho a cada minuto'],
+  ['inicio-fila', '❓ Como funciona', 'Quem chegou primeiro é atendido primeiro'],
+  ['inicio-modulos', '❓ Como funciona', 'Os módulos de sempre, guardados em grupos'],
   ['curriculos-intro', '❓ Como funciona', 'triagem automática na chegada'],
   ['imp-intro', '❓ Como funciona', 'série IMP'],
   ['imp-master', '❓ Como funciona', 'até 5.000 por operação'],
@@ -64,16 +76,29 @@ const COLCHETES = [
 ];
 
 /* ================= ESTÁTICO ================= */
-check('S1: os 20 colchetes74 existem (marcadores de abre/fecha, um de cada)', COLCHETES.every(([id]) =>
+check('S1: os 23 colchetes74 existem (marcadores de abre/fecha, um de cada)', COLCHETES.every(([id]) =>
   conta(html, `<!-- colchete74:${id} -->`) === 1 && conta(html, `<!-- /colchete74:${id} -->`) === 1 &&
   conta(html, `class="x-colchete" data-colchete74="${id}"`) === 1),
   COLCHETES.filter(([id]) => conta(html, `data-colchete74="${id}"`) < 1).map(([id]) => id).join(','));
-check('S2: manchetes certas em todos (18x "❓ Como funciona" + instalar + diretoria)',
-  conta(html, '❓ Como funciona <span class="col-seta">▾</span>') === 18 &&
+check('S2: manchetes certas em todos (19x "❓ Como funciona" + instalar + diretoria + perto + lote)',
+  conta(html, '❓ Como funciona <span class="col-seta">▾</span>') === 19 &&
   html.includes('📲 Instalar o Painel no celular <span class="col-seta">▾</span>') &&
-  html.includes('<span class="x-dir-manchete">🔒 Nível diretoria</span>'));
+  html.includes('<span class="x-dir-manchete">🔒 Nível diretoria</span>') &&
+  html.includes('📍🔎 Perto da vaga <span class="col-seta">▾</span>') &&
+  html.includes('📣 Convite em lote — WhatsApp · NOVIDADE DE JANEIRO <span class="col-seta">▾</span>'));
 check('S3: nenhum colchete74 nasce aberto e todos os botões nascem com aria-expanded="false"',
-  !html.includes('x-colchete aberto') && conta(html, 'class="x-colchete-btn" type="button" aria-expanded="false"') === 20);
+  !html.includes('x-colchete aberto') && conta(html, 'class="x-colchete-btn" type="button" aria-expanded="false"') === 23);
+check('S17-E76: ordem nova do Início — herói, contadores, GRÁFICO, fila, perto, lote, módulos',
+  idx('id="inicio-busca-box"') > -1 &&
+  idx('id="inicio-busca-box"') < idx('id="inicio-contadores"') &&
+  idx('id="inicio-contadores"') < idx('id="inicio-grafico-box"') &&
+  idx('id="inicio-grafico-box"') < idx('id="inicio-fila-box"') &&
+  idx('id="inicio-fila-box"') < idx('id="inicio-perto-box"') &&
+  idx('id="inicio-perto-box"') < idx('id="inicio-lote-box"') &&
+  idx('id="inicio-lote-box"') < idx('id="inicio-modulos-box"'));
+check('S18-E76: no Início, Perto/Lote NÃO têm mais h2 solto — a manchete do colchete é o título',
+  !html.slice(idx('id="aba-inicio"'), idx('id="aba-lote"')).includes('<h2>📍🔎 Perto da vaga</h2>') &&
+  !html.slice(idx('id="aba-inicio"'), idx('id="aba-lote"')).includes('<h2>📣 Convite em lote'));
 check('S4: CSS genérico no padrão (borda 2px #E1EAF3, topo 6px, manchete 56px, seta que gira, reduced-motion)',
   html.includes('.x-colchete{ border:2px solid #E1EAF3; border-top:6px solid #2E7CF6') &&
   html.includes('.x-colchete-btn{ width:100%; min-height:56px') &&
@@ -169,22 +194,34 @@ try {
     await page.type('#senha', '000000');
     await page.click('#btn-entrar');
     await esperar(1300);
-    const ini = await page.evaluate(() => ['inicio-perto', 'inicio-lote', 'inicio-grafico'].map((id) => {
+    const ini = await page.evaluate(() => ['inicio-busca', 'inicio-perto', 'inicio-lote', 'inicio-grafico', 'inicio-fila', 'inicio-modulos'].map((id) => {
       const c = document.querySelector(`[data-colchete74="${id}"]`);
       return c ? c.classList.contains('aberto') : null;
     }));
-    check('N3: no Início, os 3 colchetes74 novos nascem recolhidos', ini.every((x) => x === false), JSON.stringify(ini));
+    check('N3: no Início, os 6 colchetes74 nascem recolhidos', ini.every((x) => x === false), JSON.stringify(ini));
     await page.evaluate(() => { document.querySelector('[data-colchete74="inicio-perto"] .x-colchete-btn').click(); });
     await esperar(200);
     await page.evaluate(() => { document.querySelector('[data-colchete74="inicio-lote"] .x-colchete-btn').click(); });
     await esperar(200);
     const umPorVez = await page.evaluate(() => ['inicio-perto', 'inicio-lote', 'inicio-grafico'].map((id) => document.querySelector(`[data-colchete74="${id}"]`).classList.contains('aberto')));
     check('N4: um aberto por vez na mesma tela — abrir o do Lote recolhe o Perto da Vaga', umPorVez[0] === false && umPorVez[1] === true && umPorVez[2] === false, JSON.stringify(umPorVez));
-    const pertoFora = await page.evaluate(() => {
+    const pertoDentro = await page.evaluate(() => {
       const c = document.querySelector('[data-colchete74="inicio-perto"]');
-      return { cargoFora: !c.contains(document.getElementById('perto-cargo')), cepFora: !c.contains(document.getElementById('perto-cep')) };
+      return {
+        cargoDentro: c.contains(document.getElementById('perto-cargo')),
+        cepDentro: c.contains(document.getElementById('perto-cep')),
+        botaoDentro: c.contains(document.getElementById('btn-perto-buscar')),
+        resultadoFora: !c.contains(document.getElementById('perto-resultado')),
+        erroFora: !c.contains(document.getElementById('perto-erro')),
+      };
     });
-    check('N5: campos do Perto da Vaga continuam FORA do colchete (só o texto entrou)', pertoFora.cargoFora && pertoFora.cepFora, JSON.stringify(pertoFora));
+    check('N5-E76: campos e botão do Perto da Vaga DENTRO do colchete; erro/resultado FORA (padrão da Etapa 73)',
+      pertoDentro.cargoDentro && pertoDentro.cepDentro && pertoDentro.botaoDentro && pertoDentro.resultadoFora && pertoDentro.erroFora, JSON.stringify(pertoDentro));
+    const loteDentro = await page.evaluate(() => {
+      const c = document.querySelector('[data-colchete74="inicio-lote"]');
+      return c.contains(document.getElementById('inicio-lote-ir'));
+    });
+    check('N5b-E76: o botão "Montar um lote" mora DENTRO do colchete do Convite em Lote', loteDentro === true);
     await page.screenshot({ path: path.join(CAP_DIR, 'teste-alinhamento-inicio-390.png'), fullPage: true });
     // diretoria: manchete acompanha #dir-livre
     const dirAntes = await page.evaluate(() => document.querySelector('.x-dir-manchete').textContent.trim());
