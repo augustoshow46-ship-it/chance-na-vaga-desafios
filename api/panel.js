@@ -1759,6 +1759,34 @@ async function registrarCodigo(codigo, origem) {
   // SET NX: se o código já foi emitido alguma vez (mesmo excluído), não reemite.
   return kvCmd(['SET', `panel:code:${codigo}`, JSON.stringify({ issuedAt: now(), origem }), 'NX']);
 }
+// ÍNDICE POR CELULAR (panel:bycel) — CORREÇÃO DE CAPACIDADE (28 dez
+// 2026): com a morte da varredura do concluirEnvio (api/participante.js),
+// o bycel virou a ÚNICA porta de "mesmo celular = mesmo código" — então
+// TODO nascimento de participante alimenta o índice: o concluirEnvio e
+// a volta validada (api/participante.js) já gravavam; o syncParticipants
+// (Forms/planilha) NÃO gravava e passou a gravar via este ajudante; a
+// base antiga foi completada uma vez pela ação backfillBycel.
+// Regra de escrita (a mesma nos dois lugares): NUNCA rouba apontamento
+// VÁLIDO de outro código — se a chave já aponta para um registro cujo
+// celular normalizado É aquela chave, ela fica (duplicidade real de
+// número na base: o primeiro indexado vence, como a varredura antiga
+// já fazia por ordem arbitrária do conjunto). Apontamento VELHO (o
+// registro alvo mudou de número ou sumiu) é corrigido para quem casa.
+// Devolve: 'gravado' | 'ja-ok' | 'corrigido' | 'conflito' | 'sem-numero'.
+async function apontarBycel(codigo, celularBruto) {
+  const chave = soDigitos(celularBruto);
+  if (!chave || chave.length < 10) return 'sem-numero';
+  const atual = await kvCmd(['GET', `panel:bycel:${chave}`]);
+  if (atual && String(atual) === String(codigo)) return 'ja-ok';
+  if (atual) {
+    const alvo = await getParticipant(String(atual));
+    if (alvo && soDigitos(alvo.celular) === chave) return 'conflito';
+    await kvCmd(['SET', `panel:bycel:${chave}`, String(codigo)]);
+    return 'corrigido';
+  }
+  await kvCmd(['SET', `panel:bycel:${chave}`, String(codigo)]);
+  return 'gravado';
+}
 
 // ------------------------------------------------- exclusão pelo painel (item 13)
 // Exclusão DEFINITIVA de participante disparada do PAINEL (nível
@@ -2699,7 +2727,7 @@ module.exports = async (req, res) => {
     }
 
     // --- rotas de administração do sistema (seed/sync), protegidas pela PANEL_API_KEY
-    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos' || action === 'reprocessarCurriculos' || action === 'estatisticasPendentes' || action === 'recalcularScores') {
+    if (action === 'seedUsers' || action === 'syncParticipants' || action === 'listTombstones' || action === 'backfillHashImportados' || action === 'semearRegistroExcluidos' || action === 'reprocessarCurriculos' || action === 'estatisticasPendentes' || action === 'recalcularScores' || action === 'backfillBycel') {
       const key = req.headers['x-panel-key'] || '';
       const expected = process.env.PANEL_API_KEY || '';
       if (!expected) return send(503, { error: 'PANEL_API_KEY não configurada na Vercel.' });
@@ -2718,6 +2746,35 @@ module.exports = async (req, res) => {
         const stats = (await kvGetJson(`panel:pendstats:${diaPed}`, null)) || { recebidos: 0, barrados: 0, corrigidos: 0, desistencias: 0, expirados: 0 };
         const pendentesAgora = (await kvCmd(['SMEMBERS', 'panel:pend:index'])).length;
         return send(200, { ok: true, dia: diaPed, ...stats, pendentesAgora });
+      }
+
+      if (action === 'backfillBycel') {
+        // BACKFILL DO ÍNDICE POR CELULAR (CORREÇÃO DE CAPACIDADE,
+        // 28 dez 2026) — manutenção ÚNICA (rodar uma vez após a
+        // publicação; rodar de novo é inofensivo, tudo cai em 'ja-ok'):
+        // a base antiga nasceu sem panel:bycel para quem veio do
+        // sync (Forms/planilha). Esta ação varre o índice geral UMA
+        // vez — na manutenção, não no envio — e aponta cada celular
+        // normalizado para o seu código, pela regra do apontarBycel
+        // (nunca rouba apontamento válido; corrige o velho; conta o
+        // conflito real sem tocar). Lápide NÃO ganha índice: excluído
+        // segue fora (a exclusão apaga o bycel; aqui ele não renasce).
+        const codigos = (await kvCmd(['SMEMBERS', 'panel:participants:index'])) || [];
+        const contagem = { gravados: 0, jaOk: 0, corrigidos: 0, conflitos: 0, semNumero: 0, lapides: 0 };
+        for (const bruto of codigos) {
+          const codigo = codigoNumerico(bruto);
+          if (!codigo) continue;
+          const p = await getParticipant(codigo);
+          if (!p) continue;
+          if (await isTombstoned(codigo, p.celular)) { contagem.lapides++; continue; }
+          const r = await apontarBycel(codigo, p.celular);
+          if (r === 'gravado') contagem.gravados++;
+          else if (r === 'ja-ok') contagem.jaOk++;
+          else if (r === 'corrigido') contagem.corrigidos++;
+          else if (r === 'conflito') contagem.conflitos++;
+          else contagem.semNumero++;
+        }
+        return send(200, { ok: true, total: codigos.length, ...contagem });
       }
 
       if (action === 'recalcularScores') {
@@ -2911,6 +2968,23 @@ module.exports = async (req, res) => {
           const atual = (await getParticipant(codigo)) || {};
           await kvSetJson(`panel:participant:${codigo}`, { ...atual, ...r, codigo });
           await kvCmd(['SADD', 'panel:participants:index', codigo]);
+          // ÍNDICE POR CELULAR (CORREÇÃO DE CAPACIDADE, 28 dez 2026):
+          // quem nasce/atualiza pelo sync (Forms/planilha-mestre)
+          // entra no panel:bycel — é ele que o concluirEnvio consulta
+          // desde que a varredura morreu. Sem isto, o participante do
+          // sync reenviaria pela ferramenta e ganharia um código
+          // NOVO (duplicado). Se o número MUDOU neste upsert, o
+          // apontamento do número antigo sai (só se ainda for dele).
+          const celMesclado = r.celular != null ? r.celular : atual.celular;
+          await apontarBycel(codigo, celMesclado);
+          const celAntigo = soDigitos(atual.celular);
+          const celNovoChave = soDigitos(celMesclado);
+          if (celAntigo && celAntigo !== celNovoChave) {
+            const donoAntigo = await kvCmd(['GET', `panel:bycel:${celAntigo}`]);
+            if (donoAntigo && String(donoAntigo) === String(codigo)) {
+              await kvCmd(['DEL', `panel:bycel:${celAntigo}`]);
+            }
+          }
           await registrarCodigo(codigo, 'sync');
           // Histórico de participações do código (a Área do Participante mostra
           // todas as áreas/datas/pontuações, não só o registro mais recente).
