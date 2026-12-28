@@ -225,7 +225,19 @@ const PAGINAS = [
     // script de sempre) e sem remover id nenhum: a grade de módulos
     // virou colchetes por CLASSE (data-colchete), destinos intactos.
     'inicio-grafico-box', 'grafico-semana', 'grafico-barras', 'grafico-atualizado',
-    'nav-movel', 'nav-mais-folha', 'nav-mais-lista', 'nav-mais-fechar'] },
+    'nav-movel', 'nav-mais-folha', 'nav-mais-lista', 'nav-mais-fechar',
+    // ETAPA 73 (28 dez 2026): os COLCHETES DA ABA CONSULTAR somam
+    // a camada consulta-colchetes-css — o registro neste guarda
+    // faltava desde a etapa (a suíte das cópias de trabalho não
+    // enxergava a falha porque o caminho da subida não resolvia);
+    // registrado na Etapa 75, só no teste, sem mexer na página.
+    'consulta-colchetes-css',
+    // ETAPA 75 (28 dez 2026, ordem do Augusto): a ATUALIZAÇÃO
+    // AUTOMÁTICA DO PAINEL soma só o script autoupdate-js no fim
+    // do corpo (o aviso autoupdate-aviso é criado em tempo de
+    // execução, não é id estático) e o arquivo painel/versao.json
+    // fora da página. Estritamente aditivo, nenhum id removido.
+    'autoupdate-js'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {
