@@ -410,6 +410,7 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
 .score-legenda .pt-sem{color:#9FB0BF}
 .score-detalhe-titulo{font-weight:800;color:#102D50;margin-bottom:2px}
 .score-empresas{margin-top:6px;font-size:13.5px;color:#174B83}
+.score-areas{margin-top:6px;font-size:13.5px;color:#174B83}
 /* Na fila do Início (celular), dados + coluna + botão "Abrir ficha"
    disputam a mesma linha e espremiam o nome: o botão desce pra
    segunda linha e os dados ganham o espaço que sobra. */
@@ -2686,7 +2687,12 @@ function scoreExplicaHtml(sc) {
   // teve certeza (sem certeza, a linha some; nunca inventa).
   const emp = (Array.isArray(sc.ultimasEmpresas) && sc.ultimasEmpresas.length)
     ? `<div class="score-empresas">🏢 Últimas empresas: ${sc.ultimasEmpresas.map((e) => esc(e)).join(' · ')}</div>` : '';
-  return `<div class="score-explica escondido"><div class="score-detalhe-titulo">Maiores detalhes do perfil</div>${esc(sc.explicacao || '')}${emp}<br><span class="muted">Leitura automática do currículo — o score é só um apoio e não é corte: confira sempre o currículo.</span></div>`;
+  // ETAPA 79: linha das ÁREAS INDICADAS (últimos ~3 anos de
+  // experiência, motor score-v3) — SÓ quando o motor encontrou
+  // evidência recente; sem evidência, a linha some (nunca chuta).
+  const areas = (Array.isArray(sc.areasIndicadas) && sc.areasIndicadas.length)
+    ? `<div class="score-areas">🎯 Áreas indicadas: ${sc.areasIndicadas.map((a) => esc(a.area || '') + ((a.relacionadas || []).length ? ` (${a.relacionadas.map((r) => esc(r)).join(', ')})` : '')).join(' · ')}</div>` : '';
+  return `<div class="score-explica escondido"><div class="score-detalhe-titulo">Maiores detalhes do perfil</div>${esc(sc.explicacao || '')}${emp}${areas}<br><span class="muted">Leitura automática do currículo — o score é só um apoio e não é corte: confira sempre o currículo.</span></div>`;
 }
 function alternarScoreExplica(btn) {
   const cont = btn.closest('.participante, .cartao-leve') || btn.parentElement;
@@ -6260,7 +6266,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '78.2';
+  var VERSAO_PAINEL = '79.1';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
