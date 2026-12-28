@@ -862,6 +862,15 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
          e a grade de módulos que NAVEGA pras abas de sempre. Nenhum
          conteúdo duplicado: nada aqui repete lista de outra aba. -->
     <div id="aba-inicio">
+    <!-- ETAPA 76 — INÍCIO CURTO E GRÁFICO NO TOPO (28 dez 2026,
+         ordem do Augusto: "o gráfico tá lá em baixo" e "2 km de
+         textos"): nova ordem da aba — herói, CONTADORES, GRÁFICO
+         logo depois dos contadores, fila, e Perto da Vaga + Convite
+         em Lote RECOLHIDOS em colchetes (manchete de fora, campos
+         dentro, idênticos; erro/resultado do Perto fora do
+         colchete). Textos longos do herói, da fila e dos módulos
+         guardados em colchetes "❓ Como funciona". Nenhum conteúdo,
+         campo, botão ou função removido: só ordem e guarda. -->
       <div class="cartao" id="inicio-busca-box">
         <h2>🏠 Início</h2>
         <button id="btn-maga-inicio" type="button">🎙️ Falar com a Maga</button>
@@ -873,60 +882,14 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
         <p id="busca-inicio-status" class="voz-status" aria-live="polite"></p>
         <div id="busca-inicio-erro"></div>
         <button id="inicio-cep-link" type="button">+ Consulta avançada por CEP</button>
-        <p class="muted" style="margin:2px 0 0">A busca só localiza: o cartão do candidato só abre — e só registra a sua consulta — quando você tocar em abrir a ficha, como sempre.</p>
-      </div>
-      <!-- ETAPA 68 — BUSCA COMBINADA "PERTO DA VAGA" (ordem do
-           Augusto em 27 dez 2026, Missão 1): CEP da vaga + distância
-           máxima + cargo/profissão, tudo junto numa busca só, logo
-           no Início. A ação é a buscarCepCargo do servidor; a mesma
-           busca mora também na aba Consultar, no cartão de
-           proximidade (Passo 2). -->
-      <div class="cartao" id="inicio-perto-box">
-        <h2>📍🔎 Perto da vaga</h2>
-        <!-- colchete74:inicio-perto -->
-<div class="x-colchete" data-colchete74="inicio-perto">
+        <!-- colchete74:inicio-busca -->
+<div class="x-colchete" data-colchete74="inicio-busca">
 <button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
 <div class="x-colchete-corpo">
-<p class="muted" style="margin-top:0">A busca completa, logo de início: digite o <strong>cargo</strong>, o <strong>CEP da vaga</strong> e a <strong>distância máxima</strong> — eu junto os três e mostro quem tem aquele cargo e mora perto. Procura nos currículos <strong>recepcionados</strong> e <strong>importados</strong> ao mesmo tempo. Sem CEP, busco só pelo cargo; sem distância, vale qualquer distância.</p>
+<p class="muted" style="margin:2px 0 0">A busca só localiza: o cartão do candidato só abre — e só registra a sua consulta — quando você tocar em abrir a ficha, como sempre.</p>
 </div>
 </div>
-<!-- /colchete74:inicio-perto -->
-        <label for="perto-cargo">💼 Cargo ou profissão</label>
-        <input id="perto-cargo" autocomplete="off" placeholder="Ex.: agente de cobrança, recepcionista…" />
-        <label for="perto-cep">📍 CEP da vaga (onde a pessoa vai trabalhar)</label>
-        <input id="perto-cep" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01311-200" />
-        <label>📏 Distância máxima da casa do candidato</label>
-        <div id="perto-raios">
-          <button type="button" data-raio="5">5 km</button>
-          <button type="button" data-raio="10">10 km</button>
-          <button type="button" data-raio="20">20 km</button>
-          <button type="button" data-raio="30">30 km</button>
-          <button type="button" data-raio="50">50 km</button>
-          <button type="button" data-raio="" class="ativa">Qualquer distância</button>
-        </div>
-        <div class="perto-raio-linha">
-          <input id="perto-raio" type="number" min="1" max="2000" step="1" placeholder="Qualquer distância" />
-          <span class="fixo">km</span>
-        </div>
-        <button id="btn-perto-buscar" class="dourado" type="button">🔎 Buscar perto da vaga</button>
-        <div id="perto-erro"></div>
-        <div id="perto-resultado"></div>
-      </div>
-      <!-- ETAPA 71 — DESTAQUE DO CONVITE EM LOTE no Início (ordem do
-           Augusto em 27 dez 2026): o cantinho novo aparece logo de
-           início; a tela completa mora na aba "📣 Convite em lote".
-           O disparo nasce TRAVADO — só o Augusto libera, em janeiro. -->
-      <div class="cartao" id="inicio-lote-box">
-        <h2>📣 Convite em lote — WhatsApp <span class="lote-selo">NOVIDADE DE JANEIRO</span></h2>
-        <!-- colchete74:inicio-lote -->
-<div class="x-colchete" data-colchete74="inicio-lote">
-<button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
-<div class="x-colchete-corpo">
-<p class="muted" style="margin-top:0">Monte um lote de candidatos por <strong>cargo</strong>, <strong>distância da vaga</strong> e <strong>faixa etária</strong>, escreva a mensagem de convite para a entrevista e <strong>salve o lote pronto</strong>. O disparo em massa pelo WhatsApp é a novidade de janeiro: ele fica <strong>travado</strong> até o Augusto liberar.</p>
-</div>
-</div>
-<!-- /colchete74:inicio-lote -->
-        <button id="inicio-lote-ir" class="dourado" type="button">📣 Montar um lote de convites</button>
+<!-- /colchete74:inicio-busca -->
       </div>
       <div class="inicio-contadores" id="inicio-contadores">
         <button class="inicio-contador novos" id="btn-cont-novos" type="button"><span class="num" id="cont-novos">–</span><span class="rot">🟦 Novos</span></button>
@@ -956,7 +919,14 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
       </div>
       <div class="cartao" id="inicio-fila-box">
         <h2>📋 Fila de trabalho</h2>
-        <p class="muted" style="margin-top:0">Quem chegou primeiro é atendido primeiro: participantes que <strong>ainda ninguém abriu</strong>, em ordem de chegada.</p>
+        <!-- colchete74:inicio-fila -->
+<div class="x-colchete" data-colchete74="inicio-fila">
+<button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
+<div class="x-colchete-corpo">
+<p class="muted" style="margin-top:0">Quem chegou primeiro é atendido primeiro: participantes que <strong>ainda ninguém abriu</strong>, em ordem de chegada.</p>
+</div>
+</div>
+<!-- /colchete74:inicio-fila -->
         <div class="linha" style="align-items:center">
           <span id="fila-info" class="muted" style="flex:1 1 auto"></span>
           <button id="fila-ordem" type="button">Mais antigos primeiro ▾</button>
@@ -964,9 +934,67 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
         <div id="fila-lista"></div>
         <button id="fila-mais" type="button" class="escondido">Ver mais</button>
       </div>
+      <!-- ETAPA 68 — BUSCA COMBINADA "PERTO DA VAGA" (ordem do
+           Augusto em 27 dez 2026, Missão 1): CEP da vaga + distância
+           máxima + cargo/profissão, tudo junto numa busca só, logo
+           no Início. A ação é a buscarCepCargo do servidor; a mesma
+           busca mora também na aba Consultar, no cartão de
+           proximidade (Passo 2). -->
+      <div class="cartao" id="inicio-perto-box">
+        <!-- colchete74:inicio-perto -->
+<div class="x-colchete" data-colchete74="inicio-perto">
+<button class="x-colchete-btn" type="button" aria-expanded="false">📍🔎 Perto da vaga <span class="col-seta">▾</span></button>
+<div class="x-colchete-corpo">
+<p class="muted" style="margin-top:0">A busca completa, logo de início: digite o <strong>cargo</strong>, o <strong>CEP da vaga</strong> e a <strong>distância máxima</strong> — eu junto os três e mostro quem tem aquele cargo e mora perto. Procura nos currículos <strong>recepcionados</strong> e <strong>importados</strong> ao mesmo tempo. Sem CEP, busco só pelo cargo; sem distância, vale qualquer distância.</p>
+        <label for="perto-cargo">💼 Cargo ou profissão</label>
+        <input id="perto-cargo" autocomplete="off" placeholder="Ex.: agente de cobrança, recepcionista…" />
+        <label for="perto-cep">📍 CEP da vaga (onde a pessoa vai trabalhar)</label>
+        <input id="perto-cep" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01311-200" />
+        <label>📏 Distância máxima da casa do candidato</label>
+        <div id="perto-raios">
+          <button type="button" data-raio="5">5 km</button>
+          <button type="button" data-raio="10">10 km</button>
+          <button type="button" data-raio="20">20 km</button>
+          <button type="button" data-raio="30">30 km</button>
+          <button type="button" data-raio="50">50 km</button>
+          <button type="button" data-raio="" class="ativa">Qualquer distância</button>
+        </div>
+        <div class="perto-raio-linha">
+          <input id="perto-raio" type="number" min="1" max="2000" step="1" placeholder="Qualquer distância" />
+          <span class="fixo">km</span>
+        </div>
+        <button id="btn-perto-buscar" class="dourado" type="button">🔎 Buscar perto da vaga</button>
+</div>
+</div>
+<!-- /colchete74:inicio-perto -->
+        <div id="perto-erro"></div>
+        <div id="perto-resultado"></div>
+      </div>
+      <!-- ETAPA 71 — DESTAQUE DO CONVITE EM LOTE no Início (ordem do
+           Augusto em 27 dez 2026): o cantinho novo aparece logo de
+           início; a tela completa mora na aba "📣 Convite em lote".
+           O disparo nasce TRAVADO — só o Augusto libera, em janeiro. -->
+      <div class="cartao" id="inicio-lote-box">
+        <!-- colchete74:inicio-lote -->
+<div class="x-colchete" data-colchete74="inicio-lote">
+<button class="x-colchete-btn" type="button" aria-expanded="false">📣 Convite em lote — WhatsApp · NOVIDADE DE JANEIRO <span class="col-seta">▾</span></button>
+<div class="x-colchete-corpo">
+<p class="muted" style="margin-top:0">Monte um lote de candidatos por <strong>cargo</strong>, <strong>distância da vaga</strong> e <strong>faixa etária</strong>, escreva a mensagem de convite para a entrevista e <strong>salve o lote pronto</strong>. O disparo em massa pelo WhatsApp é a novidade de janeiro: ele fica <strong>travado</strong> até o Augusto liberar.</p>
+        <button id="inicio-lote-ir" class="dourado" type="button">📣 Montar um lote de convites</button>
+</div>
+</div>
+<!-- /colchete74:inicio-lote -->
+      </div>
       <div class="cartao" id="inicio-modulos-box">
         <h2>🧭 Módulos</h2>
-        <p class="muted" style="margin-top:0">Os módulos de sempre, guardados em grupos: toque num grupo para abrir — os outros recolhem sozinhos.</p>
+        <!-- colchete74:inicio-modulos -->
+<div class="x-colchete" data-colchete74="inicio-modulos">
+<button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
+<div class="x-colchete-corpo">
+<p class="muted" style="margin-top:0">Os módulos de sempre, guardados em grupos: toque num grupo para abrir — os outros recolhem sozinhos.</p>
+</div>
+</div>
+<!-- /colchete74:inicio-modulos -->
         <div class="inicio-grade" id="inicio-grade">
           <div class="inicio-colchete" data-colchete>
             <button class="inicio-colchete-btn" type="button" aria-expanded="false">📄 Currículos e triagem <span class="col-seta">▾</span></button>
@@ -5831,7 +5859,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '74.1';
+  var VERSAO_PAINEL = '76.1';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
