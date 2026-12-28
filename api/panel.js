@@ -1365,7 +1365,7 @@ function marcaDoCurriculo(cvMeta) {
   return String(cvMeta.hashConteudo || `${cvMeta.guardadoEm || ''}|${cvMeta.tamanhoBytes || 0}`);
 }
 function scoreInfoDeCalculo(r) {
-  if (!r) return { score: null, explicacao: '', areaRef: '', resumoCurto: '', ultimasEmpresas: [] };
+  if (!r) return { score: null, explicacao: '', areaRef: '', resumoCurto: '', ultimasEmpresas: [], areasIndicadas: [] };
   return {
     score: r.score != null ? r.score : null,
     explicacao: r.explicacao || '',
@@ -1375,10 +1375,15 @@ function scoreInfoDeCalculo(r) {
     // quem não conhece ignora; sem leitura = resumo '' e lista [].
     resumoCurto: r.resumoCurto || '',
     ultimasEmpresas: Array.isArray(r.ultimasEmpresas) ? r.ultimasEmpresas : [],
+    // ETAPA 79: áreas indicadas do motor v3 — onde o candidato mais
+    // atuou nos últimos ~3 anos ([{area, relacionadas}]). Aditivo;
+    // sem evidência recente = lista vazia e nada aparece no cartão.
+    areasIndicadas: Array.isArray(r.areasIndicadas) ? r.areasIndicadas : [],
   };
 }
 // Reembala um score guardado (cache KV do participante ou meta do
-// importado) no formato das respostas — com os campos da Etapa 78.
+// importado) no formato das respostas — com os campos das Etapas
+// 78 (resumo/empresas) e 79 (áreas indicadas).
 function scoreInfoGuardado(g) {
   if (!g) return null;
   return {
@@ -1387,10 +1392,11 @@ function scoreInfoGuardado(g) {
     areaRef: g.areaRef || '',
     resumoCurto: g.resumoCurto || '',
     ultimasEmpresas: Array.isArray(g.ultimasEmpresas) ? g.ultimasEmpresas : [],
+    areasIndicadas: Array.isArray(g.areasIndicadas) ? g.areasIndicadas : [],
   };
 }
 // Participante: devolve { score, explicacao, areaRef, resumoCurto,
-// ultimasEmpresas } ou null (sem
+// ultimasEmpresas, areasIndicadas } ou null (sem
 // currículo). opts.calcular=false => só o cache (listas que varrem a
 // base inteira não disparam cálculo em massa).
 async function obterScoreParticipante(codigo, p, cvMeta, opts = {}) {
