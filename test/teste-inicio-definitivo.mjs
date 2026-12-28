@@ -66,9 +66,9 @@ check('S5: ajuda (?) substitui os "Como funciona" do Início — 4 botões, 4 pa
   ['ajuda-grafico', 'ajuda-busca', 'ajuda-fila', 'ajuda-modulos'].every((id) => conta(html, `id="${id}"`) === 1) &&
   html.includes('A busca só localiza') && html.includes('Quem chegou primeiro é atendido primeiro') &&
   html.includes('Atualiza sozinho a cada minuto'));
-check('S6: ids novos da etapa uma vez cada; versão 78.2 na página e no versao.json',
+check('S6: ids novos da etapa uma vez cada; versão 79.1 na página e no versao.json',
   ['inicio-ola', 'inicio-ola-nome', 'inicio-ola-empresa', 'grafico-linhas', 'grafico-eixo', 'fila-pilula', 'inicio-empresas-box', 'inicio-maga-box', 'mais-conta', 'mais-instalar', 'aba-mais-btn', 'inicio-definitivo-css'].every((id) => conta(html, `id="${id}"`) === 1) &&
-  html.includes("var VERSAO_PAINEL = '78.2'") && JSON.parse(versaoJson).versao === '78.2');
+  html.includes("var VERSAO_PAINEL = '79.1'") && JSON.parse(versaoJson).versao === '79.1');
 check('S7: instalar some pelo #mais-instalar (standalone/appinstalled) e a diretoria segue com a manchete viva',
   html.includes("getElementById('mais-instalar')") && conta(html, 'casca77.hidden = true') === 2 &&
   html.includes('new MutationObserver(atualizarMancheteDir)'));
