@@ -47,7 +47,7 @@ function check(nome, cond, extra = '') {
 }
 
 /* ================= A) MOTOR ================= */
-check('A1: versão do motor registrada', motor.VERSAO_MOTOR === 'score-v1', motor.VERSAO_MOTOR);
+check('A1: versão do motor registrada', motor.VERSAO_MOTOR === 'score-v2', motor.VERSAO_MOTOR);
 const ENCHE = 'Atendimento cordial aos pacientes, organizacao da agenda da clinica, confirmacao de consultas por telefone e WhatsApp, cadastro de pacientes no sistema, emissao de guias, arquivo de prontuarios e apoio a equipe medica nas rotinas diarias da recepcao da clinica.';
 const TXT_DIRETA = [
   'Score Direta Teste', 'Objetivo: Recepcionista', 'Experiência profissional',
@@ -207,7 +207,7 @@ await painel('saveIdentification', { token: tokAugusto, ...identDe('Augusto Test
 let r = await painel('lookupParticipant', { token: tokDanilo, codigo: '7001' });
 check('B1: abrir o cartão da direta calcula o score (>= 45) com explicação e área', r.status === 200 && r.data.scoreCandidato && r.data.scoreCandidato.score >= 45 && /Score \d+:/.test(r.data.scoreCandidato.explicacao) && r.data.scoreCandidato.areaRef.length > 0, `status=${r.status} ${JSON.stringify(r.data.scoreCandidato)}`);
 const score7001 = r.data.scoreCandidato.score;
-check('B2: o cache panel:score:7001 nasceu com a versão do motor', Boolean(KV.get('panel:score:7001')) && JSON.parse(KV.get('panel:score:7001').value).v === 'score-v1');
+check('B2: o cache panel:score:7001 nasceu com a versão do motor', Boolean(KV.get('panel:score:7001')) && JSON.parse(KV.get('panel:score:7001').value).v === 'score-v2');
 r = await painel('lookupParticipant', { token: tokDanilo, codigo: '7001' });
 check('B3: 2ª abertura devolve o MESMO score (cache)', r.status === 200 && r.data.scoreCandidato.score === score7001, JSON.stringify(r.data.scoreCandidato));
 r = await painel('lookupParticipant', { token: tokDanilo, codigo: '7002' });
@@ -266,7 +266,7 @@ check('C2: antes de abrir, a lista do importado ainda pode vir sem bolinha (scor
 r = await painel('registrarConsultaImportado', { token: tokDanilo, id: impDireta.id });
 check('C3: abrir o cartão do importado calcula o score (>= 45) com área de referência', r.status === 200 && r.data.curriculoImportado && r.data.curriculoImportado.scoreCandidato && r.data.curriculoImportado.scoreCandidato.score >= 45 && r.data.curriculoImportado.scoreCandidato.areaRef.length > 0, `status=${r.status} ${JSON.stringify(r.data.curriculoImportado && r.data.curriculoImportado.scoreCandidato)}`);
 const metaImp = await curriculo.lerMetaCurriculoImportado(impDireta.id);
-check('C4: o score ficou GRAVADO NA META do importado', Boolean(metaImp && metaImp.score && metaImp.score.v === 'score-v1' && metaImp.score.score >= 45), JSON.stringify(metaImp && metaImp.score));
+check('C4: o score ficou GRAVADO NA META do importado', Boolean(metaImp && metaImp.score && metaImp.score.v === 'score-v2' && metaImp.score.score >= 45), JSON.stringify(metaImp && metaImp.score));
 r = await painel('listCurriculosImportados', { token: tokDanilo, busca: '', uf: '' });
 const listaImpDireta2 = (r.data.itens || []).find((x) => x.codigo === impDireta.codigo);
 check('C5: depois do cálculo, a LISTA do importado já traz a bolinha da meta', Boolean(listaImpDireta2 && listaImpDireta2.scoreCandidato && listaImpDireta2.scoreCandidato.score >= 45), JSON.stringify(listaImpDireta2 && listaImpDireta2.scoreCandidato));
@@ -311,7 +311,7 @@ check('F1: a página tem o CSS da bolinha com as 4 faixas aprovadas', htmlPainel
 check('F2: helpers da bolinha existem (cartão = botão, lista = mini)', htmlPainel.includes('function bolinhaScoreHtml') && htmlPainel.includes('function bolinhaScoreListaHtml') && htmlPainel.includes('function scoreExplicaHtml') && htmlPainel.includes('function alternarScoreExplica'));
 check('F3: o cartão leve mostra a bolinha ao lado da área + a salvaguarda', htmlPainel.includes("bolinhaScoreHtml(ctx.score, { botao: true })") && htmlPainel.includes('o score é só um apoio e não é corte'));
 check('F4: o cartão do importado mostra 🎯 + bolinha', htmlPainel.includes('bolinhaScoreHtml(m.scoreCandidato, { botao: true })'));
-check('F5: as listas usam a mini-bolinha (participante, importado, CEP, fila, vagas)', (htmlPainel.match(/bolinhaScoreListaHtml\(/g) || []).length >= 6, `ocorrências=${(htmlPainel.match(/bolinhaScoreListaHtml\(/g) || []).length}`);
+check('F5: as listas usam a COLUNA SCORE da Etapa 78 (participante, importado, CEP, currículos, fila) com resumo e legenda', (htmlPainel.match(/scoreColunaHtml\(/g) || []).length >= 6 && (htmlPainel.match(/scoreResumoHtml\(/g) || []).length >= 6 && (htmlPainel.match(/scoreLegendaHtml\(/g) || []).length >= 5, `coluna=${(htmlPainel.match(/scoreColunaHtml\(/g) || []).length} resumo=${(htmlPainel.match(/scoreResumoHtml\(/g) || []).length} legenda=${(htmlPainel.match(/scoreLegendaHtml\(/g) || []).length}`);
 check('F6: consultar() passa o score pro cartão (score: r.scoreCandidato)', htmlPainel.includes('score: r.scoreCandidato || null'));
 
 console.log(`\n== SCORE DO CANDIDATO: ${pass} PASS · ${fail} FAIL ==`);
