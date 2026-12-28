@@ -272,8 +272,8 @@ check('buscarPorCep de sempre: dentro tem 7001 E 7002 (sem filtro de cargo)', r.
   const iGrafico = html.indexOf('id="inicio-grafico-box"');
   const iFila = html.indexOf('id="inicio-fila-box"');
   const iLoteBox = html.indexOf('id="inicio-lote-box"');
-  check('tela: cartão Perto da vaga na aba Início, na ordem nova da Etapa 76 (herói, contadores, gráfico, fila, PERTO, lote)',
-    iBuscaBox > -1 && iBuscaBox < iContadores && iContadores < iGrafico && iGrafico < iFila && iFila < iPerto && iPerto < iLoteBox,
+  check('tela: cartão Perto da vaga na aba Início, na ordem definitiva da Etapa 77 (contadores, gráfico, BUSCA, fila, PERTO, lote)',
+    iContadores > -1 && iContadores < iGrafico && iGrafico < iBuscaBox && iBuscaBox < iFila && iFila < iPerto && iPerto < iLoteBox,
     `busca=${iBuscaBox} cont=${iContadores} graf=${iGrafico} fila=${iFila} perto=${iPerto} lote=${iLoteBox}`);
   check('tela: campos grandes do cartão (cargo, CEP, distância, botão, resultado) — uma vez cada',
     ['perto-cargo', 'perto-cep', 'perto-raio', 'btn-perto-buscar', 'perto-resultado', 'perto-erro'].every((id) => (html.match(new RegExp(`id="${id}"`, 'g')) || []).length === 1));
