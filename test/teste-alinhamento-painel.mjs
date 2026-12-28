@@ -28,6 +28,13 @@
 // (inicio-busca, inicio-fila, inicio-modulos): 23 colchetes74,
 // 19 manchetes "❓ Como funciona". A ordem nova do Início é:
 // herói → contadores → gráfico → fila → perto → lote → módulos.
+// ETAPA 77 (28 dez 2026): a CORREÇÃO DEFINITIVA do Início moveu
+// Instalar e Diretoria para a folha do menu MAIS (sem a casca de
+// colchete — S6/S7/N11 na forma nova) e trocou os colchetes de
+// texto do Início (inicio-busca/grafico/fila/modulos) por ícones
+// de ajuda "?" (ajuda-grafico/busca/fila/modulos, no
+// teste-inicio-definitivo): restam 17 colchetes74 e 15 manchetes
+// "❓ Como funciona". Perto/Lote seguem colchetes no Início.
 // TUDO fictício. Rode: node test/teste-alinhamento-painel.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,14 +58,8 @@ const idx = (t) => html.indexOf(t);
 // [id do marcador, manchete esperada, texto-chave DENTRO do corpo]
 const COLCHETES = [
   ['login-intro', '❓ Como funciona', 'senha forte'],
-  ['instalar', '📲 Instalar o Painel no celular', 'id="btnInstalarPainel"'],
-  ['dir', '🔒 Nível diretoria', 'id="dir-travado"'],
-  ['inicio-busca', '❓ Como funciona', 'A busca só localiza'],
   ['inicio-perto', '📍🔎 Perto da vaga', 'A busca completa, logo de início'],
   ['inicio-lote', '📣 Convite em lote — WhatsApp · NOVIDADE DE JANEIRO', 'Monte um lote de candidatos'],
-  ['inicio-grafico', '❓ Como funciona', 'Atualiza sozinho a cada minuto'],
-  ['inicio-fila', '❓ Como funciona', 'Quem chegou primeiro é atendido primeiro'],
-  ['inicio-modulos', '❓ Como funciona', 'Os módulos de sempre, guardados em grupos'],
   ['curriculos-intro', '❓ Como funciona', 'triagem automática na chegada'],
   ['imp-intro', '❓ Como funciona', 'série IMP'],
   ['imp-master', '❓ Como funciona', 'até 5.000 por operação'],
@@ -76,24 +77,26 @@ const COLCHETES = [
 ];
 
 /* ================= ESTÁTICO ================= */
-check('S1: os 23 colchetes74 existem (marcadores de abre/fecha, um de cada)', COLCHETES.every(([id]) =>
+check('S1: os 17 colchetes74 existem (marcadores de abre/fecha, um de cada)', COLCHETES.every(([id]) =>
   conta(html, `<!-- colchete74:${id} -->`) === 1 && conta(html, `<!-- /colchete74:${id} -->`) === 1 &&
   conta(html, `class="x-colchete" data-colchete74="${id}"`) === 1),
   COLCHETES.filter(([id]) => conta(html, `data-colchete74="${id}"`) < 1).map(([id]) => id).join(','));
-check('S2: manchetes certas em todos (19x "❓ Como funciona" + instalar + diretoria + perto + lote)',
-  conta(html, '❓ Como funciona <span class="col-seta">▾</span>') === 19 &&
-  html.includes('📲 Instalar o Painel no celular <span class="col-seta">▾</span>') &&
-  html.includes('<span class="x-dir-manchete">🔒 Nível diretoria</span>') &&
+check('S2-E77: manchetes certas em todos (15x "❓ Como funciona" + perto + lote; instalar/diretoria sem manchete de colchete, no menu Mais)',
+  conta(html, '❓ Como funciona <span class="col-seta">▾</span>') === 15 &&
+  !html.includes('data-colchete74="instalar"') && !html.includes('data-colchete74="dir"') &&
   html.includes('📍🔎 Perto da vaga <span class="col-seta">▾</span>') &&
   html.includes('📣 Convite em lote — WhatsApp · NOVIDADE DE JANEIRO <span class="col-seta">▾</span>'));
 check('S3: nenhum colchete74 nasce aberto e todos os botões nascem com aria-expanded="false"',
-  !html.includes('x-colchete aberto') && conta(html, 'class="x-colchete-btn" type="button" aria-expanded="false"') === 23);
-check('S17-E76: ordem nova do Início — herói, contadores, GRÁFICO, fila, perto, lote, módulos',
-  idx('id="inicio-busca-box"') > -1 &&
-  idx('id="inicio-busca-box"') < idx('id="inicio-contadores"') &&
+  !html.includes('x-colchete aberto') && conta(html, 'class="x-colchete-btn" type="button" aria-expanded="false"') === 17);
+check('S17-E77: ordem definitiva do Início — saudação, contadores, GRÁFICO, busca, fila, Empresas, Maga, perto, lote, módulos',
+  idx('id="inicio-ola"') > -1 &&
+  idx('id="inicio-ola"') < idx('id="inicio-contadores"') &&
   idx('id="inicio-contadores"') < idx('id="inicio-grafico-box"') &&
-  idx('id="inicio-grafico-box"') < idx('id="inicio-fila-box"') &&
-  idx('id="inicio-fila-box"') < idx('id="inicio-perto-box"') &&
+  idx('id="inicio-grafico-box"') < idx('id="inicio-busca-box"') &&
+  idx('id="inicio-busca-box"') < idx('id="inicio-fila-box"') &&
+  idx('id="inicio-fila-box"') < idx('id="inicio-empresas-box"') &&
+  idx('id="inicio-empresas-box"') < idx('id="inicio-maga-box"') &&
+  idx('id="inicio-maga-box"') < idx('id="inicio-perto-box"') &&
   idx('id="inicio-perto-box"') < idx('id="inicio-lote-box"') &&
   idx('id="inicio-lote-box"') < idx('id="inicio-modulos-box"'));
 check('S18-E76: no Início, Perto/Lote NÃO têm mais h2 solto — a manchete do colchete é o título',
@@ -110,23 +113,25 @@ for (const [id, , chave] of COLCHETES) {
   const fim = idx(`<!-- /colchete74:${id} -->`);
   check(`S5-${id}: conteúdo-chave preservado DENTRO do colchete`, ini > -1 && fim > ini && html.slice(ini, fim).includes(chave));
 }
-check('S6-instalar: #btnInstalarPainel e #cardInstalarPainel idênticos dentro do colchete',
-  html.slice(idx('<!-- colchete74:instalar -->'), idx('<!-- /colchete74:instalar -->')).includes('id="cardInstalarPainel"') &&
+check('S6-E77-instalar: #btnInstalarPainel e #cardInstalarPainel idênticos dentro do #mais-instalar, na folha do Mais',
+  idx('id="nav-mais-folha"') < idx('id="mais-instalar"') && idx('id="mais-instalar"') < idx('id="nav-mais-lista"') &&
+  html.slice(idx('id="mais-instalar"'), idx('id="diretoria-box"')).includes('id="cardInstalarPainel"') &&
   conta(html, 'id="btnInstalarPainel"') === 1 && conta(html, 'id="instalar-painel-box"') === 1);
-check('S7-dir: #dir-travado + #dir-livre + campo/botão da segunda senha dentro do colchete, dentro de #diretoria-box',
-  idx('id="diretoria-box"') < idx('<!-- colchete74:dir -->') &&
-  html.slice(idx('<!-- colchete74:dir -->'), idx('<!-- /colchete74:dir -->')).includes('id="dir-livre"') &&
-  html.slice(idx('<!-- colchete74:dir -->'), idx('<!-- /colchete74:dir -->')).includes('id="dir-senha2"') &&
-  html.slice(idx('<!-- colchete74:dir -->'), idx('<!-- /colchete74:dir -->')).includes('id="btn-diretoria"'));
+check('S7-E77-dir: #diretoria-box dentro da folha do Mais, com #dir-travado + #dir-livre + campo/botão da segunda senha e a manchete que acompanha o estado',
+  idx('id="nav-mais-folha"') < idx('id="diretoria-box"') && idx('id="diretoria-box"') < idx('id="nav-mais-lista"') &&
+  html.slice(idx('id="diretoria-box"'), idx('id="nav-mais-lista"')).includes('id="dir-livre"') &&
+  html.slice(idx('id="diretoria-box"'), idx('id="nav-mais-lista"')).includes('id="dir-senha2"') &&
+  html.slice(idx('id="diretoria-box"'), idx('id="nav-mais-lista"')).includes('id="btn-diretoria"') &&
+  html.includes('<span class="x-dir-manchete">🔒 Nível diretoria</span>'));
 check('S8: JS genérico — um por vez na mesma tela, recolhe na troca de aba, abertura programática',
   html.includes('window.recolherColchetes74') && html.includes('window.abrirColchete74') &&
   html.includes("querySelectorAll('button[data-aba]')") && html.includes('grupoDe'));
 check('S9: diretoria — MutationObserver sobre #dir-livre/#diretoria-box atualiza a manchete',
   html.includes('new MutationObserver(atualizarMancheteDir)') && html.includes('🔒 Nível diretoria — desbloqueado ✓'));
-check('S10: instalar — o JS da Etapa 59 esconde a CASCA74 inteira em standalone/appinstalled',
-  conta(html, 'casca74.hidden = true') === 2 && html.includes("querySelector('[data-colchete74=\"instalar\"]')"));
+check('S10-E77: instalar — o JS da Etapa 59 esconde o #mais-instalar inteiro em standalone/appinstalled',
+  conta(html, 'casca77.hidden = true') === 2 && html.includes("getElementById('mais-instalar')"));
 check('S11: listas/resultados e campos ficam FORA dos colchetes (fila, cv-lista, imp-arquivos, ev-vagas, lote-trava)',
-  idx('id="fila-lista"') > idx('<!-- /colchete74:inicio-grafico -->') &&
+  idx('id="fila-lista"') > idx('id="ajuda-grafico"') &&
   !html.slice(idx('<!-- colchete74:imp-master -->'), idx('<!-- /colchete74:imp-master -->')).includes('id="imp-arquivos"') &&
   !html.slice(idx('<!-- colchete74:ev-intro -->'), idx('<!-- /colchete74:ev-intro -->')).includes('id="ev-vagas"') &&
   idx('id="lote-trava-aviso"') > idx('<!-- /colchete74:lote-intro -->') &&
@@ -194,17 +199,21 @@ try {
     await page.type('#senha', '000000');
     await page.click('#btn-entrar');
     await esperar(1300);
-    const ini = await page.evaluate(() => ['inicio-busca', 'inicio-perto', 'inicio-lote', 'inicio-grafico', 'inicio-fila', 'inicio-modulos'].map((id) => {
+    const ini = await page.evaluate(() => ['inicio-perto', 'inicio-lote'].map((id) => {
       const c = document.querySelector(`[data-colchete74="${id}"]`);
       return c ? c.classList.contains('aberto') : null;
     }));
-    check('N3: no Início, os 6 colchetes74 nascem recolhidos', ini.every((x) => x === false), JSON.stringify(ini));
+    check('N3-E77: no Início, os 2 colchetes74 restantes (Perto/Lote) nascem recolhidos', ini.every((x) => x === false), JSON.stringify(ini));
     await page.evaluate(() => { document.querySelector('[data-colchete74="inicio-perto"] .x-colchete-btn').click(); });
     await esperar(200);
     await page.evaluate(() => { document.querySelector('[data-colchete74="inicio-lote"] .x-colchete-btn').click(); });
     await esperar(200);
-    const umPorVez = await page.evaluate(() => ['inicio-perto', 'inicio-lote', 'inicio-grafico'].map((id) => document.querySelector(`[data-colchete74="${id}"]`).classList.contains('aberto')));
-    check('N4: um aberto por vez na mesma tela — abrir o do Lote recolhe o Perto da Vaga', umPorVez[0] === false && umPorVez[1] === true && umPorVez[2] === false, JSON.stringify(umPorVez));
+    const umPorVez = await page.evaluate(() => ({
+      perto: document.querySelector('[data-colchete74="inicio-perto"]').classList.contains('aberto'),
+      lote: document.querySelector('[data-colchete74="inicio-lote"]').classList.contains('aberto'),
+      ajudaGraficoFechada: document.getElementById('ajuda-grafico').classList.contains('escondido'),
+    }));
+    check('N4-E77: um aberto por vez na mesma tela — abrir o do Lote recolhe o Perto da Vaga; a ajuda do gráfico é painel próprio e nasce fechada', umPorVez.perto === false && umPorVez.lote === true && umPorVez.ajudaGraficoFechada, JSON.stringify(umPorVez));
     const pertoDentro = await page.evaluate(() => {
       const c = document.querySelector('[data-colchete74="inicio-perto"]');
       return {
@@ -297,7 +306,7 @@ try {
     check('N13: no DESKTOP (1280px) o voltar aparece na aba e leva ao Início', r.visivel && ini, JSON.stringify(r));
     await page.close();
   }
-  { // standalone simulado: o colchete de instalar some inteiro
+  { // standalone simulado: o bloco de instalar some inteiro (menu Mais)
     const page = await novaPagina(() => {
       const orig = window.matchMedia.bind(window);
       window.matchMedia = (q) => (String(q).includes('display-mode: standalone)'))
@@ -305,11 +314,11 @@ try {
         : orig(q);
     });
     const r = await page.evaluate(() => {
-      const c = document.querySelector('[data-colchete74="instalar"]');
+      const c = document.getElementById('mais-instalar');
       const box = document.getElementById('instalar-painel-box');
       return { cascaHidden: c.hidden === true, cascaInvisivel: c.getBoundingClientRect().height === 0, boxHidden: box.hidden === true };
     });
-    check('N11: em modo standalone (já instalado) o COLCHETE de instalar some inteiro (nem a manchete)', r.cascaHidden && r.cascaInvisivel && r.boxHidden, JSON.stringify(r));
+    check('N11-E77: em modo standalone (já instalado) o bloco de instalar some inteiro dentro do menu Mais', r.cascaHidden && r.cascaInvisivel && r.boxHidden, JSON.stringify(r));
     await page.close();
   }
 } finally {
