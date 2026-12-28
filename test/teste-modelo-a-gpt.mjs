@@ -118,7 +118,7 @@ const PAGINAS = [
   // ga-imp-* do cartão do importado, e os 7 handlers onclick novos
   // enumerados em handlersNovos (abrir cartão da aba, tirar do alerta
   // da aba e mandar/tirar do alerta no cartão do importado).
-  { nome: 'painel', antes: 'painel-ANTES-CORRECAO.html', depois: path.join(pacote, 'painel', 'index.html'), script: true, idsRemovidos: ['aba-contratos', 'modelos-lista'], funcoesRemovidas: ['carregarModelos'], handlersNovos: [' onclick="abrirCartaoAlerta(\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoAlerta(\'${esc(e.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(a.impId || \'\'))}\',\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(e.impId))}\',\'${esc(e.codigoImp || \'\')}\')"', ' onclick="registrarAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaLista(\'${esc(a.codigo)}\')"', ' onclick="document.querySelector(\'#cv-filtros button[data-filtro=banco]\').click()"', ' onclick="alternarBlocoCartao(this)"', ' onclick="document.getElementById(\'conf-completa\').classList.toggle(\'escondido\')"', ' onclick="editarRecado(\'${esc(r.id)}\')"', ' onclick="apagarRecado(\'${esc(r.id)}\')"', ' onclick="cancelarEdicaoRecado()"', ' onclick="salvarRecado()"', ' onclick="alternarDetalheCv(this)"', ' onclick="alternarScoreExplica(this)"', ' onclick="registrarDesfechoEntrevista()"', ' onclick="desfazerDesfechoEntrevista(\'${esc(String(d.ts))}\')"'], idsNovos: ['aba-admin-btn', 'btn-pesquisar-tudo',
+  { nome: 'painel', antes: 'painel-ANTES-CORRECAO.html', depois: path.join(pacote, 'painel', 'index.html'), script: true, idsRemovidos: ['aba-contratos', 'modelos-lista', 'grafico-barras'], funcoesRemovidas: ['carregarModelos'], handlersNovos: [' onclick="abrirCartaoAlerta(\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoAlerta(\'${esc(e.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(a.impId || \'\'))}\',\'${esc(a.codigo)}\')"', ' onclick="abrirCartaoImpAlerta(\'${esc(String(e.impId))}\',\'${esc(e.codigoImp || \'\')}\')"', ' onclick="registrarAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaImp(\'${esc(String(m.codigo || \'\'))}\',\'${esc(String(m.id || \'\'))}\')"', ' onclick="removerAlertaLista(\'${esc(a.codigo)}\')"', ' onclick="document.querySelector(\'#cv-filtros button[data-filtro=banco]\').click()"', ' onclick="alternarBlocoCartao(this)"', ' onclick="document.getElementById(\'conf-completa\').classList.toggle(\'escondido\')"', ' onclick="editarRecado(\'${esc(r.id)}\')"', ' onclick="apagarRecado(\'${esc(r.id)}\')"', ' onclick="cancelarEdicaoRecado()"', ' onclick="salvarRecado()"', ' onclick="alternarDetalheCv(this)"', ' onclick="alternarScoreExplica(this)"', ' onclick="registrarDesfechoEntrevista()"', ' onclick="desfazerDesfechoEntrevista(\'${esc(String(d.ts))}\')"'], idsNovos: ['aba-admin-btn', 'btn-pesquisar-tudo',
     'aba-alertas', 'aba-alertas-btn', 'alertas-lista', 'alertas-lista-importada', 'contador-alertas', 'ga-imp-erro', 'ga-imp-motivo', 'ga-imp-texto',
     'aba-anunciar', 'aba-anunciar-btn', 'aba-central', 'aba-central-btn', 'aba-meuspedidos', 'aba-meuspedidos-btn',
     'an-alerta-box', 'an-atalho', 'an-btn-buscar', 'an-busca', 'an-conf-cc', 'an-conf-outra', 'an-conf-pedidos',
@@ -217,14 +217,16 @@ const PAGINAS = [
     'admin-lote-box', 'admin-lote-estado', 'btn-admin-lote-toggle',
     // ETAPA 72 (28 dez 2026, ordem do Augusto): o FORMATO VIVO do
     // Início soma o cartão do gráfico com vida (inicio-grafico-box
-    // com grafico-semana/grafico-barras/grafico-atualizado) e a
-    // navegação inferior do celular (nav-movel + a folha
-    // nav-mais-folha com nav-mais-lista/nav-mais-fechar) — TUDO
-    // dentro das camadas da Etapa 62 (inicio-painel-css/js e o bloco
-    // da aba Início), sem handler onclick novo (addEventListener no
-    // script de sempre) e sem remover id nenhum: a grade de módulos
-    // virou colchetes por CLASSE (data-colchete), destinos intactos.
-    'inicio-grafico-box', 'grafico-semana', 'grafico-barras', 'grafico-atualizado',
+    // com grafico-semana/grafico-atualizado) e a navegação inferior
+    // do celular (nav-movel + a folha nav-mais-folha com
+    // nav-mais-lista/nav-mais-fechar) — TUDO dentro das camadas da
+    // Etapa 62 (inicio-painel-css/js e o bloco da aba Início), sem
+    // handler onclick novo (addEventListener no script de sempre) e
+    // sem remover id nenhum: a grade de módulos virou colchetes por
+    // CLASSE (data-colchete), destinos intactos. (O contêiner das
+    // barras da época, grafico-barras, foi substituído pelo SVG de
+    // linhas na Etapa 77 — ver idsRemovidos e a entrada da 77.)
+    'inicio-grafico-box', 'grafico-semana', 'grafico-atualizado',
     'nav-movel', 'nav-mais-folha', 'nav-mais-lista', 'nav-mais-fechar',
     // ETAPA 73 (28 dez 2026): os COLCHETES DA ABA CONSULTAR somam
     // a camada consulta-colchetes-css — o registro neste guarda
@@ -237,7 +239,21 @@ const PAGINAS = [
     // do corpo (o aviso autoupdate-aviso é criado em tempo de
     // execução, não é id estático) e o arquivo painel/versao.json
     // fora da página. Estritamente aditivo, nenhum id removido.
-    'autoupdate-js'] },
+    'autoupdate-js',
+    // ETAPA 77 (28 dez 2026, ordem do Augusto): a CORREÇÃO
+    // DEFINITIVA do Início soma a camada inicio-definitivo-css, a
+    // saudação (inicio-ola/-nome/-empresa), o gráfico de LINHAS
+    // (grafico-linhas/grafico-eixo no lugar de grafico-barras), a
+    // pílula da fila (fila-pilula), os blocos Empresas e Maga
+    // (inicio-empresas-box/inicio-maga-box), os 4 painéis de ajuda
+    // (ajuda-grafico/busca/fila/modulos), o contêiner da conta na
+    // folha do Mais (mais-conta/mais-instalar) e o botão Mais das
+    // abas do desktop (aba-mais-btn). Nenhum handler onclick novo.
+    'inicio-definitivo-css', 'inicio-ola', 'inicio-ola-nome', 'inicio-ola-empresa',
+    'grafico-linhas', 'grafico-eixo', 'fila-pilula',
+    'inicio-empresas-box', 'inicio-maga-box',
+    'ajuda-grafico', 'ajuda-busca', 'ajuda-fila', 'ajuda-modulos',
+    'mais-conta', 'mais-instalar', 'aba-mais-btn'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {
