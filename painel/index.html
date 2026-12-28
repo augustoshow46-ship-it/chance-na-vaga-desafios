@@ -5804,5 +5804,89 @@ $('an-conf-outra').addEventListener('click', () => {
     if (dirBox) obs.observe(dirBox, { attributes: true, attributeFilter: ['class'], subtree: true });
   }
 })();
+</script>
+<script id="autoupdate-js">
+/* ETAPA 75 — ATUALIZAÇÃO AUTOMÁTICA DO PAINEL (28 dez 2026):
+   o painel passa a se atualizar SOZINHO, sem o Augusto precisar
+   fechar o aplicativo pela multitarefa a cada publicação. A
+   página traz a própria versão na constante VERSAO_PAINEL e
+   confere o arquivo painel/versao.json do servidor SEM CACHE
+   (fetch com cache:'no-store'): ao carregar, a cada 5 minutos
+   e quando a aba volta a ficar visível (visibilitychange). Se
+   a versão do servidor for DIFERENTE da página, mostra um
+   aviso discreto e não-bloqueante por ~2s ("Atualizando o
+   painel para a versão nova…") e recarrega a página.
+   TRAVA ANTI-LOOP: a tentativa fica carimbada no sessionStorage
+   — no máximo 1 recarregamento a cada 5 minutos; se depois do
+   reload o servidor (CDN) ainda entregar a versão velha, a
+   página espera o próximo ciclo em vez de recarregar sem parar.
+   ADIAMENTO SEGURO: com campo de texto focado (a pessoa está
+   digitando) ou com a segunda senha da diretoria digitada no
+   campo #dir-senha2, o recarregamento é adiado para o próximo
+   ciclo — nunca no meio de uma digitação.
+   Falha de rede na conferência = silêncio, tenta no próximo ciclo.
+   CONVENÇÃO DE VERSIONAMENTO (registrada na ARQUITETURA.md):
+   TODA publicação futura do painel SOBE o número da versão em
+   VERSAO_PAINEL (aqui) E em painel/versao.json, no MESMO deploy. */
+(function () {
+  'use strict';
+  if (!window.fetch) return;
+  var VERSAO_PAINEL = '74.1';
+  window.VERSAO_PAINEL = VERSAO_PAINEL;
+  var CICLO_MS = 5 * 60 * 1000;
+  var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
+
+  function alguemDigitando() {
+    var dir = document.getElementById('dir-senha2');
+    if (dir && dir.value) return true;
+    var a = document.activeElement;
+    if (!a) return false;
+    if (a.isContentEditable) return true;
+    var tag = a.tagName;
+    if (tag === 'TEXTAREA') return true;
+    if (tag === 'INPUT') {
+      var t = (a.getAttribute('type') || 'text').toLowerCase();
+      return ['text', 'password', 'number', 'tel', 'email', 'search', 'url', ''].indexOf(t) >= 0;
+    }
+    return false;
+  }
+
+  function avisoAtualizando() {
+    if (document.getElementById('autoupdate-aviso')) return;
+    var d = document.createElement('div');
+    d.id = 'autoupdate-aviso';
+    d.textContent = 'Atualizando o painel para a versão nova…';
+    d.setAttribute('style', 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;background:#102D50;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 4px 16px rgba(16,45,80,.35);pointer-events:none;max-width:92vw;text-align:center;');
+    document.body.appendChild(d);
+  }
+
+  function verificar() {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+    var opcoes = { cache: 'no-store' };
+    if (ctrl) opcoes.signal = ctrl.signal;
+    return fetch('versao.json', opcoes)
+      .then(function (r) { if (timer) clearTimeout(timer); return r.ok ? r.json() : null; })
+      .then(function (dados) {
+        if (!dados || !dados.versao || String(dados.versao) === VERSAO_PAINEL) return;
+        var agora = Date.now();
+        var ultima = 0;
+        try { ultima = Number(sessionStorage.getItem(CHAVE_TENTATIVA) || 0) || 0; } catch (e) {}
+        if (agora - ultima < CICLO_MS) return; // anti-loop: 1 reload a cada 5 min
+        if (alguemDigitando()) return; // adia: nunca no meio de uma digitação
+        try { sessionStorage.setItem(CHAVE_TENTATIVA, String(agora)); } catch (e) {}
+        avisoAtualizando();
+        setTimeout(function () { location.reload(); }, 2000);
+      })
+      .catch(function () { if (timer) clearTimeout(timer); /* rede falhou: silêncio */ });
+  }
+  window.verificarAtualizacaoPainel = verificar;
+
+  verificar();
+  setInterval(verificar, CICLO_MS);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') verificar();
+  });
+})();
 </script></body>
 </html>
