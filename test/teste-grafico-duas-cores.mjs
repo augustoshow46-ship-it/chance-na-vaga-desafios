@@ -28,8 +28,8 @@ function check(nome, cond, extra = '') {
 }
 
 /* ================= ESTÁTICO ================= */
-check('E1: versão 78.2 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '78.2'") && JSON.parse(versaoJson).versao === '78.2');
+check('E1: versão 79.1 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '79.1'") && JSON.parse(versaoJson).versao === '79.1');
 const iRec = html.indexOf('graf-linha-rec');
 const iAv = html.indexOf('graf-linha-av');
 check('E2: azul (3.5px) desenhada ANTES da verde (2.5px) no SVG',
