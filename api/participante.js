@@ -1364,7 +1364,15 @@ module.exports = async (req, res) => {
       // Passo 1 do fluxo novo: anexa e ESTAGIA o currículo (validação
       // de formato/páginas/tamanho + pré-varredura rodam NA HORA, com
       // as mesmas travas do envio antigo). Nada é registrado ainda.
-      if (await limitePorIp(req, 'cvstage', 20, 3600)) {
+      // LIMITE POR IP (CORREÇÃO DE CAPACIDADE, 28 dez 2026): era
+      // 20/hora — operadora de celular no Brasil põe centenas de
+      // pessoas atrás do MESMO IP (CGNAT), então num anúncio nacional
+      // gente de verdade recebia "muitos anexos" sem ter feito nada.
+      // Agora 300/hora por IP: continua anti-abuso (robô anexando em
+      // massa bate no teto em minutos) sem punir a multidão legítima.
+      // As proteções por celular/código (lápide, token de estágio de
+      // 256 bits, código que nasce só na conclusão) seguem as mesmas.
+      if (await limitePorIp(req, 'cvstage', 300, 3600)) {
         return send(429, { error: 'Muitos anexos em pouco tempo. Aguarde um pouco e tente de novo.' });
       }
       const nomeArquivo = String(body.nomeArquivo || 'curriculo').slice(0, 120);
@@ -1541,7 +1549,14 @@ module.exports = async (req, res) => {
         // (o código chegou nele) — esse caminho não muda.
         const corrNove = correcaoNoveAMais(celSessao);
         if (corrNove) return respostaNoveAMais(send, corrNove);
-        if (await limitePorIp(req, 'concluir-sem-validacao', 30, 3600)) {
+        // LIMITE POR IP (CORREÇÃO DE CAPACIDADE, 28 dez 2026): era
+        // 30/hora — pelo CGNAT das operadoras, centenas de candidatos
+        // legítimos dividem o mesmo IP e eram barrados sem ter feito
+        // nada errado. Agora 300/hora por IP (anti-abuso continua: o
+        // teto é por hora e por IP, e concluir exige o token do anexo
+        // estagiado, de 256 bits, que só o navegador de quem anexou
+        // tem). Proteções por celular/código inalteradas.
+        if (await limitePorIp(req, 'concluir-sem-validacao', 300, 3600)) {
           return send(429, { error: 'Muitos envios em pouco tempo. Aguarde um pouco e tente de novo.' });
         }
       }
@@ -1625,9 +1640,30 @@ module.exports = async (req, res) => {
         return send(400, { error: 'Precisamos do seu nome completo, igual ao do currículo — com nome e sobrenome — para concluir o envio.' });
       }
 
-      // Participação existente DESTE celular: primeiro pelo índice
-      // novo (panel:bycel), depois pela varredura do índice geral —
-      // pega também quem nasceu no Forms/planilha-mestre.
+      // Participação existente DESTE celular: SÓ pelo índice por
+      // celular (panel:bycel) — CORREÇÃO DE CAPACIDADE (28 dez 2026,
+      // auditoria do anúncio): a VARREDURA do índice geral que morava
+      // aqui (SMEMBERS + 1 leitura por participante, em sequência)
+      // MORREU. Ela lia a base INTEIRA a cada envio de celular novo:
+      // base 2.000 = ~4.000 leituras e ~25 s por envio; base 8.000 =
+      // ~16.000 leituras e ~100 s — o envio quebrava no meio do pico.
+      // O índice por celular hoje é alimentado por TODOS os caminhos
+      // de nascimento de um participante: este concluirEnvio (SET
+      // logo abaixo), a volta validada por SMS (SET na confirmação) e
+      // o syncParticipants do painel (Forms/planilha-mestre, que
+      // passou a gravar o bycel no upsert); a base antiga sem o
+      // índice foi completada UMA vez pela ação administrativa
+      // backfillBycel (api/panel.js). A conferência tolerante sobre o
+      // registro achado (celularBateTolerante, logo abaixo) continua
+      // sendo o guarda: apontamento velho/duplicado que não casa com
+      // o número digitado é ignorado, igual era na varredura. Quem
+      // NÃO está no índice é candidato novo de verdade — mesmo
+      // celular continua = mesmo Código Único, porque todo cadastro
+      // que nasce grava o seu bycel na hora (e a exclusão o apaga,
+      // com a lápide conferida ANTES, no começo desta ação).
+      // (A varredura que RESTA no recuperarCodigo é outro caminho:
+      // raro, atrás de sessão validada por SMS — fora do fluxo do
+      // anúncio; fica registrada aqui de propósito, não é esquecida.)
       let existente = null;
       // A variante do "9 a mais" também é o MESMO celular: quem
       // nasceu com o número errado e reenvia com a forma certa cai
@@ -1645,13 +1681,8 @@ module.exports = async (req, res) => {
           if (p0 && celularBateTolerante(p0.celular, celSessao)) existente = p0;
         }
       }
-      if (!existente) {
-        const codigosIdx = await kvCmd(['SMEMBERS', 'panel:participants:index']);
-        for (const c of codigosIdx) {
-          const p0 = await kvGetJson(`panel:participant:${c}`, null);
-          if (p0 && celularBateTolerante(p0.celular, celSessao)) { existente = p0; break; }
-        }
-      }
+      // (Sem varredura de reserva: ver a CORREÇÃO DE CAPACIDADE no
+      // comentário acima — o índice por celular é a única fonte.)
 
       // TRAVA DE PARTICIPAÇÕES — REGRA NOVA (Augusto + Fábio, 22 dez
       // 2026, 10:37/10:40, SUBSTITUI a trava de 2 por envio/dia): o
