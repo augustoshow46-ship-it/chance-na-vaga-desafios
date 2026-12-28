@@ -80,6 +80,80 @@
     .inicio-grade{ grid-template-columns:repeat(4, minmax(0,1fr)); }
     .fila-item{ padding:12px 4px; }
   }
+  /* ================================================================
+     ETAPA 72 — FORMATO VIVO DO INÍCIO (aprovado pelo Augusto em
+     28 dez 2026, da prévia "Painel Mobile Vivo, Cores Claras"):
+     cores claras e VIVAS na aba Início, gráfico com vida, colchetes
+     no lugar da grade e navegação inferior só no celular. Tudo aqui
+     dentro da camada da Etapa 62 (inicio-painel-css) — apresentação
+     nova por cima das MESMAS peças; nenhuma função muda.
+     ================================================================ */
+  /* Cabeçalho da aba (busca) em degradê azul vivo → azul-marinho. */
+  #inicio-busca-box{ background:linear-gradient(135deg,#2E7CF6 0%,#1B5FD0 55%,#102D50 100%); color:#fff; border:none; }
+  #inicio-busca-box h2{ color:#fff; }
+  #inicio-busca-box .muted{ color:rgba(255,255,255,.85); }
+  #inicio-busca-box #inicio-cep-link{ color:#DCEBFF; }
+  #inicio-busca-box .voz-status{ color:#DCEBFF; }
+  /* Contadores: cartão branco com TOPO COLORIDO VIVO (8px). */
+  .inicio-contador{ border:2px solid #E1EAF3; border-top:8px solid #2E7CF6; box-shadow:0 3px 10px rgba(16,45,80,.07); }
+  .inicio-contador.novos{ border-color:#E1EAF3; border-top-color:#2E7CF6; } .inicio-contador.novos .num{ color:#1450B4; }
+  .inicio-contador.analise{ border-color:#E1EAF3; border-top-color:#FFB020; } .inicio-contador.analise .num{ color:#9C6D00; }
+  .inicio-contador.entrevistas{ border-color:#E1EAF3; border-top-color:#22B573; } .inicio-contador.entrevistas .num{ color:#128A4C; }
+  .inicio-contador.pendencias{ border-color:#E1EAF3; border-top-color:#FF6B5E; background:#fff; } .inicio-contador.pendencias .num{ color:#C93A2E; }
+  /* ---- Gráfico com vida ---- */
+  #inicio-grafico-box h2{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .graf-ao-vivo{ margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:800; letter-spacing:.06em; color:#C22E24; }
+  .graf-bolinha{ width:9px; height:9px; border-radius:50%; background:#FF6B5E; animation:graf-piscar 1.6s ease-in-out infinite; }
+  @keyframes graf-piscar{ 0%,100%{ opacity:1 } 50%{ opacity:.25 } }
+  .graf-legenda{ display:flex; gap:18px; flex-wrap:wrap; margin:10px 0 2px; font-size:14px; font-weight:600; color:#102D50; }
+  .graf-legenda > span{ display:inline-flex; align-items:center; gap:7px; }
+  .graf-q{ width:14px; height:14px; border-radius:4px; flex:none; display:inline-block; }
+  .graf-q-azul{ background:#2E7CF6; } .graf-q-verde{ background:#22B573; }
+  .graf-barras{ display:flex; align-items:flex-end; gap:8px; height:172px; padding:8px 2px 0; border-bottom:2px solid #E1EAF3; }
+  .graf-coluna{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; }
+  .graf-zona{ flex:1 1 auto; width:100%; display:flex; align-items:flex-end; justify-content:center; }
+  .graf-barra{ width:min(46px,74%); border-radius:8px 8px 0 0; display:flex; flex-direction:column; overflow:hidden; transform-origin:bottom center; transition:height .6s ease; animation:graf-oscila var(--dur,3.4s) ease-in-out var(--atraso,0s) infinite alternate; }
+  .graf-seg-rec{ background:#2E7CF6; width:100%; }
+  .graf-seg-av{ background:#22B573; width:100%; display:flex; align-items:flex-start; justify-content:center; }
+  .graf-seg-av .graf-num-av{ color:#fff; font-size:11px; font-weight:800; padding-top:2px; }
+  .graf-num{ font-size:15px; font-weight:900; color:#102D50; min-height:19px; }
+  .graf-dia{ font-size:13px; font-weight:700; color:#5B6B80; padding:6px 0 2px; text-align:center; }
+  .graf-dia .graf-hoje{ display:block; font-size:10px; font-weight:800; color:#128A4C; letter-spacing:.05em; }
+  @keyframes graf-oscila{ from{ transform:scaleY(.92) } to{ transform:scaleY(1.07) } }
+  .graf-atualizado{ font-size:13px; color:#5B6B80; margin:8px 0 0; min-height:17px; }
+  .graf-atualizado strong{ color:#128A4C; }
+  /* ---- Colchetes (a grade de módulos vira acordeão) ---- */
+  .inicio-grade{ display:block; }
+  .inicio-colchete{ border:2px solid #E1EAF3; border-top:6px solid #2E7CF6; border-radius:14px; background:#fff; margin-top:10px; overflow:hidden; }
+  .inicio-colchete.col-verde{ border-top-color:#22B573; }
+  .inicio-colchete.col-ambar{ border-top-color:#FFB020; }
+  .inicio-colchete.col-coral{ border-top-color:#FF6B5E; }
+  .inicio-colchete-btn{ width:100%; min-height:56px; border:none; background:transparent; color:#102D50; display:flex; align-items:center; gap:10px; padding:12px 14px; text-align:left; font-size:17px; font-weight:800; cursor:pointer; font-family:inherit; }
+  .inicio-colchete-btn .col-seta{ margin-left:auto; font-size:15px; color:#5B6B80; transition:transform .25s ease; }
+  .inicio-colchete.aberto .inicio-colchete-btn .col-seta{ transform:rotate(180deg); }
+  .inicio-colchete-corpo{ display:none; padding:2px 12px 12px; border-top:1px solid #E1EAF3; }
+  .inicio-colchete.aberto .inicio-colchete-corpo{ display:block; }
+  .inicio-colchete-corpo .inicio-modulo{ width:100%; margin-top:8px; text-align:left; padding-left:14px; background:#F5F8FC; }
+  /* ---- Navegação inferior (SÓ celular, SÓ com o Início na tela) ---- */
+  #nav-movel{ display:none; }
+  #nav-mais-folha{ display:none; }
+  @media (max-width:720px){
+    #nav-movel.ligado{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); position:fixed; left:0; right:0; bottom:0; z-index:70; background:#fff; border-top:1px solid #E1EAF3; box-shadow:0 -4px 16px rgba(16,45,80,.10); padding-bottom:env(safe-area-inset-bottom,0px); }
+    #nav-movel button{ min-height:60px; border:none; background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:13px; font-weight:700; color:#5B6B80; cursor:pointer; font-family:inherit; }
+    #nav-movel button .nav-icone{ font-size:22px; line-height:1; }
+    #nav-movel button.ativa{ color:#1450B4; }
+    body.nav-movel-on #tela-painel{ padding-bottom:84px; }
+    #nav-mais-folha.ligado{ display:block; position:fixed; inset:0; z-index:80; background:rgba(16,40,63,.45); }
+    .nav-mais-caixa{ position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:18px 18px 0 0; padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px)); max-height:78vh; overflow:auto; }
+    .nav-mais-topo{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; font-size:17px; color:#102D50; }
+    #nav-mais-fechar{ min-height:44px; border:2px solid #174B83; background:#fff; color:#174B83; border-radius:10px; font-weight:800; font-size:14px; padding:8px 12px; cursor:pointer; font-family:inherit; }
+    .nav-mais-item{ width:100%; min-height:52px; margin-top:8px; border:2px solid #E1EAF3; background:#F5F8FC; color:#102D50; border-radius:12px; font-size:16px; font-weight:800; text-align:left; padding:10px 14px; cursor:pointer; font-family:inherit; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .graf-barra{ animation:none !important; transition:none; }
+    .graf-bolinha{ animation:none; }
+    .inicio-colchete-btn .col-seta{ transition:none; }
+  }
 </style>
 <style id="perto-vaga-css">
 /* ETAPA 68 — BUSCA COMBINADA "Perto da vaga" (Início) + Passo do
@@ -781,6 +855,19 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
         <button class="inicio-contador entrevistas" id="btn-cont-entrevistas" type="button"><span class="num" id="cont-entrevistas">–</span><span class="rot">🟩 Entrevistas</span></button>
         <button class="inicio-contador pendencias" id="btn-cont-pendencias" type="button"><span class="num" id="cont-pendencias">–</span><span class="rot">🟧 Pendências</span></button>
       </div>
+      <!-- ETAPA 72 — GRÁFICO COM VIDA: a série da semana (campo
+           serieSemana da ação resumoInicio), logo abaixo dos
+           contadores e acima da fila. Azul = recebidos no dia;
+           verde (empilhado) = dos recebidos naquele dia, os que já
+           avançaram. Os números escritos são sempre os exatos; o
+           sobe-e-desce suave das barras é só o movimento. -->
+      <div class="cartao" id="inicio-grafico-box">
+        <h2>📊 Movimento de Candidatos <span class="graf-ao-vivo"><span class="graf-bolinha"></span> AO VIVO</span></h2>
+        <p class="muted" style="margin-top:0">Os currículos <strong>recebidos</strong> em cada dia desta semana (<span id="grafico-semana"></span>) e, deles, quantos já <strong>avançaram</strong> — alguém abriu o cartão, ou a pessoa foi chamada para entrevista, reservada ou contratada. Atualiza sozinho a cada minuto enquanto esta tela está aberta.</p>
+        <div class="graf-legenda"><span><span class="graf-q graf-q-azul"></span> Recebidos</span><span><span class="graf-q graf-q-verde"></span> Avançaram</span></div>
+        <div class="graf-barras" id="grafico-barras" role="img" aria-label="Gráfico de barras de segunda a sexta: recebidos em azul e avançaram em verde, nesta semana"></div>
+        <p class="graf-atualizado" id="grafico-atualizado"></p>
+      </div>
       <div class="cartao" id="inicio-fila-box">
         <h2>📋 Fila de trabalho</h2>
         <p class="muted" style="margin-top:0">Quem chegou primeiro é atendido primeiro: participantes que <strong>ainda ninguém abriu</strong>, em ordem de chegada.</p>
@@ -793,16 +880,55 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
       </div>
       <div class="cartao" id="inicio-modulos-box">
         <h2>🧭 Módulos</h2>
+        <p class="muted" style="margin-top:0">Os módulos de sempre, guardados em grupos: toque num grupo para abrir — os outros recolhem sozinhos.</p>
         <div class="inicio-grade" id="inicio-grade">
-          <button class="inicio-modulo" type="button" data-destino="curriculos">📄 Currículos</button>
-          <button class="inicio-modulo" type="button" data-destino="empresas">🏢 Empresas e Vagas</button>
-          <button class="inicio-modulo" type="button" data-destino="pastas">📅 Entrevistas</button>
-          <button class="inicio-modulo" type="button" data-destino="anunciar">📣 Anúncios</button>
-          <button class="inicio-modulo" type="button" data-destino="pendentes">⏳ Pendências</button>
-          <button class="inicio-modulo" type="button" data-destino="soparticiparam">🎯 Participações</button>
-          <button class="inicio-modulo" type="button" data-destino="dialogo">📝 Minha atividade</button>
-          <button class="inicio-modulo" type="button" data-destino="admin" id="modulo-admin">⚙️ Administração</button>
+          <div class="inicio-colchete" data-colchete>
+            <button class="inicio-colchete-btn" type="button" aria-expanded="false">📄 Currículos e triagem <span class="col-seta">▾</span></button>
+            <div class="inicio-colchete-corpo">
+              <button class="inicio-modulo" type="button" data-destino="curriculos">📄 Currículos</button>
+              <button class="inicio-modulo" type="button" data-destino="soparticiparam">🎯 Participações</button>
+            </div>
+          </div>
+          <div class="inicio-colchete col-verde" data-colchete>
+            <button class="inicio-colchete-btn" type="button" aria-expanded="false">🏢 Empresas e vagas <span class="col-seta">▾</span></button>
+            <div class="inicio-colchete-corpo">
+              <button class="inicio-modulo" type="button" data-destino="empresas">🏢 Empresas e Vagas</button>
+            </div>
+          </div>
+          <div class="inicio-colchete col-ambar" data-colchete>
+            <button class="inicio-colchete-btn" type="button" aria-expanded="false">🗂️ Entrevistas e pastas <span class="col-seta">▾</span></button>
+            <div class="inicio-colchete-corpo">
+              <button class="inicio-modulo" type="button" data-destino="pastas">📅 Entrevistas</button>
+            </div>
+          </div>
+          <div class="inicio-colchete col-coral" data-colchete>
+            <button class="inicio-colchete-btn" type="button" aria-expanded="false">📣 Anúncios / demais áreas <span class="col-seta">▾</span></button>
+            <div class="inicio-colchete-corpo">
+              <button class="inicio-modulo" type="button" data-destino="anunciar">📣 Anúncios</button>
+              <button class="inicio-modulo" type="button" data-destino="pendentes">⏳ Pendências</button>
+              <button class="inicio-modulo" type="button" data-destino="dialogo">📝 Minha atividade</button>
+              <button class="inicio-modulo" type="button" data-destino="admin" id="modulo-admin">⚙️ Administração</button>
+            </div>
+          </div>
         </div>
+      </div>
+    </div>
+    <!-- ETAPA 72 — NAVEGAÇÃO INFERIOR (só no celular, ≤720px, e só
+         com a aba Início na tela): Início · Candidatos (aba Consultar)
+         · Vagas (aba Empresas e Vagas) · Mais (folha com as demais
+         abas). NÃO substitui nem duplica a navegação de sempre: os
+         botões apenas TOCAM nos botões de aba existentes. No desktop
+         ela nem aparece (CSS). -->
+    <nav id="nav-movel" aria-label="Navegação rápida do painel">
+      <button type="button" data-navaba="inicio" class="ativa"><span class="nav-icone">🏠</span>Início</button>
+      <button type="button" data-navaba="consulta"><span class="nav-icone">👥</span>Candidatos</button>
+      <button type="button" data-navaba="empresas"><span class="nav-icone">💼</span>Vagas</button>
+      <button type="button" data-navaba="mais"><span class="nav-icone">☰</span>Mais</button>
+    </nav>
+    <div id="nav-mais-folha" role="dialog" aria-label="Demais áreas do painel">
+      <div class="nav-mais-caixa">
+        <div class="nav-mais-topo"><strong>☰ Demais áreas</strong><button type="button" id="nav-mais-fechar">✖ Fechar</button></div>
+        <div id="nav-mais-lista"></div>
       </div>
     </div>
     <!-- /ETAPA 62 — INÍCIO -->
@@ -4590,20 +4716,22 @@ $('an-conf-outra').addEventListener('click', () => {
       });
     });
 
-    async function carregarInicio() {
+    async function carregarInicio(manterMostra) {
       var abaAdmin = el('aba-admin-btn');
       var modAdmin = el('modulo-admin');
       if (abaAdmin && modAdmin) modAdmin.classList.toggle('escondido', abaAdmin.classList.contains('escondido'));
       try {
         var r = await api('resumoInicio', {});
         var c = (r && r.contadores) || {};
-        el('cont-novos').textContent = c.novos != null ? String(c.novos) : '–';
-        el('cont-analise').textContent = c.emAnalise != null ? String(c.emAnalise) : '–';
-        el('cont-entrevistas').textContent = c.entrevistas != null ? String(c.entrevistas) : '–';
-        el('cont-pendencias').textContent = c.pendencias != null ? String(c.pendencias) : '–';
+        animarContador(el('cont-novos'), c.novos);
+        animarContador(el('cont-analise'), c.emAnalise);
+        animarContador(el('cont-entrevistas'), c.entrevistas);
+        animarContador(el('cont-pendencias'), c.pendencias);
+        desenharGrafico(r && r.serieSemana);
         fila = Array.isArray(r.fila) ? r.fila.slice() : [];
         if (ordem === 'recentes') fila.reverse();
-        mostra = TAM;
+        if (!manterMostra) mostra = TAM;
+        if (mostra > Math.max(fila.length, TAM)) mostra = Math.max(fila.length, TAM);
         desenharFila(r.filaTotal != null ? r.filaTotal : fila.length);
       } catch (e) {
         var fl = el('fila-lista');
@@ -4760,17 +4888,181 @@ $('an-conf-outra').addEventListener('click', () => {
       ditar();
     });
 
+    /* ============================================================
+       ETAPA 72 — FORMATO VIVO DO INÍCIO: contadores que SOBEM
+       CONTANDO, o GRÁFICO COM VIDA (série real da semana, campo
+       serieSemana do resumoInicio), os COLCHETES dos módulos e a
+       NAVEGAÇÃO INFERIOR do celular. Só apresentação e movimento:
+       os dados são os mesmos de sempre, das mesmas ações.
+       ============================================================ */
+    var reduzMovimento = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function animarContador(elm, valor) {
+      if (!elm) return;
+      if (valor == null) { elm.textContent = '–'; return; }
+      var alvo = Number(valor) || 0;
+      var de = parseInt(elm.textContent, 10);
+      if (reduzMovimento || isNaN(de) || de === alvo) { elm.textContent = String(alvo); return; }
+      var t0 = null;
+      var dur = 650;
+      function passo(ts) {
+        if (!t0) t0 = ts;
+        var p = Math.min((ts - t0) / dur, 1);
+        elm.textContent = String(Math.round(de + (alvo - de) * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(passo);
+      }
+      requestAnimationFrame(passo);
+    }
+
+    var GRAF_DURS = ['3.1s', '3.8s', '2.7s', '4.2s', '3.4s'];
+    var GRAF_ATRASOS = ['0s', '-0.7s', '-1.3s', '-0.4s', '-1.9s'];
+    function desenharGrafico(serie) {
+      var box = el('grafico-barras');
+      if (!box) return;
+      var dias = (serie && Array.isArray(serie.dias) && serie.dias.length === 5) ? serie.dias : ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'];
+      var rec = (serie && Array.isArray(serie.recebidos)) ? serie.recebidos : [];
+      var av = (serie && Array.isArray(serie.avancaram)) ? serie.avancaram : [];
+      var sem = el('grafico-semana');
+      if (sem) sem.textContent = (serie && serie.semana) || '';
+      var hojeIdx = -1;
+      var dow = new Date().getDay();
+      if (dow >= 1 && dow <= 5) hojeIdx = dow - 1;
+      var max = 1;
+      for (var i = 0; i < 5; i++) max = Math.max(max, Number(rec[i]) || 0);
+      var partes = [];
+      for (var j = 0; j < 5; j++) {
+        var r = Number(rec[j]) || 0;
+        var a = Math.min(Number(av[j]) || 0, r);
+        var altBarra = Math.round((r / max) * 100);
+        var altAv = r > 0 ? Math.round((a / r) * 100) : 0;
+        var numAv = (a > 0 && altAv >= 22) ? '<span class="graf-num-av">' + a + '</span>' : '';
+        partes.push('<div class="graf-coluna">'
+          + '<div class="graf-num">' + (r > 0 ? r : '') + '</div>'
+          + '<div class="graf-zona"><div class="graf-barra" data-alt="' + altBarra + '" style="height:0%;--dur:' + GRAF_DURS[j] + ';--atraso:' + GRAF_ATRASOS[j] + '" title="' + esc(dias[j]) + ': ' + r + ' recebidos, ' + a + ' avançaram">'
+          + '<div class="graf-seg-rec" style="height:' + (100 - altAv) + '%"></div>'
+          + '<div class="graf-seg-av" style="height:' + altAv + '%">' + numAv + '</div>'
+          + '</div></div>'
+          + '<div class="graf-dia">' + esc(dias[j]) + (j === hojeIdx ? '<span class="graf-hoje">• HOJE</span>' : '') + '</div>'
+          + '</div>');
+      }
+      box.innerHTML = partes.join('');
+      box.setAttribute('aria-label', 'Gráfico de barras de segunda a sexta: ' + dias.map(function (d, k) { return d + ' ' + (Number(rec[k]) || 0) + ' recebidos, ' + (Number(av[k]) || 0) + ' avançaram'; }).join('; '));
+      var barras = box.querySelectorAll('.graf-barra');
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          barras.forEach(function (b) { b.style.height = b.getAttribute('data-alt') + '%'; });
+        });
+      });
+      var at = el('grafico-atualizado');
+      if (at) {
+        var agora = new Date();
+        var hh = String(agora.getHours()).padStart(2, '0');
+        var mm = String(agora.getMinutes()).padStart(2, '0');
+        at.innerHTML = '✔ <strong>Atualizado às ' + hh + ':' + mm + '</strong>';
+      }
+    }
+
+    // COLCHETES: um aberto por vez; trocar de aba recolhe todos.
+    var colchetes = document.querySelectorAll('[data-colchete]');
+    function recolherColchetes() {
+      colchetes.forEach(function (c) {
+        c.classList.remove('aberto');
+        var b = c.querySelector('.inicio-colchete-btn');
+        if (b) b.setAttribute('aria-expanded', 'false');
+      });
+    }
+    colchetes.forEach(function (c) {
+      var b = c.querySelector('.inicio-colchete-btn');
+      if (!b) return;
+      b.addEventListener('click', function () {
+        var estava = c.classList.contains('aberto');
+        recolherColchetes();
+        if (!estava) { c.classList.add('aberto'); b.setAttribute('aria-expanded', 'true'); }
+      });
+    });
+
+    // NAVEGAÇÃO INFERIOR (o CSS só mostra em ≤720px): ligada apenas
+    // com o painel aberto E a aba Início na tela — some em qualquer
+    // outra aba, sem esconder nem duplicar a navegação de sempre.
+    var navMovel = el('nav-movel');
+    var folhaMais = el('nav-mais-folha');
+    var abaAtual = 'inicio';
+    function fecharFolhaMais() { if (folhaMais) folhaMais.classList.remove('ligado'); }
+    function sincronizarNavMovel() {
+      if (!navMovel) return;
+      var painel = el('tela-painel');
+      var ligado = !!(painel && !painel.classList.contains('escondido') && abaAtual === 'inicio');
+      navMovel.classList.toggle('ligado', ligado);
+      document.body.classList.toggle('nav-movel-on', ligado);
+      navMovel.querySelectorAll('button[data-navaba]').forEach(function (b) {
+        b.classList.toggle('ativa', b.getAttribute('data-navaba') === abaAtual);
+      });
+      if (!ligado) fecharFolhaMais();
+    }
+    function abrirFolhaMais() {
+      var lista = el('nav-mais-lista');
+      if (!lista || !folhaMais) return;
+      var vistos = { inicio: 1, consulta: 1, empresas: 1 };
+      var partes = [];
+      document.querySelectorAll('button[data-aba]').forEach(function (b) {
+        var nome = b.getAttribute('data-aba');
+        if (!nome || vistos[nome] || b.classList.contains('escondido')) return;
+        vistos[nome] = 1;
+        partes.push('<button type="button" class="nav-mais-item" data-navaba="' + nome + '">' + b.innerHTML + '</button>');
+      });
+      lista.innerHTML = partes.join('') || '<p class="muted">Nenhuma outra área disponível.</p>';
+      folhaMais.classList.add('ligado');
+    }
+    if (navMovel) {
+      navMovel.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target.closest('button[data-navaba]') : null;
+        if (!t) return;
+        var nome = t.getAttribute('data-navaba');
+        if (nome === 'mais') { abrirFolhaMais(); return; }
+        irParaAba(nome);
+      });
+    }
+    if (folhaMais) {
+      folhaMais.addEventListener('click', function (e) {
+        if (e.target === folhaMais) { fecharFolhaMais(); return; }
+        var t = e.target && e.target.closest ? e.target.closest('button[data-navaba]') : null;
+        if (t) { fecharFolhaMais(); irParaAba(t.getAttribute('data-navaba')); }
+      });
+      var btnFecharMais = el('nav-mais-fechar');
+      if (btnFecharMais) btnFecharMais.addEventListener('click', fecharFolhaMais);
+    }
+    document.querySelectorAll('button[data-aba]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        abaAtual = b.dataset.aba || abaAtual;
+        if (abaAtual !== 'inicio') recolherColchetes();
+        sincronizarNavMovel();
+      });
+    });
+
+    // ATUALIZAÇÃO LEVE: com o Início na tela, reconsulta o resumo a
+    // cada ~60s e anima a transição (contadores e gráfico); a fila
+    // se redesenha SEM perder quantos itens estavam à mostra.
+    setInterval(function () {
+      var ini = el('aba-inicio');
+      var painel = el('tela-painel');
+      if (!ini || ini.classList.contains('escondido')) return;
+      if (!painel || painel.classList.contains('escondido')) return;
+      if (document.hidden) return;
+      carregarInicio(true);
+    }, 60000);
+
     // Primeira carga: quando o painel aparece (login ou sessão
     // restaurada), o resumo carrega uma vez; depois, a cada visita
     // à aba Início.
     var tela = el('tela-painel');
     if (tela && window.MutationObserver) {
       var mo = new MutationObserver(function () {
+        sincronizarNavMovel();
         if (!tela.classList.contains('escondido') && !carregou) { carregou = true; carregarInicio(); }
       });
       mo.observe(tela, { attributes: true, attributeFilter: ['class'] });
     }
     if (tela && !tela.classList.contains('escondido') && !carregou) { carregou = true; carregarInicio(); }
+    sincronizarNavMovel();
   })();
   </script>
   <script id="perto-vaga-js">
