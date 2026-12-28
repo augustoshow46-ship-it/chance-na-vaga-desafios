@@ -55,6 +55,13 @@ const conta = (s, t) => s.split(t).length - 1;
 /* ================= ESTÁTICO ================= */
 check('S1: ids da etapa uma vez cada', ['inicio-grafico-box', 'grafico-semana', 'grafico-barras', 'grafico-atualizado', 'nav-movel', 'nav-mais-folha', 'nav-mais-lista', 'nav-mais-fechar'].every((id) => conta(html, `id="${id}"`) === 1));
 check('S2: gráfico entre os contadores e a fila', html.indexOf('id="inicio-contadores"') > -1 && html.indexOf('id="inicio-contadores"') < html.indexOf('id="inicio-grafico-box"') && html.indexOf('id="inicio-grafico-box"') < html.indexOf('id="inicio-fila-box"'));
+check('S2b-E76: ordem completa do Início — herói, contadores, gráfico, fila, Perto e Lote recolhidos, módulos',
+  html.indexOf('id="inicio-busca-box"') < html.indexOf('id="inicio-contadores"') &&
+  html.indexOf('id="inicio-fila-box"') < html.indexOf('id="inicio-perto-box"') &&
+  html.indexOf('id="inicio-perto-box"') < html.indexOf('id="inicio-lote-box"') &&
+  html.indexOf('id="inicio-lote-box"') < html.indexOf('id="inicio-modulos-box"') &&
+  html.includes('📍🔎 Perto da vaga <span class="col-seta">▾</span>') &&
+  html.includes('📣 Convite em lote — WhatsApp · NOVIDADE DE JANEIRO <span class="col-seta">▾</span>'));
 check('S3: 4 colchetes com os 8 destinos de sempre', conta(html, ' data-colchete>') === 4 && ['curriculos', 'empresas', 'pastas', 'anunciar', 'pendentes', 'soparticiparam', 'dialogo', 'admin'].every((d) => html.includes(`data-destino="${d}"`)));
 check('S4: grupos dos colchetes nomeados como na prévia', ['Currículos e triagem', 'Empresas e vagas', 'Entrevistas e pastas', 'Anúncios / demais áreas'].every((t) => html.includes(t)));
 const cssInicio = html.slice(html.indexOf('<style id="inicio-painel-css">'), html.indexOf('</style>', html.indexOf('<style id="inicio-painel-css">')));
