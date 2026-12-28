@@ -120,6 +120,92 @@ if (fs.existsSync(ANTES)) {
   const fins = ['</style>\n', '\n    </div>\n', '  </script>\n'];
   let resto = html;
   let localizou = true;
+  // ETAPA 77 (28 dez 2026): a CORREÇÃO DEFINITIVA DO INÍCIO moveu
+  // identificação/instalar/diretoria para DENTRO da folha do Mais
+  // (que mora na região da Etapa 62), enxutou o cabeçalho e ligou
+  // a saudação no abrirPainel. A prova desfaz a Etapa 77 ANTES de
+  // todas — inclusive antes do corte dos acréscimos da Etapa 59
+  // logo abaixo, porque o bloco de instalar precisa estar de
+  // volta ao lugar e à forma de sempre para o corte localizar:
+  // tira a camada de CSS nova, restaura cabeçalho (HTML+CSS),
+  // remove o botão Mais das abas, devolve a folha ao formato
+  // pós-76, reinsere os blocos originais (identificação, instalar
+  // com a casca74, diretoria com a casca74) no topo da área logada
+  // e remove as linhas da saudação do abrirPainel. O resto da
+  // etapa (aba Início inteira, CSS/JS do Início, script do ícone)
+  // some nas remoções de sempre das Etapas 62/59.
+  if (localizou) {
+    const desfazer77 = [
+      [/<style id="inicio-definitivo-css">[\s\S]*?<\/style>\n/, ''],
+      ['  <h1>Painel do Recrutador</h1>\n</header>',
+       '  <h1>Painel do Recrutador</h1>\n  <p>“O braço direito do recrutador e do RH.”</p>\n  <div class="selo">Chance na Vaga — uma parceria com a LA Brasil · Apoio: Augusto na Mídia</div>\n</header>'],
+      ['  /* ETAPA 77 — cabeçalho azul COMPACTO: sem slogan nem textos\n     institucionais na abertura (ordem do Augusto em 28 dez 2026). */\n  header{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;padding:10px 16px;text-align:center}\n  header h1{margin:0;font-size:21px}',
+       '  header{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;padding:22px 16px;text-align:center}\n  header h1{margin:0 0 4px;font-size:26px}\n  header p{margin:0;font-size:16px;color:#ffe9a8}\n  .selo{margin-top:8px;font-size:13px;color:#dbe9ff}'],
+      ['@media (max-width:560px){ header h1{font-size:19px} }', '@media (max-width:560px){ header h1{font-size:22px} }'],
+      ['\n      <button id="aba-mais-btn" type="button">☰ Mais</button>', ''],
+      [/    <div id="nav-mais-folha" role="dialog" aria-label="Menu Mais do painel">[\s\S]*?\n    <\/div>\n(    <!-- \/ETAPA 62 — INÍCIO -->)/,
+       '    <div id="nav-mais-folha" role="dialog" aria-label="Demais áreas do painel">\n      <div class="nav-mais-caixa">\n        <div class="nav-mais-topo"><strong>☰ Demais áreas</strong><button type="button" id="nav-mais-fechar">✖ Fechar</button></div>\n        <div id="nav-mais-lista"></div>\n      </div>\n    </div>\n$1'],
+      ['    <!-- ETAPA 77 — identificação do usuário, instalação do app e\n         nível diretoria SAÍRAM do topo do painel: moram agora na\n         folha do menu MAIS (ver #mais-conta, dentro de\n         #nav-mais-folha), respeitando as permissões de sempre —\n         a diretoria só aparece para quem tem a segunda senha e o\n         instalar some quando o app já está instalado. -->',
+       `    <div class="cartao topo-user">
+      <div><strong id="quem"></strong><div class="muted" id="quem-empresa"></div></div>
+      <div class="linha" style="flex:0 0 auto">
+        <button id="btn-editar-ident" class="cinza fixo">Editar minha identificação</button>
+        <button id="btn-sair" class="cinza fixo">Sair</button>
+      </div>
+    </div>
+
+    <!-- ETAPA 59 — ÍCONE INSTALÁVEL DO PAINEL (pedido do Augusto em
+         26 dez 2026): este bloco mora DENTRO de #tela-painel, que
+         nasce escondido — só aparece DEPOIS do login. Quem não tem
+         acesso ao painel nem vê o botão. -->
+    <!-- colchete74:instalar -->
+<div class="x-colchete" data-colchete74="instalar">
+<button class="x-colchete-btn" type="button" aria-expanded="false">📲 Instalar o Painel no celular <span class="col-seta">▾</span></button>
+<div class="x-colchete-corpo">
+<div class="cartao" id="instalar-painel-box" style="padding:12px 18px">
+      <button type="button" class="btn-instalar-painel" id="btnInstalarPainel">📲 Instalar o Painel na tela do celular</button>
+      <div id="cardInstalarPainel" class="escondido">
+        <p style="margin:0 0 6px"><strong>Deixe o Painel a um toque, sem digitar o endereço:</strong></p>
+        <p class="muted" style="margin:0 0 6px">📱 <strong>Android (pelo Chrome):</strong> toque no menu <strong>⋮</strong> do navegador e depois em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>. Confirme: o ícone do Painel aparece na sua tela.</p>
+        <p class="muted" style="margin:0">🍎 <strong>iPhone (pelo Safari):</strong> toque em <strong>Compartilhar</strong> (o quadradinho com a setinha para cima) e depois em <strong>“Adicionar à Tela de Início”</strong> → <strong>Adicionar</strong>. O ícone do Painel aparece na sua tela.</p>
+      </div>
+    </div>
+</div>
+</div>
+<!-- /colchete74:instalar -->
+
+    <!-- NÍVEL DIRETORIA: aparece só para quem tem segunda senha cadastrada.
+         Travado: pede a segunda senha. Desbloqueado: avisa que importar e
+         excluir estão liberados nesta sessão. -->
+    <div class="cartao escondido" id="diretoria-box">
+      <!-- colchete74:dir -->
+<div class="x-colchete" data-colchete74="dir">
+<button class="x-colchete-btn" type="button" aria-expanded="false"><span class="x-dir-manchete">🔒 Nível diretoria</span> <span class="col-seta">▾</span></button>
+<div class="x-colchete-corpo">
+<div id="dir-travado">
+        <strong>🔒 Nível diretoria</strong>
+        <p class="muted">Você tem uma <strong>segunda senha de diretoria</strong> cadastrada. Desbloqueie para <strong>importar</strong> e <strong>excluir</strong> nesta sessão.</p>
+        <div class="linha">
+          <input id="dir-senha2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Segunda senha (8 dígitos)" />
+          <button id="btn-diretoria" class="dourado fixo">Desbloquear</button>
+        </div>
+        <div id="dir-erro"></div>
+      </div>
+      <div id="dir-livre" class="escondido">
+        <strong>🔓 Nível diretoria desbloqueado nesta sessão</strong>
+        <p class="muted">Importar e excluir estão liberados para você. Ao sair e entrar de novo, o desbloqueio precisa ser refeito.</p>
+      </div>
+</div>
+</div>
+<!-- /colchete74:dir -->
+    </div>`],
+      ['  // ETAPA 77: a saudação enxuta da abertura ("Olá, <nome>!" +\n  // empresa) lê os mesmos dados da identificação.\n  const olaNome77 = $(\'inicio-ola-nome\');\n  if (olaNome77) { const pn77 = String(me.ident.nome || \'\').trim().split(/\\s+/)[0]; olaNome77.textContent = pn77 ? `Olá, ${pn77}!` : \'Olá!\'; }\n  const olaEmp77 = $(\'inicio-ola-empresa\');\n  if (olaEmp77) olaEmp77.textContent = me.ident.nomeFantasia || \'\';\n', ''],
+    ];
+    for (const [de, para] of desfazer77) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
   for (let i = 0; i < inicios.length; i++) {
     const a = resto.indexOf(inicios[i]);
     const b = a < 0 ? -1 : resto.indexOf(fins[i], a);
@@ -433,7 +519,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73+74+75+76), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73+74+75+76+77), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
@@ -477,18 +563,20 @@ try {
     // ETAPA 74 (28 dez 2026): o bloco de instalar virou um colchete
     // recolhido com a manchete "📲 Instalar o Painel no celular" —
     // mudança só de APRESENTAÇÃO (a função do botão é idêntica).
-    // Por isso o teste ABRE o colchete74 de instalar antes de
+    // ETAPA 77 (28 dez 2026): o bloco MUDOU DE CASA — mora na folha
+    // do menu MAIS (#mais-instalar), sem a casca de colchete. O
+    // teste abre a folha pelo botão "☰ Mais" das abas antes de
     // conferir a visibilidade do botão (P42) e de tocar nele (P43).
-    await page.evaluate(() => { document.querySelector('[data-colchete74="instalar"] .x-colchete-btn').click(); });
+    await page.evaluate(() => { document.getElementById('aba-mais-btn').click(); });
     await esperar(300);
     const r2 = await page.evaluate(() => {
       const b = document.getElementById('btnInstalarPainel');
       const rect = b.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0;
     });
-    ok(r2, 'P42: com a área logada aberta e o colchete74 de instalar aberto, o botão aparece');
-    // ETAPA 74: colchete já aberto no passo acima — o toque no
-    // botão de instalar é o de sempre, sem prompt nativo.
+    ok(r2, 'P42-E77: com a área logada aberta e a folha do Mais aberta, o botão de instalar aparece');
+    // ETAPA 77: folha já aberta no passo acima — o toque no botão
+    // de instalar é o de sempre, sem prompt nativo.
     await page.click('#btnInstalarPainel');
     await esperar(400);
     const r3 = await page.evaluate(() => {
