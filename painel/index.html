@@ -155,6 +155,27 @@
     .inicio-colchete-btn .col-seta{ transition:none; }
   }
 </style>
+<style id="consulta-colchetes-css">
+/* ETAPA 73 — COLCHETES NA ABA CONSULTAR (28 dez 2026): os dois
+   blocos de busca viram colchetes no MESMO padrão visual dos
+   colchetes do Início (Etapa 72): guardam tudo dentro e fora fica
+   só a manchete — a aba abre limpa, sem a poluição dos textos
+   longos. Um aberto por vez; trocar de aba recolhe os dois. Os
+   RESULTADOS das buscas (#resultado, #cep-resultado e o mapa)
+   ficam FORA do corpo do colchete, logo abaixo, como sempre.
+   Nenhum campo, botão, texto ou função muda: só muda ONDE cada
+   peça aparece. */
+.cons-colchete{ border:2px solid #E1EAF3; border-top:6px solid #2E7CF6; border-radius:14px; background:#fff; overflow:hidden; }
+.cons-colchete.col-verde{ border-top-color:#22B573; }
+.cons-colchete-btn{ width:100%; min-height:56px; border:none; background:transparent; color:#102D50; display:flex; align-items:center; gap:10px; padding:12px 14px; text-align:left; font-size:18px; font-weight:800; cursor:pointer; font-family:inherit; }
+.cons-colchete-btn .col-seta{ margin-left:auto; font-size:15px; color:#5B6B80; transition:transform .25s ease; }
+.cons-colchete.aberto .cons-colchete-btn .col-seta{ transform:rotate(180deg); }
+.cons-colchete-corpo{ display:none; padding:2px 14px 14px; border-top:1px solid #E1EAF3; }
+.cons-colchete.aberto .cons-colchete-corpo{ display:block; }
+@media (prefers-reduced-motion: reduce){
+  .cons-colchete-btn .col-seta{ transition:none; }
+}
+</style>
 <style id="perto-vaga-css">
 /* ETAPA 68 — BUSCA COMBINADA "Perto da vaga" (Início) + Passo do
    cargo na busca por proximidade (Consulta). Mobile primeiro:
@@ -1010,7 +1031,9 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
     <!-- CONSULTA -->
     <div id="aba-consulta" class="escondido">
       <div class="cartao">
-        <h2>🔍 Pesquisar candidato</h2>
+        <div class="cons-colchete" data-colchete-consulta="candidato">
+          <button class="cons-colchete-btn" type="button" aria-expanded="false">🔎 Pesquisar candidato <span class="col-seta">▾</span></button>
+          <div class="cons-colchete-corpo">
         <p class="muted" style="margin-top:0">Um cartão só para achar a pessoa: preencha <strong>um</strong> dos campos — <strong>pelo código</strong>, <strong>pelo celular</strong>, <strong>pelo nome completo</strong> ou <strong>pelo cargo ou profissão</strong> — e toque em <strong>Pesquisar</strong>. Logo abaixo, a <strong>busca por CEP</strong> acha quem mora perto da vaga. A busca só localiza: o cartão detalhado só abre — e só registra a sua consulta — quando você tocar em <strong>Ver cartão completo</strong>, como sempre.</p>
         <div class="linha pesquisa-linha">
           <div class="campo-pesquisa">
@@ -1040,11 +1063,15 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
           <button id="btn-consultar-nome" class="fixo">Consultar</button>
           <button id="btn-consultar-cargo" class="fixo">Consultar</button>
         </div>
+          </div>
+        </div>
         <div id="consulta-erro"></div>
         <div id="resultado"></div>
       </div>
       <div class="cartao">
-        <h2>📍 Pesquisar por proximidade</h2>
+        <div class="cons-colchete col-verde" data-colchete-consulta="proximidade">
+          <button class="cons-colchete-btn" type="button" aria-expanded="false">📍 Pesquisar por proximidade <span class="col-seta">▾</span></button>
+          <div class="cons-colchete-corpo">
         <p class="muted">Procura nos currículos <strong>recepcionados</strong> e <strong>importados</strong> ao mesmo tempo, pela distância entre a vaga e a casa do candidato. Quem não tem CEP no currículo <strong>não some</strong>: aparece achado pela <strong>cidade</strong> ou pelo <strong>estado</strong> da vaga, com o selo avisando que a distância não foi medida.</p>
         <p class="muted">🔒 <strong>Pesquisa interna da empresa — o candidato não vê esta busca.</strong> No mapa, a vaga aparece pela <strong>rua e pelo bairro</strong> do CEP (nunca o endereço exato da empresa), e cada candidato é o ponto do <strong>CEP dele</strong> — a rua/região, nunca a casa de ninguém.</p>
         <p style="margin-bottom:6px"><strong>Passo 1 — CEP da vaga</strong></p>
@@ -1074,6 +1101,8 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
           <input id="cep-raio" type="number" min="1" max="2000" step="1" value="10" style="flex:0 0 130px" />
           <span class="fixo">km</span>
           <button id="btn-buscar-cep" class="dourado fixo">Buscar perto</button>
+        </div>
+          </div>
         </div>
         <div id="cep-erro"></div>
         <div id="cep-mapa-wrap" class="escondido"><div id="cep-mapa"></div>
@@ -4788,6 +4817,7 @@ $('an-conf-outra').addEventListener('click', () => {
       if (soDigitos && digitos.length === 8) { await consultarCodigo(digitos); return; }
       if (soDigitos && (digitos.length === 10 || digitos.length === 11)) {
         irParaAba('consulta');
+        if (window.abrirColcheteConsulta) window.abrirColcheteConsulta('candidato');
         el('busca-celular').value = digitos;
         await consultarCelular();
         return;
@@ -4795,6 +4825,7 @@ $('an-conf-outra').addEventListener('click', () => {
       if (soDigitos) { erro(el('busca-inicio-erro'), 'Não reconheci esse número: o código tem 8 dígitos e o celular tem DDD + número (10 ou 11 dígitos).'); return; }
       if (bruto.length < 3) { erro(el('busca-inicio-erro'), 'Digite pelo menos 3 letras do nome ou do cargo.'); return; }
       irParaAba('consulta');
+      if (window.abrirColcheteConsulta) window.abrirColcheteConsulta('candidato');
       el('busca-nome').value = bruto;
       await consultarNome();
       var ce = el('consulta-erro');
@@ -4809,6 +4840,7 @@ $('an-conf-outra').addEventListener('click', () => {
 
     el('inicio-cep-link').addEventListener('click', function () {
       irParaAba('consulta');
+      if (window.abrirColcheteConsulta) window.abrirColcheteConsulta('proximidade');
       var cep = el('cep-vaga');
       if (cep) {
         try { cep.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* sem rolagem suave */ }
@@ -5470,5 +5502,52 @@ $('an-conf-outra').addEventListener('click', () => {
 
   loteRenderPrevia([]);
   </script>
+<script>
+/* ETAPA 73 — COLCHETES DA ABA CONSULTAR (28 dez 2026): os dois
+   blocos de busca (Pesquisar candidato / Pesquisar por
+   proximidade) viram colchetes no padrão da Etapa 72 — um aberto
+   por vez, os dois recolhidos ao entrar na aba e ao trocar de
+   aba. Os fluxos que JÁ levavam a pessoa a um campo da Consultar
+   (busca unificada do Início e o link "+ Consulta avançada por
+   CEP") abrem o colchete certo ao chegar, como quando os campos
+   ficavam sempre visíveis. Nada mais muda: as buscas, os campos,
+   os microfones e os resultados (fora dos colchetes) são os de
+   sempre. */
+(function () {
+  'use strict';
+  var colchetes = document.querySelectorAll('[data-colchete-consulta]');
+  function recolher() {
+    colchetes.forEach(function (c) {
+      c.classList.remove('aberto');
+      var b = c.querySelector('.cons-colchete-btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
+  }
+  window.recolherColchetesConsulta = recolher;
+  window.abrirColcheteConsulta = function (qual) {
+    recolher();
+    var alvo = document.querySelector('[data-colchete-consulta="' + qual + '"]');
+    if (!alvo) return;
+    alvo.classList.add('aberto');
+    var b = alvo.querySelector('.cons-colchete-btn');
+    if (b) b.setAttribute('aria-expanded', 'true');
+  };
+  colchetes.forEach(function (c) {
+    var b = c.querySelector('.cons-colchete-btn');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var estava = c.classList.contains('aberto');
+      recolher();
+      if (!estava) { c.classList.add('aberto'); b.setAttribute('aria-expanded', 'true'); }
+    });
+  });
+  // Trocar de aba (qualquer botão de aba, inclusive os cliques
+  // programáticos das outras telas) recolhe os dois: a Consultar
+  // sempre reabre limpa, só com as manchetes.
+  document.querySelectorAll('button[data-aba]').forEach(function (b) {
+    b.addEventListener('click', recolher);
+  });
+})();
+</script>
 </body>
 </html>
