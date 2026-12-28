@@ -109,17 +109,10 @@
   .graf-legenda > span{ display:inline-flex; align-items:center; gap:7px; }
   .graf-q{ width:14px; height:14px; border-radius:4px; flex:none; display:inline-block; }
   .graf-q-azul{ background:#2E7CF6; } .graf-q-verde{ background:#22B573; }
-  .graf-barras{ display:flex; align-items:flex-end; gap:8px; height:172px; padding:8px 2px 0; border-bottom:2px solid #E1EAF3; }
-  .graf-coluna{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; }
-  .graf-zona{ flex:1 1 auto; width:100%; display:flex; align-items:flex-end; justify-content:center; }
-  .graf-barra{ width:min(46px,74%); border-radius:8px 8px 0 0; display:flex; flex-direction:column; overflow:hidden; transform-origin:bottom center; transition:height .6s ease; animation:graf-oscila var(--dur,3.4s) ease-in-out var(--atraso,0s) infinite alternate; }
-  .graf-seg-rec{ background:#2E7CF6; width:100%; }
-  .graf-seg-av{ background:#22B573; width:100%; display:flex; align-items:flex-start; justify-content:center; }
-  .graf-seg-av .graf-num-av{ color:#fff; font-size:11px; font-weight:800; padding-top:2px; }
-  .graf-num{ font-size:15px; font-weight:900; color:#102D50; min-height:19px; }
-  .graf-dia{ font-size:13px; font-weight:700; color:#5B6B80; padding:6px 0 2px; text-align:center; }
-  .graf-dia .graf-hoje{ display:block; font-size:10px; font-weight:800; color:#128A4C; letter-spacing:.05em; }
-  @keyframes graf-oscila{ from{ transform:scaleY(.92) } to{ transform:scaleY(1.07) } }
+  /* ETAPA 77: as regras das BARRAS e da oscilação infinita
+     saíram — o gráfico agora é de LINHAS suaves e a animação é
+     só a transição do desenho com os dados reais; o CSS novo
+     mora na camada inicio-definitivo-css. */
   .graf-atualizado{ font-size:13px; color:#5B6B80; margin:8px 0 0; min-height:17px; }
   .graf-atualizado strong{ color:#128A4C; }
   /* ---- Colchetes (a grade de módulos vira acordeão) ---- */
@@ -150,9 +143,119 @@
     .nav-mais-item{ width:100%; min-height:52px; margin-top:8px; border:2px solid #E1EAF3; background:#F5F8FC; color:#102D50; border-radius:12px; font-size:16px; font-weight:800; text-align:left; padding:10px 14px; cursor:pointer; font-family:inherit; }
   }
   @media (prefers-reduced-motion: reduce){
-    .graf-barra{ animation:none !important; transition:none; }
     .graf-bolinha{ animation:none; }
     .inicio-colchete-btn .col-seta{ transition:none; }
+  }
+</style>
+<style id="inicio-definitivo-css">
+  /* ================================================================
+     ETAPA 77 — ABERTURA DEFINITIVA DO PAINEL (ordem do Augusto em
+     28 dez 2026, com a referência visual dele): abertura enxuta na
+     ordem saudação → indicadores pequenos → gráfico de LINHAS
+     inteiro na primeira dobra → pesquisa rápida → fila com score
+     em destaque → Empresas e centros → Falar com a Maga. Ícones
+     de ajuda (?) no lugar dos blocos "Como funciona"; folha Mais
+     com a conta (identificação/instalar/diretoria) também no
+     computador. Mobile primeiro, sem rolagem horizontal (WCAG
+     Reflow): tudo em largura fluida, nada de largura fixa.
+     ================================================================ */
+  /* ---- Saudação enxuta ---- */
+  #inicio-ola{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 2px 10px; }
+  #inicio-ola-nome{ font-size:20px; font-weight:800; color:#102D50; }
+  #inicio-ola-empresa{ font-size:14px; font-weight:700; color:#44546a; text-align:right; overflow-wrap:anywhere; }
+  /* ---- Indicadores pequenos (grade 2×2 no celular) ---- */
+  #inicio-contadores{ gap:8px; margin:0 0 10px; }
+  #inicio-contadores .inicio-contador{ position:relative; border:1px solid #E1EAF3; box-shadow:0 2px 8px rgba(16,45,80,.06); border-radius:14px; padding:10px 12px; min-height:64px; }
+  #inicio-contadores .inicio-contador .num{ font-size:27px; }
+  #inicio-contadores .inicio-contador .rot{ font-size:14px; color:#102D50; margin-top:0; }
+  .cont-icone{ position:absolute; top:9px; right:11px; font-size:17px; line-height:1; }
+  /* ---- Cartões da abertura mais compactos ---- */
+  #aba-inicio .cartao{ margin-bottom:10px; }
+  /* ---- Gráfico de linhas ---- */
+  #inicio-grafico-box{ padding:14px 14px 10px; }
+  .graf-topo{ display:flex; align-items:flex-start; gap:8px; }
+  #inicio-grafico-box h2{ font-size:19px; line-height:1.2; margin:0; color:#102D50; }
+  .graf-ao-vivo{ margin-left:auto; flex:none; background:#E5F6EC; color:#128A4C; border-radius:999px; padding:4px 11px; font-size:12px; letter-spacing:.02em; }
+  .graf-ao-vivo .graf-bolinha{ background:#22B573; }
+  .graf-ao-vivo.graf-pulso{ animation:graf77pulso .9s ease; }
+  @keyframes graf77pulso{ 0%{ transform:scale(1) } 30%{ transform:scale(1.13) } 100%{ transform:scale(1) } }
+  .graf-sub{ display:flex; align-items:center; gap:8px; margin-top:3px; font-size:14px; color:#5B6B80; }
+  .graf-sub .ajuda77-btn{ margin-left:auto; }
+  #grafico-linhas{ margin-top:4px; }
+  #grafico-linhas svg{ width:100%; height:148px; display:block; }
+  .graf-eixo{ display:flex; margin-top:2px; }
+  .graf-eixo span{ flex:1 1 0; min-width:0; text-align:center; font-size:12px; font-weight:700; color:#5B6B80; }
+  .graf-eixo span.hoje{ color:#128A4C; font-weight:800; }
+  .graf-legenda{ margin:6px 0 0; }
+  .graf-q{ width:11px; height:11px; border-radius:50%; }
+  .graf-atualizado{ margin:4px 0 0; }
+  @media (min-width:720px){
+    .graf-wrap{ max-width:640px; margin:0 auto; }
+    #grafico-linhas svg{ height:180px; }
+  }
+  /* Telas BAIXAS (iPhone menor em retrato — 568px — e paisagem de
+     celular): gráfico e indicadores encolhem o suficiente pra o
+     gráfico continuar INTEIRO na abertura, sem rolar. */
+  @media (max-height:620px){
+    #grafico-linhas svg{ height:104px; }
+    #inicio-grafico-box{ padding:12px 12px 8px; }
+    #inicio-grafico-box h2{ font-size:17px; }
+    #inicio-contadores .inicio-contador{ min-height:58px; padding:8px 12px; }
+    #inicio-contadores .inicio-contador .num{ font-size:24px; }
+    #inicio-ola{ margin-bottom:6px; }
+  }
+  /* ---- Ícones de ajuda (?) ---- */
+  .ajuda77-btn{ flex:none; width:26px; height:26px; border-radius:50%; border:1.5px solid #B9C9DC; background:#F5F8FC; color:#174B83; font-weight:800; font-size:14px; line-height:1; cursor:pointer; font-family:inherit; padding:0; }
+  .ajuda77-btn:active{ transform:scale(.96); }
+  .ajuda77-painel{ margin:8px 0 2px; padding:9px 11px; background:#F7FBFF; border:1px dashed #B9C9DC; border-radius:10px; }
+  /* ---- Pesquisa rápida arredondada ---- */
+  #inicio-busca-box{ background:#fff; color:var(--texto); border:1px solid var(--borda); padding:12px 14px; }
+  #inicio-busca-box .inicio-busca-linha{ align-items:center; background:#F5F8FC; border:1.5px solid #C8D6E8; border-radius:999px; padding:4px 4px 4px 13px; }
+  #inicio-busca-box .inicio-busca-linha:focus-within{ border-color:#2E7CF6; box-shadow:0 0 0 3px rgba(46,124,246,.15); }
+  .busca-lupa{ flex:none; font-size:16px; line-height:1; }
+  #busca-inicio{ border:none; background:transparent; padding:10px 4px; }
+  #busca-inicio:focus{ outline:none; }
+  #btn-busca-inicio{ border-radius:999px; min-height:44px; }
+  #inicio-busca-box .btn-mic{ border-radius:999px; min-height:44px; width:48px; }
+  #inicio-busca-box #inicio-cep-link{ color:#174B83; min-height:40px; padding:6px 2px; }
+  #inicio-busca-box .voz-status{ color:#123D80; }
+  .busca-rodape{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  /* ---- Fila: cabeçalho com pílula e score em destaque ---- */
+  #inicio-fila-box{ padding:14px; }
+  .fila-topo{ display:flex; align-items:center; gap:8px; }
+  .fila-topo h2{ margin:0; }
+  .fila-topo .ajuda77-btn{ margin-left:auto; }
+  .fila-pilula{ background:#E3EDFB; color:#1450B4; border-radius:999px; padding:3px 11px; font-size:13px; font-weight:800; white-space:nowrap; }
+  .fila-score{ flex:none; display:flex; flex-direction:column; align-items:center; gap:1px; }
+  .fila-score-rot{ font-size:9px; font-weight:800; letter-spacing:.05em; color:#5B6B80; text-transform:uppercase; }
+  /* ---- Entrada de Empresas e centros ---- */
+  .inicio-entrada{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:#fff; color:#102D50; padding:14px 16px; cursor:pointer; font-family:inherit; }
+  .inicio-entrada .entrada-icone{ font-size:22px; line-height:1; flex:none; }
+  .inicio-entrada .entrada-texto{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; }
+  .inicio-entrada .entrada-texto strong{ font-size:17px; }
+  .inicio-entrada .entrada-seta{ font-size:28px; line-height:1; color:#5B6B80; flex:none; }
+  /* ---- Falar com a Maga (bloco próprio, compacto) ---- */
+  #inicio-maga-box{ padding:12px 14px; }
+  #inicio-maga-box #btn-maga-inicio{ margin:0; }
+  /* ---- Menu inferior nunca cobre o fim do conteúdo ---- */
+  body.nav-movel-on #tela-painel{ padding-bottom:calc(88px + env(safe-area-inset-bottom,0px)); }
+  /* ---- Folha Mais: conta + seções (celular e computador) ---- */
+  .mais-secao-titulo{ font-size:13px; font-weight:800; letter-spacing:.05em; color:#5B6B80; text-transform:uppercase; margin:14px 0 2px; }
+  #mais-conta .topo-user{ padding:2px 0 4px; }
+  #mais-instalar{ margin-top:10px; }
+  #mais-instalar .cartao{ box-shadow:none; margin-bottom:0; }
+  #diretoria-box{ margin-top:12px; border-top:1px solid #E1EAF3; padding-top:12px; }
+  .mais-dir-titulo{ font-size:16px; font-weight:800; color:#102D50; margin-bottom:4px; }
+  @media (min-width:721px){
+    #nav-mais-folha.ligado{ display:block; position:fixed; inset:0; z-index:80; background:rgba(16,40,63,.45); }
+    #nav-mais-folha .nav-mais-caixa{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(480px,94vw); background:#fff; border-radius:18px; padding:16px; max-height:84vh; overflow:auto; }
+    #nav-mais-folha .nav-mais-topo{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; font-size:17px; color:#102D50; }
+    #nav-mais-fechar{ min-height:44px; border:2px solid #174B83; background:#fff; color:#174B83; border-radius:10px; font-weight:800; font-size:14px; padding:8px 12px; cursor:pointer; font-family:inherit; }
+    #nav-mais-folha .nav-mais-item{ width:100%; min-height:52px; margin-top:8px; border:2px solid #E1EAF3; background:#F5F8FC; color:#102D50; border-radius:12px; font-size:16px; font-weight:800; text-align:left; padding:10px 14px; cursor:pointer; font-family:inherit; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .graf-ao-vivo.graf-pulso{ animation:none; }
+    .ajuda77-btn:active{ transform:none; }
   }
 </style>
 <style id="consulta-colchetes-css">
@@ -290,10 +393,10 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:'Segoe UI',system-ui,Arial,sans-serif;background:var(--fundo);color:var(--texto)}
-  header{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;padding:22px 16px;text-align:center}
-  header h1{margin:0 0 4px;font-size:26px}
-  header p{margin:0;font-size:16px;color:#ffe9a8}
-  .selo{margin-top:8px;font-size:13px;color:#dbe9ff}
+  /* ETAPA 77 — cabeçalho azul COMPACTO: sem slogan nem textos
+     institucionais na abertura (ordem do Augusto em 28 dez 2026). */
+  header{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;padding:10px 16px;text-align:center}
+  header h1{margin:0;font-size:21px}
   main{max-width:860px;margin:0 auto;padding:16px}
   .cartao{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(11,61,145,.06)}
   h2{margin:0 0 10px;font-size:20px;color:var(--azul)}
@@ -365,7 +468,7 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
   #contador-pend{display:inline-block;min-width:24px;padding:1px 8px;border-radius:999px;background:#FDEBC8;color:#8a5a00;font-weight:800;text-align:center}
   #contador-pend:empty{display:none}
   #contador-pend.tem-gente{background:#F4A72A;color:#3d2c00}
-  @media (max-width:560px){ header h1{font-size:22px} }
+  @media (max-width:560px){ header h1{font-size:19px} }
 </style>
 
   <style id="modelo-a-gpt-css">
@@ -720,8 +823,6 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
 <body>
 <header>
   <h1>Painel do Recrutador</h1>
-  <p>“O braço direito do recrutador e do RH.”</p>
-  <div class="selo">Chance na Vaga — uma parceria com a LA Brasil · Apoio: Augusto na Mídia</div>
 </header>
 <main>
   <!-- LOGIN -->
@@ -780,59 +881,12 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
 
   <!-- PAINEL -->
   <section id="tela-painel" class="escondido">
-    <div class="cartao topo-user">
-      <div><strong id="quem"></strong><div class="muted" id="quem-empresa"></div></div>
-      <div class="linha" style="flex:0 0 auto">
-        <button id="btn-editar-ident" class="cinza fixo">Editar minha identificação</button>
-        <button id="btn-sair" class="cinza fixo">Sair</button>
-      </div>
-    </div>
-
-    <!-- ETAPA 59 — ÍCONE INSTALÁVEL DO PAINEL (pedido do Augusto em
-         26 dez 2026): este bloco mora DENTRO de #tela-painel, que
-         nasce escondido — só aparece DEPOIS do login. Quem não tem
-         acesso ao painel nem vê o botão. -->
-    <!-- colchete74:instalar -->
-<div class="x-colchete" data-colchete74="instalar">
-<button class="x-colchete-btn" type="button" aria-expanded="false">📲 Instalar o Painel no celular <span class="col-seta">▾</span></button>
-<div class="x-colchete-corpo">
-<div class="cartao" id="instalar-painel-box" style="padding:12px 18px">
-      <button type="button" class="btn-instalar-painel" id="btnInstalarPainel">📲 Instalar o Painel na tela do celular</button>
-      <div id="cardInstalarPainel" class="escondido">
-        <p style="margin:0 0 6px"><strong>Deixe o Painel a um toque, sem digitar o endereço:</strong></p>
-        <p class="muted" style="margin:0 0 6px">📱 <strong>Android (pelo Chrome):</strong> toque no menu <strong>⋮</strong> do navegador e depois em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>. Confirme: o ícone do Painel aparece na sua tela.</p>
-        <p class="muted" style="margin:0">🍎 <strong>iPhone (pelo Safari):</strong> toque em <strong>Compartilhar</strong> (o quadradinho com a setinha para cima) e depois em <strong>“Adicionar à Tela de Início”</strong> → <strong>Adicionar</strong>. O ícone do Painel aparece na sua tela.</p>
-      </div>
-    </div>
-</div>
-</div>
-<!-- /colchete74:instalar -->
-
-    <!-- NÍVEL DIRETORIA: aparece só para quem tem segunda senha cadastrada.
-         Travado: pede a segunda senha. Desbloqueado: avisa que importar e
-         excluir estão liberados nesta sessão. -->
-    <div class="cartao escondido" id="diretoria-box">
-      <!-- colchete74:dir -->
-<div class="x-colchete" data-colchete74="dir">
-<button class="x-colchete-btn" type="button" aria-expanded="false"><span class="x-dir-manchete">🔒 Nível diretoria</span> <span class="col-seta">▾</span></button>
-<div class="x-colchete-corpo">
-<div id="dir-travado">
-        <strong>🔒 Nível diretoria</strong>
-        <p class="muted">Você tem uma <strong>segunda senha de diretoria</strong> cadastrada. Desbloqueie para <strong>importar</strong> e <strong>excluir</strong> nesta sessão.</p>
-        <div class="linha">
-          <input id="dir-senha2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Segunda senha (8 dígitos)" />
-          <button id="btn-diretoria" class="dourado fixo">Desbloquear</button>
-        </div>
-        <div id="dir-erro"></div>
-      </div>
-      <div id="dir-livre" class="escondido">
-        <strong>🔓 Nível diretoria desbloqueado nesta sessão</strong>
-        <p class="muted">Importar e excluir estão liberados para você. Ao sair e entrar de novo, o desbloqueio precisa ser refeito.</p>
-      </div>
-</div>
-</div>
-<!-- /colchete74:dir -->
-    </div>
+    <!-- ETAPA 77 — identificação do usuário, instalação do app e
+         nível diretoria SAÍRAM do topo do painel: moram agora na
+         folha do menu MAIS (ver #mais-conta, dentro de
+         #nav-mais-folha), respeitando as permissões de sempre —
+         a diretoria só aparece para quem tem a segunda senha e o
+         instalar some quando o app já está instalado. -->
 
     <div class="abas">
       <button data-aba="inicio" id="aba-inicio-btn" class="ativa">🏠 Início</button>
@@ -851,6 +905,7 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
       <button data-aba="central" id="aba-central-btn" class="escondido">📣 Pedidos de anúncio <span id="contador-central"></span></button>
       <button data-aba="empresas" id="aba-empresas-btn">🏢 Empresas e Vagas</button>
       <button data-aba="lote" id="aba-lote-btn">📣 Convite em lote</button>
+      <button id="aba-mais-btn" type="button">☰ Mais</button>
     </div>
 
     <!-- ETAPA 62 — INÍCIO: a nova tela inicial do painel (Fase 1 da
@@ -862,77 +917,108 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
          e a grade de módulos que NAVEGA pras abas de sempre. Nenhum
          conteúdo duplicado: nada aqui repete lista de outra aba. -->
     <div id="aba-inicio">
-    <!-- ETAPA 76 — INÍCIO CURTO E GRÁFICO NO TOPO (28 dez 2026,
-         ordem do Augusto: "o gráfico tá lá em baixo" e "2 km de
-         textos"): nova ordem da aba — herói, CONTADORES, GRÁFICO
-         logo depois dos contadores, fila, e Perto da Vaga + Convite
-         em Lote RECOLHIDOS em colchetes (manchete de fora, campos
-         dentro, idênticos; erro/resultado do Perto fora do
-         colchete). Textos longos do herói, da fila e dos módulos
-         guardados em colchetes "❓ Como funciona". Nenhum conteúdo,
-         campo, botão ou função removido: só ordem e guarda. -->
+    <!-- ETAPA 77 — ABERTURA DEFINITIVA (ordem do Augusto em 28 dez
+         2026, com a referência visual dele): a abertura da aba é,
+         nesta ordem e sem nada na frente: (1) saudação enxuta,
+         (2) os 4 indicadores pequenos, (3) o gráfico de LINHAS
+         (Recebidos × Avançaram, dados reais da serieSemana) inteiro
+         na primeira dobra, (4) a pesquisa rápida, (5) a fila com o
+         score em destaque, (6) a entrada de Empresas e centros,
+         (7) Falar com a Maga — e o menu inferior de sempre por
+         cima de tudo. Slogans e textos institucionais fora; os
+         "❓ Como funciona" viraram ícones de ajuda (?) que abrem a
+         explicação no toque; identificação/instalar/diretoria
+         moram no menu Mais. Perto da Vaga, Convite em Lote e
+         Módulos seguem DEPOIS, recolhidos como na Etapa 76 —
+         nenhuma função, campo ou id de trabalho foi removido. -->
+      <div id="inicio-ola">
+        <strong id="inicio-ola-nome">Olá!</strong>
+        <span id="inicio-ola-empresa"></span>
+      </div>
+      <div class="inicio-contadores" id="inicio-contadores">
+        <button class="inicio-contador novos" id="btn-cont-novos" type="button"><span class="cont-icone" aria-hidden="true">👥</span><span class="num" id="cont-novos">–</span><span class="rot">Novos</span></button>
+        <button class="inicio-contador analise" id="btn-cont-analise" type="button"><span class="cont-icone" aria-hidden="true">📋</span><span class="num" id="cont-analise">–</span><span class="rot">Em análise</span></button>
+        <button class="inicio-contador entrevistas" id="btn-cont-entrevistas" type="button"><span class="cont-icone" aria-hidden="true">📅</span><span class="num" id="cont-entrevistas">–</span><span class="rot">Entrevistas</span></button>
+        <button class="inicio-contador pendencias" id="btn-cont-pendencias" type="button"><span class="cont-icone" aria-hidden="true">🕐</span><span class="num" id="cont-pendencias">–</span><span class="rot">Pendências</span></button>
+      </div>
+      <!-- ETAPA 77 — GRÁFICO DE LINHAS: a série da semana (campo
+           serieSemana da ação resumoInicio), logo abaixo dos
+           contadores e INTEIRO na abertura. Linhas suaves: azul =
+           Recebidos (com preenchimento azul bem claro embaixo) e
+           verde = Avançaram. Os pontos são SEMPRE os dados reais;
+           a animação é só a transição do desenho (ao carregar e
+           quando a reconsulta de 60s traz número novo) — nada de
+           oscilação inventada por cima dos números. A explicação
+           mora no ícone de ajuda (?) — sem bloco "Como funciona". -->
+      <div class="cartao" id="inicio-grafico-box">
+        <div class="graf-topo">
+          <h2>Movimento de candidatos</h2>
+          <span class="graf-ao-vivo"><span class="graf-bolinha"></span> Ao vivo</span>
+        </div>
+        <div class="graf-sub">
+          <span>Últimos 7 dias</span>
+          <button type="button" class="ajuda77-btn" data-ajuda="ajuda-grafico" aria-expanded="false" aria-label="Ajuda: como funciona o gráfico">?</button>
+        </div>
+        <div class="ajuda77-painel escondido" id="ajuda-grafico">
+          <p class="muted" style="margin:0">Os currículos <strong>recebidos</strong> em cada dia desta semana (<span id="grafico-semana"></span>) e, deles, quantos já <strong>avançaram</strong> — alguém abriu o cartão, ou a pessoa foi chamada para entrevista, reservada ou contratada. Atualiza sozinho a cada minuto enquanto esta tela está aberta.</p>
+        </div>
+        <div class="graf-wrap">
+          <div id="grafico-linhas" role="img" aria-label="Gráfico de linhas de segunda a domingo: recebidos em azul e avançaram em verde, nesta semana"></div>
+          <div class="graf-eixo" id="grafico-eixo" aria-hidden="true"></div>
+        </div>
+        <div class="graf-legenda"><span><span class="graf-q graf-q-azul"></span> Recebidos</span><span><span class="graf-q graf-q-verde"></span> Avançaram</span></div>
+        <p class="graf-atualizado" id="grafico-atualizado"></p>
+      </div>
+      <!-- ETAPA 77 — PESQUISA RÁPIDA (posição 4 da abertura): a
+           busca unificada de sempre, compacta e arredondada, com
+           lupa e microfone. O botão da Maga saiu daqui — mora no
+           bloco próprio, na posição 7. A explicação mora no (?). -->
       <div class="cartao" id="inicio-busca-box">
-        <h2>🏠 Início</h2>
-        <button id="btn-maga-inicio" type="button">🎙️ Falar com a Maga</button>
-        <p id="maga-inicio-aviso" class="muted escondido" style="margin:0 0 8px"></p>
         <div class="inicio-busca-linha">
-          <input id="busca-inicio" autocomplete="off" placeholder="Nome, código, telefone ou cargo" />
+          <span class="busca-lupa" aria-hidden="true">🔍</span>
+          <input id="busca-inicio" autocomplete="off" placeholder="Buscar nome, código ou cargo" />
           <button id="btn-busca-inicio" class="fixo" type="button">Pesquisar</button>
         </div>
         <p id="busca-inicio-status" class="voz-status" aria-live="polite"></p>
         <div id="busca-inicio-erro"></div>
-        <button id="inicio-cep-link" type="button">+ Consulta avançada por CEP</button>
-        <!-- colchete74:inicio-busca -->
-<div class="x-colchete" data-colchete74="inicio-busca">
-<button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
-<div class="x-colchete-corpo">
-<p class="muted" style="margin:2px 0 0">A busca só localiza: o cartão do candidato só abre — e só registra a sua consulta — quando você tocar em abrir a ficha, como sempre.</p>
-</div>
-</div>
-<!-- /colchete74:inicio-busca -->
-      </div>
-      <div class="inicio-contadores" id="inicio-contadores">
-        <button class="inicio-contador novos" id="btn-cont-novos" type="button"><span class="num" id="cont-novos">–</span><span class="rot">🟦 Novos</span></button>
-        <button class="inicio-contador analise" id="btn-cont-analise" type="button"><span class="num" id="cont-analise">–</span><span class="rot">🟨 Em análise</span></button>
-        <button class="inicio-contador entrevistas" id="btn-cont-entrevistas" type="button"><span class="num" id="cont-entrevistas">–</span><span class="rot">🟩 Entrevistas</span></button>
-        <button class="inicio-contador pendencias" id="btn-cont-pendencias" type="button"><span class="num" id="cont-pendencias">–</span><span class="rot">🟧 Pendências</span></button>
-      </div>
-      <!-- ETAPA 72 — GRÁFICO COM VIDA: a série da semana (campo
-           serieSemana da ação resumoInicio), logo abaixo dos
-           contadores e acima da fila. Azul = recebidos no dia;
-           verde (empilhado) = dos recebidos naquele dia, os que já
-           avançaram. Os números escritos são sempre os exatos; o
-           sobe-e-desce suave das barras é só o movimento. -->
-      <div class="cartao" id="inicio-grafico-box">
-        <h2>📊 Movimento de Candidatos <span class="graf-ao-vivo"><span class="graf-bolinha"></span> AO VIVO</span></h2>
-        <!-- colchete74:inicio-grafico -->
-<div class="x-colchete" data-colchete74="inicio-grafico">
-<button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
-<div class="x-colchete-corpo">
-<p class="muted" style="margin-top:0">Os currículos <strong>recebidos</strong> em cada dia desta semana (<span id="grafico-semana"></span>) e, deles, quantos já <strong>avançaram</strong> — alguém abriu o cartão, ou a pessoa foi chamada para entrevista, reservada ou contratada. Atualiza sozinho a cada minuto enquanto esta tela está aberta.</p>
-</div>
-</div>
-<!-- /colchete74:inicio-grafico -->
-        <div class="graf-legenda"><span><span class="graf-q graf-q-azul"></span> Recebidos</span><span><span class="graf-q graf-q-verde"></span> Avançaram</span></div>
-        <div class="graf-barras" id="grafico-barras" role="img" aria-label="Gráfico de barras de segunda a domingo: recebidos em azul e avançaram em verde, nesta semana"></div>
-        <p class="graf-atualizado" id="grafico-atualizado"></p>
+        <div class="busca-rodape">
+          <button id="inicio-cep-link" type="button">+ Consulta avançada por CEP</button>
+          <button type="button" class="ajuda77-btn" data-ajuda="ajuda-busca" aria-expanded="false" aria-label="Ajuda: como funciona a busca">?</button>
+        </div>
+        <div class="ajuda77-painel escondido" id="ajuda-busca">
+          <p class="muted" style="margin:0">A busca só localiza: o cartão do candidato só abre — e só registra a sua consulta — quando você tocar em abrir a ficha, como sempre.</p>
+        </div>
       </div>
       <div class="cartao" id="inicio-fila-box">
-        <h2>📋 Fila de trabalho</h2>
-        <!-- colchete74:inicio-fila -->
-<div class="x-colchete" data-colchete74="inicio-fila">
-<button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
-<div class="x-colchete-corpo">
-<p class="muted" style="margin-top:0">Quem chegou primeiro é atendido primeiro: participantes que <strong>ainda ninguém abriu</strong>, em ordem de chegada.</p>
-</div>
-</div>
-<!-- /colchete74:inicio-fila -->
+        <div class="fila-topo">
+          <h2>📋 Fila de trabalho</h2>
+          <span class="fila-pilula escondido" id="fila-pilula"></span>
+          <button type="button" class="ajuda77-btn" data-ajuda="ajuda-fila" aria-expanded="false" aria-label="Ajuda: como funciona a fila">?</button>
+        </div>
+        <div class="ajuda77-painel escondido" id="ajuda-fila">
+          <p class="muted" style="margin:0">Quem chegou primeiro é atendido primeiro: participantes que <strong>ainda ninguém abriu</strong>, em ordem de chegada. A bolinha colorida ao lado de cada nome é o <strong>score do candidato</strong> (0 a 100): verde é forte, dourado é médio, rosa é fraco e cinza é sem leitura do currículo.</p>
+        </div>
         <div class="linha" style="align-items:center">
           <span id="fila-info" class="muted" style="flex:1 1 auto"></span>
           <button id="fila-ordem" type="button">Mais antigos primeiro ▾</button>
         </div>
         <div id="fila-lista"></div>
         <button id="fila-mais" type="button" class="escondido">Ver mais</button>
+      </div>
+      <!-- ETAPA 77 — EMPRESAS E CENTROS (posição 6 da abertura):
+           entrada compacta para a aba Empresas e Vagas. Sem número
+           na vitrine: o resumoInicio não traz contadores de
+           empresas/vagas e número nenhum é inventado aqui. -->
+      <button class="cartao inicio-entrada" id="inicio-empresas-box" type="button">
+        <span class="entrada-icone" aria-hidden="true">🏢</span>
+        <span class="entrada-texto"><strong>Empresas e centros</strong><span class="muted">Empresas, vagas e centros de custo</span></span>
+        <span class="entrada-seta" aria-hidden="true">›</span>
+      </button>
+      <!-- ETAPA 77 — FALAR COM A MAGA (posição 7 da abertura): o
+           botão de sempre, no bloco próprio e compacto. -->
+      <div class="cartao" id="inicio-maga-box">
+        <button id="btn-maga-inicio" type="button">🎙️ Falar com a Maga</button>
+        <p id="maga-inicio-aviso" class="muted escondido" style="margin:0"></p>
       </div>
       <!-- ETAPA 68 — BUSCA COMBINADA "PERTO DA VAGA" (ordem do
            Augusto em 27 dez 2026, Missão 1): CEP da vaga + distância
@@ -986,15 +1072,13 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
 <!-- /colchete74:inicio-lote -->
       </div>
       <div class="cartao" id="inicio-modulos-box">
-        <h2>🧭 Módulos</h2>
-        <!-- colchete74:inicio-modulos -->
-<div class="x-colchete" data-colchete74="inicio-modulos">
-<button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
-<div class="x-colchete-corpo">
-<p class="muted" style="margin-top:0">Os módulos de sempre, guardados em grupos: toque num grupo para abrir — os outros recolhem sozinhos.</p>
-</div>
-</div>
-<!-- /colchete74:inicio-modulos -->
+        <div class="fila-topo">
+          <h2>🧭 Módulos</h2>
+          <button type="button" class="ajuda77-btn" data-ajuda="ajuda-modulos" aria-expanded="false" aria-label="Ajuda: como funcionam os módulos">?</button>
+        </div>
+        <div class="ajuda77-painel escondido" id="ajuda-modulos">
+          <p class="muted" style="margin:0">Os módulos de sempre, guardados em grupos: toque num grupo para abrir — os outros recolhem sozinhos.</p>
+        </div>
         <div class="inicio-grade" id="inicio-grade">
           <div class="inicio-colchete" data-colchete>
             <button class="inicio-colchete-btn" type="button" aria-expanded="false">📄 Currículos e triagem <span class="col-seta">▾</span></button>
@@ -1039,9 +1123,56 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
       <button type="button" data-navaba="empresas"><span class="nav-icone">💼</span>Vagas</button>
       <button type="button" data-navaba="mais"><span class="nav-icone">☰</span>Mais</button>
     </nav>
-    <div id="nav-mais-folha" role="dialog" aria-label="Demais áreas do painel">
+    <div id="nav-mais-folha" role="dialog" aria-label="Menu Mais do painel">
       <div class="nav-mais-caixa">
-        <div class="nav-mais-topo"><strong>☰ Demais áreas</strong><button type="button" id="nav-mais-fechar">✖ Fechar</button></div>
+        <div class="nav-mais-topo"><strong>☰ Mais</strong><button type="button" id="nav-mais-fechar">✖ Fechar</button></div>
+        <!-- ETAPA 77 — a CONTA mora aqui no menu Mais: identificação
+             do usuário (com Editar/Sair), instalação do app e o
+             nível diretoria — tudo com as permissões de sempre:
+             #diretoria-box só sai do escondido para quem tem a
+             segunda senha (lógica do abrirPainel, intacta) e
+             #mais-instalar some em modo standalone/appinstalled
+             (lógica da Etapa 59, intacta). -->
+        <div id="mais-conta">
+          <div class="topo-user">
+            <div><strong id="quem"></strong><div class="muted" id="quem-empresa"></div></div>
+            <div class="linha" style="flex:0 0 auto">
+              <button id="btn-editar-ident" class="cinza fixo">Editar minha identificação</button>
+              <button id="btn-sair" class="cinza fixo">Sair</button>
+            </div>
+          </div>
+          <!-- ETAPA 59 — ÍCONE INSTALÁVEL DO PAINEL: só aparece
+               DEPOIS do login (a folha mora dentro de #tela-painel). -->
+          <div id="mais-instalar">
+            <div class="cartao" id="instalar-painel-box" style="padding:12px 18px">
+              <button type="button" class="btn-instalar-painel" id="btnInstalarPainel">📲 Instalar o Painel na tela do celular</button>
+              <div id="cardInstalarPainel" class="escondido">
+                <p style="margin:0 0 6px"><strong>Deixe o Painel a um toque, sem digitar o endereço:</strong></p>
+                <p class="muted" style="margin:0 0 6px">📱 <strong>Android (pelo Chrome):</strong> toque no menu <strong>⋮</strong> do navegador e depois em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>. Confirme: o ícone do Painel aparece na sua tela.</p>
+                <p class="muted" style="margin:0">🍎 <strong>iPhone (pelo Safari):</strong> toque em <strong>Compartilhar</strong> (o quadradinho com a setinha para cima) e depois em <strong>“Adicionar à Tela de Início”</strong> → <strong>Adicionar</strong>. O ícone do Painel aparece na sua tela.</p>
+              </div>
+            </div>
+          </div>
+          <!-- NÍVEL DIRETORIA: aparece só para quem tem segunda senha
+               cadastrada. Travado: pede a segunda senha. Desbloqueado:
+               avisa que importar e excluir estão liberados na sessão. -->
+          <div class="escondido" id="diretoria-box">
+            <div class="mais-dir-titulo"><span class="x-dir-manchete">🔒 Nível diretoria</span></div>
+            <div id="dir-travado">
+              <p class="muted">Você tem uma <strong>segunda senha de diretoria</strong> cadastrada. Desbloqueie para <strong>importar</strong> e <strong>excluir</strong> nesta sessão.</p>
+              <div class="linha">
+                <input id="dir-senha2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Segunda senha (8 dígitos)" />
+                <button id="btn-diretoria" class="dourado fixo">Desbloquear</button>
+              </div>
+              <div id="dir-erro"></div>
+            </div>
+            <div id="dir-livre" class="escondido">
+              <strong>🔓 Nível diretoria desbloqueado nesta sessão</strong>
+              <p class="muted">Importar e excluir estão liberados para você. Ao sair e entrar de novo, o desbloqueio precisa ser refeito.</p>
+            </div>
+          </div>
+        </div>
+        <div class="mais-secao-titulo">🧭 Demais áreas</div>
         <div id="nav-mais-lista"></div>
       </div>
     </div>
@@ -1816,6 +1947,12 @@ async function abrirPainel() {
   mostrarTela('tela-painel');
   $('quem').textContent = `${me.ident.nome} (${me.label})`;
   $('quem-empresa').textContent = me.ident.nomeFantasia;
+  // ETAPA 77: a saudação enxuta da abertura ("Olá, <nome>!" +
+  // empresa) lê os mesmos dados da identificação.
+  const olaNome77 = $('inicio-ola-nome');
+  if (olaNome77) { const pn77 = String(me.ident.nome || '').trim().split(/\s+/)[0]; olaNome77.textContent = pn77 ? `Olá, ${pn77}!` : 'Olá!'; }
+  const olaEmp77 = $('inicio-ola-empresa');
+  if (olaEmp77) olaEmp77.textContent = me.ident.nomeFantasia || '';
   $('aba-admin-btn').classList.toggle('escondido', me.role !== 'admin');
   $('aba-central-btn').classList.toggle('escondido', me.role !== 'admin');
   // Nível diretoria: a caixa só aparece para quem tem segunda senha
@@ -4733,9 +4870,11 @@ $('an-conf-outra').addEventListener('click', () => {
     var box = document.getElementById('instalar-painel-box');
     var btn = document.getElementById('btnInstalarPainel');
     if (!btn) return;
-    var casca74 = document.querySelector('[data-colchete74="instalar"]');
+    // ETAPA 77: o bloco mora na folha Mais (#mais-instalar) — é ele
+    // que some inteiro quando o app já está instalado.
+    var casca77 = document.getElementById('mais-instalar');
     var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-    if (standalone) { if (box) box.hidden = true; if (casca74) casca74.hidden = true; return; }
+    if (standalone) { if (box) box.hidden = true; if (casca77) casca77.hidden = true; return; }
     var convite = null;
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
@@ -4744,7 +4883,7 @@ $('an-conf-outra').addEventListener('click', () => {
     window.addEventListener('appinstalled', function () {
       convite = null;
       if (box) box.hidden = true;
-      if (casca74) casca74.hidden = true;
+      if (casca77) casca77.hidden = true;
     });
     btn.addEventListener('click', function () {
       if (convite) {
@@ -4979,11 +5118,20 @@ $('an-conf-outra').addEventListener('click', () => {
     function desenharFila(total) {
       var box = el('fila-lista');
       if (!box) return;
+      // ETAPA 77: a pílula do cabeçalho da fila mostra o total REAL
+      // de novos (o filaTotal do resumo — o mesmo número do
+      // contador Novos, por construção da API).
+      var pilula = el('fila-pilula');
       if (!fila.length) {
         box.innerHTML = '<p class="muted" style="margin:8px 0 2px">🎉 Fila vazia: quem chegou já foi aberto por alguém.</p>';
         el('fila-info').textContent = '';
         el('fila-mais').classList.add('escondido');
+        if (pilula) pilula.classList.add('escondido');
         return;
+      }
+      if (pilula) {
+        pilula.textContent = total + (total === 1 ? ' novo' : ' novos');
+        pilula.classList.remove('escondido');
       }
       var partes = [];
       var visiveis = fila.slice(0, mostra);
@@ -4992,10 +5140,17 @@ $('an-conf-outra').addEventListener('click', () => {
         if (f.recebidoRotulo) meta.push('🕐 ' + f.recebidoRotulo);
         if (f.area) meta.push('🎯 ' + f.area);
         if (f.vaga) meta.push('💼 ' + f.vaga);
+        // ETAPA 77: o SCORE ganha coluna própria e DESTAQUE na
+        // fila (bolinha cheia de 30px com o rótulo "Score" — antes
+        // era a mini de 26px perdida no fim do nome). Sem leitura
+        // de currículo, a API não manda score e a coluna some —
+        // número nenhum é inventado.
+        var scHtml = (typeof bolinhaScoreHtml === 'function') ? bolinhaScoreHtml(f.scoreCandidato) : '';
         partes.push('<div class="fila-item"><div class="fila-dados">'
-          + '<div class="fila-nome">' + esc(f.nome || 'Participante') + ' <span class="fila-selo">NOVO</span>' + bolinhaScoreListaHtml(f.scoreCandidato) + '</div>'
+          + '<div class="fila-nome">' + esc(f.nome || 'Participante') + ' <span class="fila-selo">NOVO</span></div>'
           + '<div class="fila-meta">' + esc(meta.join(' · ')) + ' · código ' + esc(f.codigo) + '</div>'
-          + '</div><button type="button" class="fila-abrir" data-codigo="' + esc(f.codigo) + '">Abrir ficha</button></div>');
+          + '</div>' + (scHtml ? '<div class="fila-score"><span class="fila-score-rot">Score</span>' + scHtml + '</div>' : '')
+          + '<button type="button" class="fila-abrir" data-codigo="' + esc(f.codigo) + '">Abrir ficha</button></div>');
       }
       box.innerHTML = partes.join('');
       el('fila-info').textContent = total + ' na fila · mostrando ' + visiveis.length;
@@ -5066,6 +5221,24 @@ $('an-conf-outra').addEventListener('click', () => {
     el('btn-cont-pendencias').addEventListener('click', function () { irParaAba('pendentes'); });
     document.querySelectorAll('#inicio-grade [data-destino]').forEach(function (b) {
       b.addEventListener('click', function () { irParaAba(b.getAttribute('data-destino')); });
+    });
+
+    // ETAPA 77 — entrada de Empresas e centros (posição 6 da
+    // abertura): navega pra aba Empresas e Vagas de sempre.
+    var btnEmpresas77 = el('inicio-empresas-box');
+    if (btnEmpresas77) btnEmpresas77.addEventListener('click', function () { irParaAba('empresas'); });
+
+    // ETAPA 77 — ícones de ajuda (?): cada um abre/fecha o painel
+    // de explicação do próprio bloco (o texto que morava nos
+    // blocos "❓ Como funciona"). Um toque mostra; outro, esconde.
+    document.querySelectorAll('.ajuda77-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var alvo = el(b.getAttribute('data-ajuda'));
+        if (!alvo) return;
+        var abrir = alvo.classList.contains('escondido');
+        alvo.classList.toggle('escondido', !abrir);
+        b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+      });
     });
 
     // MAGA (Fase 1): o botão chama o microfone da busca. Sem suporte
@@ -5153,45 +5326,132 @@ $('an-conf-outra').addEventListener('click', () => {
       requestAnimationFrame(passo);
     }
 
-    var GRAF_DURS = ['3.1s', '3.8s', '2.7s', '4.2s', '3.4s', '3.6s', '2.9s'];
-    var GRAF_ATRASOS = ['0s', '-0.7s', '-1.3s', '-0.4s', '-1.9s', '-0.9s', '-1.6s'];
-    function desenharGrafico(serie) {
-      var box = el('grafico-barras');
-      if (!box) return;
+    /* ETAPA 77 — GRÁFICO DE LINHAS (substitui as barras da Etapa
+       72): linhas suaves azul (Recebidos, com preenchimento claro
+       embaixo) e verde (Avançaram), alimentadas pelos dados REAIS
+       da serieSemana do resumoInicio. A animação é só a TRANSIÇÃO
+       do desenho: ao carregar, as linhas se desenham da base até
+       os valores; na reconsulta de 60s, se os números mudaram, os
+       pontos deslizam dos valores antigos pros novos e o selo
+       "Ao vivo" pulsa uma vez. NENHUM valor é inventado nem fica
+       oscilando por cima dos números — os pontos são sempre os da
+       série (no fim da transição, os exatos). Com
+       prefers-reduced-motion, o desenho é direto, sem movimento. */
+    var GRAF77 = { rec: null, av: null, chave: '', raf: 0 };
+    var GRAF_GEO = { w: 600, h: 220, esq: 18, dir: 18, topo: 20, base: 196 };
+    function grafSerieLimpa(serie) {
       var dias = (serie && Array.isArray(serie.dias) && serie.dias.length === 7) ? serie.dias : ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-      var rec = (serie && Array.isArray(serie.recebidos)) ? serie.recebidos : [];
-      var av = (serie && Array.isArray(serie.avancaram)) ? serie.avancaram : [];
+      var rec = [], av = [];
+      for (var i = 0; i < 7; i++) {
+        var r = Math.max(0, Number((serie && serie.recebidos && serie.recebidos[i]) || 0) || 0);
+        var a = Math.min(r, Math.max(0, Number((serie && serie.avancaram && serie.avancaram[i]) || 0) || 0));
+        rec.push(r); av.push(a);
+      }
+      return { dias: dias, rec: rec, av: av };
+    }
+    function grafPontos(valores, max) {
+      var g = GRAF_GEO, passo = (g.w - g.esq - g.dir) / 6, pts = [];
+      for (var i = 0; i < 7; i++) {
+        pts.push({ x: g.esq + passo * i, y: g.base - (valores[i] / max) * (g.base - g.topo) });
+      }
+      return pts;
+    }
+    function grafCaminho(pts) {
+      // Catmull-Rom -> Bézier: a curva é suave, mas PASSA pelos
+      // pontos reais — nenhum ponto da linha inventa valor.
+      var d = 'M ' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+        var c1x = p1.x + (p2.x - p0.x) / 6, c1y = p1.y + (p2.y - p0.y) / 6;
+        var c2x = p2.x - (p3.x - p1.x) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
+        d += ' C ' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ', ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ', ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
+      }
+      return d;
+    }
+    function grafPontosHtml(pts, valores, dias, cor, rotulo) {
+      var out = '';
+      for (var i = 0; i < 7; i++) {
+        out += '<circle class="graf-ponto" cx="' + pts[i].x.toFixed(1) + '" cy="' + pts[i].y.toFixed(1) + '" r="4.5" fill="#fff" stroke="' + cor + '" stroke-width="2.5" vector-effect="non-scaling-stroke"><title>' + esc(dias[i]) + ': ' + valores[i] + ' ' + rotulo + '</title></circle>';
+      }
+      return out;
+    }
+    function desenharGrafico(serie) {
+      var box = el('grafico-linhas');
+      if (!box) return;
+      var s = grafSerieLimpa(serie);
       var sem = el('grafico-semana');
       if (sem) sem.textContent = (serie && serie.semana) || '';
-      var hojeIdx = -1;
-      var dow = new Date().getDay();
-      hojeIdx = (dow + 6) % 7;
       var max = 1;
-      for (var i = 0; i < 7; i++) max = Math.max(max, Number(rec[i]) || 0);
-      var partes = [];
-      for (var j = 0; j < 7; j++) {
-        var r = Number(rec[j]) || 0;
-        var a = Math.min(Number(av[j]) || 0, r);
-        var altBarra = Math.round((r / max) * 100);
-        var altAv = r > 0 ? Math.round((a / r) * 100) : 0;
-        var numAv = (a > 0 && altAv >= 22) ? '<span class="graf-num-av">' + a + '</span>' : '';
-        partes.push('<div class="graf-coluna">'
-          + '<div class="graf-num">' + (r > 0 ? r : '') + '</div>'
-          + '<div class="graf-zona"><div class="graf-barra" data-alt="' + altBarra + '" style="height:0%;--dur:' + GRAF_DURS[j] + ';--atraso:' + GRAF_ATRASOS[j] + '" title="' + esc(dias[j]) + ': ' + r + ' recebidos, ' + a + ' avançaram">'
-          + '<div class="graf-seg-rec" style="height:' + (100 - altAv) + '%"></div>'
-          + '<div class="graf-seg-av" style="height:' + altAv + '%">' + numAv + '</div>'
-          + '</div></div>'
-          + '<div class="graf-dia">' + esc(dias[j]) + (j === hojeIdx ? '<span class="graf-hoje">• HOJE</span>' : '') + '</div>'
-          + '</div>');
+      s.rec.forEach(function (v) { if (v > max) max = v; });
+      var hojeIdx = (new Date().getDay() + 6) % 7;
+      var eixo = el('grafico-eixo');
+      if (eixo) {
+        eixo.innerHTML = s.dias.map(function (d, i) {
+          return '<span' + (i === hojeIdx ? ' class="hoje"' : '') + '>' + esc(i === hojeIdx ? 'Hoje' : d) + '</span>';
+        }).join('');
       }
-      box.innerHTML = partes.join('');
-      box.setAttribute('aria-label', 'Gráfico de barras de segunda a domingo: ' + dias.map(function (d, k) { return d + ' ' + (Number(rec[k]) || 0) + ' recebidos, ' + (Number(av[k]) || 0) + ' avançaram'; }).join('; '));
-      var barras = box.querySelectorAll('.graf-barra');
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          barras.forEach(function (b) { b.style.height = b.getAttribute('data-alt') + '%'; });
-        });
+      box.setAttribute('data-rec', s.rec.join(','));
+      box.setAttribute('data-av', s.av.join(','));
+      box.setAttribute('aria-label', 'Gráfico de linhas de segunda a domingo: ' + s.dias.map(function (d, k) { return d + ' ' + s.rec[k] + ' recebidos, ' + s.av[k] + ' avançaram'; }).join('; '));
+      var g = GRAF_GEO;
+      var alvoRec = grafPontos(s.rec, max), alvoAv = grafPontos(s.av, max);
+      var baseRec = alvoRec.map(function (p) { return { x: p.x, y: g.base }; });
+      var baseAv = alvoAv.map(function (p) { return { x: p.x, y: g.base }; });
+      var deRec = GRAF77.rec || baseRec, deAv = GRAF77.av || baseAv;
+      var chave = s.rec.join(',') + ';' + s.av.join(',');
+      var mudou = GRAF77.chave !== '' && GRAF77.chave !== chave;
+      var grade = '';
+      [0.25, 0.5, 0.75, 1].forEach(function (f) {
+        var y = (g.base - (g.base - g.topo) * f).toFixed(1);
+        grade += '<line x1="' + g.esq + '" y1="' + y + '" x2="' + (g.w - g.dir) + '" y2="' + y + '" stroke="#E1EAF3" stroke-width="1" stroke-dasharray="4 5"/>';
       });
+      box.innerHTML = '<svg viewBox="0 0 ' + g.w + ' ' + g.h + '" preserveAspectRatio="none" aria-hidden="true">'
+        + grade
+        + '<path class="graf-area" fill="#2E7CF6" opacity="0.10"/>'
+        + '<path class="graf-linha-rec" fill="none" stroke="#2E7CF6" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
+        + '<path class="graf-linha-av" fill="none" stroke="#22B573" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
+        + grafPontosHtml(deRec, s.rec, s.dias, '#2E7CF6', 'recebidos')
+        + grafPontosHtml(deAv, s.av, s.dias, '#22B573', 'avançaram')
+        + '</svg>';
+      var refs = {
+        area: box.querySelector('.graf-area'), rec: box.querySelector('.graf-linha-rec'), av: box.querySelector('.graf-linha-av'),
+        pontos: box.querySelectorAll('.graf-ponto'),
+      };
+      function aplicar(pRec, pAv) {
+        refs.rec.setAttribute('d', grafCaminho(pRec));
+        refs.av.setAttribute('d', grafCaminho(pAv));
+        refs.area.setAttribute('d', grafCaminho(pRec) + ' L ' + pRec[6].x.toFixed(1) + ' ' + g.base + ' L ' + pRec[0].x.toFixed(1) + ' ' + g.base + ' Z');
+        var k = 0, i;
+        for (i = 0; i < 7; i++) { if (refs.pontos[k]) { refs.pontos[k].setAttribute('cx', pRec[i].x.toFixed(1)); refs.pontos[k].setAttribute('cy', pRec[i].y.toFixed(1)); } k++; }
+        for (i = 0; i < 7; i++) { if (refs.pontos[k]) { refs.pontos[k].setAttribute('cx', pAv[i].x.toFixed(1)); refs.pontos[k].setAttribute('cy', pAv[i].y.toFixed(1)); } k++; }
+      }
+      GRAF77.rec = alvoRec; GRAF77.av = alvoAv; GRAF77.chave = chave;
+      if (GRAF77.raf) cancelAnimationFrame(GRAF77.raf);
+      if (reduzMovimento) {
+        aplicar(alvoRec, alvoAv);
+      } else {
+        var t0 = null, dur = 650;
+        var passoAnim = function (ts) {
+          if (!t0) t0 = ts;
+          var p = Math.min((ts - t0) / dur, 1);
+          var e = 1 - Math.pow(1 - p, 3);
+          function interp(de, alvo) {
+            return de.map(function (pt, i) { return { x: pt.x, y: pt.y + (alvo[i].y - pt.y) * e }; });
+          }
+          aplicar(interp(deRec, alvoRec), interp(deAv, alvoAv));
+          if (p < 1) GRAF77.raf = requestAnimationFrame(passoAnim);
+        };
+        GRAF77.raf = requestAnimationFrame(passoAnim);
+      }
+      if (mudou) {
+        var pill = document.querySelector('#inicio-grafico-box .graf-ao-vivo');
+        if (pill) {
+          pill.classList.remove('graf-pulso');
+          void pill.offsetWidth;
+          pill.classList.add('graf-pulso');
+          setTimeout(function () { pill.classList.remove('graf-pulso'); }, 1000);
+        }
+      }
       var at = el('grafico-atualizado');
       if (at) {
         var agora = new Date();
@@ -5200,6 +5460,7 @@ $('an-conf-outra').addEventListener('click', () => {
         at.innerHTML = '✔ <strong>Atualizado às ' + hh + ':' + mm + '</strong>';
       }
     }
+
 
     // COLCHETES: um aberto por vez; trocar de aba recolhe todos.
     var colchetes = document.querySelectorAll('[data-colchete]');
@@ -5252,6 +5513,16 @@ $('an-conf-outra').addEventListener('click', () => {
       lista.innerHTML = partes.join('') || '<p class="muted">Nenhuma outra área disponível.</p>';
       folhaMais.classList.add('ligado');
     }
+    // ETAPA 77 — o botão "☰ Mais" da barra de abas abre a MESMA
+    // folha (é por ele que o computador chega à conta: identifica-
+    // ção, instalar e diretoria — a navegação inferior é só do
+    // celular). Editar identificação e Sair fecham a folha.
+    var btnMais77 = el('aba-mais-btn');
+    if (btnMais77) btnMais77.addEventListener('click', abrirFolhaMais);
+    ['btn-editar-ident', 'btn-sair'].forEach(function (id) {
+      var b = el(id);
+      if (b) b.addEventListener('click', fecharFolhaMais);
+    });
     if (navMovel) {
       navMovel.addEventListener('click', function (e) {
         var t = e.target && e.target.closest ? e.target.closest('button[data-navaba]') : null;
@@ -5859,7 +6130,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '76.1';
+  var VERSAO_PAINEL = '77.1';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
