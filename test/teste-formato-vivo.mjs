@@ -4,19 +4,21 @@
 // alimentado pelo campo NOVO serieSemana da ação resumoInicio,
 // COLCHETES no lugar da grade de módulos e NAVEGAÇÃO INFERIOR só no
 // celular. Prova:
-// - SERVIDOR: serieSemana com a definição exata — por dia útil
-//   (Seg–Sex) da semana corrente (relógio de teste: qua 30/12/2026,
-//   semana 28/12–01/01), RECEBIDOS = participantes do mesmo universo
-//   do resumo com carimbo de recepção naquele dia (meta do currículo
-//   vence o data_hora, como na fila); AVANÇARAM = desses, os de
-//   situação ATUAL diferente de 'novo'. Fora da série: sábado/
-//   domingo, semana vizinha, sem carimbo (ts 0), "só participou" e
-//   quem a separação por empresa esconde de quem pede. Os campos de
-//   sempre (contadores/fila/filaTotal) seguem intactos.
+// - SERVIDOR: serieSemana com a definição exata — por dia da
+//   SEMANA COMPLETA (Seg–Dom, Etapa 74) da semana corrente
+//   (relógio de teste: qua 30/12/2026, semana 28/12–03/01),
+//   RECEBIDOS = participantes do mesmo universo do resumo com
+//   carimbo de recepção naquele dia (meta do currículo vence o
+//   data_hora, como na fila); AVANÇARAM = desses, os de situação
+//   ATUAL diferente de 'novo'. Sábado DESTA semana (02/01) entra;
+//   fora da série: sábado da semana anterior, semana vizinha, sem
+//   carimbo (ts 0), "só participou" e quem a separação por empresa
+//   esconde de quem pede. Dias futuros = 0. Os campos de sempre
+//   (contadores/fila/filaTotal) seguem intactos.
 // - PÁGINA (estático): gráfico entre contadores e fila; 4 colchetes
 //   com os 8 destinos de sempre; cores vivas na camada; navegação
 //   inferior presente; nenhum id duplicado.
-// - NAVEGADOR (API simulada): contadores exatos, 5 barras com as
+// - NAVEGADOR (API simulada): contadores exatos, 7 barras com as
 //   alturas da série, "Atualizado às", colchetes um-por-vez e
 //   navegando, navegação inferior visível só no celular e só no
 //   Início, prefers-reduced-motion desligando a oscilação, sem
@@ -31,7 +33,7 @@ import puppeteer from '/home/hatch/workspace/tools/browser-shots/node_modules/pu
 
 process.env.PANEL_LOCAL_KV = '1';
 process.env.PANEL_API_KEY = ['chave', 'local', 'de', 'teste'].join('-');
-process.env.PANEL_TESTE_AGORA_ISO = '2026-12-30T12:00:00-03:00'; // qua 30/12/2026 — semana 28/12 a 01/01
+process.env.PANEL_TESTE_AGORA_ISO = '2026-12-30T12:00:00-03:00'; // qua 30/12/2026 — semana 28/12 a 03/01
 
 globalThis.__panelLocalKv = new Map();
 const require = createRequire(import.meta.url);
@@ -139,11 +141,11 @@ await call('lookupParticipant', { token: tokDanilo, codigo: '7002' });
 await call('toggleFolder', { token: tokDanilo, codigo: '7004', folder: 'entrevista' });
 
 let r = await call('resumoInicio', { token: tokDanilo });
-check('A1: resumoInicio 200 com serieSemana no formato certo', r.status === 200 && r.data.serieSemana && JSON.stringify(r.data.serieSemana.dias) === JSON.stringify(['Seg', 'Ter', 'Qua', 'Qui', 'Sex']) && Array.isArray(r.data.serieSemana.recebidos) && Array.isArray(r.data.serieSemana.avancaram), JSON.stringify(r.data.serieSemana || {}));
-check('A2: rótulo da semana = 28/12 a 01/01', r.data.serieSemana.semana === '28/12 a 01/01', r.data.serieSemana.semana);
-check('A3: RECEBIDOS = [2,2,1,0,0] (seg: 7001+7002; ter: 7003+7008 pela meta; qua: 7004)', JSON.stringify(r.data.serieSemana.recebidos) === JSON.stringify([2, 2, 1, 0, 0]), JSON.stringify(r.data.serieSemana.recebidos));
-check('A4: AVANÇARAM = [1,0,1,0,0] (seg: o 7002 visto; qua: o 7004 convidado)', JSON.stringify(r.data.serieSemana.avancaram) === JSON.stringify([1, 0, 1, 0, 0]), JSON.stringify(r.data.serieSemana.avancaram));
-check('A5: fora da série — sábado/semana vizinha/sem carimbo/só participou não somam', r.data.serieSemana.recebidos.reduce((a, b) => a + b, 0) === 5, JSON.stringify(r.data.serieSemana.recebidos));
+check('A1: resumoInicio 200 com serieSemana no formato certo', r.status === 200 && r.data.serieSemana && JSON.stringify(r.data.serieSemana.dias) === JSON.stringify(['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']) && Array.isArray(r.data.serieSemana.recebidos) && r.data.serieSemana.recebidos.length === 7 && Array.isArray(r.data.serieSemana.avancaram) && r.data.serieSemana.avancaram.length === 7, JSON.stringify(r.data.serieSemana || {}));
+check('A2: rótulo da semana = 28/12 a 03/01', r.data.serieSemana.semana === '28/12 a 03/01', r.data.serieSemana.semana);
+check('A3: RECEBIDOS = [2,2,1,0,0,1,0] (seg: 7001+7002; ter: 7003+7008 pela meta; qua: 7004; sáb DESTA semana: 7006; dom futuro: 0)', JSON.stringify(r.data.serieSemana.recebidos) === JSON.stringify([2, 2, 1, 0, 0, 1, 0]), JSON.stringify(r.data.serieSemana.recebidos));
+check('A4: AVANÇARAM = [1,0,1,0,0,0,0] (seg: o 7002 visto; qua: o 7004 convidado; sáb: 7006 segue novo)', JSON.stringify(r.data.serieSemana.avancaram) === JSON.stringify([1, 0, 1, 0, 0, 0, 0]), JSON.stringify(r.data.serieSemana.avancaram));
+check('A5: fora da série — sábado da semana anterior (7005, 26/12)/semana vizinha/sem carimbo/só participou não somam', r.data.serieSemana.recebidos.reduce((a, b) => a + b, 0) === 6, JSON.stringify(r.data.serieSemana.recebidos));
 check('A6: campos de sempre intactos (contadores/fila/filaTotal)', r.data.contadores && r.data.contadores.novos === 6 && r.data.contadores.emAnalise === 1 && r.data.contadores.entrevistas === 1 && Array.isArray(r.data.fila) && r.data.filaTotal === r.data.fila.length, JSON.stringify(r.data.contadores));
 r = await call('resumoInicio', { token: tokSueli });
 check('A7: separação por empresa na série — Sueli vê o 7010: recebidos[0] = 3', r.data.serieSemana.recebidos[0] === 3, JSON.stringify(r.data.serieSemana.recebidos));
@@ -166,7 +168,7 @@ function scriptMock() {
     if (a === 'me') return R({ ok: true, ident: { nome: 'Recrutador Teste', nomeFantasia: 'Empresa Teste', cnpj: '' }, label: 'Recrutador', role: 'recruiter', temSenhaDiretoria: false, diretoriaDesbloqueada: false, canImportCurriculos: false });
     if (a === 'listParticipants') return R({ ok: true, completos: [], outros: [], soParticiparam: [], soParticiparamTotal: 0 });
     if (a === 'listPendentes') return R({ ok: true, total: 1, itens: [] });
-    if (a === 'resumoInicio') return R({ ok: true, contadores: { novos: 12, emAnalise: 1, entrevistas: 2, pendencias: 1 }, serieSemana: { dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'], recebidos: [4, 6, 3, 5, 2], avancaram: [1, 2, 0, 3, 1], semana: '28/12 a 01/01' }, filaTotal: 3, fila: filaMock });
+    if (a === 'resumoInicio') return R({ ok: true, contadores: { novos: 12, emAnalise: 1, entrevistas: 2, pendencias: 1 }, serieSemana: { dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'], recebidos: [4, 6, 3, 5, 2, 1, 0], avancaram: [1, 2, 0, 3, 1, 0, 0], semana: '28/12 a 03/01' }, filaTotal: 3, fila: filaMock });
     return R({ ok: true });
   };
 }
@@ -204,9 +206,9 @@ try {
       };
     });
     check('N1: contadores exatos (12/1/2/1)', JSON.stringify(info.cont) === JSON.stringify(['12', '1', '2', '1']), info.cont.join('/'));
-    check('N2: gráfico com 5 colunas e alturas da série [4,6,3,5,2] → [67,100,50,83,33]', info.colunas === 5 && JSON.stringify(info.alts) === JSON.stringify(['67', '100', '50', '83', '33']), JSON.stringify(info.alts));
+    check('N2: gráfico com 7 colunas e alturas da série [4,6,3,5,2,1,0] → [67,100,50,83,33,17,0]', info.colunas === 7 && JSON.stringify(info.alts) === JSON.stringify(['67', '100', '50', '83', '33', '17', '0']), JSON.stringify(info.alts));
     check('N3: verde empilhado de terça = 2/6 = 33%', info.altVerde === '33%', info.altVerde);
-    check('N4: "Atualizado às" + semana no cartão do gráfico', /Atualizado às \d{2}:\d{2}/.test(info.atualizado) && info.semana === '28/12 a 01/01', `${info.atualizado} · ${info.semana}`);
+    check('N4: "Atualizado às" + semana no cartão do gráfico', /Atualizado às \d{2}:\d{2}/.test(info.atualizado) && info.semana === '28/12 a 03/01', `${info.atualizado} · ${info.semana}`);
     check('N5: navegação inferior visível no celular com o Início aberto', info.navDisplay === 'grid' && info.navLigado);
     check('N6: sem rolagem horizontal a 390px', info.semRolagemX);
     check('N7: colchetes nascem todos recolhidos', info.colchetesAbertos === 0);
