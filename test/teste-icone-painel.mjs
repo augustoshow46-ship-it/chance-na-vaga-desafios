@@ -127,6 +127,21 @@ if (fs.existsSync(ANTES)) {
     resto = resto.slice(0, a) + resto.slice(b + fins[i].length);
   }
   ok(localizou, 'P34: os 3 acréscimos localizados para a prova de aditividade');
+  // ETAPA 75 (28 dez 2026): a ATUALIZAÇÃO AUTOMÁTICA DO PAINEL
+  // entrou DEPOIS da Etapa 74 — é um script próprio no fim do
+  // corpo (autoupdate-js) e mais nada na página. A prova desfaz
+  // TAMBÉM a Etapa 75 — ANTES de todas (roda primeiro que o
+  // desfazer74): remove o script inteiro e o arquivo
+  // painel/versao.json não mora na página, não entra nesta prova.
+  if (localizou) {
+    const desfazer75 = [
+      [/\n<script id="autoupdate-js">[\s\S]*?<\/script>/, ''],
+    ];
+    for (const [de, para] of desfazer75) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
   // ETAPA 74 (28 dez 2026): os COLCHETES NO PAINEL INTEIRO entraram
   // DEPOIS da Etapa 73. A prova desfaz TAMBÉM a Etapa 74 — ANTES de
   // todas (roda primeiro que o desfazer73): tira a camada de CSS
@@ -409,7 +424,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73+74), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73+74+75), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
