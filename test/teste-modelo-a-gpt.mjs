@@ -214,7 +214,18 @@ const PAGINAS = [
     'lote-vaga', 'lote-empresa', 'lote-mensagem', 'lote-previa',
     'lote-custo', 'lote-contagem', 'btn-lote-salvar', 'btn-lote-disparar',
     'lote-acao-msg', 'btn-lote-rascunhos-atualizar', 'lote-rascunhos-lista',
-    'admin-lote-box', 'admin-lote-estado', 'btn-admin-lote-toggle'] },
+    'admin-lote-box', 'admin-lote-estado', 'btn-admin-lote-toggle',
+    // ETAPA 72 (28 dez 2026, ordem do Augusto): o FORMATO VIVO do
+    // Início soma o cartão do gráfico com vida (inicio-grafico-box
+    // com grafico-semana/grafico-barras/grafico-atualizado) e a
+    // navegação inferior do celular (nav-movel + a folha
+    // nav-mais-folha com nav-mais-lista/nav-mais-fechar) — TUDO
+    // dentro das camadas da Etapa 62 (inicio-painel-css/js e o bloco
+    // da aba Início), sem handler onclick novo (addEventListener no
+    // script de sempre) e sem remover id nenhum: a grade de módulos
+    // virou colchetes por CLASSE (data-colchete), destinos intactos.
+    'inicio-grafico-box', 'grafico-semana', 'grafico-barras', 'grafico-atualizado',
+    'nav-movel', 'nav-mais-folha', 'nav-mais-lista', 'nav-mais-fechar'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {
