@@ -17,9 +17,10 @@
 // - a SEPARAÇÃO POR EMPRESA vale: o participante do link exclusivo
 //   some para quem não é autorizado e aparece para quem é;
 // - buscar NÃO registra consulta (só abrir a ficha registra);
-// - tela: o cartão "📍🔎 Perto da vaga" mora na aba INÍCIO (depois
-//   da busca unificada, antes dos contadores), com cargo/CEP/
-//   distância/botão grandes; a Consulta ganha o Passo 2 (cargo) no
+// - tela: o cartão "📍🔎 Perto da vaga" mora na aba INÍCIO (na
+//   ordem da Etapa 76: depois da fila, antes do Convite em Lote,
+//   RECOLHIDO em colchete — manchete de fora, campos dentro), com
+//   cargo/CEP/distância/botão grandes; a Consulta ganha o Passo 2 (cargo) no
 //   cartão de proximidade e o despacho combinado no Buscar perto;
 //   microfones nos campos novos; no navegador (390px), o cartão
 //   aparece, os chips preenchem a distância e a busca simulada
@@ -268,7 +269,12 @@ check('buscarPorCep de sempre: dentro tem 7001 E 7002 (sem filtro de cargo)', r.
   const iBuscaBox = html.indexOf('id="inicio-busca-box"');
   const iPerto = html.indexOf('id="inicio-perto-box"');
   const iContadores = html.indexOf('id="inicio-contadores"');
-  check('tela: cartão Perto da vaga na aba Início, depois da busca e antes dos contadores', iBuscaBox > -1 && iPerto > iBuscaBox && iPerto < iContadores, `busca=${iBuscaBox} perto=${iPerto} cont=${iContadores}`);
+  const iGrafico = html.indexOf('id="inicio-grafico-box"');
+  const iFila = html.indexOf('id="inicio-fila-box"');
+  const iLoteBox = html.indexOf('id="inicio-lote-box"');
+  check('tela: cartão Perto da vaga na aba Início, na ordem nova da Etapa 76 (herói, contadores, gráfico, fila, PERTO, lote)',
+    iBuscaBox > -1 && iBuscaBox < iContadores && iContadores < iGrafico && iGrafico < iFila && iFila < iPerto && iPerto < iLoteBox,
+    `busca=${iBuscaBox} cont=${iContadores} graf=${iGrafico} fila=${iFila} perto=${iPerto} lote=${iLoteBox}`);
   check('tela: campos grandes do cartão (cargo, CEP, distância, botão, resultado) — uma vez cada',
     ['perto-cargo', 'perto-cep', 'perto-raio', 'btn-perto-buscar', 'perto-resultado', 'perto-erro'].every((id) => (html.match(new RegExp(`id="${id}"`, 'g')) || []).length === 1));
   check('tela: chips de distância 5/10/20/30/50 + "Qualquer distância"', ['5', '10', '20', '30', '50'].every((v) => html.includes(`data-raio="${v}"`)) && html.includes('Qualquer distância'));
@@ -316,11 +322,20 @@ check('buscarPorCep de sempre: dentro tem 7001 E 7002 (sem filtro de cargo)', r.
     const out = {};
     const box = document.getElementById('inicio-perto-box');
     out.cartaoVisivel = Boolean(box) && box.offsetParent !== null;
-    out.titulo = box ? box.querySelector('h2').textContent : '';
+    // ETAPA 76: o título do cartão é a MANCHETE do colchete (o h2
+    // saiu); o colchete nasce recolhido e os campos, escondidos.
+    const col = box ? box.querySelector('[data-colchete74="inicio-perto"]') : null;
+    out.titulo = col ? col.querySelector('.x-colchete-btn').textContent : '';
+    out.recolhido = !!col && !col.classList.contains('aberto');
+    out.campoEscondido = document.getElementById('perto-cargo').offsetParent === null;
     out.semRolagem = document.documentElement.scrollWidth <= 392;
     return out;
   });
-  check('navegador 390px: cartão Perto da vaga visível no Início, sem rolagem horizontal', v.cartaoVisivel && v.titulo.includes('Perto da vaga') && v.semRolagem, JSON.stringify(v));
+  check('navegador 390px: cartão Perto da vaga no Início, recolhido na manchete (Etapa 76), sem rolagem horizontal',
+    v.cartaoVisivel && v.titulo.includes('Perto da vaga') && v.recolhido && v.campoEscondido && v.semRolagem, JSON.stringify(v));
+  // ETAPA 76: abrir o colchete para usar os campos de sempre
+  await page.click('[data-colchete74="inicio-perto"] .x-colchete-btn');
+  await new Promise((res) => setTimeout(res, 300));
   // chips preenchem a distância; "Qualquer distância" limpa
   await page.evaluate(() => { document.querySelector('#perto-raios button[data-raio="20"]').click(); });
   const raioChip = await page.evaluate(() => document.getElementById('perto-raio').value);
