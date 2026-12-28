@@ -127,6 +127,29 @@ if (fs.existsSync(ANTES)) {
     resto = resto.slice(0, a) + resto.slice(b + fins[i].length);
   }
   ok(localizou, 'P34: os 3 acréscimos localizados para a prova de aditividade');
+  // ETAPA 73 (28 dez 2026): os COLCHETES DA ABA CONSULTAR entraram
+  // DEPOIS da Etapa 71 (e da 72, que mora dentro da camada da
+  // Etapa 62 e some com ela). A prova desfaz TAMBÉM a Etapa 73 —
+  // PRIMEIRO de todas: tira a camada de CSS nova, desfaz as duas
+  // molduras de colchete da Consultar (a manchete volta a ser o
+  // h2 de sempre, os fechamentos voltam ao lugar) e remove o
+  // script próprio no fim do corpo. As 3 linhas que a busca do
+  // Início ganhou (abrir o colchete certo) somem junto com o
+  // script inicio-painel-js no desfazer62.
+  if (localizou) {
+    const desfazer73 = [
+      [/<style id="consulta-colchetes-css">[\s\S]*?<\/style>\n/, ''],
+      ['        <div class="cons-colchete" data-colchete-consulta="candidato">\n          <button class="cons-colchete-btn" type="button" aria-expanded="false">🔎 Pesquisar candidato <span class="col-seta">▾</span></button>\n          <div class="cons-colchete-corpo">', '        <h2>🔍 Pesquisar candidato</h2>'],
+      ['\n          </div>\n        </div>\n        <div id="consulta-erro"></div>', '\n        <div id="consulta-erro"></div>'],
+      ['        <div class="cons-colchete col-verde" data-colchete-consulta="proximidade">\n          <button class="cons-colchete-btn" type="button" aria-expanded="false">📍 Pesquisar por proximidade <span class="col-seta">▾</span></button>\n          <div class="cons-colchete-corpo">', '        <h2>📍 Pesquisar por proximidade</h2>'],
+      ['\n          </div>\n        </div>\n        <div id="cep-erro"></div>', '\n        <div id="cep-erro"></div>'],
+      [/\n<script>\n\/\* ETAPA 73 — COLCHETES DA ABA CONSULTAR[\s\S]*?\n<\/script>/, ''],
+    ];
+    for (const [de, para] of desfazer73) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
   // ETAPA 71 (27 dez 2026): o CONVITE EM LOTE PELO WHATSAPP
   // (seleção + mensagem + rascunhos, com o disparo travado) entrou
   // DEPOIS da Etapa 70. A prova desfaz TAMBÉM a Etapa 71 — PRIMEIRO
@@ -356,7 +379,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
