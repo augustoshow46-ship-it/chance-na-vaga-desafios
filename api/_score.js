@@ -23,7 +23,12 @@
 // (5–10 palavras, pra linha do candidato nas listas) e
 // `ultimasEmpresas` (até 3, extraídas da seção de experiência com
 // regra conservadora: sem certeza, omite — nunca inventa).
-const VERSAO_MOTOR = 'score-v2';
+// score-v3 (Etapa 79, 28 dez 2026): a conta NÃO muda de novo
+// (blocos, total, resumoCurto e ultimasEmpresas idênticos ao v2 —
+// provado em TODOS os itens reais) + o campo `areasIndicadas`:
+// as áreas em que o candidato mais atuou nos últimos ~3 anos,
+// classificadas pelas MESMAS janelas de experiência do score.
+const VERSAO_MOTOR = 'score-v3';
 
 // Mês absoluto (ano*12 + mês-1) de "agora" em São Paulo. O painel
 // pode fixar outro via opts.mesAtualIdx (testes); sem ele, vale o
@@ -247,6 +252,124 @@ function familiaDominante(textoOriginal, mesAtualIdx) {
   return porMencoes.length ? porMencoes[0][0] : null;
 }
 
+// ------------------------------------------------- áreas indicadas
+// ÁREAS INDICADAS (Etapa 79, desenho do Augusto em 28 dez 2026):
+// "ele já foi garçom, já foi caminhoneiro, mas os últimos 2 anos
+// ele foi vendedor; então ele tem experiência com o público, muito
+// indicado para vendas, com negociação, cobrança". Ou seja: as
+// áreas em que o candidato MAIS ATUOU no período RECENTE —
+// independente da área-alvo do score. Vale sobretudo pros
+// IMPORTADOS (que não declaram área no envio), mas sai pra todos.
+//
+// TAXONOMIA: a classificação usa as FAMILIAS do próprio motor e os
+// nomes de exibição são os do catálogo AREAS_ENVIO (a lista de
+// 685 áreas/funções de participante/index.html, a mesma que o
+// candidato escolhe) — NADA de lista paralela. O teste
+// teste-areas-indicadas confere cada nome, verbatim, contra o
+// catálogo. As "relacionadas" de cada área saem da tabela
+// RELACIONADAS que o score já usa (só vínculos fortes, peso
+// >= 0.5, até 2) — vínculo que não está na tabela não aparece.
+//
+// REGRAS CONSERVADORAS (sem evidência = lista vazia, nada aparece):
+//  - COM períodos legíveis: contam os meses de cada família
+//    DENTRO da janela recente (últimos 36 meses), com os intervalos
+//    unidos por família do mesmo jeito que o score conta. Só
+//    entra área com >= 3 meses recentes; experiência antiga (fora
+//    da janela) NÃO indica área — é o desenho "últimos 2–3 anos".
+//  - SEM nenhum período legível no currículo inteiro: vale a
+//    ORDEM da seção de experiência (heurística documentada: no
+//    Brasil o currículo costuma listar do emprego mais recente
+//    pro mais antigo) — vence quem aparece primeiro, desempate
+//    por mais menções. Linhas de objetivo/cargo desejado NÃO
+//    contam: objetivo não é experiência.
+//  - Empate nos meses recentes: mais meses no total, depois a
+//    experiência que começa antes.
+const AREA_EXIBICAO = {
+  cobranca: 'Cobrança e Negociação',
+  vendas: 'Vendas',
+  atendimento: 'Atendimento e Call Center',
+  recepcao: 'Recepção',
+  administrativo: 'Administração',
+  financeiro: 'Financeiro',
+  rh: 'Recursos Humanos',
+  logistica: 'Logística e Estoque',
+  motorista: 'Motorista e Entregas',
+  loja: 'Atendente de Loja / Repositor',
+  limpeza: 'Auxiliar de Limpeza',
+  cozinha: 'Cozinha e Alimentação',
+  saude: 'Saúde',
+  producao: 'Produção / Indústria',
+  seguranca: 'Segurança',
+  ti: 'Suporte Técnico / TI',
+  beleza: 'Beleza e Estética',
+  manutencao: 'Manutenção e Reparos',
+  educacao: 'Educação e Ensino',
+};
+
+function extrairAreasIndicadas(janelas, linhasNorm, MES_ATUAL) {
+  const INICIO_RECENTE = MES_ATUAL - 35; // últimos 36 meses, como o score
+  const montar = (fams) => {
+    const principais = new Set(fams);
+    return fams.map((fam) => ({
+      area: AREA_EXIBICAO[fam],
+      relacionadas: Object.entries(RELACIONADAS[fam] || {})
+        .filter(([outra, peso]) => peso >= 0.5 && !principais.has(outra))
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 2)
+        .map(([outra]) => AREA_EXIBICAO[outra]),
+    }));
+  };
+  if (Array.isArray(janelas) && janelas.length) {
+    const porFam = {};
+    for (const j of janelas) {
+      for (const fam of j.familias) (porFam[fam] = porFam[fam] || []).push(j);
+    }
+    const cand = [];
+    for (const [fam, lista] of Object.entries(porFam)) {
+      const unidos = unirIntervalos(lista);
+      const rec = mesesNaJanela(unidos, INICIO_RECENTE, MES_ATUAL);
+      if (rec >= 3) cand.push({ fam, rec, total: mesesTotais(unidos), primeira: Math.min(...lista.map((j) => j.ini)) });
+    }
+    cand.sort((a, b) => (b.rec - a.rec) || (b.total - a.total) || (a.primeira - b.primeira));
+    return montar(cand.slice(0, 2).map((c) => c.fam));
+  }
+  // Sem período legível em lugar nenhum: ordem na seção de
+  // experiência (mesma delimitação de seção do extrator de
+  // empresas); sem o título da seção, o texto inteiro.
+  let ini = -1;
+  for (let i = 0; i < linhasNorm.length; i++) {
+    const n = linhasNorm[i];
+    if (/experiencia|historico profissional|atuacao profissional/.test(n) && n.length < 45) { ini = i; break; }
+  }
+  let linhas = linhasNorm;
+  if (ini >= 0) {
+    let fim = linhasNorm.length;
+    for (let i = ini + 1; i < linhasNorm.length; i++) {
+      if (EMPRESA_SECAO_FIM.test(linhasNorm[i]) && linhasNorm[i].length < 60) { fim = i; break; }
+    }
+    linhas = linhasNorm.slice(ini + 1, fim);
+  }
+  const primeira = {}; const mencoes = {};
+  linhas.forEach((linha, i) => {
+    if (/objetivo|cargo desejado|area de interesse|pretens/.test(linha)) return;
+    const sem = semEspacos(linha);
+    for (const [fam, def] of Object.entries(FAMILIAS)) {
+      let pos = -1;
+      for (const k of def.kw) {
+        const j = linha.indexOf(k);
+        if (j >= 0 && (pos < 0 || j < pos)) pos = j;
+        else if (pos < 0 && sem.includes(semEspacos(k))) pos = linha.length;
+      }
+      if (pos < 0) continue;
+      if (primeira[fam] === undefined) primeira[fam] = [i, pos];
+      mencoes[fam] = (mencoes[fam] || 0) + 1;
+    }
+  });
+  const cand = Object.keys(primeira).sort((a, b) =>
+    (primeira[a][0] - primeira[b][0]) || (primeira[a][1] - primeira[b][1]) || ((mencoes[b] || 0) - (mencoes[a] || 0)));
+  return montar(cand.slice(0, 2));
+}
+
 // ------------------------------------------------- últimas empresas
 // Extração CONSERVADORA das últimas empresas (até 3) da seção de
 // experiência do currículo — Etapa 78 (pedido dos recrutadores via
@@ -407,10 +530,10 @@ function extrairUltimasEmpresas(textoOriginal, mesAtualIdx) {
 // ---------------------------------------------------------------- motor
 function calcularScore(textoOriginal, area, vaga, opts = {}) {
   if (opts.triagemStatus === 'foto' || opts.triagemStatus === 'nao-lido' || !textoLegivel(textoOriginal)) {
-    return { score: null, motivo: 'sem leitura', explicacao: 'Sem leitura: o currículo não tem texto extraível (foto ou arquivo ilegível) — conferir à mão.', resumoCurto: '', ultimasEmpresas: [] };
+    return { score: null, motivo: 'sem leitura', explicacao: 'Sem leitura: o currículo não tem texto extraível (foto ou arquivo ilegível) — conferir à mão.', resumoCurto: '', ultimasEmpresas: [], areasIndicadas: [] };
   }
   const alvo = opts.alvoOverride || resolverAlvo(area, vaga);
-  if (!alvo) return { score: null, motivo: 'sem área', explicacao: 'Sem área de referência para comparar o currículo.', resumoCurto: '', ultimasEmpresas: [] };
+  if (!alvo) return { score: null, motivo: 'sem área', explicacao: 'Sem área de referência para comparar o currículo.', resumoCurto: '', ultimasEmpresas: [], areasIndicadas: [] };
 
   const MES_ATUAL = opts.mesAtualIdx || mesAtualPadrao();
   const INICIO_RECENTE = MES_ATUAL - 35; // janela "últimos 3 anos" (36 meses)
@@ -425,6 +548,11 @@ function calcularScore(textoOriginal, area, vaga, opts = {}) {
       janelas.push({ ...p, familias: familiasNoTrecho(ctx, semEspacos(ctx)) });
     }
   });
+
+  // ÁREAS INDICADAS (Etapa 79): das MESMAS janelas de experiência,
+  // sem olhar o alvo — onde a pessoa mais atuou nos últimos ~3
+  // anos. Não entra na conta do score.
+  const areasIndicadas = extrairAreasIndicadas(janelas, linhasNorm, MES_ATUAL);
 
   const pesoDe = (fam) => {
     if (!alvo.familia) return 0;
@@ -600,6 +728,7 @@ function calcularScore(textoOriginal, area, vaga, opts = {}) {
     explicacao: `Score ${total}: ${partes.join(' + ')}.`,
     resumoCurto,
     ultimasEmpresas: extrairUltimasEmpresas(textoOriginal, MES_ATUAL),
+    areasIndicadas,
   };
 }
 
@@ -613,6 +742,8 @@ module.exports = {
   familiaDominante,
   textoLegivel,
   extrairUltimasEmpresas,
+  AREA_EXIBICAO,
+  extrairAreasIndicadas,
   calcularScore,
   mesAtualPadrao,
 };
