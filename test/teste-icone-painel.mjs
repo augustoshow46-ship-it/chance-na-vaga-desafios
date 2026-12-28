@@ -127,6 +127,36 @@ if (fs.existsSync(ANTES)) {
     resto = resto.slice(0, a) + resto.slice(b + fins[i].length);
   }
   ok(localizou, 'P34: os 3 acréscimos localizados para a prova de aditividade');
+  // ETAPA 74 (28 dez 2026): os COLCHETES NO PAINEL INTEIRO entraram
+  // DEPOIS da Etapa 73. A prova desfaz TAMBÉM a Etapa 74 — ANTES de
+  // todas (roda primeiro que o desfazer73): tira a camada de CSS
+  // nova e o script próprio no fim do corpo, e remove por regex
+  // GENÉRICA a casca de cada colchete74 (marcador de abertura →
+  // manchete/botão → corpo abre … corpo fecha → marcador de
+  // fechamento), RESTAURANDO o conteúdo original que ficou INTOCADO
+  // dentro do corpo. Para Instalar e Diretoria, onde a casca envolve
+  // elementos com id que já existiam (#instalar-painel-box,
+  // #dir-travado/#dir-livre), vale o mesmo princípio: só a casca
+  // sai. (As 3 linhas novas do script da Etapa 59 — a casca74 que
+  // esconde o colchete inteiro em standalone/appinstalled — somem
+  // junto com o script inteiro na remoção dos acréscimos acima.)
+  if (localizou) {
+    const desfazer74 = [
+      [/<style>\n\/\* ETAPA 74 — CSS DOS COLCHETES GERAIS[\s\S]*?<\/style>\n/, ''],
+      [/\n<script>\n\/\* ETAPA 74 — COLCHETES NO PAINEL INTEIRO[\s\S]*?\n<\/script>/, ''],
+      // Adição do Augusto à Etapa 74 ("e o botão voltar em tudo"):
+      // a pílula de voltar no topo de cada aba é uma linha única e
+      // removível — o CSS e a fiação dela moram nas camadas da
+      // Etapa 74 removidas acima (CSS genérico e script próprio).
+      [/[ \t]*<button type="button" class="btn-voltar-aba" data-voltar74>⬆ Voltar ao painel principal<\/button>\n/g, ''],
+      [/<!-- colchete74:[a-z0-9-]+ -->\s*<div class="x-colchete[^"]*" data-colchete74="[^"]*">\s*<button class="x-colchete-btn"[^>]*>[\s\S]*?<\/button>\s*<div class="x-colchete-corpo">\n?/g, ''],
+      [/\n?<\/div>\n<\/div>\n<!-- \/colchete74:[a-z0-9-]+ -->/g, ''],
+    ];
+    for (const [de, para] of desfazer74) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
   // ETAPA 73 (28 dez 2026): os COLCHETES DA ABA CONSULTAR entraram
   // DEPOIS da Etapa 71 (e da 72, que mora dentro da camada da
   // Etapa 62 e some com ela). A prova desfaz TAMBÉM a Etapa 73 —
@@ -379,7 +409,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73+74), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
@@ -420,12 +450,21 @@ try {
       document.getElementById('quem').textContent = 'Augusto (teste)';
     });
     await esperar(300);
+    // ETAPA 74 (28 dez 2026): o bloco de instalar virou um colchete
+    // recolhido com a manchete "📲 Instalar o Painel no celular" —
+    // mudança só de APRESENTAÇÃO (a função do botão é idêntica).
+    // Por isso o teste ABRE o colchete74 de instalar antes de
+    // conferir a visibilidade do botão (P42) e de tocar nele (P43).
+    await page.evaluate(() => { document.querySelector('[data-colchete74="instalar"] .x-colchete-btn').click(); });
+    await esperar(300);
     const r2 = await page.evaluate(() => {
       const b = document.getElementById('btnInstalarPainel');
       const rect = b.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0;
     });
-    ok(r2, 'P42: com a área logada aberta, o botão aparece');
+    ok(r2, 'P42: com a área logada aberta e o colchete74 de instalar aberto, o botão aparece');
+    // ETAPA 74: colchete já aberto no passo acima — o toque no
+    // botão de instalar é o de sempre, sem prompt nativo.
     await page.click('#btnInstalarPainel');
     await esperar(400);
     const r3 = await page.evaluate(() => {
