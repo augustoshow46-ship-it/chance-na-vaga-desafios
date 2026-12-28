@@ -23,8 +23,13 @@
 //   e com voz simulada só PREENCHE o campo (nunca pesquisa).
 // - RESPONSIVO (reforço do Augusto, 26 dez 12:27): 320/360/390px e
 //   desktop 1280/1440px — sem rolagem horizontal, alvos de toque
-//   >= 44px, contadores/grade em 2 colunas no celular e 4 no
-//   desktop. Capturas salvas na pasta da etapa.
+//   >= 44px, contadores em 2 colunas no celular e 4 no desktop.
+//   Capturas salvas na pasta da etapa.
+// - ETAPA 72 (28 dez 2026): a grade de módulos virou 4 COLCHETES
+//   (os 8 destinos intactos dentro deles) e o mock do resumo ganhou
+//   a serieSemana do gráfico com vida — as checagens de grade foram
+//   ajustadas para o desenho novo aprovado; o restante do contrato
+//   da Etapa 62 segue idêntico.
 // TUDO fictício. Rode: node test/teste-painel-inicio-fila.mjs
 import http from 'node:http';
 import fs from 'node:fs';
@@ -204,7 +209,7 @@ function scriptMock() {
     if (a === 'me') return R({ ok: true, ident: { nome: 'Recrutador Teste', nomeFantasia: 'Empresa Teste', cnpj: '' }, label: 'Recrutador', role: 'recruiter', temSenhaDiretoria: false, diretoriaDesbloqueada: false, canImportCurriculos: false });
     if (a === 'listParticipants') return R({ ok: true, completos: [], outros: [], soParticiparam: [], soParticiparamTotal: 0 });
     if (a === 'listPendentes') return R({ ok: true, total: 1, itens: [] });
-    if (a === 'resumoInicio') return R({ ok: true, contadores: { novos: 12, emAnalise: 1, entrevistas: 2, pendencias: 1 }, filaTotal: 12, fila: filaMock });
+    if (a === 'resumoInicio') return R({ ok: true, contadores: { novos: 12, emAnalise: 1, entrevistas: 2, pendencias: 1 }, serieSemana: { dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'], recebidos: [4, 6, 3, 5, 2], avancaram: [1, 2, 0, 3, 1], semana: '22/12 a 26/12' }, filaTotal: 12, fila: filaMock });
     if (a === 'lookupParticipant') return R({ ok: true, participant: participante, cross: { consultedByOthers: [], invites: [], invitedByMe: false, reservation: null, hiring: null, naoContratacao: null, consultations: [] }, myFolders: [], myNote: '', groupAlert: null, groupObservations: [], groupImportAlert: null, curriculo: null, conferenciaCelular: null, curriculoImportado: null, avisosCelular: false });
     return R({ ok: true });
   };
@@ -252,6 +257,10 @@ const LARGURAS = [
 ];
 for (const L of LARGURAS) {
   const page = await novaPagina(L.w, L.h, false);
+  // ETAPA 72: os módulos moram dentro dos COLCHETES — abre o 1º para
+  // medir o botão de módulo (fechado, ele fica recolhido por desenho).
+  await page.evaluate(() => { const b = document.querySelector('[data-colchete] .inicio-colchete-btn'); if (b) b.click(); });
+  await esperar(200);
   const info = await page.evaluate(() => {
     const alt = (id) => { const e = document.getElementById(id); return e ? Math.round(e.getBoundingClientRect().height) : 0; };
     const cols = (id) => { const e = document.getElementById(id); return e ? getComputedStyle(e).gridTemplateColumns.split(' ').filter(Boolean).length : 0; };
@@ -262,10 +271,12 @@ for (const L of LARGURAS) {
       semRolagemX: document.documentElement.scrollWidth <= window.innerWidth + 1,
       cont: ['cont-novos', 'cont-analise', 'cont-entrevistas', 'cont-pendencias'].map((i) => document.getElementById(i).textContent),
       linhas: document.querySelectorAll('#fila-lista .fila-item').length,
-      colsCont: cols('inicio-contadores'), colsGrade: cols('inicio-grade'),
+      colsCont: cols('inicio-contadores'),
+      nColchetes: document.querySelectorAll('[data-colchete]').length,
+      nModulos: document.querySelectorAll('#inicio-grade [data-destino]').length,
       altMaga: alt('btn-maga-inicio'), altBusca: alt('btn-busca-inicio'),
       altAbrir: abrir ? Math.round(abrir.getBoundingClientRect().height) : 0,
-      altModulo: alt('inicio-grade') > 0 ? Math.round(document.querySelector('#inicio-grade .inicio-modulo').getBoundingClientRect().height) : 0,
+      altModulo: document.querySelector('#inicio-grade .inicio-modulo') ? Math.round(document.querySelector('#inicio-grade .inicio-modulo').getBoundingClientRect().height) : 0,
       adminOculto: document.getElementById('modulo-admin').classList.contains('escondido'),
     };
   });
@@ -273,7 +284,7 @@ for (const L of LARGURAS) {
   check(`N${L.w}: sem rolagem horizontal`, info.semRolagemX, JSON.stringify(info));
   check(`N${L.w}: contadores reais do resumo (12/1/2/1)`, JSON.stringify(info.cont) === JSON.stringify(['12', '1', '2', '1']), info.cont.join('/'));
   check(`N${L.w}: fila mostra a 1ª página (10 linhas)`, info.linhas === 10, `linhas=${info.linhas}`);
-  check(`N${L.w}: contadores e grade em ${L.colunas} colunas`, info.colsCont === L.colunas && info.colsGrade === L.colunas, `cont=${info.colsCont} grade=${info.colsGrade}`);
+  check(`N${L.w}: contadores em ${L.colunas} colunas e módulos nos 4 colchetes (8 destinos)`, info.colsCont === L.colunas && info.nColchetes === 4 && info.nModulos === 8, `cont=${info.colsCont} colchetes=${info.nColchetes} modulos=${info.nModulos}`);
   check(`N${L.w}: alvos de toque confortáveis (>=44px)`, info.altMaga >= 44 && info.altBusca >= 44 && info.altAbrir >= 44 && info.altModulo >= 44, JSON.stringify(info));
   check(`N${L.w}: módulo Administração oculto para recrutador comum`, info.adminOculto);
   await page.screenshot({ path: path.join(CAP_DIR, `inicio-${L.w}.png`), fullPage: L.w <= 390 });
