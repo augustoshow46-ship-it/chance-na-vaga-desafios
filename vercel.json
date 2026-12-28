@@ -1,1 +1,19 @@
-{"headers":[{"headers":[{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"}],"source":"/(.*)"}],"redirects":[{"destination":"/desafios/","permanent":false,"source":"/"}]}
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ],
+  "redirects": [
+    { "source": "/", "destination": "/desafios/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/painel1", "destination": "/painel/" },
+    { "source": "/painel1/", "destination": "/painel/" },
+    { "source": "/painel1/:path*", "destination": "/painel/:path*" }
+  ]
+}
