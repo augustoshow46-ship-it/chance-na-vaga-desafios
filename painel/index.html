@@ -178,6 +178,11 @@
   .graf-ao-vivo{ margin-left:auto; flex:none; background:#E5F6EC; color:#128A4C; border-radius:999px; padding:4px 11px; font-size:12px; letter-spacing:.02em; }
   .graf-ao-vivo .graf-bolinha{ background:#22B573; }
   .graf-ao-vivo.graf-pulso{ animation:graf77pulso .9s ease; }
+  /* ETAPA 78 — selo Ao vivo com brilho suave e contínuo (o gráfico
+     "respira": as linhas ondulam por rAF em volta dos pontos reais). */
+  .graf-ao-vivo{ animation:graf78brilho 2.8s ease-in-out infinite; }
+  @keyframes graf78brilho{ 0%,100%{ box-shadow:0 0 0 0 rgba(22,128,61,.30) } 50%{ box-shadow:0 0 0 6px rgba(22,128,61,0) } }
+  @media (prefers-reduced-motion: reduce){ .graf-ao-vivo{ animation:none } }
   @keyframes graf77pulso{ 0%{ transform:scale(1) } 30%{ transform:scale(1.13) } 100%{ transform:scale(1) } }
   .graf-sub{ display:flex; align-items:center; gap:8px; margin-top:3px; font-size:14px; color:#5B6B80; }
   .graf-sub .ajuda77-btn{ margin-left:auto; }
@@ -382,6 +387,37 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
 .bs-forte{background:#16803D;color:#fff}
 .bs-sem{background:#E1E6EB;color:#5A6B7B}
 .score-explica{margin:8px 0 2px;padding:8px 10px;border:1px dashed #b9c9dc;border-radius:10px;background:#f7fbff;font-size:14px}
+/* ETAPA 78 — SCORE DE CARA: coluna fixa à direita das listas com
+   rótulo, bolinha GRANDE (40px), faixa por extenso e o indicativo;
+   o resumo curto (5–10 palavras) vai embaixo do nome. Sem leitura =
+   bolinha cinza "—" + "sem leitura", SEM indicativo e SEM resumo. */
+.score-linha{display:flex;gap:12px;align-items:flex-start}
+.score-info{flex:1 1 auto;min-width:0}
+.score-col{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:2px}
+.score-col-rot{font-size:10px;font-weight:800;letter-spacing:.14em;color:#5B6B80}
+.bolinha-score.grande{width:40px;height:40px;font-size:16px}
+.score-col-faixa{font-size:10.5px;font-weight:800;text-align:center;line-height:1.25;max-width:86px}
+.score-col-faixa.bs-forte-t{color:#146C33}
+.score-col-faixa.bs-media-t{color:#8A6D1F}
+.score-col-faixa.bs-fraca-t{color:#7B1E1E}
+.score-col-faixa.bs-sem-t{color:#5A6B7B}
+.score-col-ind{font-size:9.5px;font-weight:600;color:#5B6B80;text-align:center;line-height:1.3;max-width:86px}
+.score-resumo{margin-top:3px;font-size:13.5px;color:#41607E;line-height:1.4}
+.score-legenda{font-size:12px;font-weight:600;color:#5B6B80;margin:2px 0 10px;line-height:1.6}
+.score-legenda .pt-forte{color:#16803D}
+.score-legenda .pt-media{color:#D9A514}
+.score-legenda .pt-fraca{color:#D77F7C}
+.score-legenda .pt-sem{color:#9FB0BF}
+.score-detalhe-titulo{font-weight:800;color:#102D50;margin-bottom:2px}
+.score-empresas{margin-top:6px;font-size:13.5px;color:#174B83}
+/* Na fila do Início (celular), dados + coluna + botão "Abrir ficha"
+   disputam a mesma linha e espremiam o nome: o botão desce pra
+   segunda linha e os dados ganham o espaço que sobra. */
+@media (max-width:560px){
+.fila-item{flex-wrap:wrap}
+.fila-item .fila-dados{flex:1 1 150px}
+.fila-item .fila-abrir{margin-left:auto}
+}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -2070,9 +2106,12 @@ function conferenciaHtml(conf) {
 
 function cartaoParticipante(p, clicavel = true) {
   return `<div class="participante">
-    <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
-    <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')}${bolinhaScoreListaHtml(p.scoreCandidato)} · 💼 ${esc(p.vaga || '—')}</div>
+    <div class="score-linha"><div class="score-info">
+      <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
+      <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
+      ${scoreResumoHtml(p.scoreCandidato)}
     <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
+    </div>${scoreColunaHtml(p.scoreCandidato)}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
 }
@@ -2081,6 +2120,7 @@ async function carregarLista() {
   try {
     const r = await api('listParticipants');
     const partes = [];
+    if (r.completos.length || r.outros.length) partes.push(scoreLegendaHtml());
     if (r.completos.length) partes.push('<h3>Dados completos</h3>' + r.completos.map((p) => cartaoParticipante(p)).join(''));
     if (r.outros.length) partes.push('<h3>Registros antigos e parciais</h3>' + r.outros.map((p) => cartaoParticipante(p)).join(''));
     $('lista').innerHTML = partes.join('') || '<p class="muted">Nenhum participante na base ainda.</p>';
@@ -2426,17 +2466,18 @@ function mostrarAchados(r, rotulo, comCargo = false) {
     return;
   }
   let html = `<h3>Achei ${total} pessoas ${rotulo} — toque para abrir o cartão:</h3>`;
+  html += scoreLegendaHtml();
   for (const p of parts) {
-    html += `<div class="cartao" style="margin:8px 0"><h3>${esc(p.nome || 'Participante')}${bolinhaScoreListaHtml(p.scoreCandidato)} <span class="muted">· código ${esc(p.codigo)}</span></h3>
-      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · participante do Desafio</p>${comCargo ? `
-      <p class="muted" style="margin:4px 0">🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</p>` : ''}
+    html += `<div class="cartao" style="margin:8px 0"><div class="score-linha"><div class="score-info"><h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
+      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · participante do Desafio</p>${scoreResumoHtml(p.scoreCandidato)}${comCargo ? `
+      <p class="muted" style="margin:4px 0">🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</p>` : ''}</div>${scoreColunaHtml(p.scoreCandidato)}</div>
       <p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p></div>`;
   }
   for (const m of imps) {
     if (m && m.id) impRegistro[String(m.id)] = m;
-    html += `<div class="cartao" style="margin:8px 0"><h3>${esc((m.dados && m.dados.nome) || 'Currículo importado')}${bolinhaScoreListaHtml(m.scoreCandidato)} <span class="muted">· ${esc(m.codigo || '')}</span></h3>
-      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(m.dados && m.dados.celular))}${waIconeHtml(m.dados && m.dados.celular)} · 📥 currículo importado</p>${comCargo ? `
-      <p class="muted" style="margin:4px 0">💼 cargo/profissão achado no texto do currículo</p>` : ''}
+    html += `<div class="cartao" style="margin:8px 0"><div class="score-linha"><div class="score-info"><h3>${esc((m.dados && m.dados.nome) || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span></h3>
+      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(m.dados && m.dados.celular))}${waIconeHtml(m.dados && m.dados.celular)} · 📥 currículo importado</p>${scoreResumoHtml(m.scoreCandidato)}${comCargo ? `
+      <p class="muted" style="margin:4px 0">💼 cargo/profissão achado no texto do currículo</p>` : ''}</div>${scoreColunaHtml(m.scoreCandidato)}</div>
       <p style="margin:8px 0 0"><button class="cinza" onclick="verCartaoImportado('${esc(String(m.id))}','${esc(String(m.codigo || ''))}')">Ver cartão completo</button></p></div>`;
   }
   if (r.truncado) html += `<p class="muted">Muitos resultados: mostrei os 30 primeiros de cada tipo. Refine ${comCargo ? 'o cargo ou a profissão' : 'o nome'} para achar mais rápido.</p>`;
@@ -2611,9 +2652,41 @@ function bolinhaScoreHtml(sc, opts) {
   return `<span class="bolinha-score${opts.mini ? ' mini' : ''} ${faixa}" title="${titulo}" aria-label="${titulo}">${rotulo}</span>`;
 }
 function bolinhaScoreListaHtml(sc) { return bolinhaScoreHtml(sc, { mini: true }); }
+// ETAPA 78 — SCORE DE CARA (prévia aprovada pelo Augusto): a coluna
+// que aparece à direita de cada linha das listas — rótulo SCORE +
+// bolinha GRANDE (40px) + faixa por extenso + "indicativo de
+// contratação". Sem leitura: bolinha cinza "—" + "sem leitura",
+// sem indicativo e sem resumo (nunca inventa).
+function scoreColunaHtml(sc, classeExtra) {
+  if (!sc || typeof sc !== 'object') return '';
+  // Mesma conta de faixa/rótulo da bolinhaScoreHtml (a bolinha de
+  // sempre) — aqui ela só muda de tamanho e ganha a faixa escrita.
+  const sem = sc.score == null;
+  const faixa = sem ? 'bs-sem' : (sc.score < 40 ? 'bs-fraca' : (sc.score < 70 ? 'bs-media' : 'bs-forte'));
+  const rotulo = sem ? '—' : String(sc.score);
+  const titulo = sem ? 'Score do candidato: sem leitura do currículo' : `Score do candidato: ${sc.score} de 100`;
+  const faixaCls = sem ? 'bs-sem-t' : (sc.score < 40 ? 'bs-fraca-t' : (sc.score < 70 ? 'bs-media-t' : 'bs-forte-t'));
+  const faixaTxt = sem ? 'sem leitura' : (sc.score < 40 ? 'faixa rosa' : (sc.score < 70 ? 'faixa dourada' : 'faixa verde'));
+  return `<div class="score-col ${classeExtra || ''}"><span class="score-col-rot">SCORE</span><span class="bolinha-score grande ${faixa}" title="${titulo}" aria-label="${titulo}">${rotulo}</span><span class="score-col-faixa ${faixaCls}">${faixaTxt}</span>${sem ? '' : '<span class="score-col-ind">indicativo de contratação</span>'}</div>`;
+}
+// Resumo curto (5–10 palavras) embaixo do nome — vem do motor
+// (mesmas métricas da explicação); sem leitura ou sem resumo = nada.
+function scoreResumoHtml(sc) {
+  if (!sc || sc.score == null || !sc.resumoCurto) return '';
+  return `<div class="score-resumo">${esc(sc.resumoCurto)}</div>`;
+}
+// Legenda de cores em 1 linha, no topo das listas principais.
+function scoreLegendaHtml() {
+  return `<p class="score-legenda"><span class="pt-forte">●</span> 70–100 forte &nbsp;·&nbsp; <span class="pt-media">●</span> 40–69 médio &nbsp;·&nbsp; <span class="pt-fraca">●</span> 0–39 fraco &nbsp;·&nbsp; <span class="pt-sem">●</span> — sem leitura</p>`;
+}
 function scoreExplicaHtml(sc) {
   if (!sc || typeof sc !== 'object') return '';
-  return `<div class="score-explica escondido">${esc(sc.explicacao || '')}<br><span class="muted">Leitura automática do currículo — o score é só um apoio e não é corte: confira sempre o currículo.</span></div>`;
+  // ETAPA 78: o bloco do cartão ganha o título da prévia aprovada e
+  // a linha das últimas empresas — SÓ quando o extrator do motor
+  // teve certeza (sem certeza, a linha some; nunca inventa).
+  const emp = (Array.isArray(sc.ultimasEmpresas) && sc.ultimasEmpresas.length)
+    ? `<div class="score-empresas">🏢 Últimas empresas: ${sc.ultimasEmpresas.map((e) => esc(e)).join(' · ')}</div>` : '';
+  return `<div class="score-explica escondido"><div class="score-detalhe-titulo">Maiores detalhes do perfil</div>${esc(sc.explicacao || '')}${emp}<br><span class="muted">Leitura automática do currículo — o score é só um apoio e não é corte: confira sempre o currículo.</span></div>`;
 }
 function alternarScoreExplica(btn) {
   const cont = btn.closest('.participante, .cartao-leve') || btn.parentElement;
@@ -2721,9 +2794,12 @@ function cvItemLeveHtml(m) {
   const linksCv = linksArquivoCv('verCurriculo', 'downloadCurriculo', 'codigo', m.codigo);
   const confLinha = conferenciaResumoLinha(m.conferenciaCelular);
   return `<div class="participante">
-    <h3>${esc(m.nome || 'Participante')}${bolinhaScoreListaHtml(m.scoreCandidato)} <span class="muted">· código ${esc(m.codigo)}</span></h3>
-    <div>📱 ${esc(mascaraCel(m.celular))}${waIconeHtml(m.celular)} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.celularValidado === false ? ' · <span class="tag alerta">📵 celular não validado</span>' : ''}</div>
-    <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''} · enviado em ${esc(new Date(m.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(m)}</div>
+    <div class="score-linha"><div class="score-info">
+      <h3>${esc(m.nome || 'Participante')} <span class="muted">· código ${esc(m.codigo)}</span></h3>
+      <div>📱 ${esc(mascaraCel(m.celular))}${waIconeHtml(m.celular)} · <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.celularValidado === false ? ' · <span class="tag alerta">📵 celular não validado</span>' : ''}</div>
+      <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''} · enviado em ${esc(new Date(m.enviadoEm).toLocaleString('pt-BR'))}${destinoCvHtml(m)}</div>
+      ${scoreResumoHtml(m.scoreCandidato)}
+    </div>${scoreColunaHtml(m.scoreCandidato)}</div>
     ${confLinha ? `<p class="conf-resumo">${confLinha}</p>` : ''}
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
@@ -2914,7 +2990,7 @@ function renderCvLista() {
     return m.status === cvFiltroAtual;
   });
   $('cv-lista').innerHTML = itens.length
-    ? itens.map(cvItemHtml).join('')
+    ? scoreLegendaHtml() + itens.map(cvItemHtml).join('')
     : '<p class="muted">Nenhum currículo neste filtro ainda.</p>';
 }
 async function carregarCurriculos() {
@@ -2987,8 +3063,11 @@ function cepItemHtml(m) {
   const localTxt = `${m.cidade || m.uf ? `📍 ${esc(m.cidade || '')}${m.uf ? ` - ${esc(m.uf)}` : ''} · ` : ''}${m.cep ? `CEP ${esc(m.cep)}${m.cepNaoLocalizado ? ' (não localizado)' : ''}` : 'sem CEP no currículo'}`;
   const whats = numeroEhCelular(m.celular) ? `<a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${digitosCel(m.celular)}">💬 WhatsApp</a>` : '';
   return `<div class="participante" id="cep-item-${chave}">
-    <h3>${esc(m.nome || m.nomeArquivo || 'Candidato')}${bolinhaScoreListaHtml(m.scoreCandidato)} ${seloOrigem} ${dist} ${seloFallback} <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></h3>
-    <div>${m.celular ? `📱 ${esc(mascaraCel(m.celular))}${waIconeHtml(m.celular)} · ` : ''}${localTxt}</div>
+    <div class="score-linha"><div class="score-info">
+      <h3>${esc(m.nome || m.nomeArquivo || 'Candidato')} ${seloOrigem} ${dist} ${seloFallback} <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span></h3>
+      <div>${m.celular ? `📱 ${esc(mascaraCel(m.celular))}${waIconeHtml(m.celular)} · ` : ''}${localTxt}</div>
+      ${scoreResumoHtml(m.scoreCandidato)}
+    </div>${scoreColunaHtml(m.scoreCandidato)}</div>
     ${m.motivo ? `<div class="muted">⚠️ ${esc(m.motivo)}</div>` : ''}
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
@@ -3093,6 +3172,7 @@ function renderBuscaCep(r) {
   const partes = [];
   partes.push(`<div class="ok" style="font-size:18px">🎯 Tem <strong>${r.dentro.length} candidato(s)</strong> até <strong>${fmtKm(r.raioKm)} km</strong> desta vaga${r.vagaCidade ? ` — ${esc(r.vagaCidade)}${r.vagaUf ? `/${esc(r.vagaUf)}` : ''}` : ''} (CEP ${esc(r.cepVaga)}${regiao ? ` · ${esc(regiao)}` : ''}).</div>`);
   partes.push(`<p class="muted">${r.totalCandidatos} currículo(s) avaliados nas duas bases${r.foraDoRaio ? ` · ${r.foraDoRaio} com CEP medido e fora do raio` : ''}. O raio é sempre <strong>até</strong> o valor escolhido (de zero até ele), nunca "exatamente a" aquele valor.</p>`);
+  partes.push(scoreLegendaHtml());
   if (r.dentro.length) {
     partes.push(`<h3>📍 Com CEP — até ${fmtKm(r.raioKm)} km da vaga (${r.dentro.length})</h3>`);
     partes.push(r.dentro.map(cepItemHtml).join(''));
@@ -3271,9 +3351,12 @@ function impItemHtml(m) {
   const linksImp = linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id);
   if (m && m.id) impRegistro[String(m.id)] = m;
   return `<div class="participante">
-    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')}${bolinhaScoreListaHtml(m.scoreCandidato)} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.alertaGrupo ? ' <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''}</h3>
-    <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}</div>
-    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
+    <div class="score-linha"><div class="score-info">
+      <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.alertaGrupo ? ' <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''}</h3>
+      <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}</div>
+      <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
+      ${scoreResumoHtml(m.scoreCandidato)}
+    </div>${scoreColunaHtml(m.scoreCandidato)}</div>
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div class="muted">⚠️ Dado sensível no arquivo: ${m.sensiveis.map(esc).join(', ')}</div>` : ''}
     <div class="muted">Importado por ${quem} em ${esc(new Date(m.importadoEm).toLocaleString('pt-BR'))}</div>
@@ -3367,7 +3450,7 @@ function renderImpLista() {
     return m.status === impFiltroAtual;
   });
   $('imp-lista').innerHTML = itens.length
-    ? itens.map(impItemHtml).join('')
+    ? scoreLegendaHtml() + itens.map(impItemHtml).join('')
     : '<p class="muted">Nenhum currículo importado neste filtro ainda.</p>';
 }
 async function carregarImportados() {
@@ -5134,6 +5217,7 @@ $('an-conf-outra').addEventListener('click', () => {
         pilula.classList.remove('escondido');
       }
       var partes = [];
+      if (typeof scoreLegendaHtml === 'function') partes.push(scoreLegendaHtml());
       var visiveis = fila.slice(0, mostra);
       for (const f of visiveis) {
         var meta = [];
@@ -5145,11 +5229,12 @@ $('an-conf-outra').addEventListener('click', () => {
         // era a mini de 26px perdida no fim do nome). Sem leitura
         // de currículo, a API não manda score e a coluna some —
         // número nenhum é inventado.
-        var scHtml = (typeof bolinhaScoreHtml === 'function') ? bolinhaScoreHtml(f.scoreCandidato) : '';
+        var scHtml = (f.scoreCandidato && typeof scoreColunaHtml === 'function') ? scoreColunaHtml(f.scoreCandidato, 'fila-score') : '';
         partes.push('<div class="fila-item"><div class="fila-dados">'
           + '<div class="fila-nome">' + esc(f.nome || 'Participante') + ' <span class="fila-selo">NOVO</span></div>'
           + '<div class="fila-meta">' + esc(meta.join(' · ')) + ' · código ' + esc(f.codigo) + '</div>'
-          + '</div>' + (scHtml ? '<div class="fila-score"><span class="fila-score-rot">Score</span>' + scHtml + '</div>' : '')
+          + ((typeof scoreResumoHtml === 'function') ? scoreResumoHtml(f.scoreCandidato) : '')
+          + '</div>' + scHtml
           + '<button type="button" class="fila-abrir" data-codigo="' + esc(f.codigo) + '">Abrir ficha</button></div>');
       }
       box.innerHTML = partes.join('');
@@ -5337,7 +5422,38 @@ $('an-conf-outra').addEventListener('click', () => {
        oscilando por cima dos números — os pontos são sempre os da
        série (no fim da transição, os exatos). Com
        prefers-reduced-motion, o desenho é direto, sem movimento. */
-    var GRAF77 = { rec: null, av: null, chave: '', raf: 0 };
+    var GRAF77 = { rec: null, av: null, chave: '', raf: 0, refs: null, aplicar: null };
+    // ETAPA 78 — respiração do gráfico (o "gráfico vivo" pedido pelo
+    // Augusto): depois da transição de entrada, as duas linhas
+    // ondulam de leve e SEM PARAR em volta dos pontos REAIS e os
+    // pontos pulsam de leve. Os valores exibidos (data-rec/data-av,
+    // títulos, eixo, "Atualizado às") são sempre os reais — a
+    // animação é só o desenho respirando. requestAnimationFrame
+    // pausa sozinho com a aba oculta; reduced-motion = sem loop.
+    var GRAF78 = { t0: 0 };
+    function grafIniciarRespiracao() {
+      if (reduzMovimento || !GRAF77.refs || !GRAF77.aplicar) return;
+      GRAF78.t0 = 0;
+      if (GRAF77.raf) cancelAnimationFrame(GRAF77.raf);
+      GRAF77.raf = requestAnimationFrame(grafRespirar);
+    }
+    function grafRespirar(ts) {
+      if (!GRAF77.refs || !GRAF77.aplicar || !GRAF77.rec || reduzMovimento) { GRAF77.raf = 0; return; }
+      if (!GRAF78.t0) GRAF78.t0 = ts;
+      var t = (ts - GRAF78.t0) / 1000;
+      function onda(pts, fase, amp) {
+        return pts.map(function (p, i) {
+          var y = p.y + Math.sin(t * 1.15 + fase + i * 0.85) * amp;
+          if (y > GRAF_GEO.base) y = GRAF_GEO.base;
+          if (y < GRAF_GEO.topo) y = GRAF_GEO.topo;
+          return { x: p.x, y: y };
+        });
+      }
+      GRAF77.aplicar(onda(GRAF77.rec, 0, 2.6), onda(GRAF77.av, 2.1, 2.2));
+      var rPonto = 4.5 + Math.sin(t * 1.6) * 0.55;
+      GRAF77.refs.pontos.forEach(function (c) { c.setAttribute('r', rPonto.toFixed(2)); });
+      GRAF77.raf = requestAnimationFrame(grafRespirar);
+    }
     var GRAF_GEO = { w: 600, h: 220, esq: 18, dir: 18, topo: 20, base: 196 };
     function grafSerieLimpa(serie) {
       var dias = (serie && Array.isArray(serie.dias) && serie.dias.length === 7) ? serie.dias : ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
@@ -5426,6 +5542,7 @@ $('an-conf-outra').addEventListener('click', () => {
         for (i = 0; i < 7; i++) { if (refs.pontos[k]) { refs.pontos[k].setAttribute('cx', pAv[i].x.toFixed(1)); refs.pontos[k].setAttribute('cy', pAv[i].y.toFixed(1)); } k++; }
       }
       GRAF77.rec = alvoRec; GRAF77.av = alvoAv; GRAF77.chave = chave;
+      GRAF77.refs = refs; GRAF77.aplicar = aplicar;
       if (GRAF77.raf) cancelAnimationFrame(GRAF77.raf);
       if (reduzMovimento) {
         aplicar(alvoRec, alvoAv);
@@ -5440,6 +5557,7 @@ $('an-conf-outra').addEventListener('click', () => {
           }
           aplicar(interp(deRec, alvoRec), interp(deAv, alvoAv));
           if (p < 1) GRAF77.raf = requestAnimationFrame(passoAnim);
+          else grafIniciarRespiracao();
         };
         GRAF77.raf = requestAnimationFrame(passoAnim);
       }
@@ -5603,6 +5721,7 @@ $('an-conf-outra').addEventListener('click', () => {
       }
       partes.push(`<p class="muted">${r.totalCargo} candidato(s) com esse cargo ou profissão nas duas bases${r.foraDoRaio ? ` · ${r.foraDoRaio} com CEP medido e <strong>fora do raio</strong>` : ''}. O raio é sempre <strong>até</strong> o valor escolhido (de zero até ele), nunca "exatamente a" aquele valor.</p>`);
     }
+    if (r.totalCargo) partes.push(scoreLegendaHtml());
     if (!r.totalCargo) {
       partes.push('<p class="muted">Nenhum candidato com esse cargo ou profissão nas bases. Confira a escrita ou tente um termo mais curto — ex.: “recepcionista”, “vendedor”, “cobrador”.</p>');
     }
@@ -6130,7 +6249,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '77.1';
+  var VERSAO_PAINEL = '78.1';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
