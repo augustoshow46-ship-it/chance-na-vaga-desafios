@@ -23,6 +23,12 @@
 //   navegando, navegação inferior visível só no celular e só no
 //   Início, prefers-reduced-motion desligando a oscilação, sem
 //   rolagem horizontal (390 retrato, 844×390 paisagem, 1280 desktop).
+// ETAPA 77 (28 dez 2026): o gráfico virou LINHAS SUAVES (SVG) com
+// os MESMOS dados reais da serieSemana — S1/S6 e N2/N3/N19
+// conferem o desenho novo (14 pontos, data-rec/data-av no
+// contêiner, caminho suave) e a ordem definitiva do Início
+// (S2b-E77). O desenho completo da Etapa 77 mora no
+// teste-inicio-definitivo.
 // TUDO fictício. Rode: node test/teste-formato-vivo.mjs
 import http from 'node:http';
 import fs from 'node:fs';
@@ -53,11 +59,16 @@ function check(nome, cond, extra = '') {
 const conta = (s, t) => s.split(t).length - 1;
 
 /* ================= ESTÁTICO ================= */
-check('S1: ids da etapa uma vez cada', ['inicio-grafico-box', 'grafico-semana', 'grafico-barras', 'grafico-atualizado', 'nav-movel', 'nav-mais-folha', 'nav-mais-lista', 'nav-mais-fechar'].every((id) => conta(html, `id="${id}"`) === 1));
+check('S1: ids da etapa uma vez cada', ['inicio-grafico-box', 'grafico-semana', 'grafico-linhas', 'grafico-eixo', 'grafico-atualizado', 'nav-movel', 'nav-mais-folha', 'nav-mais-lista', 'nav-mais-fechar'].every((id) => conta(html, `id="${id}"`) === 1));
 check('S2: gráfico entre os contadores e a fila', html.indexOf('id="inicio-contadores"') > -1 && html.indexOf('id="inicio-contadores"') < html.indexOf('id="inicio-grafico-box"') && html.indexOf('id="inicio-grafico-box"') < html.indexOf('id="inicio-fila-box"'));
-check('S2b-E76: ordem completa do Início — herói, contadores, gráfico, fila, Perto e Lote recolhidos, módulos',
-  html.indexOf('id="inicio-busca-box"') < html.indexOf('id="inicio-contadores"') &&
-  html.indexOf('id="inicio-fila-box"') < html.indexOf('id="inicio-perto-box"') &&
+check('S2b-E77: ordem definitiva do Início — saudação, contadores, gráfico, busca, fila, Empresas, Maga, Perto/Lote recolhidos, módulos',
+  html.indexOf('id="inicio-ola"') < html.indexOf('id="inicio-contadores"') &&
+  html.indexOf('id="inicio-contadores"') < html.indexOf('id="inicio-grafico-box"') &&
+  html.indexOf('id="inicio-grafico-box"') < html.indexOf('id="inicio-busca-box"') &&
+  html.indexOf('id="inicio-busca-box"') < html.indexOf('id="inicio-fila-box"') &&
+  html.indexOf('id="inicio-fila-box"') < html.indexOf('id="inicio-empresas-box"') &&
+  html.indexOf('id="inicio-empresas-box"') < html.indexOf('id="inicio-maga-box"') &&
+  html.indexOf('id="inicio-maga-box"') < html.indexOf('id="inicio-perto-box"') &&
   html.indexOf('id="inicio-perto-box"') < html.indexOf('id="inicio-lote-box"') &&
   html.indexOf('id="inicio-lote-box"') < html.indexOf('id="inicio-modulos-box"') &&
   html.includes('📍🔎 Perto da vaga <span class="col-seta">▾</span>') &&
@@ -66,9 +77,13 @@ check('S3: 4 colchetes com os 8 destinos de sempre', conta(html, ' data-colchete
 check('S4: grupos dos colchetes nomeados como na prévia', ['Currículos e triagem', 'Empresas e vagas', 'Entrevistas e pastas', 'Anúncios / demais áreas'].every((t) => html.includes(t)));
 const cssInicio = html.slice(html.indexOf('<style id="inicio-painel-css">'), html.indexOf('</style>', html.indexOf('<style id="inicio-painel-css">')));
 check('S5: cores vivas na camada do Início', ['#2E7CF6', '#FFB020', '#22B573', '#FF6B5E'].every((c) => cssInicio.includes(c)));
-check('S6: degradê do cabeçalho da aba + oscilação + reduced-motion', cssInicio.includes('linear-gradient(135deg,#2E7CF6') && cssInicio.includes('@keyframes graf-oscila') && cssInicio.includes('prefers-reduced-motion'));
+const css77 = html.slice(html.indexOf('<style id="inicio-definitivo-css">'), html.indexOf('</style>', html.indexOf('<style id="inicio-definitivo-css">')));
+check('S6-E77: gráfico de linhas na camada nova, sem oscilação de barras, com reduced-motion', css77.includes('#grafico-linhas svg') && css77.includes('#E5F6EC') && css77.includes('@media (max-height:620px)') && cssInicio.includes('prefers-reduced-motion') && !cssInicio.includes('graf-oscila'));
 check('S7: navegação inferior só ≤720px', cssInicio.includes('@media (max-width:720px)') && cssInicio.includes('#nav-movel.ligado'));
-check('S8: blocos novos sem palavras proibidas', !/prioridade|jogar|jogo/i.test(html.slice(html.indexOf('id="inicio-grafico-box"'), html.indexOf('id="inicio-fila-box"'))) && !/libera/i.test(html.slice(html.indexOf('id="nav-movel"'), html.indexOf('<!-- /ETAPA 62'))));
+// ETAPA 77: o 2º intervalo para no #mais-conta — a folha do Mais
+// agora abriga a DIRETORIA (texto antigo "estão liberados para
+// você", da Etapa 21), que não é promessa nova da navegação.
+check('S8: blocos novos sem palavras proibidas', !/prioridade|jogar|jogo/i.test(html.slice(html.indexOf('id="inicio-grafico-box"'), html.indexOf('id="inicio-fila-box"'))) && !/libera/i.test(html.slice(html.indexOf('id="nav-movel"'), html.indexOf('id="mais-conta"'))));
 
 /* ================= API (servidor local) ================= */
 const server = http.createServer((req, res) => {
@@ -198,12 +213,13 @@ try {
   { // 390 retrato: gráfico, colchetes, navegação inferior
     const page = await novaPagina(390, 844, false);
     const info = await page.evaluate(() => {
-      const barras = [...document.querySelectorAll('#grafico-barras .graf-barra')];
+      const contGraf = document.getElementById('grafico-linhas');
       return {
         cont: ['cont-novos', 'cont-analise', 'cont-entrevistas', 'cont-pendencias'].map((i) => document.getElementById(i).textContent),
-        colunas: document.querySelectorAll('#grafico-barras .graf-coluna').length,
-        alts: barras.map((b) => b.getAttribute('data-alt')),
-        altVerde: (() => { const s = document.querySelectorAll('#grafico-barras .graf-seg-av')[1]; return s ? s.style.height : ''; })(),
+        pontos: document.querySelectorAll('#grafico-linhas .graf-ponto').length,
+        rec: contGraf ? contGraf.getAttribute('data-rec') : '',
+        av: contGraf ? contGraf.getAttribute('data-av') : '',
+        linhaRec: (() => { const p = document.querySelector('#grafico-linhas .graf-linha-rec'); const d = p ? (p.getAttribute('d') || '') : ''; return { tam: d.length, suave: d.includes('C') }; })(),
         atualizado: document.getElementById('grafico-atualizado').textContent,
         semana: document.getElementById('grafico-semana').textContent,
         navDisplay: getComputedStyle(document.getElementById('nav-movel')).display,
@@ -213,8 +229,8 @@ try {
       };
     });
     check('N1: contadores exatos (12/1/2/1)', JSON.stringify(info.cont) === JSON.stringify(['12', '1', '2', '1']), info.cont.join('/'));
-    check('N2: gráfico com 7 colunas e alturas da série [4,6,3,5,2,1,0] → [67,100,50,83,33,17,0]', info.colunas === 7 && JSON.stringify(info.alts) === JSON.stringify(['67', '100', '50', '83', '33', '17', '0']), JSON.stringify(info.alts));
-    check('N3: verde empilhado de terça = 2/6 = 33%', info.altVerde === '33%', info.altVerde);
+    check('N2-E77: gráfico de LINHAS com 14 pontos e a série real [4,6,3,5,2,1,0] no contêiner', info.pontos === 14 && info.rec === '4,6,3,5,2,1,0', `pontos=${info.pontos} rec=${info.rec}`);
+    check('N3-E77: avançaram [1,2,0,3,1,0,0] e caminho SUAVE (curvas) desenhado', info.av === '1,2,0,3,1,0,0' && info.linhaRec.tam > 100 && info.linhaRec.suave, `av=${info.av} d=${info.linhaRec.tam}`);
     check('N4: "Atualizado às" + semana no cartão do gráfico', /Atualizado às \d{2}:\d{2}/.test(info.atualizado) && info.semana === '28/12 a 03/01', `${info.atualizado} · ${info.semana}`);
     check('N5: navegação inferior visível no celular com o Início aberto', info.navDisplay === 'grid' && info.navLigado);
     check('N6: sem rolagem horizontal a 390px', info.semRolagemX);
@@ -291,17 +307,18 @@ try {
     await page2.screenshot({ path: path.join(CAP_DIR, 'teste-inicio-1280.png') });
     await page2.close();
   }
-  { // prefers-reduced-motion: sem oscilação, valores finais diretos
+  { // prefers-reduced-motion: sem animação, valores reais finais
     const page = await novaPagina(390, 844, true);
     const rm = await page.evaluate(() => {
-      const b = document.querySelector('#grafico-barras .graf-barra');
+      const svg = document.querySelector('#grafico-linhas svg');
       return {
-        anim: b ? getComputedStyle(b).animationName : '',
+        anim: svg ? getComputedStyle(svg).animationName : '',
         cont: document.getElementById('cont-novos').textContent,
-        altura: b ? b.style.height : '',
+        rec: document.getElementById('grafico-linhas').getAttribute('data-rec'),
+        barras: document.querySelectorAll('.graf-barra').length,
       };
     });
-    check('N19: reduced-motion desliga a oscilação e mostra o valor final', rm.anim === 'none' && rm.cont === '12' && rm.altura === '67%', JSON.stringify(rm));
+    check('N19-E77: reduced-motion desliga a animação do desenho e mostra os valores reais', rm.anim === 'none' && rm.cont === '12' && rm.rec === '4,6,3,5,2,1,0' && rm.barras === 0, JSON.stringify(rm));
     await page.close();
   }
 } finally {
