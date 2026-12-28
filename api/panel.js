@@ -1365,14 +1365,32 @@ function marcaDoCurriculo(cvMeta) {
   return String(cvMeta.hashConteudo || `${cvMeta.guardadoEm || ''}|${cvMeta.tamanhoBytes || 0}`);
 }
 function scoreInfoDeCalculo(r) {
-  if (!r) return { score: null, explicacao: '', areaRef: '' };
+  if (!r) return { score: null, explicacao: '', areaRef: '', resumoCurto: '', ultimasEmpresas: [] };
   return {
     score: r.score != null ? r.score : null,
     explicacao: r.explicacao || '',
     areaRef: r.alvo ? (r.alvo.rotulo || '') : '',
+    // ETAPA 78: campos novos do motor v2 — resumo de 5–10 palavras
+    // pra linha das listas e últimas empresas pro cartão. Aditivos:
+    // quem não conhece ignora; sem leitura = resumo '' e lista [].
+    resumoCurto: r.resumoCurto || '',
+    ultimasEmpresas: Array.isArray(r.ultimasEmpresas) ? r.ultimasEmpresas : [],
   };
 }
-// Participante: devolve { score, explicacao, areaRef } ou null (sem
+// Reembala um score guardado (cache KV do participante ou meta do
+// importado) no formato das respostas — com os campos da Etapa 78.
+function scoreInfoGuardado(g) {
+  if (!g) return null;
+  return {
+    score: g.score != null ? g.score : null,
+    explicacao: g.explicacao || '',
+    areaRef: g.areaRef || '',
+    resumoCurto: g.resumoCurto || '',
+    ultimasEmpresas: Array.isArray(g.ultimasEmpresas) ? g.ultimasEmpresas : [],
+  };
+}
+// Participante: devolve { score, explicacao, areaRef, resumoCurto,
+// ultimasEmpresas } ou null (sem
 // currículo). opts.calcular=false => só o cache (listas que varrem a
 // base inteira não disparam cálculo em massa).
 async function obterScoreParticipante(codigo, p, cvMeta, opts = {}) {
@@ -1381,7 +1399,7 @@ async function obterScoreParticipante(codigo, p, cvMeta, opts = {}) {
   const chave = `panel:score:${codigo}`;
   const cache = await kvGetJson(chave, null);
   if (cache && cache.v === scoreMotor.VERSAO_MOTOR && cache.marca === marca) {
-    return { score: cache.score != null ? cache.score : null, explicacao: cache.explicacao || '', areaRef: cache.areaRef || '' };
+    return scoreInfoGuardado(cache);
   }
   if (!opts.calcular) return null;
   const { texto } = await curriculo.textoCompletoCurriculo(codigo);
@@ -1412,7 +1430,7 @@ async function anexarScoresBusca(itens) {
 async function obterScoreImportado(meta, opts = {}) {
   if (!meta) return null;
   if (meta.score && typeof meta.score === 'object' && meta.score.v === scoreMotor.VERSAO_MOTOR && !opts.forcar) {
-    return { score: meta.score.score != null ? meta.score.score : null, explicacao: meta.score.explicacao || '', areaRef: meta.score.areaRef || '' };
+    return scoreInfoGuardado(meta.score);
   }
   if (!opts.calcular) return null;
   const { texto } = await curriculo.textoCompletoCurriculoImportado(meta.id);
