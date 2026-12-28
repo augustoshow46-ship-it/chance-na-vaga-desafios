@@ -6,7 +6,7 @@
 // CURTO (5–10 palavras) embaixo do nome; a legenda de cores vai no
 // topo das listas; o cartão ganha "Maiores detalhes do perfil" e a
 // linha "🏢 Últimas empresas" SÓ quando o extrator tem certeza.
-// O motor (api/_score.js, score-v2) emite resumoCurto e
+// O motor (api/_score.js, score-v3) emite resumoCurto e
 // ultimasEmpresas das MESMAS métricas — o SCORE NÃO MUDA (prova de
 // invariância na amostra real: calibracao/comparar-motores.mjs,
 // 390/390 idênticos). O candidato NUNCA vê nada disso.
@@ -38,7 +38,7 @@ function check(nome, cond, extra = '') {
 const conta = (s, t) => s.split(t).length - 1;
 
 /* ================= MOTOR (api/_score.js) ================= */
-check('M1: versão do motor é score-v2 (cache antigo é invalidado)', motor.VERSAO_MOTOR === 'score-v2', motor.VERSAO_MOTOR);
+check('M1: versão do motor é score-v3 (cache antigo é invalidado)', motor.VERSAO_MOTOR === 'score-v3', motor.VERSAO_MOTOR);
 
 // Texto de apoio: o motor só lê currículo "legível" (60+ palavras
 // boas) — os currículos sintéticos ganham descrições de verdade.
@@ -115,8 +115,8 @@ check('P5: sem leitura na coluna NÃO mostra indicativo nem resumo (regra no hel
 check('P6: gráfico VIVO — respiração por rAF + brilho do selo; sem a oscilação antiga',
   html.includes('function grafRespirar') && html.includes('function grafIniciarRespiracao') &&
   html.includes('@keyframes graf78brilho') && !html.includes('graf-oscila'));
-check('P7: versão 78.2 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '78.2'") && JSON.parse(versaoJson).versao === '78.2');
+check('P7: versão 79.1 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '79.1'") && JSON.parse(versaoJson).versao === '79.1');
 
 /* ============ O CANDIDATO NUNCA VÊ (arquivos dele, estático) ============ */
 for (const arq of ['participante/index.html', 'desafios/profissoes.html']) {
