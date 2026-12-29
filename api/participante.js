@@ -401,15 +401,44 @@ function respostaNoveAMais(send, corrigido) {
   return send(400, { error: ERRO_NOVE_A_MAIS, noveAMais: true, celularSugerido: corrigido });
 }
 const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+// FORMAS DO CÓDIGO ÚNICO (29 dez 2026, pedido do Augusto): o código
+// passou a nascer sempre com 8 dígitos (zero à esquerda quando o
+// sorteio é menor — api/codigo.js). Códigos antigos gravados sem o
+// zero continuam valendo: toda busca tenta a forma digitada, a forma
+// acolchoada com 8 dígitos e a forma sem os zeros da frente. O
+// registro é o mesmo — nenhum participante fica órfão do próprio
+// código por causa da grafia.
+function formasDoCodigo(codigo) {
+  const c = String(codigo == null ? '' : codigo).trim();
+  if (!/^\d+$/.test(c)) return [c];
+  const formas = [c];
+  const acolchoado = c.padStart(8, '0');
+  if (!formas.includes(acolchoado)) formas.push(acolchoado);
+  const semZeros = c.replace(/^0+/, '') || '0';
+  if (!formas.includes(semZeros)) formas.push(semZeros);
+  return formas;
+}
 async function isTombstoned(codigo, celular) {
-  if (codigo && (await kvCmd(['GET', `panel:tomb:${codigo}`]))) return true;
+  if (codigo) {
+    for (const f of formasDoCodigo(codigo)) {
+      if (await kvCmd(['GET', `panel:tomb:${f}`])) return true;
+    }
+  }
   const cel = soDigitos(celular);
   if (cel && (await kvCmd(['GET', `panel:tombcel:${cel}`]))) return true;
   return false;
 }
 async function getParticipant(codigo) {
-  if (await isTombstoned(codigo)) return null;
-  return kvGetJson(`panel:participant:${codigo}`, null);
+  // Lápide primeiro, em qualquer forma do código (regra de sempre:
+  // registro excluído não ressuscita por grafia diferente).
+  for (const f of formasDoCodigo(codigo)) {
+    if (await isTombstoned(f)) return null;
+  }
+  for (const f of formasDoCodigo(codigo)) {
+    const p = await kvGetJson(`panel:participant:${f}`, null);
+    if (p) return p;
+  }
+  return null;
 }
 
 // ------------------------------------------------------- fluxo novo: utilidades
@@ -761,7 +790,12 @@ const chavePendenteToken = (t) => `panel:pendtoken:${t}`;
 
 async function lerPendente(codigo) {
   if (!codigo) return null;
-  return kvGetJson(chavePendente(codigo), null);
+  // Pendente antigo pode estar gravado na forma sem o zero (29 dez 2026).
+  for (const f of formasDoCodigo(codigo)) {
+    const pend = await kvGetJson(chavePendente(f), null);
+    if (pend) return pend;
+  }
+  return null;
 }
 async function lerPendentePorCelular(cel) {
   const cod = await kvCmd(['GET', chavePendenteCel(soDigitos(cel))]);
