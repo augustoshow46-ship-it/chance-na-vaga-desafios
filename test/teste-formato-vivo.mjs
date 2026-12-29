@@ -303,7 +303,7 @@ try {
       colsCont: getComputedStyle(document.getElementById('inicio-contadores')).gridTemplateColumns.split(' ').filter(Boolean).length,
     }));
     check('N17: desktop 1280 sem navegação inferior e sem rolagem horizontal', desk.navDisplay === 'none' && desk.semRolagemX, JSON.stringify(desk));
-    check('N18: desktop mantém os contadores em 4 colunas', desk.colsCont === 4, `cols=${desk.colsCont}`);
+    check('N18: desktop com os contadores em 5 colunas (fileira única da Etapa 82)', desk.colsCont === 5, `cols=${desk.colsCont}`);
     await page2.screenshot({ path: path.join(CAP_DIR, 'teste-inicio-1280.png') });
     await page2.close();
   }
