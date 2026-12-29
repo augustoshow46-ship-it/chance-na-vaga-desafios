@@ -263,6 +263,51 @@
     .ajuda77-btn:active{ transform:none; }
   }
 </style>
+<style id="etapa82-css">
+  /* ================================================================
+     ETAPA 82 — 5º QUADRADO: IMPORTADOS (desenho aprovado pelo
+     Augusto em 29 dez 2026, Prévia A): os 4 indicadores da Início
+     ficam um pouco MAIS FINOS e com as cores dos números MAIS
+     FORTES (as cores da prévia), e entra o 5º quadrado IMPORTADOS
+     em laranja forte, com cara de botão (sombra + setinha ›).
+     Grade 3+2 no celular (3 na primeira fileira, 2 na segunda),
+     mantendo a altura do bloco; no desktop, os 5 numa fileira só.
+     O número do Importados é o TOTAL AO VIVO da aba Importados
+     (campo importados do resumoInicio) e o toque abre a aba
+     Importados de sempre. Nenhuma outra peça da abertura muda.
+     ================================================================ */
+  #inicio-contadores{ grid-template-columns:repeat(6, minmax(0,1fr)); gap:8px; }
+  #inicio-contadores .inicio-contador{ grid-column:span 2; min-height:60px; padding:9px 10px 8px; border-width:1.5px; }
+  #inicio-contadores .inicio-contador:nth-child(4),
+  #inicio-contadores .inicio-contador:nth-child(5){ grid-column:span 3; }
+  #inicio-contadores .inicio-contador.novos{ background:#EEF5FF; border-color:#C8DEF7; }
+  #inicio-contadores .inicio-contador.novos .num{ color:#0057C8; }
+  #inicio-contadores .inicio-contador.analise{ background:#FFF6DE; border-color:#F0DDAB; }
+  #inicio-contadores .inicio-contador.analise .num{ color:#BF7D00; }
+  #inicio-contadores .inicio-contador.entrevistas{ background:#E9FAF0; border-color:#BFECCF; }
+  #inicio-contadores .inicio-contador.entrevistas .num{ color:#00913F; }
+  #inicio-contadores .inicio-contador.pendencias{ background:#FDECEA; border-color:#F6CFC9; }
+  #inicio-contadores .inicio-contador.pendencias .num{ color:#D92D20; }
+  #inicio-contadores .inicio-contador.importados{ background:#FFF1E4; border-color:#E85D04; box-shadow:0 3px 0 #C24E02, 0 6px 12px rgba(232,93,4,.22); padding-right:28px; }
+  #inicio-contadores .inicio-contador.importados .num{ color:#E85D04; }
+  #inicio-contadores .cont-seta{ position:absolute; top:50%; right:9px; transform:translateY(-50%); font-size:24px; font-weight:800; line-height:1; color:#E85D04; }
+  @media (min-width:720px){
+    #inicio-contadores{ grid-template-columns:repeat(5, minmax(0,1fr)); }
+    #inicio-contadores .inicio-contador,
+    #inicio-contadores .inicio-contador:nth-child(4),
+    #inicio-contadores .inicio-contador:nth-child(5){ grid-column:auto; }
+  }
+  @media (max-height:620px){
+    #inicio-contadores .inicio-contador{ min-height:56px; padding:8px 10px; }
+  }
+  /* Telas estreitas: na fileira de 3, o rótulo "Em análise" quebrava
+     em 2 linhas e empurrava o gráfico pra fora da primeira dobra
+     (medido a 320px) — rótulo um pouco menor e sem quebra, como na
+     prévia aprovada (letras miúdas nos quadrados finos). */
+  @media (max-width:400px){
+    #inicio-contadores .inicio-contador .rot{ font-size:12.5px; white-space:nowrap; }
+  }
+</style>
 <style id="consulta-colchetes-css">
 /* ETAPA 73 — COLCHETES NA ABA CONSULTAR (28 dez 2026): os dois
    blocos de busca viram colchetes no MESMO padrão visual dos
@@ -998,6 +1043,9 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
         <button class="inicio-contador analise" id="btn-cont-analise" type="button"><span class="cont-icone" aria-hidden="true">📋</span><span class="num" id="cont-analise">–</span><span class="rot">Em análise</span></button>
         <button class="inicio-contador entrevistas" id="btn-cont-entrevistas" type="button"><span class="cont-icone" aria-hidden="true">📅</span><span class="num" id="cont-entrevistas">–</span><span class="rot">Entrevistas</span></button>
         <button class="inicio-contador pendencias" id="btn-cont-pendencias" type="button"><span class="cont-icone" aria-hidden="true">🕐</span><span class="num" id="cont-pendencias">–</span><span class="rot">Pendências</span></button>
+        <!-- ETAPA 82: 5º quadrado IMPORTADOS (total ao vivo da aba
+             Importados; o toque abre a aba de sempre). -->
+        <button class="inicio-contador importados" id="btn-cont-importados" type="button"><span class="cont-icone" aria-hidden="true">📥</span><span class="num" id="cont-importados">–</span><span class="rot">Importados</span><span class="cont-seta" aria-hidden="true">›</span></button>
       </div>
       <!-- ETAPA 77 — GRÁFICO DE LINHAS: a série da semana (campo
            serieSemana da ação resumoInicio), logo abaixo dos
@@ -5474,6 +5522,10 @@ $('an-conf-outra').addEventListener('click', () => {
         animarContador(el('cont-analise'), c.emAnalise);
         animarContador(el('cont-entrevistas'), c.entrevistas);
         animarContador(el('cont-pendencias'), c.pendencias);
+        // ETAPA 82: 5º quadrado — total de importados (campo novo do
+        // resumoInicio; servidor antigo sem o campo = traço, sem
+        // número inventado, como nos demais indicadores).
+        animarContador(el('cont-importados'), c.importados);
         desenharValidacao(r && r.validacao);
         desenharGrafico(r && r.serieSemana);
         fila = Array.isArray(r.fila) ? r.fila.slice() : [];
@@ -5665,6 +5717,9 @@ $('an-conf-outra').addEventListener('click', () => {
     el('btn-cont-analise').addEventListener('click', function () { irParaAba('consulta'); });
     el('btn-cont-entrevistas').addEventListener('click', function () { irParaAba('pastas'); });
     el('btn-cont-pendencias').addEventListener('click', function () { irParaAba('pendentes'); });
+    // ETAPA 82: tocar no quadrado Importados abre a aba Importados
+    // de sempre (a mesma lista/pasta, com a paginação da Etapa 81).
+    el('btn-cont-importados').addEventListener('click', function () { irParaAba('importados'); });
     document.querySelectorAll('#inicio-grade [data-destino]').forEach(function (b) {
       b.addEventListener('click', function () { irParaAba(b.getAttribute('data-destino')); });
     });
@@ -6656,7 +6711,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '81.1';
+  var VERSAO_PAINEL = '82.0';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
