@@ -23,7 +23,7 @@
 //   e com voz simulada só PREENCHE o campo (nunca pesquisa).
 // - RESPONSIVO (reforço do Augusto, 26 dez 12:27): 320/360/390px e
 //   desktop 1280/1440px — sem rolagem horizontal, alvos de toque
-//   >= 44px, contadores em 2 colunas no celular e 4 no desktop.
+//   >= 44px, contadores em grade 3+2 no celular e 5 colunas no desktop (Etapa 82).
 //   Capturas salvas na pasta da etapa.
 // - ETAPA 72 (28 dez 2026): a grade de módulos virou 4 COLCHETES
 //   (os 8 destinos intactos dentro deles) e o mock do resumo ganhou
@@ -249,11 +249,14 @@ async function novaPagina(largura, altura, comVoz) {
   return page;
 }
 const LARGURAS = [
-  { w: 320, h: 740, colunas: 2 },
-  { w: 360, h: 740, colunas: 2 },
-  { w: 390, h: 844, colunas: 2 },
-  { w: 1280, h: 900, colunas: 4 },
-  { w: 1440, h: 900, colunas: 4 },
+  // ETAPA 82: grade de indicadores 3+2 no celular (grade de 6
+  // trilhas: 3 quadrados por fileira em cima, 2 embaixo) e os 5
+  // quadrados numa fileira só no desktop (5 colunas).
+  { w: 320, h: 740, colunas: 6 },
+  { w: 360, h: 740, colunas: 6 },
+  { w: 390, h: 844, colunas: 6 },
+  { w: 1280, h: 900, colunas: 5 },
+  { w: 1440, h: 900, colunas: 5 },
 ];
 for (const L of LARGURAS) {
   const page = await novaPagina(L.w, L.h, false);
