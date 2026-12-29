@@ -60,9 +60,9 @@ const painelHtml = readFileSync(new URL('../painel/index.html', import.meta.url)
 check('painel: cartão de validação no Início', painelHtml.includes('id="inicio-validacao-box"'));
 check('painel: três contadores (validados/pendentes/recebidos)', painelHtml.includes('id="val-validados"') && painelHtml.includes('id="val-pendentes"') && painelHtml.includes('id="val-recebidos"'));
 check('painel: barra de percentual', painelHtml.includes('id="val-barra"') && painelHtml.includes('desenharValidacao'));
-check('painel: VERSAO_PAINEL = 82.0', painelHtml.includes("var VERSAO_PAINEL = '82.0'"));
+check('painel: VERSAO_PAINEL = 83.0', painelHtml.includes("var VERSAO_PAINEL = '83.0'"));
 const versaoJson = JSON.parse(readFileSync(new URL('../painel/versao.json', import.meta.url), 'utf8'));
-check('painel: versao.json = 82.0', versaoJson.versao === '82.0', JSON.stringify(versaoJson));
+check('painel: versao.json = 83.0', versaoJson.versao === '83.0', JSON.stringify(versaoJson));
 
 // ---------- servidor + provedor falso ----------
 const enviados = new Map();
