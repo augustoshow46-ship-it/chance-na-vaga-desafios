@@ -115,8 +115,8 @@ check('P5: sem leitura na coluna NÃO mostra indicativo nem resumo (regra no hel
 check('P6: gráfico VIVO — respiração por rAF + brilho do selo; sem a oscilação antiga',
   html.includes('function grafRespirar') && html.includes('function grafIniciarRespiracao') &&
   html.includes('@keyframes graf78brilho') && !html.includes('graf-oscila'));
-check('P7: versão 81.1 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '81.1'") && JSON.parse(versaoJson).versao === '81.1');
+check('P7: versão 82.0 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '82.0'") && JSON.parse(versaoJson).versao === '82.0');
 
 /* ============ O CANDIDATO NUNCA VÊ (arquivos dele, estático) ============ */
 for (const arq of ['participante/index.html', 'desafios/profissoes.html']) {
