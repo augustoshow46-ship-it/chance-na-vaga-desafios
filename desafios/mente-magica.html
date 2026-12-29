@@ -1612,10 +1612,17 @@
       var c = campos[i];
       var t = (c.getAttribute('type') || '').toLowerCase();
       if (t === 'hidden' || t === 'file') continue;
+      // Checkbox/rádio têm value fixo ("on") mesmo desmarcados:
+      // só contam como preenchimento se estiverem MARCADOS.
+      if (t === 'checkbox' || t === 'radio') { if (c.checked) return true; continue; }
       if (c.value && String(c.value).trim() !== '') return true;
     }
     var a = document.activeElement;
-    if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || a.tagName === 'SELECT' || a.isContentEditable)) return true;
+    if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable)) return true;
+    if (a && a.tagName === 'INPUT') {
+      var ta = (a.getAttribute('type') || 'text').toLowerCase();
+      if (['text', 'password', 'number', 'tel', 'email', 'search', 'url', ''].indexOf(ta) >= 0) return true;
+    }
     return false;
   }
 
