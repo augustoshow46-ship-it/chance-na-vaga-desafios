@@ -108,7 +108,14 @@
   .graf-legenda{ display:flex; gap:18px; flex-wrap:wrap; margin:10px 0 2px; font-size:14px; font-weight:600; color:#102D50; }
   .graf-legenda > span{ display:inline-flex; align-items:center; gap:7px; }
   .graf-q{ width:14px; height:14px; border-radius:4px; flex:none; display:inline-block; }
-  .graf-q-azul{ background:#2E7CF6; } .graf-q-verde{ background:#22B573; }
+  .graf-q-azul{ background:#2E7CF6; } .graf-q-verde{ background:#22B573; } .graf-q-laranja{ background:#E85D04; }
+  /* ETAPA 83: legenda TOCÁVEL (liga/desliga cada linha) + detalhe do dia */
+  .graf-leg-btn{ display:inline-flex; align-items:center; gap:7px; background:none; border:0; padding:2px 2px; margin:0; font:inherit; color:inherit; cursor:pointer; border-radius:8px; white-space:nowrap; }
+  #inicio-grafico-box .graf-legenda{ gap:10px; flex-wrap:nowrap; }
+  .graf-leg-btn[aria-pressed="false"]{ opacity:.38; }
+  .graf-leg-btn[aria-pressed="false"] .graf-q{ background:#9FB0BF; }
+  .graf-detalhe{ font-size:14px; font-weight:600; color:#102D50; margin:6px 0 0; min-height:19px; }
+  .graf-detalhe:empty{ min-height:0; margin:0; }
   /* ETAPA 77: as regras das BARRAS e da oscilação infinita
      saíram — o gráfico agora é de LINHAS suaves e a animação é
      só a transição do desenho com os dados reais; o CSS novo
@@ -192,6 +199,11 @@
   .graf-eixo span{ flex:1 1 0; min-width:0; text-align:center; font-size:12px; font-weight:700; color:#5B6B80; }
   .graf-eixo span.hoje{ color:#128A4C; font-weight:800; }
   .graf-legenda{ margin:6px 0 0; }
+  /* ETAPA 83: em tela estreita a legenda das TRÊS linhas encolhe um
+     pouco (fonte e respiros) pra caber numa linha só, sem rolagem
+     horizontal nem empurrar o gráfico pra fora da 1ª dobra. */
+  #inicio-grafico-box .graf-legenda{ gap:8px; font-size:12.5px; }
+  #inicio-grafico-box .graf-leg-btn{ gap:5px; padding:2px 1px; }
   .graf-q{ width:11px; height:11px; border-radius:50%; }
   .graf-atualizado{ margin:4px 0 0; }
   @media (min-width:720px){
@@ -1066,13 +1078,14 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
           <button type="button" class="ajuda77-btn" data-ajuda="ajuda-grafico" aria-expanded="false" aria-label="Ajuda: como funciona o gráfico">?</button>
         </div>
         <div class="ajuda77-painel escondido" id="ajuda-grafico">
-          <p class="muted" style="margin:0">Os currículos <strong>recebidos</strong> em cada dia desta semana (<span id="grafico-semana"></span>) e, deles, quantos já <strong>avançaram</strong> — alguém abriu o cartão, ou a pessoa foi chamada para entrevista, reservada ou contratada. Atualiza sozinho a cada minuto enquanto esta tela está aberta.</p>
+          <p class="muted" style="margin:0">Os currículos <strong>recebidos</strong> em cada dia desta semana (<span id="grafico-semana"></span>) e, deles, quantos já <strong>avançaram</strong> — alguém abriu o cartão, ou a pessoa foi chamada para entrevista, reservada ou contratada. A linha <strong>laranja</strong> mostra os currículos <strong>importados</strong> de bases externas em cada dia; como uma leva pode trazer milhares de uma vez, cada linha anda no seu próprio ritmo, pra uma não esmagar as outras. Toque num dia do gráfico pra ver os três números daquele dia, e toque numa cor da legenda pra ligar ou desligar aquela linha. Atualiza sozinho a cada minuto enquanto esta tela está aberta.</p>
         </div>
         <div class="graf-wrap">
           <div id="grafico-linhas" role="img" aria-label="Gráfico de linhas de segunda a domingo: recebidos em azul e avançaram em verde, nesta semana"></div>
           <div class="graf-eixo" id="grafico-eixo" aria-hidden="true"></div>
         </div>
-        <div class="graf-legenda"><span><span class="graf-q graf-q-azul"></span> Recebidos</span><span><span class="graf-q graf-q-verde"></span> Avançaram</span></div>
+        <div class="graf-legenda"><button type="button" class="graf-leg-btn" id="graf-leg-rec" aria-pressed="true"><span class="graf-q graf-q-azul"></span> Recebidos</button><button type="button" class="graf-leg-btn" id="graf-leg-av" aria-pressed="true"><span class="graf-q graf-q-verde"></span> Avançaram</button><button type="button" class="graf-leg-btn" id="graf-leg-imp" aria-pressed="true"><span class="graf-q graf-q-laranja"></span> Importados</button></div>
+        <p class="graf-detalhe" id="grafico-detalhe" aria-live="polite"></p>
         <p class="graf-atualizado" id="grafico-atualizado"></p>
       </div>
       <!-- ETAPA 77 — PESQUISA RÁPIDA (posição 4 da abertura): a
@@ -2311,7 +2324,7 @@ function cartaoParticipante(p, clicavel = true) {
       <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
       <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
       ${scoreResumoHtml(p.scoreCandidato)}
-    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.nomeDivergente ? '· <span class="tag alerta">⚠️ nome digitado difere do currículo</span>' : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
+    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.nomeDivergente ? '· <span class="tag alerta">⚠️ nome digitado difere do currículo</span>' : ''} ${p.alertaIdade ? `· <span class="tag alerta">🎂 ${esc(p.alertaIdadeMotivo || 'verificar idade')}</span>` : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
     </div>${scoreColunaHtml(p.scoreCandidato)}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
@@ -2437,6 +2450,7 @@ async function consultar() {
     if (p.soParticipou) tags.push('<span class="tag">🧑 Só participou — sem currículo</span>');
     if (p.celularValidado === false) tags.push('<span class="tag alerta">📵 Celular ainda não validado (valida no 1º acompanhar)</span>');
     if (p.nomeDivergente) tags.push('<span class="tag alerta">⚠️ Nome digitado difere do nome do currículo' + (p.nomeCurriculo ? ` (lá está: ${esc(p.nomeCurriculo)})` : '') + '</span>');
+    if (p.alertaIdade) tags.push('<span class="tag alerta">🎂 ' + esc(p.alertaIdadeMotivo || 'Verificar idade') + '</span>');
     if (r.avisosCelular) tags.push(`<span class="tag verde">🔔 Avisos ativados pelo participante${r.avisosPush ? ' (com aviso no aparelho)' : ''}</span>`);
     for (const c of cross.consultedByOthers) tags.push(`<span class="tag alerta">Já consultado por ${esc(c.nome)} · ${esc(c.nomeFantasia)}</span>`);
     for (const i of cross.invites) tags.push(`<span class="tag alerta">Convidado p/ entrevista por ${esc(i.nome)} · ${esc(i.nomeFantasia)}</span>`);
@@ -5838,7 +5852,7 @@ $('an-conf-outra').addEventListener('click', () => {
        oscilando por cima dos números — os pontos são sempre os da
        série (no fim da transição, os exatos). Com
        prefers-reduced-motion, o desenho é direto, sem movimento. */
-    var GRAF77 = { rec: null, av: null, chave: '', raf: 0, refs: null, aplicar: null };
+    var GRAF77 = { rec: null, av: null, imp: null, chave: '', raf: 0, refs: null, aplicar: null, vis: { rec: true, av: true, imp: true }, diaSel: null, serieLimpa: null };
     // ETAPA 78 — respiração do gráfico (o "gráfico vivo" pedido pelo
     // Augusto): depois da transição de entrada, as duas linhas
     // ondulam de leve e SEM PARAR em volta dos pontos REAIS e os
@@ -5873,10 +5887,13 @@ $('an-conf-outra').addEventListener('click', () => {
       // — quando coincidem, a borda azul aparece em volta da verde.
       // Os pontos-âncora seguem nos valores REAIS; só a ondulação
       // decorativa em volta deles muda.
-      GRAF77.aplicar(onda(GRAF77.rec, 1.15, 0, 3.6, 0.85), onda(GRAF77.av, 0.82, 2.4, 3.2, 0.6));
+      // ETAPA 83: a laranja respira no ritmo DELA (frequência, fase e
+      // passo próprios, como as outras duas) — três cobrinhas
+      // dessincronizadas.
+      GRAF77.aplicar(onda(GRAF77.rec, 1.15, 0, 3.6, 0.85), onda(GRAF77.av, 0.82, 2.4, 3.2, 0.6), GRAF77.imp ? onda(GRAF77.imp, 0.66, 4.2, 3.0, 0.45) : null);
       GRAF77.refs.pontos.forEach(function (c, k) {
-        var rec = k < 7;
-        var r = (rec ? 5.5 : 4.5) + Math.sin(t * 1.6 + (rec ? 0 : 1.4)) * 0.5;
+        var grupo = k < 7 ? 0 : (k < 14 ? 1 : 2);
+        var r = (grupo === 0 ? 5.5 : 4.5) + Math.sin(t * 1.6 + grupo * 1.4) * 0.5;
         c.setAttribute('r', r.toFixed(2));
       });
       GRAF77.raf = requestAnimationFrame(grafRespirar);
@@ -5884,13 +5901,16 @@ $('an-conf-outra').addEventListener('click', () => {
     var GRAF_GEO = { w: 600, h: 220, esq: 18, dir: 18, topo: 20, base: 196 };
     function grafSerieLimpa(serie) {
       var dias = (serie && Array.isArray(serie.dias) && serie.dias.length === 7) ? serie.dias : ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-      var rec = [], av = [];
+      var rec = [], av = [], imp = [];
       for (var i = 0; i < 7; i++) {
         var r = Math.max(0, Number((serie && serie.recebidos && serie.recebidos[i]) || 0) || 0);
         var a = Math.min(r, Math.max(0, Number((serie && serie.avancaram && serie.avancaram[i]) || 0) || 0));
-        rec.push(r); av.push(a);
+        // ETAPA 83: importados NÃO é subconjunto de recebidos — é a
+        // contagem própria do dia (sem teto pelo recebidos).
+        var m = Math.max(0, Number((serie && serie.importados && serie.importados[i]) || 0) || 0);
+        rec.push(r); av.push(a); imp.push(m);
       }
-      return { dias: dias, rec: rec, av: av };
+      return { dias: dias, rec: rec, av: av, imp: imp };
     }
     function grafPontos(valores, max) {
       var g = GRAF_GEO, passo = (g.w - g.esq - g.dir) / 6, pts = [];
@@ -5918,14 +5938,37 @@ $('an-conf-outra').addEventListener('click', () => {
       }
       return out;
     }
+    // ETAPA 83 — caminho suave TRAVADO na base e no topo (só a linha
+    // laranja usa): com dias zerados seguidos de uma disparada, a
+    // curva Catmull-Rom comum mergulharia abaixo da base (contagem
+    // negativa não existe) — os pontos de controle ficam presos
+    // entre o topo e a base, como na prévia aprovada.
+    function grafCaminhoTravado(pts) {
+      var g = GRAF_GEO;
+      function trava(y) { return Math.max(g.topo, Math.min(g.base, y)); }
+      var d = 'M ' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+        var c1x = p1.x + (p2.x - p0.x) / 6, c1y = trava(p1.y + (p2.y - p0.y) / 6);
+        var c2x = p2.x - (p3.x - p1.x) / 6, c2y = trava(p2.y - (p3.y - p1.y) / 6);
+        d += ' C ' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ', ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ', ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
+      }
+      return d;
+    }
     function desenharGrafico(serie) {
       var box = el('grafico-linhas');
       if (!box) return;
       var s = grafSerieLimpa(serie);
+      GRAF77.serieLimpa = s;
       var sem = el('grafico-semana');
       if (sem) sem.textContent = (serie && serie.semana) || '';
       var max = 1;
       s.rec.forEach(function (v) { if (v > max) max = v; });
+      // ETAPA 83: a laranja tem régua PRÓPRIA (o maior dia de
+      // importados) — cada linha no seu ritmo, como na prévia, pra
+      // uma leva de milhares não esmagar a azul e a verde.
+      var maxImp = 1;
+      s.imp.forEach(function (v) { if (v > maxImp) maxImp = v; });
       var hojeIdx = (new Date().getDay() + 6) % 7;
       var eixo = el('grafico-eixo');
       if (eixo) {
@@ -5935,44 +5978,63 @@ $('an-conf-outra').addEventListener('click', () => {
       }
       box.setAttribute('data-rec', s.rec.join(','));
       box.setAttribute('data-av', s.av.join(','));
-      box.setAttribute('aria-label', 'Gráfico de linhas de segunda a domingo: ' + s.dias.map(function (d, k) { return d + ' ' + s.rec[k] + ' recebidos, ' + s.av[k] + ' avançaram'; }).join('; '));
+      box.setAttribute('data-imp', s.imp.join(','));
+      box.setAttribute('aria-label', 'Gráfico de linhas de segunda a domingo: ' + s.dias.map(function (d, k) { return d + ' ' + s.rec[k] + ' recebidos, ' + s.av[k] + ' avançaram, ' + s.imp[k] + ' importados'; }).join('; '));
       var g = GRAF_GEO;
-      var alvoRec = grafPontos(s.rec, max), alvoAv = grafPontos(s.av, max);
+      var alvoRec = grafPontos(s.rec, max), alvoAv = grafPontos(s.av, max), alvoImp = grafPontos(s.imp, maxImp);
       var baseRec = alvoRec.map(function (p) { return { x: p.x, y: g.base }; });
       var baseAv = alvoAv.map(function (p) { return { x: p.x, y: g.base }; });
-      var deRec = GRAF77.rec || baseRec, deAv = GRAF77.av || baseAv;
-      var chave = s.rec.join(',') + ';' + s.av.join(',');
+      var baseImp = alvoImp.map(function (p) { return { x: p.x, y: g.base }; });
+      var deRec = GRAF77.rec || baseRec, deAv = GRAF77.av || baseAv, deImp = GRAF77.imp || baseImp;
+      var chave = s.rec.join(',') + ';' + s.av.join(',') + ';' + s.imp.join(',');
       var mudou = GRAF77.chave !== '' && GRAF77.chave !== chave;
       var grade = '';
       [0.25, 0.5, 0.75, 1].forEach(function (f) {
         var y = (g.base - (g.base - g.topo) * f).toFixed(1);
         grade += '<line x1="' + g.esq + '" y1="' + y + '" x2="' + (g.w - g.dir) + '" y2="' + y + '" stroke="#E1EAF3" stroke-width="1" stroke-dasharray="4 5"/>';
       });
+      // ETAPA 83: áreas de toque por dia (colunas invisíveis por cima
+      // de tudo) — tocar num dia mostra os TRÊS números dele.
+      var passoX = (g.w - g.esq - g.dir) / 6;
+      var hits = '';
+      for (var hi = 0; hi < 7; hi++) {
+        var hx = Math.max(0, g.esq + passoX * hi - passoX / 2);
+        hits += '<rect class="graf-hit" data-dia="' + hi + '" x="' + hx.toFixed(1) + '" y="0" width="' + passoX.toFixed(1) + '" height="' + g.h + '" fill="transparent" style="cursor:pointer"><title>' + esc(s.dias[hi]) + ': ver os números</title></rect>';
+      }
       box.innerHTML = '<svg viewBox="0 0 ' + g.w + ' ' + g.h + '" preserveAspectRatio="none" aria-hidden="true">'
         + grade
         + '<path class="graf-area" fill="#2E7CF6" opacity="0.10"/>'
         + '<path class="graf-linha-rec" fill="none" stroke="#2E7CF6" stroke-width="3.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
         + '<path class="graf-linha-av" fill="none" stroke="#22B573" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
+        + '<path class="graf-linha-imp" fill="none" stroke="#E85D04" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
         + grafPontosHtml(deRec, s.rec, s.dias, '#2E7CF6', 'recebidos', 5.5)
         + grafPontosHtml(deAv, s.av, s.dias, '#22B573', 'avançaram', 4.5)
+        + grafPontosHtml(deImp, s.imp, s.dias, '#E85D04', 'importados', 4.5)
+        + hits
         + '</svg>';
       var refs = {
-        area: box.querySelector('.graf-area'), rec: box.querySelector('.graf-linha-rec'), av: box.querySelector('.graf-linha-av'),
+        area: box.querySelector('.graf-area'), rec: box.querySelector('.graf-linha-rec'), av: box.querySelector('.graf-linha-av'), imp: box.querySelector('.graf-linha-imp'),
         pontos: box.querySelectorAll('.graf-ponto'),
       };
-      function aplicar(pRec, pAv) {
+      function aplicar(pRec, pAv, pImp) {
         refs.rec.setAttribute('d', grafCaminho(pRec));
         refs.av.setAttribute('d', grafCaminho(pAv));
+        if (pImp && refs.imp) refs.imp.setAttribute('d', grafCaminhoTravado(pImp));
         refs.area.setAttribute('d', grafCaminho(pRec) + ' L ' + pRec[6].x.toFixed(1) + ' ' + g.base + ' L ' + pRec[0].x.toFixed(1) + ' ' + g.base + ' Z');
         var k = 0, i;
         for (i = 0; i < 7; i++) { if (refs.pontos[k]) { refs.pontos[k].setAttribute('cx', pRec[i].x.toFixed(1)); refs.pontos[k].setAttribute('cy', pRec[i].y.toFixed(1)); } k++; }
         for (i = 0; i < 7; i++) { if (refs.pontos[k]) { refs.pontos[k].setAttribute('cx', pAv[i].x.toFixed(1)); refs.pontos[k].setAttribute('cy', pAv[i].y.toFixed(1)); } k++; }
+        if (pImp) for (i = 0; i < 7; i++) { if (refs.pontos[k]) { refs.pontos[k].setAttribute('cx', pImp[i].x.toFixed(1)); refs.pontos[k].setAttribute('cy', pImp[i].y.toFixed(1)); } k++; }
       }
-      GRAF77.rec = alvoRec; GRAF77.av = alvoAv; GRAF77.chave = chave;
+      GRAF77.rec = alvoRec; GRAF77.av = alvoAv; GRAF77.imp = alvoImp; GRAF77.chave = chave;
       GRAF77.refs = refs; GRAF77.aplicar = aplicar;
+      grafAplicarVisibilidade();
+      var diaAntes83 = GRAF77.diaSel;
+      GRAF77.diaSel = null;
+      if (diaAntes83 != null && diaAntes83 !== undefined) grafMostrarDia(diaAntes83);
       if (GRAF77.raf) cancelAnimationFrame(GRAF77.raf);
       if (reduzMovimento) {
-        aplicar(alvoRec, alvoAv);
+        aplicar(alvoRec, alvoAv, alvoImp);
       } else {
         var t0 = null, dur = 650;
         var passoAnim = function (ts) {
@@ -5982,7 +6044,7 @@ $('an-conf-outra').addEventListener('click', () => {
           function interp(de, alvo) {
             return de.map(function (pt, i) { return { x: pt.x, y: pt.y + (alvo[i].y - pt.y) * e }; });
           }
-          aplicar(interp(deRec, alvoRec), interp(deAv, alvoAv));
+          aplicar(interp(deRec, alvoRec), interp(deAv, alvoAv), interp(deImp, alvoImp));
           if (p < 1) GRAF77.raf = requestAnimationFrame(passoAnim);
           else grafIniciarRespiracao();
         };
@@ -6006,6 +6068,54 @@ $('an-conf-outra').addEventListener('click', () => {
       }
     }
 
+
+    // ETAPA 83 — LEGENDA TOCÁVEL + DETALHE DO DIA: tocar numa cor da
+    // legenda liga/desliga aquela linha (o estado sobrevive às
+    // reconsultas de 60s); tocar num dia do gráfico mostra os três
+    // números daquele dia embaixo da legenda (só das linhas ligadas).
+    function grafAplicarVisibilidade() {
+      var refs = GRAF77.refs, vis = GRAF77.vis || { rec: true, av: true, imp: true };
+      if (!refs) return;
+      function liga(elem, on) { if (elem) elem.style.display = on ? '' : 'none'; }
+      liga(refs.rec, vis.rec); liga(refs.area, vis.rec); liga(refs.av, vis.av); liga(refs.imp, vis.imp);
+      if (refs.pontos) refs.pontos.forEach(function (c, k) {
+        var on = k < 7 ? vis.rec : (k < 14 ? vis.av : vis.imp);
+        c.style.display = on ? '' : 'none';
+      });
+      [['graf-leg-rec', vis.rec], ['graf-leg-av', vis.av], ['graf-leg-imp', vis.imp]].forEach(function (par) {
+        var b = el(par[0]);
+        if (b) b.setAttribute('aria-pressed', par[1] ? 'true' : 'false');
+      });
+    }
+    function grafMostrarDia(i) {
+      var det = el('grafico-detalhe');
+      var s = GRAF77.serieLimpa;
+      if (!det || !s) return;
+      if (GRAF77.diaSel === i) { GRAF77.diaSel = null; det.textContent = ''; return; }
+      GRAF77.diaSel = i;
+      var vis = GRAF77.vis || { rec: true, av: true, imp: true };
+      var hojeIdx = (new Date().getDay() + 6) % 7;
+      var partes = [];
+      if (vis.rec) partes.push('Recebidos ' + s.rec[i].toLocaleString('pt-BR'));
+      if (vis.av) partes.push('Avançaram ' + s.av[i].toLocaleString('pt-BR'));
+      if (vis.imp) partes.push('Importados ' + s.imp[i].toLocaleString('pt-BR'));
+      det.textContent = (i === hojeIdx ? 'Hoje' : s.dias[i]) + ' · ' + partes.join(' · ');
+    }
+    [['graf-leg-rec', 'rec'], ['graf-leg-av', 'av'], ['graf-leg-imp', 'imp']].forEach(function (par) {
+      var b = el(par[0]);
+      if (!b) return;
+      b.addEventListener('click', function () {
+        if (!GRAF77.vis) GRAF77.vis = { rec: true, av: true, imp: true };
+        GRAF77.vis[par[1]] = !GRAF77.vis[par[1]];
+        grafAplicarVisibilidade();
+        if (GRAF77.diaSel != null && GRAF77.diaSel !== undefined) { var d = GRAF77.diaSel; GRAF77.diaSel = null; grafMostrarDia(d); }
+      });
+    });
+    var grafBoxToque = el('grafico-linhas');
+    if (grafBoxToque) grafBoxToque.addEventListener('click', function (ev) {
+      var alvo = ev.target;
+      if (alvo && alvo.classList && alvo.classList.contains('graf-hit')) grafMostrarDia(Number(alvo.getAttribute('data-dia')));
+    });
 
     // COLCHETES: um aberto por vez; trocar de aba recolhe todos.
     var colchetes = document.querySelectorAll('[data-colchete]');
@@ -6711,7 +6821,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '82.0';
+  var VERSAO_PAINEL = '83.0';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
