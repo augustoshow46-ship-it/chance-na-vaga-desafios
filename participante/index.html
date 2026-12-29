@@ -1821,6 +1821,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     if (dig.length < 10) return null;
     return envLidoCv.celulares.includes(dig) ? null : envLidoCv.celulares;
   }
+  function assinaturaDiv() { return `${$('env-nome').value.trim()}|${$('env-celular').value.replace(/\D/g, '')}`; }
   function mostrarDivergencias() {
     let alguma = false;
     const dn = divergenciaNome();
@@ -1841,6 +1842,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       boxT.querySelectorAll('.env-div-tel-op').forEach((b) => b.addEventListener('click', () => { $('env-celular').value = formatarCelularBR(b.getAttribute('data-num')); $('env-celular').dispatchEvent(new Event('input', { bubbles: true })); boxT.classList.add('escondido'); }));
       alguma = true;
     } else boxT.classList.add('escondido');
+    // Registra PARA QUAIS valores o alerta já foi exibido: enviar
+    // com o alerta na tela = insistir (o envio segue, Etapa 40).
+    envDivMostrada = alguma ? assinaturaDiv() : '';
     return alguma;
   }
 
@@ -2248,9 +2252,13 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     // dez 2026, 12:03): grita em vermelho; se a pessoa INSISTIR
     // (tocar de novo com os mesmos valores), o envio segue — nunca
     // trava — e o painel marca a divergência em âmbar.
-    const divAgora = `${$('env-nome').value.trim()}|${$('env-celular').value.replace(/\D/g, '')}`;
-    if (mostrarDivergencias() && envDivMostrada !== divAgora) {
-      envDivMostrada = divAgora;
+    const divAgora = assinaturaDiv();
+    const jaExibida = envDivMostrada === divAgora && divAgora !== '|';
+    if (mostrarDivergencias() && !jaExibida) {
+      // O envio é a PRIMEIRA vez que o alerta apareceria (ex.: a
+      // pessoa digitou antes de anexar e o alerta nunca surgiu):
+      // segura uma vez pra ela ver. Se o alerta JÁ estava na tela
+      // (veio do blur), tocar ENVIAR é o insistir — segue direto.
       const alvoDiv = !$('env-div-nome').classList.contains('escondido') ? $('env-div-nome') : $('env-div-tel');
       alvoDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
       erro($('env-erro-concluir'), 'Confira os avisos em vermelho aqui em cima. Se estiver tudo certo mesmo assim, toque em ENVIAR de novo para concluir.');
@@ -3221,7 +3229,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.6';
+  var VERSAO_CANDIDATO = '1.7';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
