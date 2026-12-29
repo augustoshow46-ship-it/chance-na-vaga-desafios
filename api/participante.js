@@ -669,7 +669,27 @@ function sugestoesDoCurriculo(dados, textoBusca) {
       if (!out.profissao) delete out.profissao;
     } catch { /* sem sugestão de profissão */ }
   }
+  // LIDO DO CURRÍCULO (Augusto, 29 dez 2026, 12:03): os valores
+  // crus da leitura viajam junto — a página compara com o que o
+  // candidato DIGITOU e grita na hora se divergir materialmente.
+  const lido = {};
+  if (out.nome) lido.nome = out.nome;
+  if (validos.length) lido.celulares = validos.slice(0, 3);
+  if (Object.keys(lido).length) out.lido = lido;
   return Object.keys(out).length ? out : null;
+}
+
+// DIVERGÊNCIA NOME × CURRÍCULO (Augusto, 29 dez 2026, 12:03):
+// comparação tolerante — sem acento nem caixa; primeiro e último
+// sobrenome batendo = mesmo nome (abreviação/inclusão do nome do
+// meio é ok). Só diferença MATERIAL conta como divergência.
+function nomesBatem(a, b) {
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const ta = norm(a).split(' ').filter(Boolean);
+  const tb = norm(b).split(' ').filter(Boolean);
+  if (!ta.length || !tb.length) return true;
+  if (ta.join(' ') === tb.join(' ')) return true;
+  return ta[0] === tb[0] && ta[ta.length - 1] === tb[tb.length - 1];
 }
 
 // ------------------------------------------- conferência do celular (22 dez)
@@ -1978,6 +1998,14 @@ module.exports = async (req, res) => {
       } else if (p.excessoDados) {
         delete p.excessoDados;
       }
+      // DIVERGÊNCIA NOME × CURRÍCULO (Augusto, 29 dez 2026, 12:03):
+      // nome digitado materialmente diferente do lido do currículo
+      // → o painel marca em âmbar no cartão. O envio NÃO trava.
+      const nomeCvDiv = String((staged.meta.dados && staged.meta.dados.nome) || '').replace(/\s+/g, ' ').trim();
+      if (nomeCvDiv && p.nome && !nomesBatem(p.nome, nomeCvDiv)) {
+        p.nomeDivergente = true;
+        p.nomeCurriculo = nomeCvDiv;
+      } else if (p.nomeDivergente) { delete p.nomeDivergente; delete p.nomeCurriculo; }
       await kvSetJson(`panel:participant:${codigo}`, p);
       await kvCmd(['SADD', 'panel:participants:index', codigo]);
       await kvCmd(['SET', `panel:bycel:${celSessao}`, codigo]);
