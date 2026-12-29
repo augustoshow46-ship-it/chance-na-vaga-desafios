@@ -192,6 +192,27 @@
     @keyframes voltarPulsoP{ 0%,100%{ box-shadow:0 4px 12px rgba(18,61,128,.25); } 50%{ box-shadow:0 4px 24px rgba(18,61,128,.55); } }
     @media (prefers-reduced-motion: reduce){ .btn-voltar{ animation:none; } }
   </style>
+<style id="envio-express-css">
+/* ENVIO EXPRESS (29 dez 2026): camada visual do formulário único —
+   azul-marinho #153B75, verde #087C49, fundo branco (desenho
+   aprovado). Barra de envio FIXA por sticky: o botão verde fica
+   acessível durante toda a rolagem, sem cobrir campo nenhum (é
+   fluxo, não sobreposição — WCAG reflow: 320px sem corte). */
+#tela-envio .env-titulo{ color:#153B75; }
+.express-bloco{ padding:16px 0 6px; }
+.express-bloco + .express-bloco{ border-top:1.5px dashed #C8D6E8; margin-top:12px; }
+.express-rotulo{ font-size:18px; font-weight:800; color:#153B75; margin:0 0 8px; }
+.express-chips{ display:flex; gap:10px; flex-wrap:wrap; }
+.express-chips .cv-opcao{ flex:1 1 210px; margin:0; }
+.express-barra{ position:sticky; bottom:0; z-index:6; background:#fff; border-top:2px solid #C8D6E8; padding:12px 2px calc(10px + env(safe-area-inset-bottom)); margin-top:14px; }
+#env-btn-concluir{ width:100%; background:#087C49; font-size:20px; font-weight:900; padding:18px 16px; border-radius:14px; box-shadow:0 6px 16px rgba(8,124,73,.30); letter-spacing:.02em; }
+#env-area{ margin-top:8px; }
+#env-vaga-box{ margin-top:10px; }
+@media (max-width:360px){
+  .express-chips .cv-opcao{ flex-basis:100%; }
+  #env-btn-concluir{ font-size:18px; padding:16px 12px; }
+}
+</style>
 </head>
 <body>
 <header>
@@ -219,122 +240,54 @@
   <section id="tela-envio" class="escondido">
     <div class="cartao-envio" id="env-cartao-unico">
       <div class="env-cabecalho">
-        <h2 class="env-titulo">🟢 Envie seu currículo gratuitamente</h2>
-        <p class="env-sub">Sem custo em nenhuma etapa — nem para enviar, nem para participar.</p>
+        <h2 class="env-titulo">Envie seu currículo</h2>
+        <p class="env-sub"><strong style="color:#087C49">100% gratuito.</strong> Sem teste obrigatório.</p>
       </div>
       <a class="btn-voltar" id="env-btn-voltar-topo" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a>
-    <div class="cartao" id="env-passo1">
-      <h2>Passo 1 — Anexe seu currículo 📎</h2>
-      <p class="muted">Pode ser <strong>foto</strong> ou <strong>arquivo</strong> (PDF, Word ou imagem, até 4 páginas ou 5 MB). Ele fica guardado aqui, no ponto — o envio só acontece no fim, quando você tocar em Enviar.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-        <label class="cv-botao" for="env-foto">📷 Tirar foto do currículo</label>
-        <label class="cv-botao secundaria" for="env-arquivo">📁 Anexar arquivo (PDF, Word ou foto)</label>
-      </div>
-      <input type="file" id="env-foto" accept="image/*" capture="environment" class="escondido" />
-      <input type="file" id="env-arquivo" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png" class="escondido" />
-      <div id="env-cv-resumo"></div>
-      <div id="env-cv-msg"></div>
-      <div class="colchete" style="margin-top:10px">
-        <button type="button" class="colchete-btn" id="abre-dicas-curriculo" aria-expanded="false">[ Dicas do currículo certo ]</button>
-        <div class="colchete-corpo escondido" id="bloco-dicas-curriculo">
-          <p class="muted pequeno" style="margin:0">Dicas do currículo certo estão no ALERTA da página do Desafio: só nome, e-mail, WhatsApp, cidade, estado, CEP e ano de nascimento — sem CPF, RG ou dados de banco.</p>
-        </div>
-      </div>
-    </div>
+    <!-- ENVIO EXPRESS (29 dez 2026, ordem do Augusto ~06:44 —
+         "implantar imediatamente"): o formulário de envio vira UMA
+         TELA SÓ, no desenho aprovado (azul-marinho #153B75, verde
+         #087C49, fundo branco): anexar, nome, WhatsApp, profissão/
+         área com busca e sugestões, destino em chips e o botão
+         verde ENVIAR MEU CURRÍCULO sempre acessível (barra fixa).
+         Saem do caminho principal: os quatro passos numerados, os
+         textos longos, o convite do Desafio ANTES do envio (ele
+         virou convite na tela de recebido) e as validações adiáveis
+         (a caixinha de conferência e as caixas de aviso do antigo
+         Passo 4). As travas de verdade continuam: área obrigatória,
+         nome completo, celular válido com DDD existente e a
+         prevenção do "9 a mais" — erro aponta o campo, sem apagar
+         o que já foi digitado. Os ids dos campos são os mesmos de
+         sempre (env-foto/env-arquivo/env-nome/env-celular/
+         env-area*/env-dest-*/env-vaga/env-btn-concluir): quem muda
+         é a apresentação e a ordem, não o contrato com o servidor. -->
+    <div class="cartao" id="env-express">
+      <div id="env-vaga-link-info" class="escondido" style="background:#eef4ff;border:2px solid #153B75;border-radius:12px;padding:12px 14px;margin:0 0 12px;line-height:1.55"></div>
 
-    <div class="cartao" id="env-passo2">
-      <h2>Passo 2 — Finalidade: para onde vai o seu currículo? 🎯</h2>
-      <div id="env-vaga-link-info" class="escondido" style="background:#eef4ff;border:2px solid var(--azul2);border-radius:12px;padding:12px 14px;margin:0 0 12px;line-height:1.55"></div>
-      <label for="env-nome">Seu nome completo — igualzinho ao do currículo</label>
-      <input id="env-nome" autocomplete="name" maxlength="120" placeholder="Seu nome completo" />
-      <p class="muted pequeno"><strong>Obrigatório, com nome e sobrenome</strong> — é por esse nome que as empresas encontram você.</p>
-      <p style="font-weight:700;margin:16px 0 6px;font-size:17px">Escolha pelo menos um destino — pode ser os dois:</p>
-      <label class="cv-opcao" for="env-dest-vaga">
-        <input type="checkbox" id="env-dest-vaga" />
-        <span><strong>💼 Para uma vaga que estou me candidatando</strong>
-          <span class="muted pequeno" style="display:block;font-weight:400">Escreva qual é a vaga e onde você viu.</span>
-          <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
-      </label>
-      <div id="env-vaga-box" class="escondido">
-        <label for="env-vaga">Qual vaga?</label>
-        <input id="env-vaga" maxlength="120" placeholder="Ex.: auxiliar de estoque, atendente…" />
-        <label for="env-origem">Onde você viu essa vaga?</label>
-        <select id="env-origem" style="width:100%;padding:14px;font-size:17px;border:1px solid #c9cede;border-radius:10px;background:#fff">
-          <option value="">— escolha (se lembrar) —</option>
-          <option>chancenavaga.com.br</option><option>LinkedIn</option><option>Indeed</option><option>InfoJobs</option><option>Catho</option>
-          <option>Vagas.com</option><option>Gupy</option><option>Trampos.co</option><option>Empregos.com.br</option>
-          <option>BNE</option><option>SINE</option><option>Google</option><option>Anúncio na internet</option>
-          <option>Rede social</option><option>Indicação</option><option>Não lembro</option>
-        </select>
-        <label for="env-area-vaga-busca">Área da vaga — digite para buscar (obrigatório)</label>
-        <input id="env-area-vaga-busca" placeholder="Ex.: vendas, logística, cozinha…" autocomplete="off" />
-        <label for="env-area-vaga">Escolha a área da vaga</label>
-        <select id="env-area-vaga" size="6" style="width:100%;padding:10px;font-size:17px;border:1px solid #c9cede;border-radius:10px;background:#fff"></select>
-        <button type="button" id="env-area-vaga-livre" class="escondido" style="margin-top:8px"></button>
-        <div id="env-area-vaga-livre-ok"></div>
-        <p class="muted pequeno">A vaga precisa estar identificada pela área. Não achou a área na lista? Digite o nome dela na busca e toque no botão que aparece — o que você digitar vale e vai pro recrutador.</p>
+      <div class="express-bloco">
+        <p class="express-rotulo">📎 Anexar currículo ou tirar foto</p>
+        <p class="muted pequeno" style="margin:0 0 10px">PDF, Word ou imagem, até 4 páginas. Ele fica guardado aqui — o envio só acontece quando você tocar no botão verde, no fim desta tela.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <label class="cv-botao" for="env-foto">📷 Tirar foto do currículo</label>
+          <label class="cv-botao secundaria" for="env-arquivo">📁 Anexar arquivo (PDF, Word ou foto)</label>
+        </div>
+        <input type="file" id="env-foto" accept="image/*" capture="environment" class="escondido" />
+        <input type="file" id="env-arquivo" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png" class="escondido" />
+        <div id="env-cv-resumo"></div>
+        <div id="env-cv-msg"></div>
+        <p class="muted pequeno" style="margin:10px 0 0">⚠️ Ele <strong>vai ser recepcionado do jeito que estiver</strong> — nada trava o seu envio. Só um conselho: <strong>endereço completo da casa</strong> e <strong>número de documento</strong> (RG, CPF, PIS) são dados em excesso — não é recomendado deixar no currículo.</p>
+        <div id="env-sugestoes" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:10px 12px;margin-top:10px;line-height:1.55"></div>
       </div>
-      <label class="cv-opcao" for="env-dest-banco">
-        <input type="checkbox" id="env-dest-banco" />
-        <span><strong>🏦 Banco de Oportunidades — futuras indicações</strong>
-          <span class="muted pequeno" style="display:block;font-weight:400">Seu currículo fica guardado para as empresas parceiras chamarem. A área é obrigatória neste destino.</span>
-          <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
-      </label>
-      <div id="env-banco-box" class="escondido">
-        <label for="env-area-busca">Sua área — digite para buscar</label>
-        <input id="env-area-busca" placeholder="Ex.: vendas, logística, cozinha…" autocomplete="off" />
-        <label for="env-area">Escolha a sua área</label>
-        <select id="env-area" size="6" style="width:100%;padding:10px;font-size:17px;border:1px solid #c9cede;border-radius:10px;background:#fff"></select>
-        <button type="button" id="env-area-livre" class="escondido" style="margin-top:8px"></button>
-        <div id="env-area-livre-ok"></div>
-        <p class="muted pequeno">Não achou a sua área na lista? Digite o nome dela na busca e toque no botão que aparece — o que você digitar vale e vai pro recrutador.</p>
-      </div>
-      <div id="env-escolha-resumo" style="margin-top:10px"></div>
-      <div id="env-erro-dest"></div>
-    </div>
 
-    <div class="cartao" id="env-passo3">
-      <h2>Passo 3 — Um convite para você 🎯</h2>
-      <div id="env-convite-com" class="escondido">
-        <div class="ok">🏅 <strong>Seu resultado do Desafio vai junto do currículo!</strong> Você já fez o Desafio e o resultado está guardado aqui, pronto para acompanhar o envio.</div>
-        <div class="interruptor">
-          <input type="checkbox" id="env-anexar" checked />
-          <label for="env-anexar" style="margin:0;font-weight:600">Sim — enviar meu resultado junto do currículo
-            <span class="muted pequeno" style="display:block;font-weight:400"><strong>Recomendado:</strong> mandar junto — as empresas veem o seu preparo junto do currículo. Desmarque se preferir enviar só o currículo desta vez.</span></label>
-        </div>
-        <div class="colchete" style="margin-top:10px">
-          <button type="button" class="colchete-btn" id="abre-partic-convite" aria-expanded="false">[ 🎁 Suas participações neste envio ]</button>
-          <div class="colchete-corpo escondido" id="bloco-partic-convite">
-            <p class="muted pequeno" style="margin:0;line-height:1.55">🎁 <strong>Você tem direito a 6 participações neste envio: 2 no Fácil, 2 no Médio e 2 no Desafiador — vale a sua melhor pontuação.</strong> Você já tem 1 resultado guardado aqui; querendo, faça outra participação antes de concluir. Concluiu o envio, o direito deste envio acaba — um novo envio de currículo abre um direito novo. <a href="/desafios/profissoes.html">🎯 Tentar de novo</a></p>
-          </div>
-        </div>
+      <div class="express-bloco">
+        <label for="env-nome">Nome completo</label>
+        <input id="env-nome" autocomplete="name" maxlength="120" placeholder="Nome igual ao do currículo" />
+        <p class="muted pequeno" style="margin:6px 0 0">Igualzinho ao do currículo — é por esse nome que as empresas encontram você.</p>
+        <div id="env-erro-nome"></div>
       </div>
-      <div id="env-convite-sem" class="escondido">
-        <p>Você ainda não fez o <strong>Desafio das Profissões</strong> neste envio — e o resultado pode ir <strong>junto do seu currículo</strong>.</p>
-        <div class="colchete" style="margin:0 0 12px">
-          <button type="button" class="colchete-btn" id="abre-convite-beneficios" aria-expanded="false">[ Por que vale a pena fazer o Desafio ]</button>
-          <div class="colchete-corpo escondido" id="bloco-convite-beneficios">
-            <ul style="line-height:1.6;margin:0;padding-left:20px">
-              <li>📈 Mede o seu <strong>nível de atenção</strong> — é o que as empresas mais observam.</li>
-              <li>🎓 É <strong>treino de verdade</strong>: perguntas no estilo das entrevistas reais do mercado.</li>
-              <li>🏅 Gera a sua <strong>pontuação</strong>, que acompanha o currículo.</li>
-              <li>👀 As empresas parceiras veem o resultado <strong>junto do seu currículo</strong>.</li>
-            </ul>
-          </div>
-        </div>
-        <p style="background:#fff7e0;border:1px solid #f0d48a;border-radius:12px;padding:12px 14px;line-height:1.55">💡 <strong>Nossa dica: faça seu teste</strong> — é gratuito, você vai gostar. Ele mede seu <strong>nível de atenção e de preparo</strong>, e as empresas veem seu currículo <strong>junto com o resultado</strong>.</p>
-        <p style="background:#eef6ff;border:1px solid #bcd6ff;border-radius:12px;padding:12px 14px;line-height:1.55">🎁 <strong>Você tem direito a 6 participações neste envio: 2 no Fácil, 2 no Médio e 2 no Desafiador — vale a sua melhor pontuação</strong>, que fica guardada no seu cadastro. O direito vale só neste envio: concluiu, acabou — e um novo envio de currículo abre um direito novo. <strong>Capriche</strong>, porque é esse resultado que as empresas vão ver junto do seu currículo. E você <strong>não paga nada</strong> por isso.</p>
-        <p id="env-convite-prazo" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:12px 14px;line-height:1.55">⏰ Seu currículo já está montado aqui: <strong>você tem até 15 minutos</strong> pra fazer seu teste agora e vincular ao envio — <strong>aproveita!</strong></p>
-        <p><a class="botao-desafio" href="/desafios/profissoes.html">🎯 Fazer o Desafio agora — leva 1 minutinho</a></p>
-        <p class="muted pequeno">Seu currículo já anexado fica guardado aqui. Quando você voltar com o resultado, é só concluir o envio nesta mesma tela. Se preferir, pode enviar <strong>só o currículo</strong> agora: é só concluir no Passo 4, aqui embaixo — sem código nenhum, sem problema nenhum.</p>
-      </div>
-    </div>
 
-    <div class="cartao" id="env-passo4">
-      <h2>Passo 4 — Confira seu celular e conclua o envio 📩</h2>
-      <p class="muted">É só conferir o número e enviar — <strong>sem código nenhum agora</strong>. Ao concluir, o seu <strong>Código Único do Participante</strong> aparece na hora, nesta tela.</p>
-      <div id="env-tel-box">
-        <label for="env-celular">Seu celular (com DDD) — o mesmo do seu currículo</label>
+      <div class="express-bloco" id="env-tel-box">
+        <label for="env-celular">WhatsApp com DDD</label>
         <input id="env-celular" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 99999-0000" />
         <div id="env-erro-tel"></div>
         <div id="env-nove-box" class="escondido" role="alert" style="background:#fdecec;border:3px solid #d33;border-radius:12px;padding:14px 16px;margin-top:12px;line-height:1.55">
@@ -344,84 +297,140 @@
           <p style="margin:0"><button id="env-nove-usar" class="verde" type="button" style="font-size:17px;padding:13px 18px">✔ Usar <span id="env-nove-btn-num"></span></button></p>
           <p class="muted pequeno" style="margin:8px 0 0">Se o seu número é outro, é só corrigir no campo aqui em cima.</p>
         </div>
-        <div style="background:#fdecec;border:1px solid #e5a3a3;border-radius:12px;padding:12px 14px;margin-top:12px;line-height:1.55">
-          <p style="margin:0 0 8px">⚠️ <strong>Confira bem:</strong> cadastre aqui o <strong>MESMO número que está no seu currículo</strong> — é por ele que as empresas falam com você. Aproveite e confira se o celular do seu currículo está atualizado: quando você voltar para acompanhar, a gente confere o número com calma e te avisa se estiver diferente. Nada se perde.</p>
-          <p style="margin:0 0 8px">⚠️ <strong>Olhe seu currículo antes de enviar:</strong> ele <strong>vai ser recepcionado do jeito que estiver</strong> — nada trava o seu envio. Mas fica o conselho: <strong>endereço completo da sua casa</strong> (rua e número) e <strong>número de documento pessoal</strong> (RG, CPF, PIS) são dados pessoais em excesso — <strong>não é recomendado</strong> deixar no currículo, porque isso pode não ajudar você. Se o seu tiver, quando você voltar para acompanhar, a gente te lembra com calma — e você decide: trocar o arquivo ou deixar como está. O seu currículo continua valendo dos dois jeitos.</p>
-          <div class="interruptor" style="margin:0">
-            <input type="checkbox" id="env-confere-celular" />
-            <label for="env-confere-celular" style="margin:0;font-weight:600">Confira: o celular que você está cadastrando é o MESMO que está no seu currículo.</label>
-          </div>
-        </div>
+        <p class="muted pequeno" style="margin:6px 0 0">O mesmo número que está no seu currículo — é por ele que as empresas falam com você.</p>
       </div>
       <div id="env-tel-ok"></div>
-      <div id="env-erro-concluir"></div>
+
+      <div class="express-bloco">
+        <label for="env-area-busca">Profissão ou área desejada</label>
+        <input id="env-area-busca" placeholder="🔍 Ex.: vendas, logística, cozinha…" autocomplete="off" />
+        <select id="env-area" size="6" style="width:100%;padding:10px;font-size:17px;border:1px solid #c9cede;border-radius:10px;background:#fff" aria-label="Escolha a sua área na lista"></select>
+        <button type="button" id="env-area-livre" class="escondido" style="margin-top:8px"></button>
+        <div id="env-area-livre-ok"></div>
+        <p class="muted pequeno" style="margin:6px 0 0">Digite e toque na sua área na lista. Não achou? Digite o nome dela e toque no botão que aparece — o que você digitar vale e vai pro recrutador.</p>
+        <div id="env-erro-area"></div>
+      </div>
+
+      <div class="express-bloco">
+        <p class="express-rotulo" style="margin-top:2px">Enviar para:</p>
+        <div class="express-chips">
+          <label class="cv-opcao" for="env-dest-vaga">
+            <input type="checkbox" id="env-dest-vaga" />
+            <span><strong>💼 Uma vaga</strong>
+              <span class="muted pequeno" style="display:block;font-weight:400">Para a vaga que você está se candidatando.</span>
+              <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
+          </label>
+          <label class="cv-opcao" for="env-dest-banco">
+            <input type="checkbox" id="env-dest-banco" />
+            <span><strong>🏦 Banco de Oportunidades</strong>
+              <span class="muted pequeno" style="display:block;font-weight:400">Seu currículo fica guardado para as empresas parceiras chamarem você.</span>
+              <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
+          </label>
+        </div>
+        <div id="env-vaga-box" class="escondido">
+          <label for="env-vaga">Qual vaga?</label>
+          <input id="env-vaga" maxlength="120" placeholder="Ex.: auxiliar de estoque, atendente…" />
+        </div>
+        <p class="muted pequeno" style="margin:6px 0 0">Você pode escolher os dois.</p>
+        <div id="env-escolha-resumo" style="margin-top:10px"></div>
+        <div id="env-erro-dest"></div>
+      </div>
+
       <div id="env-alerta-divergencia" class="alerta-divergencia escondido" role="alert">
         <p style="margin:0 0 6px;font-size:20px"><strong>⚠️ ATENÇÃO</strong></p>
         <p style="margin:0 0 8px">Esse <strong>não é o mesmo número de celular</strong> que está no seu currículo — <strong>verifique o número correto</strong>. O envio <strong>ainda não foi concluído</strong>.</p>
         <p style="margin:0 0 8px" id="env-div-detalhe"></p>
-        <p style="margin:0 0 10px">Abra o currículo anexado pra conferir o número, <strong>corrija o celular</strong> aqui em cima — ou <strong>troque o currículo</strong> anexado. Depois toque em <strong>Enviar agora</strong> de novo.</p>
+        <p style="margin:0 0 10px">Abra o currículo anexado pra conferir o número, <strong>corrija o celular</strong> aqui em cima — ou <strong>troque o currículo</strong> anexado. Depois toque em <strong>ENVIAR MEU CURRÍCULO</strong> de novo.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button id="env-div-ver" class="cinza" type="button">👀 Ver meu currículo anexado</button>
           <button id="env-div-trocar" class="cinza" type="button">📎 Trocar o currículo</button>
         </div>
         <div id="env-div-msg" style="margin-top:8px"></div>
       </div>
-      <div id="env-status-concluir" style="margin-top:10px"></div>
-      <p style="margin-top:16px"><button id="env-btn-concluir" class="verde" type="button" style="font-size:19px;padding:16px 20px">✅ Enviar agora</button></p>
-      <p class="muted pequeno">Um caminho só basta: enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp. No fim do envio, você pode confirmar que o celular é seu com um códigozinho por SMS — rapidinho, e é isso que protege as suas informações.</p>
+      <div id="env-erro-concluir"></div>
     </div>
+    <div class="express-barra">
+      <div id="env-status-concluir"></div>
+      <button id="env-btn-concluir" class="verde" type="button">✅ ENVIAR MEU CURRÍCULO</button>
+      <p class="muted pequeno" style="text-align:center;margin:8px 0 0">Enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp.</p>
+    </div>
+    <p style="text-align:center;margin:12px 0 2px"><button id="env-ajuda-maga" type="button" style="width:auto;background:none;border:none;color:#153B75;font-size:17px;font-weight:800;padding:10px 14px;cursor:pointer">🎙️ Preciso de ajuda da Maga</button></p>
       <a class="btn-voltar" id="env-btn-voltar-fim" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a>
     </div>
   </section>
 
   <!-- ENVIO CONCLUÍDO (fluxo novo) -->
+  <!-- ENVIO CONCLUÍDO (fluxo novo) — ENVIO EXPRESS (29 dez 2026):
+       a tela de recebido segue a organização do desenho aprovado
+       (✅ Currículo recebido! · código · recepcionado · Acompanhar ·
+       Proteja seu cadastro/Validar meu celular · Desafio opcional),
+       SEM perder nada da Etapa 80 (Acesso Fácil): Copiar meu código,
+       os 3 botões de confirmação (WhatsApp "em breve — Fase 2", SMS
+       e Confirmar mais tarde), notificações e o botão de WhatsApp
+       das modalidades B/C continuam todos aqui. -->
   <section id="tela-enviado" class="escondido">
     <div class="cartao" style="text-align:center">
-      <h2 id="enviado-titulo">✅ Enviado!</h2>
-      <p class="muted" id="enviado-texto">Seu currículo já está com a gente.</p>
-      <p style="margin:10px 0 2px;font-weight:700;color:var(--azul)">SEU CÓDIGO ÚNICO DO PARTICIPANTE</p>
-      <div id="enviado-codigo" style="font-size:clamp(46px,15vw,78px);font-weight:900;color:var(--azul);letter-spacing:3px;line-height:1.1;background:#eef4ff;border:3px solid var(--azul2);border-radius:16px;padding:12px 6px;margin:6px 0 4px">—</div>
-      <p style="font-size:19px;font-weight:800;margin:10px 0 6px">✍️ Anote esse número, guarde esse número — esse número é seu.</p>
-      <p style="line-height:1.55">Ele é <strong>só seu</strong> e é <strong>sempre o mesmo</strong>. Para entrar de novo é simples: você digita <strong>esse código</strong> e o <strong>seu celular</strong> — aí a gente manda o <strong>Código de Validação de Acesso</strong> por SMS, você digita ele e entra na sua área. Sem essa validação, ninguém acessa as suas informações, nem com o código: é a sua segurança.</p>
-      <div id="enviado-vinculo"></div>
+      <h2 id="enviado-titulo">✅ Currículo recebido!</h2>
+      <p class="muted" id="enviado-texto">Pronto! Seu currículo foi enviado. Guarde seu código de acompanhamento.</p>
+      <p style="margin:10px 0 2px;font-weight:700;color:#153B75">CÓDIGO DO PARTICIPANTE</p>
+      <div id="enviado-codigo" style="font-size:clamp(46px,15vw,78px);font-weight:900;color:#153B75;letter-spacing:3px;line-height:1.1;background:#eef4ff;border:3px solid #153B75;border-radius:16px;padding:12px 6px;margin:6px 0 4px">—</div>
+      <p style="margin-top:10px;text-align:left">
+        <button id="btn-copiar-codigo" class="cinza" type="button">📋 Copiar meu código</button>
+        <span id="copiar-codigo-msg" class="muted pequeno" style="margin-left:8px"></span>
+      </p>
+      <p style="font-size:17px;font-weight:700;margin:10px 0 6px">✍️ Anote esse número, guarde esse número — esse número é seu.</p>
+      <p style="line-height:1.55">Ele é <strong>só seu</strong> e é <strong>sempre o mesmo</strong>: com ele e o seu celular, você entra na sua área e acompanha tudo — sem ele, ninguém acessa as suas informações.</p>
       <div id="enviado-detalhes"></div>
+      <div id="enviado-vinculo"></div>
+      <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:#153B75">📋 Acompanhar candidatura</a></p>
       <div id="enviado-whats-wrap" class="escondido" style="margin-top:14px;text-align:left">
         <a id="btn-whats-enviado" class="botao-desafio" style="background:#1d9e57;display:block;text-align:center" href="#" target="_blank" rel="noopener">🟢 Avisar pelo WhatsApp — a mensagem já vai preenchida</a>
         <p class="muted pequeno" style="margin:6px 0 0">É só tocar e enviar: a mensagem já leva o seu <strong>primeiro nome</strong>, o seu <strong>Código Único</strong> e a <strong>vaga</strong>. Nada de anexar o currículo de novo.</p>
       </div>
-      <p style="margin-top:12px;text-align:left">
-        <button id="btn-copiar-codigo" class="cinza" type="button">📋 Copiar meu código</button>
-        <span id="copiar-codigo-msg" class="muted pequeno" style="margin-left:8px"></span>
-      </p>
       <!-- ACESSO FÁCIL — FASE 1 (28 dez 2026): a confirmação do
-           celular mora AQUI, na tela final (antes era só um aviso
-           de que a confirmação aconteceria na volta). Três botões
-           grandes: WhatsApp (Fase 2 — a API oficial ainda não foi
-           contratada; tocar explica e oferece o SMS, NUNCA finge
-           enviar), SMS (o fluxo real de sempre) e Confirmar mais
-           tarde (fecha a etapa sem cancelar nada). O bloco só
-           aparece quando o envio nasceu sem validação
-           (celularValidado === false). -->
-      <div id="enviado-confirmar" class="escondido" style="background:#F4F7FA;border:2px solid #0642AD;border-radius:14px;padding:14px;margin-top:14px;text-align:left;line-height:1.55">
+           celular mora AQUI, na tela final. Três botões grandes:
+           WhatsApp (Fase 2 — a API oficial ainda não foi contratada;
+           tocar explica e oferece o SMS, NUNCA finge enviar), SMS
+           (o fluxo real de sempre) e Confirmar mais tarde (fecha a
+           etapa sem cancelar nada). O bloco só aparece quando o
+           envio nasceu sem validação (celularValidado === false).
+           ENVIO EXPRESS (29 dez 2026): o bloco ganha o título do
+           desenho aprovado — "Proteja seu cadastro" — e o botão do
+           SMS vira "Validar meu celular"; a mecânica é a mesma. -->
+      <div id="enviado-confirmar" class="escondido" style="background:#F4F7FA;border:2px solid #153B75;border-radius:14px;padding:14px;margin-top:14px;text-align:left;line-height:1.55">
+        <p style="margin:0 0 2px;font-size:19px"><strong>🛡️ Proteja seu cadastro</strong></p>
+        <p style="margin:0 0 10px">Confirme que o celular é seu para acessar seus dados.</p>
         <p style="margin:0 0 4px;font-size:18px"><strong>🔔 Não perca uma entrevista!</strong></p>
         <p style="margin:0 0 12px">Confirme seu celular para acompanhar sua candidatura. É o <strong>Código de Validação de Acesso</strong>, temporário — diferente do seu Código Único aqui de cima, que é permanente.</p>
         <div id="conf-botoes">
           <button id="btn-conf-whats" class="botao-desafio" type="button" style="background:#087C43;display:block;width:100%;text-align:center;font-size:18px;padding:15px 12px;min-height:52px;border:none;cursor:pointer">🟢 Confirmar pelo WhatsApp <span style="display:inline-block;background:#fff;color:#087C43;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:800;margin-left:6px">em breve — Fase 2</span></button>
           <div id="conf-whats-aviso" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:10px 12px;margin-top:10px">💬 A confirmação pelo WhatsApp <strong>chega em breve</strong> — estamos ativando essa opção. Por enquanto, confirme pelo <strong>SMS</strong>, no botão azul aqui embaixo: funciona do mesmo jeito. 👇</div>
-          <button id="btn-conf-sms" class="botao-desafio" type="button" style="background:#0642AD;display:block;width:100%;text-align:center;font-size:18px;padding:15px 12px;min-height:52px;border:none;cursor:pointer;margin-top:10px">🔵 Receber código por SMS</button>
+          <button id="btn-conf-sms" class="botao-desafio" type="button" style="background:#153B75;display:block;width:100%;text-align:center;font-size:18px;padding:15px 12px;min-height:52px;border:none;cursor:pointer;margin-top:10px">🔵 Validar meu celular</button>
           <button id="btn-conf-depois" type="button" style="display:block;width:100%;text-align:center;font-size:16px;padding:13px 12px;min-height:48px;margin-top:10px;background:#fff;color:#142D52;border:1px solid #c9d9f6;border-radius:12px;cursor:pointer">⚪ Confirmar mais tarde</button>
         </div>
         <div id="conf-sms-box" class="escondido" style="margin-top:12px">
           <p style="margin:0 0 6px">📩 Enviamos o <strong>código temporário</strong>, de 6 dígitos, para o seu celular. Ele <strong>pode levar alguns minutos</strong> para chegar e vale <strong>10 minutos</strong> para digitar. Não é o seu Código Único — é só esta confirmação.</p>
           <label for="conf-codigo" style="font-weight:700">Código temporário (6 dígitos)</label>
-          <input id="conf-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" style="font-size:22px;letter-spacing:4px;text-align:center;width:100%;padding:12px;border:2px solid #0642AD;border-radius:12px;margin-top:4px" />
+          <input id="conf-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" style="font-size:22px;letter-spacing:4px;text-align:center;width:100%;padding:12px;border:2px solid #153B75;border-radius:12px;margin-top:4px" />
           <div id="conf-erro"></div>
-          <p style="margin-top:10px"><button id="btn-conf-confirmar" class="botao-desafio" type="button" style="background:#0642AD;display:block;width:100%;text-align:center;font-size:18px;padding:14px 12px;min-height:52px;border:none;cursor:pointer">✅ Confirmar meu celular</button></p>
+          <p style="margin-top:10px"><button id="btn-conf-confirmar" class="botao-desafio" type="button" style="background:#153B75;display:block;width:100%;text-align:center;font-size:18px;padding:14px 12px;min-height:52px;border:none;cursor:pointer">✅ Confirmar meu celular</button></p>
           <p style="margin-top:8px"><button id="btn-conf-reenviar" type="button" class="cinza" style="min-height:44px;padding:10px 16px">Não chegou? Reenviar código</button> <span id="conf-reenvio-msg" class="muted pequeno"></span></p>
         </div>
         <div id="conf-ok" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:12px 14px;margin-top:12px">✅ <strong>Celular confirmado!</strong> Agora você acompanha tudo por aqui — neste aparelho, sua entrada vale por <strong>30 dias</strong>, sem código novo, enquanto não tocar em Sair.</div>
         <div id="conf-depois-msg" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:12px 14px;margin-top:12px">👍 Tudo bem! Seu currículo <strong>já foi recebido</strong> do mesmo jeito. Quando você voltar em <strong>Acompanhar minha candidatura</strong>, a gente confirma o seu celular com o código por SMS.</div>
         <p class="muted pequeno" style="margin:12px 0 0">Confirmar mais tarde não cancela seu currículo.</p>
+      </div>
+      <!-- ENVIO EXPRESS: o convite do Desafio mora DEPOIS do envio
+           (antes era o Passo 3, no meio do caminho): opcional,
+           gratuito e recusável — quem não quer, simplesmente não
+           toca e está tudo concluído. -->
+      <div id="env-pos-desafio" style="background:#eef4ff;border:2px solid #153B75;border-radius:14px;padding:14px;margin-top:14px;text-align:left;line-height:1.55">
+        <p class="muted pequeno" style="margin:0;letter-spacing:.06em;font-weight:800">OPCIONAL · GRATUITO</p>
+        <p style="margin:2px 0 4px;font-size:18px"><strong>Desafio das Profissões</strong></p>
+        <p style="margin:0 0 10px">Teste seus conhecimentos e complemente seu perfil.</p>
+        <p class="muted pequeno" style="margin:0 0 10px">Você tem direito a 6 participações neste envio: 2 no Fácil, 2 no Médio e 2 no Desafiador — vale a sua melhor pontuação.</p>
+        <div id="env-pos-desafio-ok" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:10px 12px;margin:0 0 10px">🏅 <strong>Seu resultado do Desafio foi junto do currículo!</strong> As empresas veem o seu preparo junto dele — ele é a sua melhor marca entre as 6 participações neste envio.</div>
+        <p style="margin:0"><a class="botao-desafio" href="/desafios/profissoes.html" style="background:#153B75">Fazer o Desafio</a></p>
       </div>
       <div class="para-que-serve">
         <h3>🔑 Para que serve o seu código</h3>
@@ -440,7 +449,6 @@
         <p class="muted pequeno" style="margin:6px 0 0">Ativando, você recebe no celular <strong>só o aviso mais importante</strong>: se o seu <strong>perfil for aprovado</strong> e chegar um <strong>convite para entrevista</strong>, com o endereço, telefone ou link da entrevista. O resto — quem viu seu currículo e as novidades — você acompanha <strong>aqui dentro da ferramenta</strong>. Pode desligar quando quiser, tocando no botão de novo.</p>
         <div id="notif-enviado-msg"></div>
       </div>
-      <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:var(--azul2)">👉 Acompanhar minha candidatura</a></p>
       <p class="muted pequeno" id="enviado-rodape-whats" style="margin-top:10px">Você NÃO precisa avisar no WhatsApp — sua participação já está completa.</p>
     </div>
   </section>
@@ -473,7 +481,7 @@
   <section id="tela-consulta" class="cartao">
     <div id="bloco-veio-enviar" class="veio-enviar escondido">
       <h2>📎 Você veio para ENVIAR SEU CURRÍCULO</h2>
-      <p class="muted" style="margin:0">O caminho é curtinho: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> escolha o destino e a sua área → <strong>3)</strong> aceite o convite do Desafio, se quiser → <strong>4)</strong> confira o celular e conclua o envio — <strong>sem código por SMS agora</strong>. Seu <strong>Código Único do Participante</strong> nasce na hora, no fim do envio.</p>
+      <p class="muted" style="margin:0">É uma tela só: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> preencha nome, WhatsApp e área → <strong>3)</strong> escolha o destino e toque em <strong>ENVIAR MEU CURRÍCULO</strong> — <strong>sem código por SMS agora</strong>. Seu <strong>Código Único do Participante</strong> nasce na hora, no fim do envio.</p>
     </div>
     <h2 id="titulo-consulta">Já participou? 👉 Acompanhe sua candidatura</h2>
     <p style="font-size:16px;line-height:1.55;margin:0 0 10px">É rapidinho, em <strong>3 passos</strong>: <strong>1)</strong> confirme seu celular com o código que chega por SMS → <strong>2)</strong> digite seu <strong>Código Único</strong> → <strong>3)</strong> veja sua candidatura. Seus dados só aparecem <strong>para você</strong>.</p>
@@ -1688,10 +1696,51 @@
   function mostrarResumoEstagiado(cv) {
     esconderAlertaDivergencia();
     if (!cv) { $('env-cv-resumo').innerHTML = ''; atualizarPrazoConvite(); return; }
-    $('env-cv-resumo').innerHTML = `<div class="ok">✅ <strong>Currículo anexado: ${esc(cv.nomeArquivo)}</strong><br />Agora é só concluir o envio — é rapidinho, nos passos aqui embaixo.<br /><button id="env-cv-trocar" class="cinza" type="button" style="margin-top:10px">Trocar ou descartar este currículo</button></div>`;
+    $('env-cv-resumo').innerHTML = `<div class="ok">✅ <strong>Currículo anexado: ${esc(cv.nomeArquivo)}</strong><br />Agora complete os campos aqui embaixo — é rapidinho.<br /><button id="env-cv-trocar" class="cinza" type="button" style="margin-top:10px">Trocar ou descartar este currículo</button></div>`;
     const btnTrocar = $('env-cv-trocar');
     if (btnTrocar) btnTrocar.addEventListener('click', descartarAnexoEstagiado);
     atualizarPrazoConvite();
+    aplicarSugestoes(cv.sugestoes);
+  }
+
+  // ENVIO EXPRESS (29 dez 2026): pré-preenchimento a partir do que
+  // o servidor leu do currículo anexado (campo sugestoes, calculado
+  // na hora do anexo com régua conservadora). Só preenche campo
+  // VAZIO — o que o candidato já digitou nunca é sobrescrito — e
+  // tudo continua editável. Leitura fraca não chega aqui (o
+  // servidor simplesmente não manda a sugestão).
+  function aplicarSugestoes(sug) {
+    const box = $('env-sugestoes');
+    if (!sug) { if (box) { box.classList.add('escondido'); box.innerHTML = ''; } return; }
+    const aplicados = [];
+    if (sug.nome && !$('env-nome').value.trim()) {
+      $('env-nome').value = sug.nome;
+      aplicados.push('seu <strong>nome</strong>');
+    }
+    if (sug.celular && !$('env-celular').value.trim()) {
+      $('env-celular').value = formatarCelularBR(sug.celular);
+      aplicados.push('seu <strong>WhatsApp</strong>');
+    }
+    if (sug.profissao) {
+      const sel = $('env-area');
+      if (sel && !sel.value) {
+        const op = Array.from(sel.options).find((o) => o.value === sug.profissao);
+        if (op) {
+          sel.value = op.value;
+          const busca = $('env-area-busca');
+          if (busca && !busca.value) busca.value = op.value;
+          aplicados.push('sua <strong>área</strong>');
+        }
+      }
+    }
+    if (!box) return;
+    if (aplicados.length) {
+      box.innerHTML = `🤖 Li o seu currículo e já preenchi ${aplicados.join(', ')} — <strong>confira e corrija</strong> se algo estiver diferente.`;
+      box.classList.remove('escondido');
+    } else {
+      box.classList.add('escondido');
+      box.innerHTML = '';
+    }
   }
   async function descartarAnexoEstagiado() {
     const tok = envio.stagedToken || ssGet('anm_staged_token');
@@ -1699,6 +1748,8 @@
     envio.stagedToken = '';
     ssDel('anm_staged_token');
     $('env-cv-resumo').innerHTML = '';
+    const boxSug = $('env-sugestoes');
+    if (boxSug) { boxSug.classList.add('escondido'); boxSug.innerHTML = ''; }
     atualizarPrazoConvite();
     esconderAlertaDivergencia();
     okMsg($('env-cv-msg'), 'Currículo descartado. Anexe outro quando quiser.');
@@ -1726,23 +1777,17 @@
       ssSet('anm_staged_token', r.stagedToken);
       okMsg($('env-cv-msg'), '');
       mostrarResumoEstagiado(r.curriculo);
-      $('env-passo2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('env-cv-resumo').scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (e) { erro($('env-cv-msg'), e.message); }
   }
 
-  function atualizarConvite() {
-    const tem = resultadosDoEnvio().length > 0;
-    $('env-convite-com').classList.toggle('escondido', !tem);
-    $('env-convite-sem').classList.toggle('escondido', tem);
-  }
   function liberarPassosFinais() {
     // Retomada com sessão viva: o celular JÁ foi validado por SMS
     // neste aparelho (a validação mora no acompanhar) — o envio
     // retoma direto para concluir, sem pedir código de novo.
     envio.confirmado = true;
     $('env-tel-box').classList.add('escondido');
-    okMsg($('env-tel-ok'), '✅ Seu celular já está validado neste aparelho. Agora é só tocar em ✅ Enviar agora, aqui embaixo, para concluir o envio.');
-    atualizarConvite();
+    okMsg($('env-tel-ok'), '✅ Seu celular já está validado neste aparelho. Agora é só tocar em ✅ ENVIAR MEU CURRÍCULO, aqui embaixo, para concluir o envio.');
     $('env-btn-concluir').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
@@ -1789,27 +1834,19 @@
   }
 
   function iniciarEnvio() {
+    // ENVIO EXPRESS (29 dez 2026): UM seletor de área só (o mesmo
+    // catálogo de 685 funções), servindo aos dois destinos.
     montarSeletorArea('env-area-busca', 'env-area', 'env-area-livre', 'env-area-livre-ok');
-    montarSeletorArea('env-area-vaga-busca', 'env-area-vaga', 'env-area-vaga-livre', 'env-area-vaga-livre-ok');
     $('env-foto').addEventListener('change', (e) => { anexarEstagiado(e.target.files[0]); e.target.value = ''; });
     $('env-arquivo').addEventListener('change', (e) => { anexarEstagiado(e.target.files[0]); e.target.value = ''; });
-    $('env-dest-vaga').addEventListener('change', () => {
-      $('env-vaga-box').classList.toggle('escondido', !$('env-dest-vaga').checked);
-      pintarDestinos();
-    });
-    $('env-dest-banco').addEventListener('change', () => {
-      $('env-banco-box').classList.toggle('escondido', !$('env-dest-banco').checked);
-      pintarDestinos();
-    });
+    $('env-dest-vaga').addEventListener('change', pintarDestinos);
+    $('env-dest-banco').addEventListener('change', pintarDestinos);
     pintarDestinos();
     $('env-celular').addEventListener('input', esconderAlertaDivergencia);
-    // PREVENÇÃO DO "9 A MAIS" no Passo 4 (25 dez 2026): a caixa de
-    // atenção aparece NA HORA em que o padrão inválido é digitado
-    // (impossível de não ver) e o botão corrige em um toque. O
-    // concluir confere de novo (concluirEnvioNovo) e o servidor
-    // também barra (400 noveAMais) — três camadas, o número errado
-    // NÃO nasce. (As funções mostrar/esconderNoveAMais ficam no
-    // nível do script, junto do alerta de divergência.)
+    // PREVENÇÃO DO "9 A MAIS" (25 dez 2026): a caixa de atenção
+    // aparece NA HORA em que o padrão inválido é digitado e o botão
+    // corrige em um toque. O concluir confere de novo e o servidor
+    // também barra — três camadas, o número errado NÃO nasce.
     $('env-nove-usar').addEventListener('click', usarCorrecaoNoveAMais);
     $('env-celular').addEventListener('input', () => {
       const corr = noveAMaisCorrecao($('env-celular').value);
@@ -1818,15 +1855,22 @@
     $('env-div-ver').addEventListener('click', verCurriculoAnexado);
     $('env-div-trocar').addEventListener('click', () => {
       esconderAlertaDivergencia();
-      $('env-passo1').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      $('env-passo1').classList.add('destaque-cv');
-      setTimeout(() => $('env-passo1').classList.remove('destaque-cv'), 2600);
+      $('env-express').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('env-express').classList.add('destaque-cv');
+      setTimeout(() => $('env-express').classList.remove('destaque-cv'), 2600);
     });
-    // INVERSÃO DA ROTA (22 dez 2026): o Passo 4 NÃO pede mais código
-    // por SMS — sem handlers de código aqui. A caixinha de conferência
-    // e o celular digitado são conferidos no clique de concluir
-    // (concluirEnvioNovo). A validação por SMS mora no acompanhar.
+    // INVERSÃO DA ROTA (22 dez 2026): o envio NÃO pede código por
+    // SMS — a validação por SMS mora no acompanhar.
     $('env-btn-concluir').addEventListener('click', concluirEnvioNovo);
+    const ajudaMaga = $('env-ajuda-maga');
+    if (ajudaMaga) ajudaMaga.addEventListener('click', () => {
+      // Atalho de voz do desenho: leva até o cartão da Maga (o
+      // mãos-livres que mora no topo desta tela) e liga a conversa.
+      const chave = document.querySelector('#tela-envio .maga-chave');
+      if (!chave) return;
+      chave.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!chave.classList.contains('ligada')) chave.click();
+    });
     // ETAPA 40: as duas opções da tela do pendente.
     $('btn-pend-concordar').addEventListener('click', () => decisaoPendente('concordarPendente'));
     $('btn-pend-desistir').addEventListener('click', () => {
@@ -1845,12 +1889,11 @@
       }
       const tokSalvo = lerSessaoAparelho();
       if (tokSalvo) {
-        // Sessão de confirmação ainda viva neste aparelho (vale 30 dias):
-        // o envio retoma já com o celular confirmado.
+        // Sessão de confirmação ainda viva neste aparelho (vale 30
+        // dias): o envio retoma já com o celular confirmado.
         sessao.token = tokSalvo;
         liberarPassosFinais();
       }
-      atualizarConvite();
     })();
   }
 
@@ -1863,6 +1906,10 @@
     const banco = $('env-dest-banco').checked;
     document.querySelector('label[for="env-dest-vaga"]').classList.toggle('sel', vaga);
     document.querySelector('label[for="env-dest-banco"]').classList.toggle('sel', banco);
+    // ENVIO EXPRESS: "Qual vaga?" aparece só com o chip da vaga
+    // marcado SEM link de vaga (com link, ela já vem identificada).
+    const boxVaga = $('env-vaga-box');
+    if (boxVaga) boxVaga.classList.toggle('escondido', !(vaga && !envio.vagaLinkId));
     const res = $('env-escolha-resumo');
     if (!res) return;
     if (vaga && banco) okMsg(res, '✅ <strong>Suas escolhas:</strong> a vaga que você escolheu <strong>e</strong> o Banco de Oportunidades — os dois juntos!');
@@ -1909,7 +1956,7 @@
   async function verCurriculoAnexado() {
     const msg = $('env-div-msg');
     const tok = envio.stagedToken || ssGet('anm_staged_token');
-    if (!tok) { erro(msg, 'O currículo anexado não está mais aqui. Anexe de novo no Passo 1.'); return; }
+    if (!tok) { erro(msg, 'O currículo anexado não está mais aqui. Anexe de novo aqui em cima.'); return; }
     okMsg(msg, 'Abrindo seu currículo…');
     try {
       const r = await api('baixarEstagiado', { stagedToken: tok });
@@ -2050,11 +2097,27 @@
     });
   }
 
+  // A origem registrada para o recrutador: vem do PARÂMETRO do
+  // link (?origem=). Nome conhecido da lista histórica usa ele;
+  // slug (ex.: augustonamidia, whatsapp) usa o slug limpo; sem
+  // parâmetro, "direto".
+  function origemDoEnvio() {
+    const bruta = (new URLSearchParams(window.location.search).get('origem') || '').trim();
+    if (!bruta) return 'direto';
+    const lista = ['chancenavaga.com.br', 'LinkedIn', 'Indeed', 'InfoJobs', 'Catho', 'Vagas.com', 'Gupy', 'Trampos.co', 'Empregos.com.br', 'BNE', 'SINE', 'Google', 'Anúncio na internet', 'Rede social', 'Indicação', 'Não lembro'];
+    const achada = lista.find((o) => o.toLowerCase() === bruta.toLowerCase());
+    if (achada) return achada;
+    const slug = bruta.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20);
+    return slug.length >= 2 ? slug : 'direto';
+  }
+
   async function concluirEnvioNovo() {
     erro($('env-erro-concluir'), ''); erro($('env-erro-dest'), ''); erro($('env-erro-tel'), '');
+    const erroNomeEl = $('env-erro-nome'); if (erroNomeEl) erro(erroNomeEl, '');
+    const erroAreaEl = $('env-erro-area'); if (erroAreaEl) erro(erroAreaEl, '');
     esconderAlertaDivergencia();
     esconderNoveAMais();
-    if (!envio.stagedToken) { erro($('env-erro-concluir'), 'Primeiro anexe seu currículo no Passo 1 — é ele que vai neste envio.'); $('env-passo1').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (!envio.stagedToken) { erro($('env-erro-concluir'), 'Primeiro anexe seu currículo aqui em cima — é ele que vai neste envio.'); $('env-express').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     // Sem sessão (fluxo novo): o envio NÃO pede código — mas exige o
     // celular digitado com DDD e a caixinha de conferência marcada
     // (a caixinha é AVISO, nunca trava de validação). Com sessão viva
@@ -2063,33 +2126,33 @@
     if (!sessao.token) {
       const celDig = normalizarCelularDigitado($('env-celular').value);
       const probEnv = problemaDoCelularDigitado($('env-celular').value);
-      if (probEnv) { erro($('env-erro-tel'), probEnv); $('env-passo4').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (probEnv) { erro($('env-erro-tel'), probEnv); $('env-celular').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       // PREVENÇÃO DO "9 A MAIS" (25 dez 2026): com o 9 indevido, o
       // envio NÃO conclui — a caixa de atenção assume o Passo 4 e a
       // pessoa corrige em um toque (o servidor barra igual, se
       // alguma coisa passar daqui).
       const corrNove = noveAMaisCorrecao($('env-celular').value);
       if (corrNove) { mostrarNoveAMais(corrNove); erro($('env-erro-tel'), '⚠️ Esse número está com um 9 a mais — confira o aviso logo aqui embaixo e corrija para concluir.'); $('env-nove-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-      if (!$('env-confere-celular').checked) { erro($('env-erro-tel'), 'Antes de enviar, marque a caixinha de conferência do Passo 4: o celular cadastrado precisa ser o MESMO que está no seu currículo.'); $('env-confere-celular').focus(); return; }
     }
+    // ENVIO EXPRESS (29 dez 2026): UMA área só, obrigatória para
+    // qualquer destino (a área segue sagrada); a origem do destino
+    // "vaga" vem do PARÂMETRO do link (?origem=), não de pergunta.
     const destinos = {};
-    if ($('env-dest-vaga').checked) {
+    const querVaga = $('env-dest-vaga').checked;
+    const querBanco = $('env-dest-banco').checked;
+    if (!querVaga && !querBanco) { erro($('env-erro-dest'), 'Escolha pelo menos um destino: uma vaga, o Banco de Oportunidades — ou os dois.'); $('env-dest-vaga').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const areaUnica = $('env-area').value || '';
+    if (!areaUnica) { erro($('env-erro-area'), 'Falta escolher a sua área: digite na busca e toque na sua área na lista — ou digite o nome dela e toque no botão que aparece. Sem área, o envio não conclui.'); $('env-area-busca').scrollIntoView({ behavior: 'smooth', block: 'center' }); try { $('env-area-busca').focus({ preventScroll: true }); } catch { /* ok */ } return; }
+    if (querVaga) {
       const texto = $('env-vaga').value.trim();
-      if (!texto) { erro($('env-erro-dest'), 'Para o destino "vaga", escreva o nome da vaga que você quer.'); return; }
-      const areaVaga = $('env-area-vaga').value || '';
-      if (!areaVaga) { erro($('env-erro-dest'), 'Falta escolher a sua área — a área da vaga é obrigatória para concluir. Escolha na lista ou digite a sua na busca.'); $('env-area-vaga-busca').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-      destinos.vaga = { texto, origem: $('env-origem').value || '', area: areaVaga };
+      if (!texto) { erro($('env-erro-dest'), 'Para o destino "vaga", escreva o nome da vaga no campo "Qual vaga?".'); $('env-vaga').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      destinos.vaga = { texto, origem: origemDoEnvio(), area: areaUnica };
     }
-    if ($('env-dest-banco').checked) {
-      const area = $('env-area').value || '';
-      if (!area) { erro($('env-erro-dest'), 'Falta escolher a sua área — escolha na lista ou digite a sua na busca: sem ela o envio não completa.'); return; }
-      destinos.banco = { area };
-    }
-    if (!destinos.vaga && !destinos.banco) { erro($('env-erro-dest'), 'Escolha pelo menos um destino: uma vaga, o Banco de Oportunidades — ou os dois.'); return; }
+    if (querBanco) destinos.banco = { area: areaUnica };
     const partesNome = $('env-nome').value.trim().split(/\s+/).filter((w) => (w.match(/\p{L}/gu) || []).length >= 2);
-    if (partesNome.length < 2) { erro($('env-erro-dest'), 'Precisamos do seu nome completo, igual ao do currículo — com nome e sobrenome — para concluir.'); $('env-nome').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (partesNome.length < 2) { erro($('env-erro-nome'), 'Precisamos do seu nome completo, igual ao do currículo — nome e sobrenome.'); $('env-nome').scrollIntoView({ behavior: 'smooth', block: 'center' }); try { $('env-nome').focus({ preventScroll: true }); } catch { /* ok */ } return; }
     const tokens = resultadosDoEnvio();
-    const anexar = tokens.length > 0 && $('env-anexar').checked;
+    const anexar = tokens.length > 0;
     const btn = $('env-btn-concluir');
     // NENHUM clique sem resposta visual (Augusto, 22 dez 2026,
     // 08:36 — "cliquei e o botão ficou travado"): ao tocar, o botão
@@ -2138,7 +2201,9 @@
       if (r.destinos && r.destinos.banco) partes.push('para o Banco de Oportunidades');
       let extra = r.resultadoAnexado ? ' Seu resultado do Desafio foi junto do currículo. 🏅' : '';
       if (r.avisoTentativas === 'limite-tentativas') extra += ' (Vale o limite de 2 participações por nível neste envio — este foi só com o currículo.)';
-      $('enviado-detalhes').innerHTML = `<div class="ok">Destino: <strong>${esc(partes.join(' e '))}</strong>.${esc(extra)}</div>`;
+      $('enviado-detalhes').innerHTML = `<div class="ok" style="text-align:left">✔ <strong>Currículo recepcionado</strong><br>Destino: <strong>${esc(partes.join(' e '))}</strong>.${esc(extra)}</div>`;
+      const posOk = $('env-pos-desafio-ok');
+      if (posOk) posOk.classList.toggle('escondido', !r.resultadoAnexado);
       // CENTRAL DIGITAL — FASE 1: a tela final combinada mostra o
       // VÍNCULO (nome + vaga/empresa) e, quando a modalidade usa
       // WhatsApp, o botão verde com a mensagem já preenchida
@@ -2184,7 +2249,7 @@
         // O servidor barrou na conferência do envio: o alerta
         // vermelho piscando assume a tela do Passo 4 — e a linha de
         // erro guarda o aviso curto (é ela que a guia de voz lê).
-        erro($('env-erro-concluir'), '⚠️ ATENÇÃO: o celular cadastrado não é o mesmo que está no seu currículo. Confira o alerta do Passo 4, logo aqui embaixo.');
+        erro($('env-erro-concluir'), '⚠️ ATENÇÃO: o celular cadastrado não é o mesmo que está no seu currículo. Confira o alerta vermelho, logo aqui embaixo.');
         mostrarAlertaDivergencia(e);
       } else if (e.precisaConfirmar && sessao.token) { sessaoExpirou(); }
       else {
@@ -2727,29 +2792,29 @@
   function passosEnvio() {
     return [
       async function (guia, sessao) {
-        await guia.dizer('Oi! Eu sou a sua guia por voz. Vou te ajudar a enviar o seu currículo, passo a passo, sem você precisar digitar.', sessao);
+        await guia.dizer('Oi! Eu sou a sua guia por voz. Vou te ajudar a enviar o seu currículo, sem você precisar digitar.', sessao);
         var temEstagiado = false;
         try { temEstagiado = Boolean(sessionStorage.getItem('anm_staged_token')); } catch (e) {}
         if (temEstagiado) return;
         var r = await guia.aguardarManual({
-          pergunta: 'Primeiro, anexe o seu currículo: toque em Tirar foto ou Anexar arquivo, no Passo 1. Quando ele aparecer aqui, diga pronto — ou toque em Continuar.',
+          pergunta: 'Primeiro, anexe o seu currículo: toque em Tirar foto ou Anexar arquivo, aqui em cima. Quando ele aparecer aqui, diga pronto — ou toque em Continuar.',
           condicao: function () { try { return Boolean(sessionStorage.getItem('anm_staged_token')); } catch (e) { return false; } }
         }, sessao);
-        if (r === 'digitar') await guia.caiuProTeclado('Sem problema: anexe o currículo pelos botões do Passo 1 e depois toque em Continuar.', sessao);
+        if (r === 'digitar') await guia.caiuProTeclado('Sem problema: anexe o currículo pelos botões aqui em cima e depois toque em Continuar.', sessao);
       },
       async function (guia, sessao) {
         var r = await guia.perguntarValor({ campo: 'env-nome', tipo: 'nome', confirmar: true, pergunta: 'Qual é o seu nome completo, igualzinho ao do seu currículo?' }, sessao);
-        if (r === 'digitar') await guia.caiuProTeclado('Digite o seu nome completo no Passo 2 e toque em Continuar.', sessao);
+        if (r === 'digitar') await guia.caiuProTeclado('Digite o seu nome completo no campo Nome completo e toque em Continuar.', sessao);
       },
       async function (guia, sessao) {
         var erros = 0;
         while (true) {
           await guia.dizer('Você quer enviar o currículo para uma vaga, para o Banco de Oportunidades, ou para os dois?', sessao);
           var resp = await guia.ouvirResposta(sessao);
-          if (resp.tipo === 'digitar') { await guia.caiuProTeclado('Marque o destino no Passo 2, escreva a vaga ou escolha a área, e toque em Continuar.', sessao); return; }
+          if (resp.tipo === 'digitar') { await guia.caiuProTeclado('Marque o destino aqui na tela e toque em Continuar.', sessao); return; }
           if (resp.tipo === 'repetir') continue;
           if (resp.tipo === 'pesquisar') { await pesquisarLivre(guia, sessao); continue; }
-          if (resp.tipo === 'erro') { erros++; if (erros >= 2) { await guia.caiuProTeclado('Marque o destino no Passo 2 e toque em Continuar.', sessao); return; } await guia.dizer('Não consegui te ouvir. Mais uma vez.', sessao); continue; }
+          if (resp.tipo === 'erro') { erros++; if (erros >= 2) { await guia.caiuProTeclado('Marque o destino aqui na tela e toque em Continuar.', sessao); return; } await guia.dizer('Não consegui te ouvir. Mais uma vez.', sessao); continue; }
           var termo = comandoPesquisa(resp.texto);
           if (termo !== null) { await pesquisarAreaVoz(guia, termo, sessao); continue; }
           var t = semAcento(resp.texto);
@@ -2758,7 +2823,7 @@
           if (/\b(dois|duas|ambos|ambas|tudo)\b/.test(t)) { querBanco = true; querVaga = true; }
           if (!querBanco && !querVaga) {
             erros++;
-            if (erros >= 2) { await guia.caiuProTeclado('Marque o destino no Passo 2 e toque em Continuar.', sessao); return; }
+            if (erros >= 2) { await guia.caiuProTeclado('Marque o destino aqui na tela e toque em Continuar.', sessao); return; }
             await guia.dizer('Não entendi. Pode ser: uma vaga, o Banco de Oportunidades, ou os dois.', sessao);
             continue;
           }
@@ -2769,15 +2834,15 @@
         }
         if ($id('env-dest-vaga') && $id('env-dest-vaga').checked) {
           var rv = await guia.perguntarValor({ campo: 'env-vaga', tipo: 'texto', confirmar: true, pergunta: 'Qual é a vaga? Pode falar o nome da vaga.' }, sessao);
-          if (rv === 'digitar') await guia.caiuProTeclado('Escreva o nome da vaga no Passo 2 e toque em Continuar.', sessao);
+          if (rv === 'digitar') await guia.caiuProTeclado('Escreva o nome da vaga no campo Qual vaga e toque em Continuar.', sessao);
         }
-        if ($id('env-dest-banco') && $id('env-dest-banco').checked) {
-          var ra = await perguntarArea(guia, sessao);
-          if (ra === 'digitar') await guia.caiuProTeclado('Digite na busca da área, escolha a sua na lista e toque em Continuar.', sessao);
-        }
+        // ENVIO EXPRESS: a área é UMA só e obrigatória — a guia
+        // pergunta sempre (antes era só no destino Banco).
+        var ra = await perguntarArea(guia, sessao);
+        if (ra === 'digitar') await guia.caiuProTeclado('Digite na busca da área, escolha a sua na lista e toque em Continuar.', sessao);
       },
       async function (guia, sessao) {
-        await guia.dizer('Se quiser, depois você pode fazer o Desafio das Profissões: o resultado vai junto do currículo e as empresas veem o seu preparo. É só tocar no botão do Passo 3. Agora, vamos conferir o seu celular e concluir o envio.', sessao);
+        await guia.dizer('Quando o envio concluir, aparece o convite do Desafio das Profissões: o resultado vai junto do currículo e as empresas veem o seu preparo. Agora, vamos conferir o seu celular e concluir o envio.', sessao);
       },
       async function (guia, sessao) {
         if (!visivel($id('env-celular'))) return; // celular já validado nesta visita
@@ -2789,21 +2854,17 @@
             pergunta: 'Agora o seu celular, com DDD. Fale número por número.',
             leitura: function (v) { return formatarCelularLeitura(v); }
           }, sessao);
-          if (r === 'digitar') { await guia.caiuProTeclado('Digite o seu celular no Passo 4 e toque em Continuar.', sessao); return; }
+          if (r === 'digitar') { await guia.caiuProTeclado('Digite o seu celular no campo WhatsApp com DDD e toque em Continuar.', sessao); return; }
           var conf = await guia.confirmar('Esse celular é o mesmo que está no seu currículo?', sessao);
-          if (conf === 'sim') {
-            var cx = $id('env-confere-celular');
-            if (cx && !cx.checked) { cx.checked = true; disparar(cx, 'change'); }
-            break;
-          }
-          if (conf === 'digitar') { await guia.caiuProTeclado('Marque a caixinha de conferência no Passo 4 e toque em Continuar.', sessao); return; }
-          if (ciclos >= 2) { await guia.caiuProTeclado('Confira o celular do seu currículo, digite no Passo 4 e toque em Continuar.', sessao); return; }
+          if (conf === 'sim') break;
+          if (conf === 'digitar') { await guia.caiuProTeclado('Confira o celular do seu currículo, digite no campo WhatsApp e toque em Continuar.', sessao); return; }
+          if (ciclos >= 2) { await guia.caiuProTeclado('Confira o celular do seu currículo, digite no campo WhatsApp e toque em Continuar.', sessao); return; }
           await guia.dizer('Sem problema: me fale o celular que está no seu currículo.', sessao);
         }
         await guia.dizer('Pronto! Agora é só concluir o envio — sem código nenhum. A confirmação de que o celular é seu, com um código por mensagem, acontece só na sua primeira volta, no acompanhar.', sessao);
       },
       async function (guia, sessao) {
-        await guia.dizer('Tudo pronto! Para enviar, diga enviar — ou toque no botão verde Enviar agora.', sessao);
+        await guia.dizer('Tudo pronto! Para enviar, diga enviar — ou toque no botão verde ENVIAR MEU CURRÍCULO.', sessao);
         var resp = await guia.ouvirResposta(sessao);
         if (resp.tipo === 'voz' && /enviar|pode ir|manda/.test(semAcento(resp.texto))) {
           $id('env-btn-concluir').click();
@@ -2815,7 +2876,7 @@
             await guia.dizer(ee ? ('A página avisou: ' + ee) : 'Confira a tela para concluir o envio.', sessao);
           }
         } else {
-          await guia.dizer('Tudo bem: quando quiser, é só tocar no botão verde Enviar agora. Boa sorte e sucesso!', sessao);
+          await guia.dizer('Tudo bem: quando quiser, é só tocar no botão verde ENVIAR MEU CURRÍCULO. Boa sorte e sucesso!', sessao);
         }
       }
     ];
