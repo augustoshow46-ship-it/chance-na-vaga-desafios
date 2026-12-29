@@ -3094,15 +3094,24 @@
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
 
   function alguemPreencheu() {
+    // "Preencheu" = a pessoa ALTEROU algo em relação ao estado em
+    // que a página abriu (value x defaultValue, checked x
+    // defaultChecked): valor que a própria página já traz — campo
+    // pré-preenchido ou caixinha pré-marcada — NÃO é trabalho da
+    // pessoa e não pode travar a atualização para sempre.
     var campos = document.querySelectorAll('input, textarea, select');
     for (var i = 0; i < campos.length; i++) {
       var c = campos[i];
       var t = (c.getAttribute('type') || '').toLowerCase();
       if (t === 'hidden' || t === 'file') continue;
-      // Checkbox/rádio têm value fixo ("on") mesmo desmarcados:
-      // só contam como preenchimento se estiverem MARCADOS.
-      if (t === 'checkbox' || t === 'radio') { if (c.checked) return true; continue; }
-      if (c.value && String(c.value).trim() !== '') return true;
+      if (t === 'checkbox' || t === 'radio') { if (c.checked !== c.defaultChecked) return true; continue; }
+      if (c.tagName === 'SELECT') {
+        var padrao = '';
+        for (var j = 0; j < c.options.length; j++) if (c.options[j].defaultSelected) { padrao = c.options[j].value; break; }
+        if (String(c.value) !== padrao) return true;
+        continue;
+      }
+      if (String(c.value) !== String(c.defaultValue)) return true;
     }
     var a = document.activeElement;
     if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable)) return true;
