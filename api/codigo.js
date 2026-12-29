@@ -83,16 +83,35 @@ function ipDo(req) {
 
 async function emitirCodigo() {
   for (let i = 0; i < MAX_TENTATIVAS; i++) {
-    const candidato = String(crypto.randomInt(CODIGO_MIN, CODIGO_MAX + 1));
-    // Lápide: código de quem excluiu os dados nunca volta.
-    if (await kvCmd(['GET', `panel:tomb:${candidato}`])) continue;
+    // CÓDIGO SEMPRE COM 8 DÍGITOS (29 dez 2026, pedido do Augusto): o
+    // sorteio é o mesmo de sempre (não sequencial, mesma faixa), mas o
+    // número sai acolchoado com zeros à esquerda — antes, um sorteio
+    // como 6744859 nascia com 7 dígitos porque o zero da frente se
+    // perdia na conversão para texto.
+    const bruto = String(crypto.randomInt(CODIGO_MIN, CODIGO_MAX + 1));
+    const candidato = bruto.padStart(8, '0');
+    const formas = candidato === bruto ? [candidato] : [candidato, bruto];
+    // Lápide: código de quem excluiu os dados nunca volta — em NENHUMA
+    // das formas (a antiga, sem o zero, e a nova, com o zero).
+    let lapide = false;
+    for (const f of formas) {
+      if (await kvCmd(['GET', `panel:tomb:${f}`])) { lapide = true; break; }
+    }
+    if (lapide) continue;
+    // Código já registrado na forma antiga (sem o zero) também não é
+    // entregue: numericamente é o mesmo código.
+    if (candidato !== bruto && (await kvCmd(['GET', `panel:code:${bruto}`]))) continue;
     // Unicidade atômica: SET NX só grava se o código nunca foi emitido.
     const ok = await kvCmd(['SET', `panel:code:${candidato}`, JSON.stringify({ issuedAt: now(), origem: 'endpoint' }), 'NX']);
     if (ok !== 'OK') continue;
     // Código antigo (da época sequencial) pode existir na base sem registro:
     // se já há participante com ele, sorteia outro (o registro fica, por
     // segurança, e o número não é entregue a ninguém).
-    const existente = await kvCmd(['GET', `panel:participant:${candidato}`]);
+    let existente = null;
+    for (const f of formas) {
+      existente = await kvCmd(['GET', `panel:participant:${f}`]);
+      if (existente) break;
+    }
     if (existente) continue;
     return candidato;
   }
