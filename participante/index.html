@@ -308,6 +308,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         <label for="env-nome">Nome completo</label>
         <input id="env-nome" autocomplete="name" maxlength="120" placeholder="Nome igual ao do currículo" />
         <div id="env-erro-nome"></div>
+        <div id="env-div-nome" class="escondido" style="background:#fdecec;border:3px solid #d33;border-radius:12px;padding:12px 14px;margin-top:10px;line-height:1.55"></div>
       </div>
 
       <div id="env-cel-opcoes" class="escondido" style="background:#fff8e6;border:2px solid #d9a400;border-radius:12px;padding:12px 14px;margin:0 0 12px;line-height:1.55"></div>
@@ -324,6 +325,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
           <p class="muted pequeno" style="margin:8px 0 0">Se o seu número é outro, é só corrigir no campo aqui em cima.</p>
         </div>
       </div>
+      <div id="env-div-tel" class="escondido" style="background:#fdecec;border:3px solid #d33;border-radius:12px;padding:12px 14px;margin:0 0 12px;line-height:1.55"></div>
       <div id="env-tel-ok"></div>
 
       <div class="express-bloco">
@@ -1735,6 +1737,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
   function aplicarSugestoes(sug) {
     const box = $('env-sugestoes');
     if (!sug) { if (box) { box.classList.add('escondido'); box.innerHTML = ''; } return; }
+    if (sug.lido) envLidoCv = sug.lido;
     const aplicados = [];
     if (sug.nome && !$('env-nome').value.trim()) {
       $('env-nome').value = sug.nome;
@@ -1790,6 +1793,57 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       box.innerHTML = '';
     }
   }
+  // CONFERÊNCIA COM O RASTREADO (Augusto, 29 dez 2026, 12:03): se
+  // o sistema leu o currículo, divergência material entre o
+  // DIGITADO e o LIDO grita na hora (ao sair do campo e na
+  // tentativa de enviar) — com correção em 1 toque. Insistir NÃO
+  // trava: o envio segue e o painel marca em âmbar.
+  let envLidoCv = null;
+  let envDivMostrada = '';
+  function nomesBatemCliente(a, b) {
+    const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const ta = norm(a).split(' ').filter(Boolean);
+    const tb = norm(b).split(' ').filter(Boolean);
+    if (!ta.length || !tb.length) return true;
+    if (ta.join(' ') === tb.join(' ')) return true;
+    return ta[0] === tb[0] && ta[ta.length - 1] === tb[tb.length - 1];
+  }
+  function divergenciaNome() {
+    if (!envLidoCv || !envLidoCv.nome) return null;
+    const dig = $('env-nome').value.trim();
+    if (!dig) return null;
+    return nomesBatemCliente(dig, envLidoCv.nome) ? null : envLidoCv.nome;
+  }
+  function divergenciaTel() {
+    if (!envLidoCv || !Array.isArray(envLidoCv.celulares) || !envLidoCv.celulares.length) return null;
+    let dig = $('env-celular').value.replace(/\D/g, '');
+    if (dig.length >= 12 && dig.startsWith('55')) dig = dig.slice(2);
+    if (dig.length < 10) return null;
+    return envLidoCv.celulares.includes(dig) ? null : envLidoCv.celulares;
+  }
+  function mostrarDivergencias() {
+    let alguma = false;
+    const dn = divergenciaNome();
+    const boxN = $('env-div-nome');
+    if (dn) {
+      boxN.innerHTML = `<p style="margin:0 0 8px"><strong>⚠️ O nome digitado está diferente do seu currículo:</strong> lá está <strong>${esc(dn)}</strong>. Confira, por favor.</p><p style="margin:0"><button type="button" class="verde" id="env-div-nome-usar" style="font-size:16px;padding:11px 16px">Usar o nome do currículo</button></p><p class="muted pequeno" style="margin:8px 0 0">Se o nome digitado é o certo, é só seguir — o envio não trava por isso.</p>`;
+      boxN.classList.remove('escondido');
+      $('env-div-nome-usar').addEventListener('click', () => { $('env-nome').value = dn; boxN.classList.add('escondido'); $('env-nome').focus(); });
+      alguma = true;
+    } else boxN.classList.add('escondido');
+    const dt = divergenciaTel();
+    const boxT = $('env-div-tel');
+    if (dt) {
+      boxT.innerHTML = `<p style="margin:0 0 8px"><strong>⚠️ Este número não está no seu currículo.</strong> Lá eu li ${dt.length > 1 ? 'estes números' : 'este número'} — se o seu for um deles, toque nele:</p>`
+        + dt.map((n) => `<button type="button" class="cinza env-div-tel-op" data-num="${n}" style="display:block;width:100%;margin:6px 0;padding:13px;font-size:17px">Usar o ${esc(formatarCelularBR(n))}</button>`).join('')
+        + '<p class="muted pequeno" style="margin:4px 0 0">Se o número digitado é o seu WhatsApp atual, é só seguir — o envio não trava por isso.</p>';
+      boxT.classList.remove('escondido');
+      boxT.querySelectorAll('.env-div-tel-op').forEach((b) => b.addEventListener('click', () => { $('env-celular').value = formatarCelularBR(b.getAttribute('data-num')); $('env-celular').dispatchEvent(new Event('input', { bubbles: true })); boxT.classList.add('escondido'); }));
+      alguma = true;
+    } else boxT.classList.add('escondido');
+    return alguma;
+  }
+
   async function descartarAnexoEstagiado() {
     const tok = envio.stagedToken || ssGet('anm_staged_token');
     if (tok) { try { await api('descartarEstagiado', { stagedToken: tok }); } catch (e) { /* some local de todo jeito */ } }
@@ -1800,6 +1854,8 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     if (boxSug) { boxSug.classList.add('escondido'); boxSug.innerHTML = ''; }
     const opDesc = $('env-cel-opcoes');
     if (opDesc) { opDesc.classList.add('escondido'); opDesc.innerHTML = ''; }
+    envLidoCv = null;
+    ['env-div-nome', 'env-div-tel'].forEach((id) => { const b = $(id); if (b) { b.classList.add('escondido'); b.innerHTML = ''; } });
     atualizarPrazoConvite();
     esconderAlertaDivergencia();
     okMsg($('env-cv-msg'), 'Currículo descartado. Anexe outro quando quiser.');
@@ -1912,7 +1968,11 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     $('env-celular').addEventListener('blur', () => {
       const corr = noveAMaisCorrecao($('env-celular').value);
       if (corr) { envNoveLiberado = true; mostrarNoveAMais(corr); }
+      mostrarDivergencias();
     });
+    $('env-nome').addEventListener('blur', mostrarDivergencias);
+    $('env-nome').addEventListener('input', () => { if (!divergenciaNome()) $('env-div-nome').classList.add('escondido'); });
+    $('env-celular').addEventListener('input', () => { if (!divergenciaTel()) $('env-div-tel').classList.add('escondido'); });
     $('env-div-ver').addEventListener('click', verCurriculoAnexado);
     $('env-div-trocar').addEventListener('click', () => {
       esconderAlertaDivergencia();
@@ -2184,6 +2244,18 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     esconderAlertaDivergencia();
     esconderNoveAMais();
     if (!envio.stagedToken) { erro($('env-erro-concluir'), 'Primeiro anexe seu currículo aqui em cima — é ele que vai neste envio.'); $('env-express').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    // DIVERGÊNCIA × CURRÍCULO na tentativa de enviar (Augusto, 29
+    // dez 2026, 12:03): grita em vermelho; se a pessoa INSISTIR
+    // (tocar de novo com os mesmos valores), o envio segue — nunca
+    // trava — e o painel marca a divergência em âmbar.
+    const divAgora = `${$('env-nome').value.trim()}|${$('env-celular').value.replace(/\D/g, '')}`;
+    if (mostrarDivergencias() && envDivMostrada !== divAgora) {
+      envDivMostrada = divAgora;
+      const alvoDiv = !$('env-div-nome').classList.contains('escondido') ? $('env-div-nome') : $('env-div-tel');
+      alvoDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      erro($('env-erro-concluir'), 'Confira os avisos em vermelho aqui em cima. Se estiver tudo certo mesmo assim, toque em ENVIAR de novo para concluir.');
+      return;
+    }
     // Sem sessão (fluxo novo): o envio NÃO pede código — mas exige o
     // celular digitado com DDD e a caixinha de conferência marcada
     // (a caixinha é AVISO, nunca trava de validação). Com sessão viva
@@ -3149,7 +3221,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.5';
+  var VERSAO_CANDIDATO = '1.6';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
