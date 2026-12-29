@@ -213,6 +213,29 @@
   #env-btn-concluir{ font-size:18px; padding:16px 12px; }
 }
 </style>
+<style id="tela-limpa-css">
+/* TELA LIMPA DO ENVIO (29 dez 2026 — reconstrução visual fiel ao
+   desenho aprovado das 06:40): quem entra pelo caminho de enviar
+   (botão verde, ?ir=enviar, links diretos) vê UMA tela própria e
+   limpa, fundo branco, só com o formulário do desenho: título,
+   anexar, nome, WhatsApp, profissão, destino em chips, o botão
+   verde fixo e a faixa de voz da Maga no rodapé. O cabeçalho da
+   página, o aviso de navegador de aplicativo e a caixa "Conversar
+   com a Maga" ficam FORA desta tela (a caixa da Maga só aparece
+   quando a pessoa toca na faixa de ajuda). O Acompanhar e a Área
+   seguem exatamente como sempre foram — esta camada só vale com
+   a classe .modo-envio-limpo no <body>. */
+body.modo-envio-limpo{ background:#fff; }
+body.modo-envio-limpo > header{ display:none; }
+body.modo-envio-limpo #aviso-app{ display:none !important; }
+body.modo-envio-limpo main{ padding-top:4px; }
+body.modo-envio-limpo #env-cartao-unico{ border:none; box-shadow:none; border-radius:0; padding:4px 2px 0; background:#fff; }
+body.modo-envio-limpo .env-titulo{ font-size:30px; color:#153B75; margin:8px 0 2px; }
+body.modo-envio-limpo .env-sub{ font-size:16px; color:#5A6B7D; margin:0 0 12px; }
+body.modo-envio-limpo .limpa-anexar{ border:2px solid #C8D6E8; border-radius:14px; padding:14px; }
+body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EEF4FF; border:2px solid #C9D9F6; border-radius:12px; color:#153B75; font-size:17px; font-weight:800; padding:14px; min-height:52px; cursor:pointer; text-align:center; }
+#env-link-acompanhar{ display:block; text-align:center; margin:12px 0 6px; font-size:15px; color:#153B75; font-weight:700; }
+</style>
 </head>
 <body>
 <header>
@@ -240,10 +263,9 @@
   <section id="tela-envio" class="escondido">
     <div class="cartao-envio" id="env-cartao-unico">
       <div class="env-cabecalho">
-        <h2 class="env-titulo">Envie seu currículo</h2>
-        <p class="env-sub"><strong style="color:#087C49">100% gratuito.</strong> Sem teste obrigatório.</p>
+        <h2 class="env-titulo">Enviar currículo</h2>
+        <p class="env-sub">Leva menos de 1 minuto</p>
       </div>
-      <a class="btn-voltar" id="env-btn-voltar-topo" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a>
     <!-- ENVIO EXPRESS (29 dez 2026, ordem do Augusto ~06:44 —
          "implantar imediatamente"): o formulário de envio vira UMA
          TELA SÓ, no desenho aprovado (azul-marinho #153B75, verde
@@ -264,9 +286,9 @@
     <div class="cartao" id="env-express">
       <div id="env-vaga-link-info" class="escondido" style="background:#eef4ff;border:2px solid #153B75;border-radius:12px;padding:12px 14px;margin:0 0 12px;line-height:1.55"></div>
 
-      <div class="express-bloco">
-        <p class="express-rotulo">📎 Anexar currículo ou tirar foto</p>
-        <p class="muted pequeno" style="margin:0 0 10px">PDF, Word ou imagem, até 4 páginas. Ele fica guardado aqui — o envio só acontece quando você tocar no botão verde, no fim desta tela.</p>
+      <div class="express-bloco limpa-anexar">
+        <p class="express-rotulo">📎 Toque para anexar seu currículo</p>
+        <p class="muted pequeno" style="margin:0 0 10px">PDF, Word ou foto · até 4 páginas</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <label class="cv-botao" for="env-foto">📷 Tirar foto do currículo</label>
           <label class="cv-botao secundaria" for="env-arquivo">📁 Anexar arquivo (PDF, Word ou foto)</label>
@@ -275,14 +297,13 @@
         <input type="file" id="env-arquivo" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png" class="escondido" />
         <div id="env-cv-resumo"></div>
         <div id="env-cv-msg"></div>
-        <p class="muted pequeno" style="margin:10px 0 0">⚠️ Ele <strong>vai ser recepcionado do jeito que estiver</strong> — nada trava o seu envio. Só um conselho: <strong>endereço completo da casa</strong> e <strong>número de documento</strong> (RG, CPF, PIS) são dados em excesso — não é recomendado deixar no currículo.</p>
+        <p class="muted pequeno" style="margin:10px 0 0">⚠️ Seu currículo vai ser recepcionado do jeito que estiver. Conselho: endereço completo da casa e número de documento (RG, CPF, PIS) não precisam estar nele.</p>
         <div id="env-sugestoes" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:10px 12px;margin-top:10px;line-height:1.55"></div>
       </div>
 
       <div class="express-bloco">
         <label for="env-nome">Nome completo</label>
         <input id="env-nome" autocomplete="name" maxlength="120" placeholder="Nome igual ao do currículo" />
-        <p class="muted pequeno" style="margin:6px 0 0">Igualzinho ao do currículo — é por esse nome que as empresas encontram você.</p>
         <div id="env-erro-nome"></div>
       </div>
 
@@ -297,7 +318,6 @@
           <p style="margin:0"><button id="env-nove-usar" class="verde" type="button" style="font-size:17px;padding:13px 18px">✔ Usar <span id="env-nove-btn-num"></span></button></p>
           <p class="muted pequeno" style="margin:8px 0 0">Se o seu número é outro, é só corrigir no campo aqui em cima.</p>
         </div>
-        <p class="muted pequeno" style="margin:6px 0 0">O mesmo número que está no seu currículo — é por ele que as empresas falam com você.</p>
       </div>
       <div id="env-tel-ok"></div>
 
@@ -307,12 +327,11 @@
         <select id="env-area" size="6" style="width:100%;padding:10px;font-size:17px;border:1px solid #c9cede;border-radius:10px;background:#fff" aria-label="Escolha a sua área na lista"></select>
         <button type="button" id="env-area-livre" class="escondido" style="margin-top:8px"></button>
         <div id="env-area-livre-ok"></div>
-        <p class="muted pequeno" style="margin:6px 0 0">Digite e toque na sua área na lista. Não achou? Digite o nome dela e toque no botão que aparece — o que você digitar vale e vai pro recrutador.</p>
         <div id="env-erro-area"></div>
       </div>
 
       <div class="express-bloco">
-        <p class="express-rotulo" style="margin-top:2px">Enviar para:</p>
+        <p class="express-rotulo" style="margin-top:2px">Enviar para: <span style="font-size:14px;font-weight:600;color:#5A6B7D">(pode escolher os dois)</span></p>
         <div class="express-chips">
           <label class="cv-opcao" for="env-dest-vaga">
             <input type="checkbox" id="env-dest-vaga" />
@@ -331,7 +350,6 @@
           <label for="env-vaga">Qual vaga?</label>
           <input id="env-vaga" maxlength="120" placeholder="Ex.: auxiliar de estoque, atendente…" />
         </div>
-        <p class="muted pequeno" style="margin:6px 0 0">Você pode escolher os dois.</p>
         <div id="env-escolha-resumo" style="margin-top:10px"></div>
         <div id="env-erro-dest"></div>
       </div>
@@ -352,10 +370,9 @@
     <div class="express-barra">
       <div id="env-status-concluir"></div>
       <button id="env-btn-concluir" class="verde" type="button">✅ ENVIAR MEU CURRÍCULO</button>
-      <p class="muted pequeno" style="text-align:center;margin:8px 0 0">Enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp.</p>
     </div>
-    <p style="text-align:center;margin:12px 0 2px"><button id="env-ajuda-maga" type="button" style="width:auto;background:none;border:none;color:#153B75;font-size:17px;font-weight:800;padding:10px 14px;cursor:pointer">🎙️ Preciso de ajuda da Maga</button></p>
-      <a class="btn-voltar" id="env-btn-voltar-fim" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a>
+    <p style="margin:14px 0 2px"><button id="env-ajuda-maga" type="button">🎙️ Preciso de ajuda? Fale com a Maga</button></p>
+    <a id="env-link-acompanhar" href="/participante/">Já enviou? Acompanhe sua candidatura</a>
     </div>
   </section>
 
@@ -899,6 +916,7 @@
     // sempre, sem ?ir=enviar.
     $('tela-consulta').classList.add('escondido');
     $('tela-envio').classList.remove('escondido');
+    document.body.classList.add('modo-envio-limpo');
     prepararVagaLink();
   }
 
@@ -1865,8 +1883,11 @@
     $('env-btn-concluir').addEventListener('click', concluirEnvioNovo);
     const ajudaMaga = $('env-ajuda-maga');
     if (ajudaMaga) ajudaMaga.addEventListener('click', () => {
-      // Atalho de voz do desenho: leva até o cartão da Maga (o
-      // mãos-livres que mora no topo desta tela) e liga a conversa.
+      // Faixa de voz do desenho (rodapé da tela limpa): a caixa da
+      // Maga mora escondida no fim desta tela — a faixa mostra a
+      // caixa e liga a conversa.
+      const cartaoMaga = document.querySelector('#tela-envio .maga-card');
+      if (cartaoMaga) cartaoMaga.classList.remove('escondido');
       const chave = document.querySelector('#tela-envio .maga-chave');
       if (!chave) return;
       chave.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3003,7 +3024,7 @@
   if (temFala) {
     var guiaEnvio = criarGuia({
       telaId: 'tela-envio', fluxo: 'envio', comPesquisa: true,
-      inserir: function (cartao) { var t = $id('tela-envio'); t.insertBefore(cartao, t.firstChild); },
+      inserir: function (cartao) { var t = $id('tela-envio'); cartao.classList.add('escondido'); cartao.setAttribute('data-guia-envio', '1'); t.appendChild(cartao); },
       pesquisar: pesquisarAreaVoz,
       passos: passosEnvio()
     });
@@ -3056,11 +3077,7 @@
     var consulta = document.getElementById('tela-consulta');
     if (envio) envio.classList.remove('escondido');
     if (consulta) consulta.classList.add('escondido');
-    document.title = 'Enviar seu currículo — Desafio das Profissões';
-    var titulo = document.getElementById('titulo-pagina');
-    if (titulo) titulo.textContent = 'Enviar seu currículo';
-    var sub = document.getElementById('subtitulo-pagina');
-    if (sub) sub.textContent = 'Desafio das Profissões — envie por aqui, com o seu código de participação';
+    if (document.body) document.body.classList.add('modo-envio-limpo');
   } catch (e) { /* a guarda nunca pode quebrar a página */ }
 })();
 </script>
@@ -3088,7 +3105,7 @@
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.0';
+  var VERSAO_CANDIDATO = '1.1';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
