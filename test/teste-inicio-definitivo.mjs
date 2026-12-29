@@ -66,9 +66,9 @@ check('S5: ajuda (?) substitui os "Como funciona" do Início — 4 botões, 4 pa
   ['ajuda-grafico', 'ajuda-busca', 'ajuda-fila', 'ajuda-modulos'].every((id) => conta(html, `id="${id}"`) === 1) &&
   html.includes('A busca só localiza') && html.includes('Quem chegou primeiro é atendido primeiro') &&
   html.includes('Atualiza sozinho a cada minuto'));
-check('S6: ids novos da etapa uma vez cada; versão 81.1 na página e no versao.json',
+check('S6: ids novos da etapa uma vez cada; versão 82.0 na página e no versao.json',
   ['inicio-ola', 'inicio-ola-nome', 'inicio-ola-empresa', 'grafico-linhas', 'grafico-eixo', 'fila-pilula', 'inicio-empresas-box', 'inicio-maga-box', 'mais-conta', 'mais-instalar', 'aba-mais-btn', 'inicio-definitivo-css'].every((id) => conta(html, `id="${id}"`) === 1) &&
-  html.includes("var VERSAO_PAINEL = '81.1'") && JSON.parse(versaoJson).versao === '81.1');
+  html.includes("var VERSAO_PAINEL = '82.0'") && JSON.parse(versaoJson).versao === '82.0');
 check('S7: instalar some pelo #mais-instalar (standalone/appinstalled) e a diretoria segue com a manchete viva',
   html.includes("getElementById('mais-instalar')") && conta(html, 'casca77.hidden = true') === 2 &&
   html.includes('new MutationObserver(atualizarMancheteDir)'));
@@ -223,7 +223,7 @@ try {
         diretoriaVisivel: !document.getElementById('diretoria-box').classList.contains('escondido'),
       };
     });
-    check('N1280: desktop sem rolagem X, contadores em 4 colunas e sem navegação inferior', antes.semRolagemX && antes.colsCont === 4 && antes.navDisplay === 'none', JSON.stringify(antes));
+    check('N1280: desktop sem rolagem X, contadores em 5 colunas (fileira única da Etapa 82) e sem navegação inferior', antes.semRolagemX && antes.colsCont === 5 && antes.navDisplay === 'none', JSON.stringify(antes));
     check('N1280b: botão ☰ Mais da barra abre a folha no desktop, com a conta e a diretoria', depois.aberta && depois.caixaVisivel && depois.quem.includes('Augusto Teste') && depois.diretoriaVisivel, JSON.stringify(depois));
     await page.screenshot({ path: path.join(CAP_DIR, 'teste-inicio-1280.png') });
     await page.close();
