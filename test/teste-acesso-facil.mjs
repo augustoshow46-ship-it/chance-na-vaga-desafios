@@ -41,7 +41,7 @@ check('página: bloco novo da tela final (enviado-confirmar)', pagina.includes('
 check('página: título do bloco "Não perca uma entrevista!"', pagina.includes('🔔 Não perca uma entrevista!'));
 check('página: botão WhatsApp com selo "em breve — Fase 2"', pagina.includes('id="btn-conf-whats"') && pagina.includes('em breve — Fase 2'));
 check('página: aviso do WhatsApp explica e oferece o SMS (não envia)', pagina.includes('id="conf-whats-aviso"') && pagina.includes('chega em breve'));
-check('página: botão SMS (fluxo real)', pagina.includes('id="btn-conf-sms"') && pagina.includes('Receber código por SMS'));
+check('página: botão SMS (fluxo real)', pagina.includes('id="btn-conf-sms"') && pagina.includes('Validar meu celular')); // ENVIO EXPRESS (29 dez): rótulo do print aprovado — era 'Receber código por SMS'
 check('página: botão "Confirmar mais tarde"', pagina.includes('id="btn-conf-depois"') && pagina.includes('Confirmar mais tarde'));
 check('página: rodapé "Confirmar mais tarde não cancela seu currículo."', pagina.includes('Confirmar mais tarde não cancela seu currículo.'));
 check('página: campo do código temporário aceita colar (one-time-code)', /id="conf-codigo"[^>]*autocomplete="one-time-code"/.test(pagina));
@@ -60,9 +60,9 @@ const painelHtml = readFileSync(new URL('../painel/index.html', import.meta.url)
 check('painel: cartão de validação no Início', painelHtml.includes('id="inicio-validacao-box"'));
 check('painel: três contadores (validados/pendentes/recebidos)', painelHtml.includes('id="val-validados"') && painelHtml.includes('id="val-pendentes"') && painelHtml.includes('id="val-recebidos"'));
 check('painel: barra de percentual', painelHtml.includes('id="val-barra"') && painelHtml.includes('desenharValidacao'));
-check('painel: VERSAO_PAINEL = 81.1', painelHtml.includes("var VERSAO_PAINEL = '81.1'"));
+check('painel: VERSAO_PAINEL = 82.0', painelHtml.includes("var VERSAO_PAINEL = '82.0'"));
 const versaoJson = JSON.parse(readFileSync(new URL('../painel/versao.json', import.meta.url), 'utf8'));
-check('painel: versao.json = 81.1', versaoJson.versao === '81.1', JSON.stringify(versaoJson));
+check('painel: versao.json = 82.0', versaoJson.versao === '82.0', JSON.stringify(versaoJson));
 
 // ---------- servidor + provedor falso ----------
 const enviados = new Map();
