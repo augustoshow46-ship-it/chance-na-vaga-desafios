@@ -107,6 +107,7 @@ const bloco = html.slice(iBloco, html.indexOf('</div>', iBloco));
 ok(bloco.includes('Compartilhar') && bloco.includes('Adicionar à Tela de Início'), 'P30: instrução do iPhone no bloco');
 ok(bloco.includes('Instalar aplicativo') && bloco.includes('Adicionar à tela inicial'), 'P31: instrução do Android no bloco');
 ok(!/notifica/i.test(bloco), 'P32: bloco NÃO promete notificação no ícone');
+ok(bloco.includes('Computador (Chrome ou Edge)') && bloco.includes('barra de endereços'), 'P32b: instrução do computador no bloco (checagem geral 29 dez 2026)');
 
 // ---------- 5) diff estrutural: nada de login/sessão mudou ----------
 ok(fs.existsSync(ANTES), 'P33: backup painel-ANTES.html da etapa existe');
