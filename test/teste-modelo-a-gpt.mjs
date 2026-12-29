@@ -76,7 +76,12 @@ const PAGINAS = [
   // JS do botão de instalar, o botão visível abaixo do envio e o
   // bloquinho de instalação dentro da Ajuda — só acréscimos, nenhum
   // id da base removido.
-  'icone-app-css', 'icone-app-js', 'btnInstalarApp', 'cardInstalarApp'] },
+  'icone-app-css', 'icone-app-js', 'btnInstalarApp', 'cardInstalarApp',
+  // CORREÇÃO DO CAMINHO DO ENVIO (29 dez 2026, ordem do Augusto):
+  // a AUTOATUALIZAÇÃO das páginas do candidato (espelho da Etapa
+  // 75 do painel) soma o script autoupdate-candidato-js no fim do
+  // corpo — estritamente aditivo, nenhum id removido.
+  'autoupdate-candidato-js'] },
   // Etapa 66 (26 dez 2026, tutorial dentro da ferramenta) — REMOVIDA
   // em 28 dez 2026 por ordem do Augusto ("tirar o tutorial em vídeo
   // do ar agora": o fluxo de validação vai mudar, projeto Acesso
@@ -112,7 +117,13 @@ const PAGINAS = [
   // entram na lista do participante; os 7 do cartão de validação do
   // painel (inicio-validacao-box, validacao-pilula, val-*) entram
   // na lista do painel, mais abaixo.
-  { nome: 'participante', antes: 'participante-ANTES-CORRECAO.html', depois: path.join(pacote, 'participante', 'index.html'), script: false, idsRemovidos: ['enviado-validacao'], idsNovos: ['enviado-confirmar', 'conf-botoes', 'btn-conf-whats', 'conf-whats-aviso', 'btn-conf-sms', 'btn-conf-depois', 'conf-sms-box', 'conf-codigo', 'btn-conf-confirmar', 'btn-conf-reenviar', 'conf-reenvio-msg', 'conf-erro', 'conf-ok', 'conf-depois-msg', 'bloco-reconfirmar', 'reconf-codigo', 'btn-reconf-enviar', 'btn-reconf-confirmar', 'reconf-envio-msg', 'erro-reconfirmar', 'env-cartao-unico', 'bloco-pendente', 'btn-pend-concordar', 'btn-pend-corrigir', 'btn-pend-desistir', 'btn-pend-desistir-area', 'pendente-area-msg', 'pendente-codigo', 'pendente-motivos', 'pendente-msg', 'pendente-prazo', 'tela-pendente', 'alerta-excesso-msg', 'bloco-alerta-excesso', 'btn-copiar-codigo', 'btn-excesso-deixar', 'btn-excesso-trocar', 'btn-whats-enviado', 'copiar-codigo-msg', 'env-vaga-link-info', 'enviado-rodape-whats', 'enviado-vinculo', 'enviado-whats-wrap', 'env-nove-box', 'env-nove-certo', 'env-nove-usar', 'env-nove-btn-num', 'btn-usar-sugerido', 'botao-voltar-css', 'botao-voltar-js', 'env-btn-voltar-topo', 'env-btn-voltar-fim', 'btn-voltar-passo2', 'btn-voltar-passo3', 'consulta-btn-voltar', 'resultado-btn-voltar', 'lista-recados'] },
+  { nome: 'participante', antes: 'participante-ANTES-CORRECAO.html', depois: path.join(pacote, 'participante', 'index.html'), script: false, idsRemovidos: ['enviado-validacao', 'env-passo1', 'abre-dicas-curriculo', 'bloco-dicas-curriculo', 'env-passo2', 'env-origem', 'env-area-vaga-busca', 'env-area-vaga', 'env-area-vaga-livre', 'env-area-vaga-livre-ok', 'env-banco-box', 'env-passo3', 'env-convite-com', 'env-anexar', 'abre-partic-convite', 'bloco-partic-convite', 'env-convite-sem', 'abre-convite-beneficios', 'bloco-convite-beneficios', 'env-convite-prazo', 'env-passo4', 'env-confere-celular'], funcoesRemovidas: ['atualizarConvite'], idsNovos: ['env-express', 'env-sugestoes', 'env-erro-nome', 'env-erro-area', 'env-pos-desafio', 'env-pos-desafio-ok', 'env-ajuda-maga', 'envio-express-css', 'tela-limpa-css', 'env-link-acompanhar', 'enviado-confirmar', 'conf-botoes', 'btn-conf-whats', 'conf-whats-aviso', 'btn-conf-sms', 'btn-conf-depois', 'conf-sms-box', 'conf-codigo', 'btn-conf-confirmar', 'btn-conf-reenviar', 'conf-reenvio-msg', 'conf-erro', 'conf-ok', 'conf-depois-msg', 'bloco-reconfirmar', 'reconf-codigo', 'btn-reconf-enviar', 'btn-reconf-confirmar', 'reconf-envio-msg', 'erro-reconfirmar', 'env-cartao-unico', 'bloco-pendente', 'btn-pend-concordar', 'btn-pend-corrigir', 'btn-pend-desistir', 'btn-pend-desistir-area', 'pendente-area-msg', 'pendente-codigo', 'pendente-motivos', 'pendente-msg', 'pendente-prazo', 'tela-pendente', 'alerta-excesso-msg', 'bloco-alerta-excesso', 'btn-copiar-codigo', 'btn-excesso-deixar', 'btn-excesso-trocar', 'btn-whats-enviado', 'copiar-codigo-msg', 'env-vaga-link-info', 'enviado-rodape-whats', 'enviado-vinculo', 'enviado-whats-wrap', 'env-nove-box', 'env-nove-certo', 'env-nove-usar', 'env-nove-btn-num', 'btn-usar-sugerido', 'botao-voltar-css', 'botao-voltar-js', 'btn-voltar-passo2', 'btn-voltar-passo3', 'consulta-btn-voltar', 'resultado-btn-voltar', 'lista-recados',
+  // CORREÇÃO DO CAMINHO DO ENVIO (29 dez 2026, ordem do Augusto):
+  // somam o script da AUTOATUALIZAÇÃO do candidato
+  // (autoupdate-candidato-js, espelho da Etapa 75) e a GUARDA DE
+  // ENTRADA independente (guarda-envio-js: ?ir=enviar sempre cai
+  // no formulário Express, mesmo se o script principal falhar).
+  'autoupdate-candidato-js', 'guarda-envio-js'] },
   // idsNovos do painel: os da reorganização (btn-pesquisar-tudo) + os
   // da Etapa 30 / item 24 (botão "📣 Anunciar Vaga", autorizado pelo
   // Augusto em 23 dez 2026): abas anunciar/meuspedidos/central, a
@@ -280,7 +291,7 @@ const TEXTOS_TRAVADOS = {
   // "Envie seu currículo por aqui" SAIU com aval dele — o texto
   // travado do envio passa a ser o do botão verde do topo.
   profissoes: ['Começar o desafio', 'Acompanhar minha candidatura', 'ENVIE SEU CURRÍCULO'],
-  participante: ['Enviar agora', 'Passo 1 — Anexe seu currículo', 'Passo 4 — Confira seu celular e conclua o envio', 'SEU CÓDIGO ÚNICO DO PARTICIPANTE'],
+  participante: ['ENVIAR MEU CURRÍCULO', 'SEU CÓDIGO ÚNICO DO PARTICIPANTE'], // ENVIO EXPRESS (29 dez): os textos dos 4 passos saíram com o desenho novo
   painel: ['Pelo código', 'Pelo celular', 'Pelo nome completo', 'Ver cartão completo', 'Consultar'],
 };
 
