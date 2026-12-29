@@ -178,7 +178,7 @@ const PAGINAS = [
     // inicio-painel-js, a busca unificada (busca-inicio e família),
     // o botão da Maga, os 4 contadores, a fila de trabalho e a
     // grade de módulos — estritamente aditivo, nenhum id removido.
-    'inicio-painel-css', 'inicio-painel-js', 'aba-inicio', 'aba-inicio-btn', 'inicio-busca-box', 'btn-maga-inicio', 'maga-inicio-aviso', 'busca-inicio', 'btn-busca-inicio', 'busca-inicio-status', 'busca-inicio-erro', 'inicio-cep-link', 'inicio-contadores', 'btn-cont-novos', 'cont-novos', 'btn-cont-analise', 'cont-analise', 'btn-cont-entrevistas', 'cont-entrevistas', 'btn-cont-pendencias', 'cont-pendencias', 'inicio-fila-box', 'fila-info', 'fila-ordem', 'fila-lista', 'fila-mais', 'inicio-modulos-box', 'inicio-grade', 'modulo-admin',
+    'inicio-painel-css', 'inicio-painel-js', 'aba-inicio', 'aba-inicio-btn', 'inicio-busca-box', 'btn-maga-inicio', 'maga-inicio-aviso', 'busca-inicio', 'btn-busca-inicio', 'busca-inicio-status', 'busca-inicio-erro', 'inicio-cep-link', 'inicio-contadores', 'btn-cont-novos', 'cont-novos', 'btn-cont-analise', 'cont-analise', 'btn-cont-entrevistas', 'cont-entrevistas', 'btn-cont-pendencias', 'cont-pendencias', 'inicio-fila-box', 'fila-info', 'fila-ordem', 'fila-lista', 'inicio-modulos-box', 'inicio-grade', 'modulo-admin',
     // ETAPA 64 (26 dez 2026, ordem do Augusto): o CARTÃO LEVE em
     // blocos + o RECADO AO CANDIDATO (Fase 2C) somam a camada
     // cartao-leve-css, o detalhe da conferência (conf-completa) e a
@@ -267,7 +267,12 @@ const PAGINAS = [
     // Etapa 80 (28 dez 2026, Acesso Fácil Fase 1): o cartão de
     // indicadores de validação de celular no Início, DEPOIS dos
     // blocos da abertura da Etapa 77 (a ordem não muda).
-    'inicio-validacao-box', 'validacao-pilula', 'val-validados', 'val-pendentes', 'val-recebidos', 'val-barra', 'val-texto'] },
+    'inicio-validacao-box', 'validacao-pilula', 'val-validados', 'val-pendentes', 'val-recebidos', 'val-barra', 'val-texto',
+    // Etapa 81 (29 dez 2026, ordem do Augusto): o script da
+    // paginação das listas e a caixa da lista do grupo da
+    // validação (quadrados tocáveis). O botão fila-mais SAIU
+    // (aposentado pela paginação, com aval dele).
+    'paginacao81-js', 'inicio-validacao-lista-box', 'val-lista-titulo', 'val-lista-pilula', 'val-lista', 'val-lista-voltar'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {
