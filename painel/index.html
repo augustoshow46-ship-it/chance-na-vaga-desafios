@@ -1057,6 +1057,30 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
         <button id="btn-maga-inicio" type="button">🎙️ Falar com a Maga</button>
         <p id="maga-inicio-aviso" class="muted escondido" style="margin:0"></p>
       </div>
+      <!-- ETAPA 80 — ACESSO FÁCIL, FASE 1 (28 dez 2026):
+           indicadores de VALIDAÇÃO DE CELULAR (bloco validacao da
+           ação resumoInicio), DEPOIS dos blocos da abertura da
+           Etapa 77 (a ordem sagrada da abertura não muda). Só
+           números reais do campo celularValidado dos registros:
+           recebidos (pela ferramenta), validados, pendentes e o
+           percentual. "Falhas de entrega do código" ficou FORA: a
+           integração com a Infobip não guarda relatório de
+           entrega (DLR) — sem dado real, nada é inventado. -->
+      <div class="cartao" id="inicio-validacao-box">
+        <div class="fila-topo">
+          <h2>📱 Validação de celular</h2>
+          <span class="fila-pilula escondido" id="validacao-pilula"></span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+          <div style="flex:1 1 90px;background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:10px 12px;text-align:center"><div style="font-size:24px;font-weight:900" id="val-validados">–</div><div class="muted" style="font-size:13px">🟢 Celulares validados</div></div>
+          <div style="flex:1 1 90px;background:#fdf6e0;border:1px solid #ecd27f;border-radius:12px;padding:10px 12px;text-align:center"><div style="font-size:24px;font-weight:900" id="val-pendentes">–</div><div class="muted" style="font-size:13px">🟡 Validação pendente</div></div>
+          <div style="flex:1 1 90px;background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:10px 12px;text-align:center"><div style="font-size:24px;font-weight:900" id="val-recebidos">–</div><div class="muted" style="font-size:13px">🔵 Currículos recebidos</div></div>
+        </div>
+        <div style="margin-top:10px">
+          <div style="background:#e6ecf5;border-radius:999px;height:12px;overflow:hidden"><div id="val-barra" style="background:#1d9e57;height:100%;width:0%"></div></div>
+          <p class="muted" style="margin:6px 0 0;font-size:13px" id="val-texto">Carregando…</p>
+        </div>
+      </div>
       <!-- ETAPA 68 — BUSCA COMBINADA "PERTO DA VAGA" (ordem do
            Augusto em 27 dez 2026, Missão 1): CEP da vaga + distância
            máxima + cargo/profissão, tudo junto numa busca só, logo
@@ -5192,6 +5216,7 @@ $('an-conf-outra').addEventListener('click', () => {
         animarContador(el('cont-analise'), c.emAnalise);
         animarContador(el('cont-entrevistas'), c.entrevistas);
         animarContador(el('cont-pendencias'), c.pendencias);
+        desenharValidacao(r && r.validacao);
         desenharGrafico(r && r.serieSemana);
         fila = Array.isArray(r.fila) ? r.fila.slice() : [];
         if (ordem === 'recentes') fila.reverse();
@@ -5201,6 +5226,31 @@ $('an-conf-outra').addEventListener('click', () => {
       } catch (e) {
         var fl = el('fila-lista');
         if (fl) fl.innerHTML = '<p class="muted">Não consegui carregar o resumo agora — toque na aba 🏠 Início de novo para tentar outra vez.</p>';
+      }
+    }
+
+    // ETAPA 80 — indicadores de validação (bloco validacao do
+    // resumoInicio). Sem o bloco na resposta (servidor antigo),
+    // os cartões ficam com o traço — número nenhum é inventado.
+    function desenharValidacao(v) {
+      var box = el('inicio-validacao-box');
+      if (!box) return;
+      var pilula = el('validacao-pilula');
+      if (!v) {
+        el('val-texto').textContent = 'Indicadores indisponíveis agora.';
+        if (pilula) pilula.classList.add('escondido');
+        return;
+      }
+      el('val-validados').textContent = v.validados;
+      el('val-pendentes').textContent = v.pendentes;
+      el('val-recebidos').textContent = v.recebidos;
+      el('val-barra').style.width = (v.percentual || 0) + '%';
+      var txt = (v.percentual || 0) + '% dos currículos com situação conhecida estão com o celular validado.';
+      if (v.semInfo) txt += ' ' + v.semInfo + (v.semInfo === 1 ? ' registro antigo' : ' registros antigos') + ' sem essa informação.';
+      el('val-texto').textContent = txt;
+      if (pilula) {
+        pilula.textContent = (v.percentual || 0) + '% validados';
+        pilula.classList.remove('escondido');
       }
     }
 
@@ -6266,7 +6316,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '79.1';
+  var VERSAO_PAINEL = '80.1';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
