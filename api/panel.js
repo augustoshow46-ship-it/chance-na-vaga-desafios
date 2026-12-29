@@ -1012,6 +1012,14 @@ async function kvCmd(args) {
       for (const m of args.slice(2)) if (it.members.delete(String(m))) n++;
       return n;
     }
+    // ETAPA 82: SCARD no KV local (só o substituto de desenvolvimento/
+    // testes — em produção quem responde é o Upstash, que já tem o
+    // comando). Usado pela contagem de importados do resumoInicio.
+    if (cmd === 'SCARD') {
+      const it = localKv.get(key);
+      if (!it || !it.__set) return 0;
+      return it.members.size;
+    }
     throw new Error(`KV local: comando não suportado ${cmd}`);
   }
   throw new Error('KV não configurado: conecte um KV Store ao projeto na Vercel (KV_REST_API_URL/KV_REST_API_TOKEN).');
@@ -4456,9 +4464,21 @@ module.exports = async (req, res) => {
         }
         const valBasePercentual = valValidados + valPendentes;
         const valPercentual = valBasePercentual ? Math.round((valValidados / valBasePercentual) * 100) : 0;
+        // ETAPA 82 — 5º INDICADOR DA INÍCIO: total de currículos
+        // IMPORTADOS (campo NOVO `importados` em contadores,
+        // ESTRITAMENTE ADITIVO — nenhum campo existente muda). É o
+        // MESMO universo da aba Importados: listCurriculosImportados
+        // conta as metas da coleção panel:cvimp e contadoresDeMetas
+        // devolve metas.length. Aqui a contagem é a cardinalidade do
+        // índice da coleção porque índice e metas nascem e morrem
+        // juntos (salvarNaColecao SADD / apagarDaColecao SREM) — o
+        // número é o mesmo sem carregar milhares de metas a cada
+        // reconsulta de 60s da Início. O quadrado Importados da
+        // Início mostra este total e o toque abre a aba de sempre.
+        const importadosIni = Number(await kvCmd(['SCARD', 'panel:cvimp:index'])) || 0;
         return send(200, {
           ok: true,
-          contadores: { novos: novosIni, emAnalise: emAnaliseIni, entrevistas: entrevistasIni, pendencias: pendenciasIni },
+          contadores: { novos: novosIni, emAnalise: emAnaliseIni, entrevistas: entrevistasIni, pendencias: pendenciasIni, importados: importadosIni },
           validacao: { recebidos: valRecebidos, validados: valValidados, pendentes: valPendentes, semInfo: valSemInfo, percentual: valPercentual },
           serieSemana: {
             dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
