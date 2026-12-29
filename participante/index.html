@@ -336,13 +336,11 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
           <label class="cv-opcao" for="env-dest-vaga">
             <input type="checkbox" id="env-dest-vaga" />
             <span><strong>💼 Uma vaga</strong>
-              <span class="muted pequeno" style="display:block;font-weight:400">Para a vaga que você está se candidatando.</span>
               <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
           </label>
           <label class="cv-opcao" for="env-dest-banco">
             <input type="checkbox" id="env-dest-banco" />
             <span><strong>🏦 Banco de Oportunidades</strong>
-              <span class="muted pequeno" style="display:block;font-weight:400">Seu currículo fica guardado para as empresas parceiras chamarem você.</span>
               <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
           </label>
         </div>
@@ -370,6 +368,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     <div class="express-barra">
       <div id="env-status-concluir"></div>
       <button id="env-btn-concluir" class="verde" type="button">✅ ENVIAR MEU CURRÍCULO</button>
+      <p class="muted pequeno" style="text-align:center;margin:8px 0 0">Seus dados serão usados para oportunidades de emprego.</p>
     </div>
     <p style="margin:14px 0 2px"><button id="env-ajuda-maga" type="button">🎙️ Preciso de ajuda? Fale com a Maga</button></p>
     <a id="env-link-acompanhar" href="/participante/">Já enviou? Acompanhe sua candidatura</a>
@@ -3105,7 +3104,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.1';
+  var VERSAO_CANDIDATO = '1.2';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
