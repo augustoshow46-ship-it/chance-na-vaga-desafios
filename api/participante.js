@@ -629,17 +629,44 @@ function sugestoesDoCurriculo(dados, textoBusca) {
   const cels = Array.isArray(d.celulares)
     ? [...new Set(d.celulares.map((c) => soDigitos(c)).filter(Boolean))]
     : [];
-  if (cels.length === 1) {
-    const c = cels[0];
-    if (c.length >= 10 && c.length <= 11 && dddExiste(c) && !correcaoNoveAMais(c)) out.celular = c;
+  const validos = cels.filter((c) => c.length >= 10 && c.length <= 11 && dddExiste(c) && !correcaoNoveAMais(c));
+  if (validos.length === 1) {
+    out.celular = validos[0];
+  } else if (validos.length > 1) {
+    // DOIS OU MAIS NÚMEROS (Augusto, 29 dez 2026, 11:58): nunca
+    // deixar o campo em branco por haver dois — a página mostra
+    // todos como opções tocáveis e o candidato escolhe o dele.
+    out.celulares = validos.slice(0, 3);
   }
   const texto = String(textoBusca || '');
-  if (texto && /(^|\s)(objetivo|cargo desejado)\s*:/i.test(texto)) {
+  const daFamilia = (alvo) => (alvo && alvo.familia && score.AREA_EXIBICAO[alvo.familia])
+    ? score.AREA_EXIBICAO[alvo.familia] : '';
+  if (texto) {
     try {
-      const alvo = score.alvoDoTextoObjetivo(texto);
-      if (alvo && alvo.familia && score.AREA_EXIBICAO[alvo.familia]) {
-        out.profissao = score.AREA_EXIBICAO[alvo.familia];
+      // 1) Objetivo escrito ("Objetivo: ..." / "Cargo desejado: ...").
+      if (/(^|\s)(objetivo|cargo desejado)\s*:/i.test(texto)) {
+        out.profissao = daFamilia(score.alvoDoTextoObjetivo(texto)) || out.profissao;
       }
+      // 2) EXPERIÊNCIA MAIS RECENTE (Augusto, 29 dez 2026, 11:58):
+      // o cargo do emprego mais recente diz a profissão atual —
+      // procura a família no trecho da seção de experiência.
+      if (!out.profissao) {
+        const mExp = texto.match(/(^|\n)\s*(experi[eê]ncia|hist[óo]rico profissional|atua[çc][ãa]o profissional)/i);
+        if (mExp) {
+          let trecho = texto.slice(mExp.index, mExp.index + 600);
+          const corte = trecho.slice(24).search(/\n\s*(forma[çc][ãa]o|educa[çc][ãa]o|escolaridade|cursos|habilidades|compet[êe]ncias|idiomas|resumo|objetivo)\b/i);
+          if (corte >= 0) trecho = trecho.slice(0, corte + 24);
+          out.profissao = daFamilia(score.alvoDoTextoObjetivo(`Objetivo: ${trecho}`)) || out.profissao;
+        }
+      }
+      // 3) TÍTULO/CARGO DO TOPO (Augusto, 29 dez 2026, 11:58): sem
+      // objetivo nem experiência, a família é procurada nas
+      // primeiras linhas (alvoDoTextoObjetivo cai para os
+      // primeiros 300 caracteres quando não há "objetivo:").
+      if (!out.profissao) {
+        out.profissao = daFamilia(score.alvoDoTextoObjetivo(texto.slice(0, 1200))) || out.profissao;
+      }
+      if (!out.profissao) delete out.profissao;
     } catch { /* sem sugestão de profissão */ }
   }
   return Object.keys(out).length ? out : null;
