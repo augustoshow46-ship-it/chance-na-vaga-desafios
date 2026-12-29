@@ -16,7 +16,8 @@
 //   consulta, recuperação de código ou exclusão, a pessoa CONFIRMA A POSSE do
 //   número: pedimos um Código de Validação de Acesso de 6 dígitos enviado ao celular
 //   (hash guardado no KV, validade de 10 min, no máximo 3 tentativas) e a
-//   confirmação abre uma sessão curta (30 min) amarrada àquele celular.
+//   confirmação abre uma sessão de 30 dias (Acesso Fácil, 28 dez
+//   2026) amarrada àquele celular; ação sensível pede reconfirmação.
 // - O ENVIO do código passa por um provedor configurável por variável de
 //   ambiente (CONFIRM_WEBHOOK_URL, com CONFIRM_WEBHOOK_TOKEN opcional): um
 //   webhook que recebe {celular, codigo} e dispara o SMS/WhatsApp. SEM
@@ -47,14 +48,22 @@ const emitirCodigoUnico = require('./codigo.js').emitirCodigo;
 const CONFIRM_TTL_S = 10 * 60;
 const CONFIRM_MAX_TENTATIVAS = 3;
 const CONFIRM_RL_S = 60;
-// SESSÃO DE 24 HORAS (ideia do Fábio, aprovada pelo Augusto em
-// 22 dez 2026, 08:45 — o item do custo): depois que a pessoa valida
-// o celular com o Código de Validação de Acesso, a sessão dela vale
-// por 24 HORAS enquanto ela não clicar em Sair — a página guarda a
-// sessão no aparelho (localStorage) e ela entra direto ao reabrir,
-// sem novo SMS. Sem limite de acessos dentro das 24h. Os limites de
-// REENVIO de código (anti-abuso) continuam os mesmos.
-const SESSAO_TTL_S = 24 * 3600;
+// SESSÃO DE 30 DIAS (ACESSO FÁCIL — Fase 1, aprovada pelo Augusto
+// em 28 dez 2026; antes eram 24 HORAS, desenho de 22 dez 2026):
+// depois que a pessoa valida o celular com o Código de Validação
+// de Acesso, a sessão dela vale por 30 DIAS enquanto ela não
+// clicar em Sair — a página guarda a sessão no aparelho
+// (localStorage + cookie) e ela entra direto ao reabrir, sem novo
+// SMS. Sem limite de acessos dentro dos 30 dias. Os limites de
+// REENVIO de código (anti-abuso) continuam os mesmos. AÇÕES
+// SENSÍVEIS (excluir os dados, a principal) exigem RECONFIRMAÇÃO:
+// um Código de Validação novo, mesmo com a sessão viva — ver
+// RECONFIRM_TTL_MS e a finalidade 'reconfirmar' do confirmarCodigo.
+const SESSAO_TTL_S = 30 * 24 * 3600;
+// Janela de frescor da prova de posse para ação sensível: a sessão
+// recém-criada (validação feita agora) ou reconfirmada há menos
+// de 10 minutos libera a ação; sessão antiga precisa reconfirmar.
+const RECONFIRM_TTL_MS = 10 * 60 * 1000;
 
 // FLUXO NOVO DE ENVIO (22 dez 2026, desenho aprovado pelo Augusto):
 // o currículo é anexado PRIMEIRO, como arquivo ESTAGIADO temporário
@@ -1124,7 +1133,15 @@ module.exports = async (req, res) => {
 
     // --- passo 1 da confirmação: gerar e ENVIAR o código ao celular
     if (action === 'solicitarConfirmacao') {
-      const cel = soDigitos(body.celular);
+      // ACESSO FÁCIL (28 dez 2026): na RECONFIRMAÇÃO de ação
+      // sensível, a página pode vir SEM o celular — quem manda é a
+      // sessão viva (o número é o da sessão, lido no servidor; a
+      // página nunca precisa expor nem redigitar o número).
+      let cel = soDigitos(body.celular);
+      if (!cel && body.token) {
+        const sessRef = await kvGetJson(`part:session:${String(body.token)}`, null);
+        if (sessRef && sessRef.celular) cel = soDigitos(sessRef.celular);
+      }
       if (cel.length < 10 || cel.length > 11) {
         return send(400, { error: ERRO_FORMATO_CELULAR });
       }
@@ -1172,7 +1189,14 @@ module.exports = async (req, res) => {
 
     // --- passo 2 da confirmação: conferir o código e abrir a sessão curta
     if (action === 'confirmarCodigo') {
-      const cel = soDigitos(body.celular);
+      // ACESSO FÁCIL (28 dez 2026): na RECONFIRMAÇÃO, a página pode
+      // vir sem o celular — o número é o da sessão viva (mesma
+      // resolução do solicitarConfirmacao).
+      let cel = soDigitos(body.celular);
+      if (!cel && body.token) {
+        const sessRef = await kvGetJson(`part:session:${String(body.token)}`, null);
+        if (sessRef && sessRef.celular) cel = soDigitos(sessRef.celular);
+      }
       const digitado = String(body.codigo || '').replace(/\D/g, '');
       if (!/^\d{6}$/.test(digitado)) {
         return send(400, { error: 'Digite o código de 6 dígitos que chegou no seu celular.' });
@@ -1212,6 +1236,21 @@ module.exports = async (req, res) => {
       // Confirmação concluída: libera o celular para pedir um código novo no
       // futuro (o limite de 1/min só segura pedidos NÃO concluídos).
       await kvCmd(['DEL', `part:confirm:rl:${chaveCel}`]);
+      // ACESSO FÁCIL (28 dez 2026) — RECONFIRMAÇÃO de ação sensível:
+      // a página pede um código NOVO com a sessão viva (finalidade
+      // 'reconfirmar' + o token da sessão). Conferido o código, a
+      // sessão ganha o carimbo reconfirmadoEm (a prova de posse fica
+      // "fresca" por RECONFIRM_TTL_MS) e o MESMO token continua —
+      // nenhuma sessão nova nasce. Sem sessão válida DAQUELE
+      // celular, cai no fluxo normal de abrir sessão nova.
+      if (body.finalidade === 'reconfirmar' && body.token) {
+        const sessRef = await kvGetJson(`part:session:${String(body.token)}`, null);
+        if (sessRef && soDigitos(sessRef.celular) === cel) {
+          sessRef.reconfirmadoEm = now();
+          await kvSetJson(`part:session:${String(body.token)}`, sessRef, SESSAO_TTL_S);
+          return send(200, { ok: true, token: String(body.token), reconfirmado: true, validadeMin: SESSAO_TTL_S / 60 });
+        }
+      }
       const token = crypto.randomBytes(32).toString('hex');
       await kvSetJson(`part:session:${token}`, { celular: cel, criadoEm: now() }, SESSAO_TTL_S);
       return send(200, { ok: true, token, validadeMin: SESSAO_TTL_S / 60 });
@@ -2224,6 +2263,19 @@ module.exports = async (req, res) => {
         if (body.confirmar !== true) {
           return send(400, { error: 'Para excluir, é preciso confirmar a exclusão.' });
         }
+        // ACESSO FÁCIL (28 dez 2026) — RECONFIRMAÇÃO obrigatória:
+        // com a sessão valendo 30 dias, excluir exige prova de posse
+        // FRESCA (sessão criada ou reconfirmada há menos de
+        // RECONFIRM_TTL_MS). Sessão antiga volta com
+        // precisaReconfirmar e a página pede um código novo — a
+        // exclusão em si (excluirDefinitivo) não muda em nada.
+        const posseFresca = Boolean(sessao) && (
+          Date.parse(sessao.reconfirmadoEm || '') > Date.now() - RECONFIRM_TTL_MS
+          || Date.parse(sessao.criadoEm || '') > Date.now() - RECONFIRM_TTL_MS
+        );
+        if (!posseFresca) {
+          return send(401, { error: 'Para excluir, confirme que o celular é seu: peça um código novo e digite aqui — é rapidinho e protege os seus dados.', precisaReconfirmar: true });
+        }
         const resumo = await excluirDefinitivo(p, body.stagedToken);
         // A sessão morre junto com os dados.
         await kvCmd(['DEL', `part:session:${sessToken}`]);
@@ -2251,6 +2303,10 @@ module.exports.celularBateTolerante = celularBateTolerante;
 module.exports.correcaoNoveAMais = correcaoNoveAMais;
 module.exports.STAGE_TTL_S = STAGE_TTL_S;
 module.exports.RESULT_TTL_S = RESULT_TTL_S;
+// ACESSO FÁCIL (28 dez 2026): constantes da sessão de 30 dias e da
+// reconfirmação, expostas para a bateria de testes.
+module.exports.SESSAO_TTL_S = SESSAO_TTL_S;
+module.exports.RECONFIRM_TTL_MS = RECONFIRM_TTL_MS;
 module.exports.ORIGENS_VAGA = ORIGENS_VAGA;
 module.exports.resumoEstagiado = resumoEstagiado;
 // ETAPA 40 (só para a bateria de testes): acesso às peças do pendente.
