@@ -229,7 +229,7 @@ try {
       };
     });
     check('N1: contadores exatos (12/1/2/1)', JSON.stringify(info.cont) === JSON.stringify(['12', '1', '2', '1']), info.cont.join('/'));
-    check('N2-E77: gráfico de LINHAS com 14 pontos e a série real [4,6,3,5,2,1,0] no contêiner', info.pontos === 14 && info.rec === '4,6,3,5,2,1,0', `pontos=${info.pontos} rec=${info.rec}`);
+    check('N2-E77: gráfico de LINHAS com 21 pontos (3 linhas desde a Etapa 83) e a série real [4,6,3,5,2,1,0] no contêiner', info.pontos === 21 && info.rec === '4,6,3,5,2,1,0', `pontos=${info.pontos} rec=${info.rec}`);
     check('N3-E77: avançaram [1,2,0,3,1,0,0] e caminho SUAVE (curvas) desenhado', info.av === '1,2,0,3,1,0,0' && info.linhaRec.tam > 100 && info.linhaRec.suave, `av=${info.av} d=${info.linhaRec.tam}`);
     check('N4: "Atualizado às" + semana no cartão do gráfico', /Atualizado às \d{2}:\d{2}/.test(info.atualizado) && info.semana === '28/12 a 03/01', `${info.atualizado} · ${info.semana}`);
     check('N5: navegação inferior visível no celular com o Início aberto', info.navDisplay === 'grid' && info.navLigado);
