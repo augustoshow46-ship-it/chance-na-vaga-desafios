@@ -1533,6 +1533,7 @@
           <p>Você pode guardar o Chance na Vaga na tela inicial do celular, como um aplicativo: depois é só tocar no ícone da Maga para entrar direto, <strong>sem digitar o endereço</strong>.</p>
           <p><strong>📱 No Android (pelo Chrome):</strong> toque no menu <strong>⋮</strong> (os três pontinhos no alto do navegador) e depois em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>. Confirme: o ícone aparece na sua tela.</p>
           <p><strong>🍎 No iPhone (pelo Safari):</strong> toque no botão <strong>Compartilhar</strong> (o quadradinho com a setinha para cima) e depois em <strong>“Adicionar à Tela de Início”</strong>. Confirme: o ícone aparece na sua tela.</p>
+          <p><strong>💻 No computador (Chrome ou Edge):</strong> clique no <strong>ícone de instalar</strong> na barra de endereços, no alto do navegador — ou abra o menu <strong>⋮</strong> e toque em <strong>“Instalar aplicativo”</strong> ou <strong>“Instalar página como app”</strong>. O Chance na Vaga vira um programa no seu computador.</p>
           <p class="hint">É grátis e não ocupa quase nada do celular: é a própria página, guardada como um atalho bonito.</p>
         </div>
 <footer class="note"><button type="button" class="fold-head" id="btnFoldSobre" aria-expanded="false"><span>👉 Sobre este conteúdo</span><span class="fold-arrow">▾ toque para abrir</span></button><div class="fold-body hidden" id="foldSobre">Conteúdo educativo sobre carreira, com base em boas práticas de recrutamento e no relatório Future of Jobs 2025, do Fórum Econômico Mundial.<br />✅ <strong>Passatempo:</strong> sem aposta, sem dinheiro — só diversão e conhecimento para sua carreira.<br /><span class="nota-garantia">Participar do desafio é um treino de preparação: não é garantia de vaga nem de entrevista.</span></div></footer>
@@ -4786,11 +4787,27 @@
         if (c.userChoice && c.userChoice.then) c.userChoice.then(function () {}, function () {});
         return;
       }
+      // CHECAGEM GERAL (29 dez 2026): com uma janela de cartão aberta,
+      // o #v4Gerais (onde mora a Ajuda) fica escondido — o toque no
+      // Instalar abria a Ajuda no escuro e NADA aparecia (o "botão sem
+      // efeito" do print do Augusto, com o Acompanhar aberto). Fecha a
+      // janela aberta pelo próprio cartão (o mesmo caminho do botão
+      // Voltar) ANTES de abrir a Ajuda, e espera um pouco mais pra
+      // rolar até o bloquinho.
+      var espera = 80;
+      var expansao = document.getElementById('v2Expansao');
+      if (expansao && !expansao.hidden) {
+        var cartaoAberto = document.querySelector('[data-v2-cartao][aria-expanded="true"]');
+        var recolher = document.querySelector('[data-v2-recolher]');
+        if (cartaoAberto) cartaoAberto.click();
+        else if (recolher) recolher.click();
+        espera = 450;
+      }
       var ajuda = document.getElementById('v4Ajuda');
       var btnAjuda = document.getElementById('v4BtnAjuda');
       if (ajuda && ajuda.hidden && btnAjuda) btnAjuda.click();
       var bloco = document.getElementById('cardInstalarApp');
-      if (bloco) setTimeout(function () { bloco.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80);
+      if (bloco) setTimeout(function () { bloco.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, espera);
     });
   })();
   </script>
