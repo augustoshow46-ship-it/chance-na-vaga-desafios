@@ -28,8 +28,8 @@ function check(nome, cond, extra = '') {
 }
 
 /* ================= ESTÁTICO ================= */
-check('E1: versão 82.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '82.0'") && JSON.parse(versaoJson).versao === '82.0');
+check('E1: versão 83.0 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '83.0'") && JSON.parse(versaoJson).versao === '83.0');
 const iRec = html.indexOf('graf-linha-rec');
 const iAv = html.indexOf('graf-linha-av');
 check('E2: azul (3.5px) desenhada ANTES da verde (2.5px) no SVG',
@@ -95,8 +95,8 @@ try {
     g0.rec === '4,0,0,0,0,0,0' && g0.av === '4,0,0,0,0,0,0', `rec=${g0.rec} av=${g0.av}`);
   check('N2: espessuras no DOM — azul 3.5, verde 2.5', g0.wRec === '3.5' && g0.wAv === '2.5', `rec=${g0.wRec} av=${g0.wAv}`);
   check('N3: pontos da azul maiores que os da verde (médias dos raios)',
-    g0.raios.length === 14 &&
-    (g0.raios.slice(0, 7).reduce((a, b) => a + b, 0) / 7) > (g0.raios.slice(7).reduce((a, b) => a + b, 0) / 7),
+    g0.raios.length === 21 &&
+    (g0.raios.slice(0, 7).reduce((a, b) => a + b, 0) / 7) > (g0.raios.slice(7, 14).reduce((a, b) => a + b, 0) / 7),
     JSON.stringify(g0.raios));
   const separadas = amostras.filter((g) => g.dRec !== g.dAv).length;
   check('N4: com valores IGUAIS, as linhas estão SEPARADAS na maior parte do ciclo (≥4 de 5 amostras)',
