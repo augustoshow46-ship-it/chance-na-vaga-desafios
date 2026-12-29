@@ -508,6 +508,7 @@
       <footer class="rodape">
         <div class="endereco">desafios.chancenavaga.com.br</div>
         <p class="nota-rodape">Chance na Vaga — envio de currículo sempre gratuito.</p>
+        <p class="nota-rodape"><a class="selo-atualizado" href="/atualizacoes">Atualizado em 29/12/2026 — ver atualizações</a></p>
       </footer>
     </main>
 
@@ -623,6 +624,20 @@
     return false;
   }
 
+  function preencherSelo(dataIso) {
+    // Selo "Atualizado em <data>" do rodapé: a data vem do próprio
+    // arquivo de versão, então o selo mostra a atualização que
+    // está no ar de verdade; o selo é um link para /atualizacoes.
+    try {
+      if (!dataIso) return;
+      var d = new Date(dataIso);
+      if (isNaN(d.getTime())) return;
+      var txt = 'Atualizado em ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' — ver atualizações';
+      var selos = document.querySelectorAll('.selo-atualizado');
+      for (var i = 0; i < selos.length; i++) selos[i].textContent = txt;
+    } catch (e) { /* sem data válida, o selo mantém o texto da página */ }
+  }
+
   function avisoAtualizando() {
     if (document.getElementById('autoupdate-aviso')) return;
     var d = document.createElement('div');
@@ -640,7 +655,9 @@
     return fetch('/versao-candidato.json', opcoes)
       .then(function (r) { if (timer) clearTimeout(timer); return r.ok ? r.json() : null; })
       .then(function (dados) {
-        if (!dados || !dados.versao || String(dados.versao) === VERSAO_CANDIDATO) return;
+        if (!dados) return;
+        preencherSelo(dados.data);
+        if (!dados.versao || String(dados.versao) === VERSAO_CANDIDATO) return;
         var agora = Date.now();
         var ultima = 0;
         try { ultima = Number(sessionStorage.getItem(CHAVE_TENTATIVA) || 0) || 0; } catch (e) {}
