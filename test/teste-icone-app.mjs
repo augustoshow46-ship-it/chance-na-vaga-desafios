@@ -104,6 +104,7 @@ ok(bloco.includes('Deixe o Chance na Vaga na tela do seu celular'), 'I29: títul
 ok(bloco.includes('Instalar aplicativo') && bloco.includes('Adicionar à tela inicial'), 'I30: passo a passo do Android no bloquinho');
 ok(bloco.includes('Compartilhar') && bloco.includes('Adicionar à Tela de Início'), 'I31: passo a passo do iPhone no bloquinho');
 ok(!/notifica/i.test(bloco), 'I32: bloquinho NÃO promete notificação no ícone');
+ok(bloco.includes('No computador (Chrome ou Edge)') && bloco.includes('barra de endereços'), 'I32b: instrução do computador no bloquinho (checagem geral 29 dez 2026)');
 
 // ---------- 6) script ----------
 ok(html.includes('<script id="icone-app-js">'), 'I33: script do botão presente');
@@ -139,6 +140,45 @@ try {
   ok(fallback.ajudaAberta && fallback.blocoExiste, 'I39: toque sem prompt nativo abre a Ajuda com o bloquinho');
   const semRolagem = await page.evaluate(() => document.documentElement.scrollWidth <= 390 + 1);
   ok(semRolagem, 'I40: página sem rolagem lateral em 390px');
+
+  // ---------- 8) CHECAGEM GERAL 29 dez 2026: janela de cartão aberta ----------
+  // Com um cartão aberto (o print do Augusto, com o Acompanhar aberto),
+  // o #v4Gerais fica escondido e o toque no Instalar não mostrava NADA.
+  // Agora o toque fecha a janela pelo próprio cartão e abre a Ajuda
+  // com o bloquinho VISÍVEL.
+  await page.evaluate(() => {
+    const ajuda = document.getElementById('v4Ajuda');
+    if (ajuda && !ajuda.hidden) document.getElementById('v4BtnAjuda').click();
+    window.scrollTo(0, 0);
+  });
+  await esperar(300);
+  await page.evaluate(() => {
+    const c = document.querySelector('[data-v2-cartao="candidaturas"]') || document.querySelector('[data-v2-cartao]');
+    if (c) c.click();
+  });
+  await esperar(500);
+  const expansaoAberta = await page.evaluate(() => {
+    const e = document.getElementById('v2Expansao');
+    return !!e && !e.hidden;
+  });
+  ok(expansaoAberta, 'I41: janela de cartão aberta para o cenário do defeito');
+  await page.evaluate(() => document.getElementById('btnInstalarApp').scrollIntoView({ block: 'center' }));
+  await esperar(300);
+  await page.click('#btnInstalarApp');
+  await esperar(1200);
+  const visivelComJanela = await page.evaluate(() => {
+    const el = document.getElementById('cardInstalarApp');
+    if (!el) return false;
+    let no = el;
+    while (no && no !== document.body) {
+      if (no.hidden) return false;
+      const cs = getComputedStyle(no);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      no = no.parentElement;
+    }
+    return el.getBoundingClientRect().height > 0;
+  });
+  ok(visivelComJanela, 'I42: com a janela aberta, o toque no Instalar mostra o bloquinho (defeito de 29 dez corrigido)');
 } finally {
   await browser.close();
 }
