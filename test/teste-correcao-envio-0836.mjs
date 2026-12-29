@@ -13,6 +13,15 @@
 //      Foto/leitura incerta → conclui sem alerta (trava de certeza).
 //      Divergência simples (só DDD) → não bloqueia no envio.
 //      E o botão de concluir NUNCA fica sem resposta visual.
+//      ⚠️ ETAPA 40 (23 dez 2026, ordem do Augusto das 18:12–18:38,
+//      implantação 20:07) MUDOU O ITEM 2: o TELEFONE não é mais
+//      conferido no envio — divergência de celular NÃO barra mais o
+//      concluirEnvio (quem barra é o dado pessoal em EXCESSO, que
+//      vira PENDENTE; ver teste-pendente-validacao.mjs). A
+//      divergência de celular é tratada na VOLTA
+//      (conferirAntesDoCodigo + conferência pós-validação). Os
+//      blocos S/P/M2 abaixo foram adaptados pra essa ordem nova; os
+//      itens 1 (código gigante) e 3 (destino marcado) seguem iguais.
 //   3) O DESTINO tem que ficar MARCADO NA HORA do toque (borda verde
 //      + selo "✅ SUA ESCOLHA" + linha-resumo) — os dois juntos.
 // API real (KV em memória, provedor falso) + página real no
@@ -127,7 +136,19 @@ function check(nome, cond, extra = '') {
 }
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* ================= API — divergência CERTA no envio ================= */
+/* ============ API — baixarEstagiado (a pessoa confere o arquivo) ==== */
+{
+  const staged = await estagiar('cv-divergente.pdf', pdfFake(CV_DIVERGENTE));
+  let r = await area('estagiadoResumo', { stagedToken: staged });
+  check('S3 o anexo estagiado tem resumo (nada se perdeu)', r.status === 200, `status=${r.status}`);
+  r = await area('baixarEstagiado', { stagedToken: staged });
+  check('S4 baixarEstagiado devolve o arquivo exato da pessoa (pra ela conferir o número)',
+    r.status === 200 && r.data.mime === 'application/pdf' && Buffer.from(r.data.arquivoBase64 || '', 'base64').equals(pdfFake(CV_DIVERGENTE)), `status=${r.status}`);
+  r = await area('baixarEstagiado', { stagedToken: 'a'.repeat(64) });
+  check('S5 baixarEstagiado com token inexistente → 404', r.status === 404, `status=${r.status}`);
+}
+
+/* ===== API — divergência CERTA de celular NÃO barra mais (Etapa 40) = */
 const CEL_ERRADO = '11911112222';   // digita este…
 const CEL_DO_CV = '11900001111';    // …mas o CV tem este dentro
 {
@@ -137,22 +158,22 @@ const CEL_DO_CV = '11900001111';    // …mas o CV tem este dentro
   check('preparação: resultado registrado gera token', rr.status === 200 && /^[0-9a-f]{64}$/.test(resTok || ''));
 
   let r = await area('concluirEnvio', { stagedToken: staged, celular: CEL_ERRADO, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } }, resultadoTokens: [resTok], resultadoToken: resTok });
-  check('S1 divergência CERTA no envio → 409 (não conclui)', r.status === 409, `status=${r.status} ${JSON.stringify(r.data)}`);
-  check('S2 409 traz divergenciaCelular + nome do arquivo + final 1111',
-    r.data.divergenciaCelular === true && r.data.nomeArquivo === 'cv-divergente.pdf' && r.data.finalNumero === '1111', JSON.stringify(r.data));
-  r = await area('estagiadoResumo', { stagedToken: staged });
-  check('S3 o anexo continua estagiado depois do 409 (nada se perdeu)', r.status === 200, `status=${r.status}`);
-
-  r = await area('baixarEstagiado', { stagedToken: staged });
-  check('S4 baixarEstagiado devolve o arquivo exato da pessoa (pra ela conferir o número)',
-    r.status === 200 && r.data.mime === 'application/pdf' && Buffer.from(r.data.arquivoBase64 || '', 'base64').equals(pdfFake(CV_DIVERGENTE)), `status=${r.status}`);
-  r = await area('baixarEstagiado', { stagedToken: 'a'.repeat(64) });
-  check('S5 baixarEstagiado com token inexistente → 404', r.status === 404, `status=${r.status}`);
-
-  r = await area('concluirEnvio', { stagedToken: staged, celular: CEL_DO_CV, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } }, resultadoTokens: [resTok], resultadoToken: resTok });
-  check('S6 corrigiu o número → conclui 200 com código', r.status === 200 && /^\d+$/.test(String(r.data.codigo || '')), `status=${r.status} ${JSON.stringify(r.data)}`);
-  check('S7 o token de resultado NÃO foi consumido pelo 409 (anexou agora)',
+  check('S1 ETAPA 40: divergência CERTA de celular no envio → NÃO barra (conclui 200 com código)',
+    r.status === 200 && /^\d+$/.test(String(r.data.codigo || '')) && !r.data.divergenciaCelular && !r.data.pendente, `status=${r.status} ${JSON.stringify(r.data)}`);
+  const codigoJuliana = String(r.data.codigo || '');
+  check('S2 o token de resultado foi consumido na conclusão (anexou agora)',
     r.data.resultadoAnexado === true, JSON.stringify(r.data));
+  check('S7 o anexo foi consumido pela conclusão (resumo do estagiado some)',
+    (await area('estagiadoResumo', { stagedToken: staged })).status === 404, '');
+
+  // A divergência continua existindo — tratada na VOLTA, como o
+  // Augusto mandou na Etapa 40: a varredura antes do código aponta.
+  r = await area('conferirAntesDoCodigo', { codigo: codigoJuliana, celular: CEL_ERRADO });
+  check('S6a na VOLTA, a varredura aponta a divergência (veredito divergente)',
+    r.status === 200 && r.data.veredito === 'divergente', `status=${r.status} ${JSON.stringify(r.data)}`);
+  r = await area('conferirAntesDoCodigo', { codigo: codigoJuliana, celular: CEL_DO_CV });
+  check('S6b o número de dentro do CV NÃO é o cadastrado → posse não bate (nao-encontrado, neutro)',
+    r.status === 200 && r.data.veredito === 'nao-encontrado', `status=${r.status} ${JSON.stringify(r.data)}`);
 }
 
 /* ================= API — divergência simples e foto NÃO bloqueiam ===== */
@@ -206,7 +227,7 @@ const visivel = (page, sel) => page.evaluate((s) => {
     };
   });
   check('P1 tocou na VAGA → marcada na hora (classe + selo visível + borda verde)',
-    st.sel && st.seloVisivel && st.borda === 'rgb(29, 158, 87)', JSON.stringify(st));
+    st.sel && st.seloVisivel && st.borda === 'rgb(8, 126, 83)', JSON.stringify(st)); // verde da paleta do Modelo A/estudo GPT (#087E53; era rgb(29,158,87)=#1d9e57 até 22 dez)
   check('P2 resumo confirma: "Sua escolha" da vaga', st.resumo.includes('Sua escolha'), st.resumo);
   await page.click('label[for="env-dest-banco"]');
   await esperar(250);
@@ -228,7 +249,7 @@ const visivel = (page, sel) => page.evaluate((s) => {
   await page.close();
 }
 
-/* ============ PÁGINA — divergência: alerta piscando, não conclui ===== */
+/* ===== PÁGINA — divergência de celular NÃO barra mais (Etapa 40) ==== */
 {
   const { page, errors } = await novaPaginaEnvio();
   const input = await page.$('#env-arquivo');
@@ -237,51 +258,8 @@ const visivel = (page, sel) => page.evaluate((s) => {
   await page.type('#env-nome', 'Paulo Amostra Teste');
   await page.click('label[for="env-dest-banco"]');
   await page.evaluate(() => { const s = document.getElementById('env-area'); s.value = s.options[0].value; });
-  await page.type('#env-celular', '21988884444'); // número ERRADO (o do CV é 21970003333)
+  await page.type('#env-celular', '21988884444'); // número DIFERENTE do CV (21970003333) — Etapa 40: não barra no envio
   await page.click('#env-confere-celular');
-  await page.click('#env-btn-concluir');
-  await page.waitForFunction(() => {
-    const a = document.getElementById('env-alerta-divergencia');
-    return a && !a.classList.contains('escondido');
-  }, { timeout: 20000, polling: 200 });
-  const st = await page.evaluate(() => {
-    const a = document.getElementById('env-alerta-divergencia');
-    const btn = document.getElementById('env-btn-concluir');
-    return {
-      texto: a.textContent.replace(/\s+/g, ' '),
-      detalhe: (document.getElementById('env-div-detalhe') || {}).textContent || '',
-      animacao: getComputedStyle(a).animationName,
-      enviadoEscondido: document.getElementById('tela-enviado').classList.contains('escondido'),
-      botaoLivre: !btn.disabled && btn.textContent.includes('Enviar agora'),
-    };
-  });
-  check('P7 alerta de divergência APARECE no envio (vermelho, no Passo 4)', st.texto.includes('ATENÇÃO') && st.texto.includes('não é o mesmo número de celular'), st.texto.slice(0, 160));
-  check('P8 o alerta PISCA (animação de divergência ativa)', st.animacao.includes('piscaDivergencia'), st.animacao);
-  check('P9 detalhe mostra o arquivo e o final do número do CV', st.detalhe.includes('cv-pagina.pdf') && st.detalhe.includes('3333'), st.detalhe);
-  check('P10 o envio NÃO concluiu (tela final escondida)', st.enviadoEscondido === true);
-  check('P11 botão destravou com o texto de volta (nenhum clique sem resposta)', st.botaoLivre === true);
-
-  // Ver o currículo anexado: o botão chama o baixarEstagiado e abre o arquivo.
-  const paginasAntes = (await browser.pages()).length;
-  await page.click('#env-div-ver');
-  let viu = false;
-  for (let i = 0; i < 25 && !viu; i++) {
-    await esperar(200);
-    const msg = await page.evaluate(() => (document.getElementById('env-div-msg') || {}).textContent || '');
-    viu = (await browser.pages()).length > paginasAntes || msg.includes('abriu') || msg.includes('Baixar');
-  }
-  check('P12 "Ver meu currículo anexado" abre/baixa o próprio arquivo', viu);
-  // Fecha a aba do arquivo aberto (o "ver" abre o PDF em outra aba).
-  for (const p of await browser.pages()) { if (p !== page) await p.close().catch(() => {}); }
-  await esperar(300);
-
-  // Corrige o número → conclui → código GIGANTE na tela final.
-  await page.click('#env-celular');
-  await page.keyboard.down('Control');
-  await page.keyboard.press('a');
-  await page.keyboard.up('Control');
-  await page.keyboard.press('Backspace');
-  await page.type('#env-celular', '21970003333');
   await page.click('#env-btn-concluir');
   await page.waitForFunction(() => {
     const t = document.getElementById('tela-enviado');
@@ -296,7 +274,9 @@ const visivel = (page, sel) => page.evaluate((s) => {
       alertaSumiu: document.getElementById('env-alerta-divergencia').classList.contains('escondido'),
     };
   });
-  check('P13 corrigiu → concluiu e o CÓDIGO aparece na tela final', /^\d{4,}$/.test(fim.codigo), fim.codigo);
+  check('P7 ETAPA 40: celular diferente do CV → a página CONCLUI (a divergência é tratada na volta)', /^\d{4,}$/.test(fim.codigo), fim.codigo);
+  check('P8 o alerta de divergência do envio NÃO aparece mais', fim.alertaSumiu === true);
+  check('P13 o CÓDIGO aparece na tela final', /^\d{4,}$/.test(fim.codigo), fim.codigo);
   check('P14 o código está GIGANTE (fonte ≥ 46px)', fim.fontePx >= 46, String(fim.fontePx));
   check('P15 texto dele na tela final: "Anote esse número, guarde esse número"', fim.corpo.includes('Anote esse número, guarde esse número'), '');
   check('P16 explicação curta de como voltar (código + celular → Código de Validação de Acesso)',
@@ -333,21 +313,28 @@ const visivel = (page, sel) => page.evaluate((s) => {
 
 /* ============ ADENDOS DAS 08:45 ===================================== */
 /* M1/M2 — currículo com 2 números: vale QUALQUER um deles */
+/* (25 dez 2026, Etapa "9 a mais": o 2º número do CV fictício era
+   11922223333 — formato que a PREVENÇÃO nova barra de propósito
+   (fixo com 9 a mais). Trocado por 11962223333, celular inequívoco;
+   o cenário M1/M2 não muda.) */
 const CV_DOIS_NUMEROS = [
   'Dois Numeros Teste', 'E-mail: dois.teste@exemplo.com',
-  'WhatsApp: (11) 90000-1111', 'Celular: (11) 92222-3333',
+  'WhatsApp: (11) 90000-1111', 'Celular: (11) 96222-3333',
   'Nascimento: 10/05/1995', 'CEP: 01311-200', 'São Paulo - SP', 'Experiência com vendas.',
 ];
 let codigoDois = '';
 {
   const staged = await estagiar('cv-dois.pdf', pdfFake(CV_DOIS_NUMEROS));
-  let r = await area('concluirEnvio', { stagedToken: staged, celular: '11922223333', nome: 'Dois Numeros Teste', destinos: { banco: { area: 'Vendas' } } });
+  let r = await area('concluirEnvio', { stagedToken: staged, celular: '11962223333', nome: 'Dois Numeros Teste', destinos: { banco: { area: 'Vendas' } } });
   codigoDois = String(r.data.codigo || '');
   check('M1 CV com 2 números: digitou o SEGUNDO → conclui (vale qualquer um deles)', r.status === 200 && Boolean(codigoDois), `status=${r.status} ${JSON.stringify(r.data)}`);
   const staged2 = await estagiar('cv-dois2.pdf', pdfFake(CV_DOIS_NUMEROS));
   r = await area('concluirEnvio', { stagedToken: staged2, celular: '11955554444', nome: 'Dois Numeros Teste', destinos: { banco: { area: 'Vendas' } } });
-  check('M2 CV com 2 números: um TERCEIRO número → 409 com os finais 1111 e 3333',
-    r.status === 409 && (r.data.finais || []).includes('1111') && (r.data.finais || []).includes('3333'), `status=${r.status} ${JSON.stringify(r.data)}`);
+  check('M2 ETAPA 40: CV com 2 números + um TERCEIRO digitado → NÃO barra no envio (conclui 200, mesmo código do celular novo)',
+    r.status === 200 && Boolean(r.data.codigo) && !r.data.divergenciaCelular, `status=${r.status} ${JSON.stringify(r.data)}`);
+  const codigoTres = String(r.data.codigo || '');
+  r = await area('conferirAntesDoCodigo', { codigo: codigoTres, celular: '11955554444' });
+  check('M2b …e a divergência aparece na VOLTA (veredito divergente)', r.status === 200 && r.data.veredito === 'divergente', `status=${r.status} ${JSON.stringify(r.data)}`);
 }
 
 /* M3 — Área do Participante: CNPJ de empresa NUNCA aparece */
@@ -362,7 +349,7 @@ let codigoDois = '';
   await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: cnpjRecrutador, centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
   r = await painel('lookupParticipant', { token: tokDanilo, codigo: codigoDois });
   check('M3a preparação: recrutador (com CNPJ na identificação) abriu o cartão → vista registrada', r.status === 200, `status=${r.status}`);
-  const tokSess = await confirmar('11922223333');
+  const tokSess = await confirmar('11962223333');
   r = await area('consultar', { token: tokSess, codigo: codigoDois });
   const json = JSON.stringify(r.data);
   check('M3b consultar: quem viu aparece com nome + empresa', r.status === 200 && (r.data.visualizacoes || []).length >= 1 && r.data.visualizacoes[0].nomeFantasia === 'Empresa Teste', JSON.stringify(r.data.visualizacoes || []));
@@ -377,19 +364,19 @@ let codigoDois = '';
   await page.goto(`${base}/participante/`, { waitUntil: 'load', timeout: 60000 });
   await esperar(400);
   const wpp = await page.evaluate(() => {
-    const a = Array.from(document.querySelectorAll('a')).find((x) => (x.href || '').startsWith('https://wa.me/551124507806'));
+    const a = Array.from(document.querySelectorAll('a')).find((x) => (x.href || '').startsWith('https://wa.me/551124507370')); // TROCA TEMPORÁRIA campanha 25 dez 2026 (oficial: 551124507806)
     if (!a) return null;
     let bloco = a;
     for (let i = 0; i < 4 && bloco.parentElement; i++) bloco = bloco.parentElement;
     return { href: a.href, texto: (bloco.textContent || '').replace(/\s+/g, ' ') };
   });
-  check('M4a botão de WhatsApp pro número oficial (wa.me/551124507806) na entrada da Área', Boolean(wpp), '');
+  check('M4a botão de WhatsApp pro destino da CAMPANHA (wa.me/551124507370; oficial é 551124507806) na entrada da Área', Boolean(wpp), '');
   check('M4b o bloco diz que um caminho só basta (aqui OU WhatsApp vale igual)', Boolean(wpp) && wpp.texto.includes('um caminho só basta'), wpp ? wpp.texto.slice(0, 200) : '');
   check('M4c o link leva mensagem pronta', Boolean(wpp) && wpp.href.includes('text='), wpp ? wpp.href : '');
   await page.close();
 }
 
-/* M5 — sessão de 24h no aparelho + Sair encerra na hora */
+/* M5 — sessão de 30 dias no aparelho (Acesso Fácil; antes 24h) + Sair encerra na hora */
 const CV_SESSAO = [
   'Sessao Teste', 'E-mail: sessao.teste@exemplo.com',
   'WhatsApp: (11) 96666-1111', 'Nascimento: 10/05/1995',
@@ -424,8 +411,8 @@ let codigoSessao = '';
     token: localStorage.getItem('part_token') || '',
     expira: Number(localStorage.getItem('part_token_expira') || 0),
   }));
-  check('M5c sessão gravada NO APARELHO (localStorage) valendo ~24h',
-    gravada.token.length >= 32 && gravada.expira > Date.now() + 23 * 3600 * 1000 && gravada.expira < Date.now() + 25 * 3600 * 1000, JSON.stringify(gravada));
+  check('M5c sessão gravada NO APARELHO (localStorage) valendo ~30 dias (Acesso Fácil, 28 dez 2026 — antes eram ~24h)',
+    gravada.token.length >= 32 && gravada.expira > Date.now() + 29 * 24 * 3600 * 1000 && gravada.expira < Date.now() + 31 * 24 * 3600 * 1000, JSON.stringify(gravada));
   // A varredura PRÉ-PREENCHE o #codigo com o código digitado no
   // Passo 1 (prova do dump de 22 dez: o campo já vem com o código —
   // um page.type por cima ANEXA e o código dobra, caindo no erro
