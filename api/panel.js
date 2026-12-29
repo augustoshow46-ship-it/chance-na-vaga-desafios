@@ -4339,9 +4339,43 @@ module.exports = async (req, res) => {
         for (const cpIni of (await kvCmd(['SMEMBERS', 'panel:pend:index'])) || []) {
           if (await lerPendentePainel(cpIni)) pendenciasIni++;
         }
+        // ACESSO FÁCIL — FASE 1 (28 dez 2026): bloco NOVO
+        // `validacao` na resposta (ESTRITAMENTE ADITIVO — nenhum
+        // campo existente muda). Contagem GLOBAL (como as
+        // pendências, é métrica operacional da ferramenta, sem
+        // dado pessoal): sobre TODOS os participantes do índice
+        // sem lápide de exclusão, pelo campo celularValidado que
+        // já existe em cada registro (é o mesmo que alimenta o
+        // selo âmbar "celular não validado" dos cartões):
+        // - recebidos = total de currículos recepcionados pela
+        //   ferramenta (o índice de participantes);
+        // - validados = celularValidado === true;
+        // - pendentes = celularValidado === false (enviaram sem
+        //   validar; o currículo vale igual — validação NUNCA foi
+        //   condição de recepção);
+        // - semInfo = registros sem o campo (base antiga/importada
+        //   pela sincronização) — fora do percentual.
+        // - percentual = validados ÷ (validados + pendentes).
+        // "Falhas de entrega do código" NÃO entra: a integração
+        // com a Infobip não guarda relatório de entrega (DLR) em
+        // lugar nenhum do sistema — sem dado real, o indicador
+        // fica de fora em vez de inventado (registrado na Etapa 80).
+        let valRecebidos = 0, valValidados = 0, valPendentes = 0, valSemInfo = 0;
+        for (const codigoVal of codigosIni || []) {
+          if (await isTombstoned(codigoVal)) continue;
+          const pVal = await getParticipant(codigoVal);
+          if (!pVal) continue;
+          valRecebidos++;
+          if (pVal.celularValidado === true) valValidados++;
+          else if (pVal.celularValidado === false) valPendentes++;
+          else valSemInfo++;
+        }
+        const valBasePercentual = valValidados + valPendentes;
+        const valPercentual = valBasePercentual ? Math.round((valValidados / valBasePercentual) * 100) : 0;
         return send(200, {
           ok: true,
           contadores: { novos: novosIni, emAnalise: emAnaliseIni, entrevistas: entrevistasIni, pendencias: pendenciasIni },
+          validacao: { recebidos: valRecebidos, validados: valValidados, pendentes: valPendentes, semInfo: valSemInfo, percentual: valPercentual },
           serieSemana: {
             dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
             recebidos: serieRecebidos,
