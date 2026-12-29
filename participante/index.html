@@ -3039,6 +3039,110 @@
   if (b3) b3.addEventListener('click', voltarAoPasso1);
 })();
 </script>
+
+<script id="guarda-envio-js">
+/* GUARDA DE ENTRADA DO ENVIO (29 dez 2026): script pequeno e
+   INDEPENDENTE, de propósito — ele roda mesmo se o script principal
+   da página falhar em algum navegador. Quem chega com ?ir=enviar
+   (o botão verde da página do Desafio e todos os links de enviar)
+   cai SEMPRE no formulário único de envio (Envio Express): a tela
+   de envio aparece e a de acompanhar some. Sem o parâmetro, não
+   mexe em nada — o acompanhar é a tela de sempre. */
+(function () {
+  try {
+    if (!/[?&]ir=enviar(&|$)/.test(window.location.search)) return;
+    var envio = document.getElementById('tela-envio');
+    var consulta = document.getElementById('tela-consulta');
+    if (envio) envio.classList.remove('escondido');
+    if (consulta) consulta.classList.add('escondido');
+    document.title = 'Enviar seu currículo — Desafio das Profissões';
+    var titulo = document.getElementById('titulo-pagina');
+    if (titulo) titulo.textContent = 'Enviar seu currículo';
+    var sub = document.getElementById('subtitulo-pagina');
+    if (sub) sub.textContent = 'Desafio das Profissões — envie por aqui, com o seu código de participação';
+  } catch (e) { /* a guarda nunca pode quebrar a página */ }
+})();
+</script>
+
+<script id="autoupdate-candidato-js">
+/* AUTOATUALIZAÇÃO DAS PÁGINAS DO CANDIDATO (29 dez 2026 —
+   espelho da Etapa 75 do painel, ordem do Augusto: "a atualização
+   tem que entrar no automático, sempre atualizando"): a página
+   traz a própria versão na constante VERSAO_CANDIDATO e confere o
+   arquivo /versao-candidato.json do servidor SEM CACHE (fetch com
+   cache:'no-store'): ao carregar, a cada 5 minutos e quando a aba
+   volta a ficar visível. Se a versão do servidor for DIFERENTE da
+   página, mostra um aviso discreto por ~2s ("Atualizando para a
+   versão nova…") e recarrega — nenhum aparelho fica preso na tela
+   antiga por cache.
+   TRAVA ANTI-LOOP: tentativa carimbada no sessionStorage — no
+   máximo 1 recarregamento a cada 5 minutos.
+   ADIAMENTO SEGURO: se a pessoa está digitando ou já preencheu
+   qualquer campo (o formulário de envio NÃO pode recarregar no
+   meio), o recarregamento espera o próximo ciclo.
+   Falha de rede na conferência = silêncio, tenta no próximo ciclo.
+   CONVENÇÃO (igual à do painel): TODA publicação futura das
+   páginas do candidato SOBE o número em VERSAO_CANDIDATO (em cada
+   página) E em /versao-candidato.json, no MESMO deploy. */
+(function () {
+  'use strict';
+  if (!window.fetch) return;
+  var VERSAO_CANDIDATO = '1.0';
+  window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
+  var CICLO_MS = 5 * 60 * 1000;
+  var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
+
+  function alguemPreencheu() {
+    var campos = document.querySelectorAll('input, textarea, select');
+    for (var i = 0; i < campos.length; i++) {
+      var c = campos[i];
+      var t = (c.getAttribute('type') || '').toLowerCase();
+      if (t === 'hidden' || t === 'file') continue;
+      if (c.value && String(c.value).trim() !== '') return true;
+    }
+    var a = document.activeElement;
+    if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || a.tagName === 'SELECT' || a.isContentEditable)) return true;
+    return false;
+  }
+
+  function avisoAtualizando() {
+    if (document.getElementById('autoupdate-aviso')) return;
+    var d = document.createElement('div');
+    d.id = 'autoupdate-aviso';
+    d.textContent = 'Atualizando para a versão nova…';
+    d.setAttribute('style', 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;background:#153B75;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 4px 16px rgba(21,59,117,.35);pointer-events:none;max-width:92vw;text-align:center;');
+    document.body.appendChild(d);
+  }
+
+  function verificar() {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+    var opcoes = { cache: 'no-store' };
+    if (ctrl) opcoes.signal = ctrl.signal;
+    return fetch('/versao-candidato.json', opcoes)
+      .then(function (r) { if (timer) clearTimeout(timer); return r.ok ? r.json() : null; })
+      .then(function (dados) {
+        if (!dados || !dados.versao || String(dados.versao) === VERSAO_CANDIDATO) return;
+        var agora = Date.now();
+        var ultima = 0;
+        try { ultima = Number(sessionStorage.getItem(CHAVE_TENTATIVA) || 0) || 0; } catch (e) {}
+        if (agora - ultima < CICLO_MS) return; // anti-loop: 1 reload a cada 5 min
+        if (alguemPreencheu()) return; // adia: nunca no meio de um preenchimento
+        try { sessionStorage.setItem(CHAVE_TENTATIVA, String(agora)); } catch (e) {}
+        avisoAtualizando();
+        setTimeout(function () { location.reload(); }, 2000);
+      })
+      .catch(function () { if (timer) clearTimeout(timer); /* rede falhou: silêncio */ });
+  }
+  window.verificarAtualizacaoCandidato = verificar;
+
+  verificar();
+  setInterval(verificar, CICLO_MS);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') verificar();
+  });
+})();
+</script>
 </body>
 </html>
 
