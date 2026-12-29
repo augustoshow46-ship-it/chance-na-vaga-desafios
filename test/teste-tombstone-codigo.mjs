@@ -109,10 +109,14 @@ for (let i = 0; i < 6; i++) {
   if (e.status === 200) emitidos.push(String(e.data.codigo));
   else break;
 }
-check('endpoint emite os códigos livres da faixa, sem repetir',
-  emitidos.length === 2 && new Set(emitidos).size === 2 && emitidos.every((c) => c === '300000' || c === '300002'),
+// ATUALIZADO em 29 dez 2026 (pedido do Augusto): o código agora nasce
+// SEMPRE com 8 dígitos — os livres da faixa saem como '00300000' e
+// '00300002'; o do excluído não sai em NENHUMA forma ('300001' nem
+// '00300001'), porque a emissão olha a lápide nas duas grafias.
+check('endpoint emite os códigos livres da faixa, sem repetir, sempre com 8 dígitos',
+  emitidos.length === 2 && new Set(emitidos).size === 2 && emitidos.every((c) => c === '00300000' || c === '00300002'),
   JSON.stringify(emitidos));
-check('o código do excluído (300001) NUNCA é emitido', !emitidos.includes('300001'), JSON.stringify(emitidos));
+check('o código do excluído (300001) NUNCA é emitido, em nenhuma forma', !emitidos.includes('300001') && !emitidos.includes('00300001'), JSON.stringify(emitidos));
 r = await call('/api/codigo', 'emitir', {});
 check('faixa esgotada: o endpoint recusa (503) em vez de repetir código', r.status === 503, `status=${r.status}`);
 
