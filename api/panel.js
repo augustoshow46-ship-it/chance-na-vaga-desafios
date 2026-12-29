@@ -4189,6 +4189,45 @@ module.exports = async (req, res) => {
         if (!rTextoImp) return send(404, { error: 'Currículo importado não encontrado.' });
         return send(200, { ok: true, tipo: rTextoImp.meta.tipo || '', texto: rTextoImp.texto });
       }
+      case 'listarPorValidacao': {
+        // ETAPA 81 — LISTAS DOS QUADRADOS DA VALIDAÇÃO (Início):
+        // tocar no quadrado abre a lista DAQUELE grupo. O universo é
+        // EXATAMENTE o da contagem do bloco validacao do
+        // resumoInicio (índice global de participantes, sem lápide
+        // de exclusão, pelo campo celularValidado) — é o que faz o
+        // tamanho da lista bater com o número do quadrado, por
+        // construção: recebidos = todos do universo (validados +
+        // pendentes + semInfo). As linhas são os cartões-resumo de
+        // sempre (cardResumo + triagem + score), como no
+        // listParticipants. NENHUMA escrita: abrir a LISTA não
+        // registra consulta de ninguém — quem registra é abrir o
+        // cartão (lookupParticipant), como em toda lista.
+        const grupoVal = String((body && body.grupo) || '');
+        if (!['validados', 'pendentes', 'recebidos'].includes(grupoVal)) {
+          return send(400, { ok: false, erro: 'Grupo de validação desconhecido.' });
+        }
+        const codigosVal81 = await kvCmd(['SMEMBERS', 'panel:participants:index']);
+        const itensVal = [];
+        for (const codigoVal81 of codigosVal81 || []) {
+          if (await isTombstoned(codigoVal81)) continue;
+          const pVal81 = await getParticipant(codigoVal81);
+          if (!pVal81) continue;
+          const estadoVal = pVal81.celularValidado === true ? 'validados' : pVal81.celularValidado === false ? 'pendentes' : 'seminfo';
+          if (grupoVal !== 'recebidos' && estadoVal !== grupoVal) continue;
+          const cardVal = cardResumo(pVal81);
+          const cvMetaVal = await curriculo.lerMetaCurriculo(codigoVal81);
+          if (cvMetaVal && cvMetaVal.triagem) {
+            cardVal.curriculoStatus = cvMetaVal.triagem.status || '';
+            cardVal.curriculoRotulo = cvMetaVal.triagem.rotulo || '';
+          }
+          cardVal.caminho = caminhoDoParticipante(pVal81, cvMetaVal);
+          cardVal.soParticipou = soParticipou(pVal81, cvMetaVal);
+          cardVal.scoreCandidato = await obterScoreParticipante(codigoVal81, pVal81, cvMetaVal, { calcular: true });
+          itensVal.push(cardVal);
+        }
+        itensVal.sort((a, b) => Number(b.codigo) - Number(a.codigo));
+        return send(200, { ok: true, grupo: grupoVal, total: itensVal.length, itens: itensVal });
+      }
       case 'listParticipants': {
         const codigos = await kvCmd(['SMEMBERS', 'panel:participants:index']);
         const all = [];
