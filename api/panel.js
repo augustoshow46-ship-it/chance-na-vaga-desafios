@@ -1355,6 +1355,10 @@ function cardResumo(p) {
     // no primeiro envio SEM validação por SMS (valida no acompanhar);
     // true = já validado; null = registro anterior a esta marcação.
     celularValidado: p.celularValidado === true ? true : (p.celularValidado === false ? false : null),
+    // Divergência nome × currículo (29 dez 2026): o cartão mostra o
+    // selo âmbar "nome digitado difere do currículo".
+    nomeDivergente: p.nomeDivergente === true,
+    nomeCurriculo: p.nomeCurriculo || '',
   };
 }
 // ------------------------------------------------ SCORE DO CANDIDATO
