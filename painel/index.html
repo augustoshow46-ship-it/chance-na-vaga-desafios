@@ -2263,7 +2263,7 @@ function cartaoParticipante(p, clicavel = true) {
       <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
       <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
       ${scoreResumoHtml(p.scoreCandidato)}
-    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
+    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.nomeDivergente ? '· <span class="tag alerta">⚠️ nome digitado difere do currículo</span>' : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
     </div>${scoreColunaHtml(p.scoreCandidato)}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
@@ -2388,6 +2388,7 @@ async function consultar() {
     tags.push('<span class="tag verde">Consultado por você</span>');
     if (p.soParticipou) tags.push('<span class="tag">🧑 Só participou — sem currículo</span>');
     if (p.celularValidado === false) tags.push('<span class="tag alerta">📵 Celular ainda não validado (valida no 1º acompanhar)</span>');
+    if (p.nomeDivergente) tags.push('<span class="tag alerta">⚠️ Nome digitado difere do nome do currículo' + (p.nomeCurriculo ? ` (lá está: ${esc(p.nomeCurriculo)})` : '') + '</span>');
     if (r.avisosCelular) tags.push(`<span class="tag verde">🔔 Avisos ativados pelo participante${r.avisosPush ? ' (com aviso no aparelho)' : ''}</span>`);
     for (const c of cross.consultedByOthers) tags.push(`<span class="tag alerta">Já consultado por ${esc(c.nome)} · ${esc(c.nomeFantasia)}</span>`);
     for (const i of cross.invites) tags.push(`<span class="tag alerta">Convidado p/ entrevista por ${esc(i.nome)} · ${esc(i.nomeFantasia)}</span>`);
