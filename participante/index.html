@@ -82,7 +82,7 @@
   /* ===== VARREDURA VISÍVEL NA VOLTA (22 dez 2026): a esperinha com o
      bonequinho pensando + os vereditos da conferência antes do código ===== */
   /* Aviso de navegador de aplicativo (Instagram/Facebook/WhatsApp/
-     LinkedIn): a gaveta dele é separada e volátil — a sessão de 24h
+     LinkedIn): a gaveta dele é separada e volátil — a sessão de 30 dias
      pode não segurar. Caixa amarela bem visível, no topo da Área. */
   .aviso-app{background:#fff6e0;border:2px solid #e8a13a;border-radius:12px;padding:14px 16px;margin:0 0 14px;line-height:1.55}
   .aviso-app p{margin:0 0 8px}
@@ -204,7 +204,7 @@
        WhatsApp/LinkedIn). Só aparece quando a detecção por user-agent
        encontra um desses — JS liga no carregamento. -->
   <div id="aviso-app" class="aviso-app escondido" role="alert">
-    <p style="font-size:17px"><strong>⚠️ Você entrou pelo navegador <span id="aviso-app-nome">de um aplicativo</span>:</strong> ele pode fechar sozinho e pedir o código de novo. Pra ficar conectado por <strong>24 horas</strong>, abra esta página no <strong>navegador do celular</strong>.</p>
+    <p style="font-size:17px"><strong>⚠️ Você entrou pelo navegador <span id="aviso-app-nome">de um aplicativo</span>:</strong> ele pode fechar sozinho e pedir o código de novo. Pra ficar conectado por <strong>30 dias</strong>, abra esta página no <strong>navegador do celular</strong>.</p>
     <p style="margin:0 0 10px">Toque nos <strong>três pontinhos</strong> (⋯ ou ⋮) no canto da tela e escolha <strong>"Abrir no Safari"</strong> ou <strong>"Abrir no Chrome"</strong> — ou copie o link e cole no navegador:</p>
     <p style="margin:0"><button type="button" class="copiar-link" id="btn-copiar-link">📋 Copiar o link</button> <span id="copiar-link-msg" style="font-weight:700;color:#1d9e57"></span></p>
     <p class="muted pequeno" style="margin:8px 0 0">desafios.chancenavaga.com.br/participante/</p>
@@ -368,7 +368,7 @@
       </div>
       <div id="env-status-concluir" style="margin-top:10px"></div>
       <p style="margin-top:16px"><button id="env-btn-concluir" class="verde" type="button" style="font-size:19px;padding:16px 20px">✅ Enviar agora</button></p>
-      <p class="muted pequeno">Um caminho só basta: enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp. Na sua primeira volta para acompanhar, a gente confirma que o celular é seu com um códigozinho por SMS — rapidinho, só daquela vez.</p>
+      <p class="muted pequeno">Um caminho só basta: enviando por aqui, você <strong>não precisa</strong> avisar nada no WhatsApp. No fim do envio, você pode confirmar que o celular é seu com um códigozinho por SMS — rapidinho, e é isso que protege as suas informações.</p>
     </div>
       <a class="btn-voltar" id="env-btn-voltar-fim" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a>
     </div>
@@ -393,7 +393,36 @@
         <button id="btn-copiar-codigo" class="cinza" type="button">📋 Copiar meu código</button>
         <span id="copiar-codigo-msg" class="muted pequeno" style="margin-left:8px"></span>
       </p>
-      <div id="enviado-validacao" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:12px 14px;margin-top:12px;text-align:left;line-height:1.55">📱 <strong>Falta só um detalhe:</strong> na sua primeira volta para acompanhar, a gente confirma que o celular é seu com um <strong>Código de Validação de Acesso</strong> por SMS. É rapidinho — e é isso que protege as suas informações.</div>
+      <!-- ACESSO FÁCIL — FASE 1 (28 dez 2026): a confirmação do
+           celular mora AQUI, na tela final (antes era só um aviso
+           de que a confirmação aconteceria na volta). Três botões
+           grandes: WhatsApp (Fase 2 — a API oficial ainda não foi
+           contratada; tocar explica e oferece o SMS, NUNCA finge
+           enviar), SMS (o fluxo real de sempre) e Confirmar mais
+           tarde (fecha a etapa sem cancelar nada). O bloco só
+           aparece quando o envio nasceu sem validação
+           (celularValidado === false). -->
+      <div id="enviado-confirmar" class="escondido" style="background:#F4F7FA;border:2px solid #0642AD;border-radius:14px;padding:14px;margin-top:14px;text-align:left;line-height:1.55">
+        <p style="margin:0 0 4px;font-size:18px"><strong>🔔 Não perca uma entrevista!</strong></p>
+        <p style="margin:0 0 12px">Confirme seu celular para acompanhar sua candidatura. É o <strong>Código de Validação de Acesso</strong>, temporário — diferente do seu Código Único aqui de cima, que é permanente.</p>
+        <div id="conf-botoes">
+          <button id="btn-conf-whats" class="botao-desafio" type="button" style="background:#087C43;display:block;width:100%;text-align:center;font-size:18px;padding:15px 12px;min-height:52px;border:none;cursor:pointer">🟢 Confirmar pelo WhatsApp <span style="display:inline-block;background:#fff;color:#087C43;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:800;margin-left:6px">em breve — Fase 2</span></button>
+          <div id="conf-whats-aviso" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:10px 12px;margin-top:10px">💬 A confirmação pelo WhatsApp <strong>chega em breve</strong> — estamos ativando essa opção. Por enquanto, confirme pelo <strong>SMS</strong>, no botão azul aqui embaixo: funciona do mesmo jeito. 👇</div>
+          <button id="btn-conf-sms" class="botao-desafio" type="button" style="background:#0642AD;display:block;width:100%;text-align:center;font-size:18px;padding:15px 12px;min-height:52px;border:none;cursor:pointer;margin-top:10px">🔵 Receber código por SMS</button>
+          <button id="btn-conf-depois" type="button" style="display:block;width:100%;text-align:center;font-size:16px;padding:13px 12px;min-height:48px;margin-top:10px;background:#fff;color:#142D52;border:1px solid #c9d9f6;border-radius:12px;cursor:pointer">⚪ Confirmar mais tarde</button>
+        </div>
+        <div id="conf-sms-box" class="escondido" style="margin-top:12px">
+          <p style="margin:0 0 6px">📩 Enviamos o <strong>código temporário</strong>, de 6 dígitos, para o seu celular. Ele <strong>pode levar alguns minutos</strong> para chegar e vale <strong>10 minutos</strong> para digitar. Não é o seu Código Único — é só esta confirmação.</p>
+          <label for="conf-codigo" style="font-weight:700">Código temporário (6 dígitos)</label>
+          <input id="conf-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" style="font-size:22px;letter-spacing:4px;text-align:center;width:100%;padding:12px;border:2px solid #0642AD;border-radius:12px;margin-top:4px" />
+          <div id="conf-erro"></div>
+          <p style="margin-top:10px"><button id="btn-conf-confirmar" class="botao-desafio" type="button" style="background:#0642AD;display:block;width:100%;text-align:center;font-size:18px;padding:14px 12px;min-height:52px;border:none;cursor:pointer">✅ Confirmar meu celular</button></p>
+          <p style="margin-top:8px"><button id="btn-conf-reenviar" type="button" class="cinza" style="min-height:44px;padding:10px 16px">Não chegou? Reenviar código</button> <span id="conf-reenvio-msg" class="muted pequeno"></span></p>
+        </div>
+        <div id="conf-ok" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:12px 14px;margin-top:12px">✅ <strong>Celular confirmado!</strong> Agora você acompanha tudo por aqui — neste aparelho, sua entrada vale por <strong>30 dias</strong>, sem código novo, enquanto não tocar em Sair.</div>
+        <div id="conf-depois-msg" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:12px 14px;margin-top:12px">👍 Tudo bem! Seu currículo <strong>já foi recebido</strong> do mesmo jeito. Quando você voltar em <strong>Acompanhar minha candidatura</strong>, a gente confirma o seu celular com o código por SMS.</div>
+        <p class="muted pequeno" style="margin:12px 0 0">Confirmar mais tarde não cancela seu currículo.</p>
+      </div>
       <div class="para-que-serve">
         <h3>🔑 Para que serve o seu código</h3>
         <p style="margin:0 0 6px">Com o seu Código Único, você acompanha <strong>TUDO</strong> do seu processo, quando quiser:</p>
@@ -456,7 +485,7 @@
     <div class="colchete">
       <button type="button" class="colchete-btn" id="abre-dois-codigos" aria-expanded="false">[ Entenda os dois códigos ]</button>
       <div class="colchete-corpo escondido" id="bloco-dois-codigos">
-        <p style="margin:0 0 8px"><strong>📩 Código de Validação de Acesso:</strong> ele chega por <strong>SMS</strong> no seu celular e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong> para digitar. Depois de validar, <strong>neste aparelho a sua entrada vale por 24 horas</strong> — você volta e entra direto, sem código novo, enquanto não tocar em Sair. Passou das 24 horas, trocou de aparelho ou saiu? Aí chega um código novo — é assim que os seus dados ficam protegidos: sem essa validação, ninguém acessa as suas informações, nem com o seu código.</p>
+        <p style="margin:0 0 8px"><strong>📩 Código de Validação de Acesso:</strong> ele chega por <strong>SMS</strong> no seu celular e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong> para digitar. Depois de validar, <strong>neste aparelho a sua entrada vale por 30 dias</strong> — você volta e entra direto, sem código novo, enquanto não tocar em Sair. Passaram os 30 dias, trocou de aparelho ou saiu? Aí chega um código novo — é assim que os seus dados ficam protegidos: sem essa validação, ninguém acessa as suas informações, nem com o seu código.</p>
         <p style="margin:0 0 8px"><strong>🔑 Código Único do Participante — é o seu, para sempre:</strong> ele nasce no fim do envio e <strong>não muda nunca</strong>. É com ele que você consulta o seu currículo, vê quem viu o seu perfil, acompanha o seu andamento, recebe convites para entrevista e fica sabendo dos contatos de empresas que viram o seu perfil e querem falar com você. Guarde bem: é a sua chave aqui dentro.</p>
         <p style="margin:0">Resumindo: a <strong>validação de acesso</strong> prova que o celular é seu; o <strong>Código Único do Participante</strong> é a sua identidade no processo.</p>
       </div>
@@ -466,8 +495,8 @@
       <div class="colchete-corpo escondido" id="bloco-como-funciona">
         <p style="margin:0 0 8px"><strong>Passo a passo, bem simples:</strong></p>
         <p style="margin:0 0 8px"><strong>1)</strong> Você digita o seu <strong>celular</strong> e recebe o <strong>Código de Validação de Acesso</strong> por SMS.</p>
-        <p style="margin:0 0 8px"><strong>2)</strong> Digitou o código? Pronto: <strong>neste aparelho, a sua entrada vale por 24 horas</strong>.</p>
-        <p style="margin:0 0 8px"><strong>3)</strong> Nessas 24 horas, você pode <strong>sair e voltar pra mesma tela quantas vezes quiser, sem código novo</strong> — é só abrir a página de novo. A entrada só fecha quando você toca em <strong>Sair</strong> — ou quando passam as 24 horas.</p>
+        <p style="margin:0 0 8px"><strong>2)</strong> Digitou o código? Pronto: <strong>neste aparelho, a sua entrada vale por 30 dias</strong>.</p>
+        <p style="margin:0 0 8px"><strong>3)</strong> Nesses 30 dias, você pode <strong>sair e voltar pra mesma tela quantas vezes quiser, sem código novo</strong> — é só abrir a página de novo. A entrada só fecha quando você toca em <strong>Sair</strong> — ou quando passam os 30 dias.</p>
         <p style="margin:0 0 8px"><strong>4)</strong> Isso vale quando você entra pelo <strong>link direto no navegador do celular</strong> (Safari ou Chrome) ou <strong>no computador</strong>.</p>
         <p style="margin:0">⚠️ <strong>Pelos navegadores de dentro dos aplicativos</strong> (Instagram, Facebook, WhatsApp), o próprio aplicativo pode <strong>fechar a página sozinho</strong> — aí o código pode ser pedido de novo. Pra não passar por isso, abra o link no navegador do celular.</p>
       </div>
@@ -528,7 +557,7 @@
     <div id="passo-2" class="escondido">
       <div class="seta-baixo" aria-hidden="true">⬇</div>
       <p><span class="passo">Passo 2</span></p>
-      <p class="muted">Enviamos o seu <strong>Código de Validação de Acesso</strong>, de 6 dígitos, para o seu celular. <strong>Ele chega em até 1 minuto.</strong> Você tem <strong>até 10 minutos para digitar esse código; passou disso, é só pedir outro</strong>. Se não aparecer na hora, espere um pouquinho e olhe de novo no aplicativo de mensagens (SMS) do celular.</p>
+      <p class="muted">Enviamos o seu <strong>Código de Validação de Acesso</strong>, de 6 dígitos, para o seu celular. <strong>Ele pode levar alguns minutos para chegar.</strong> Você tem <strong>até 10 minutos para digitar esse código; passou disso, é só pedir outro</strong>. Se não aparecer na hora, espere um pouquinho e olhe de novo no aplicativo de mensagens (SMS) do celular.</p>
       <label for="codigo-confirmacao">Código de Validação de Acesso</label>
       <input id="codigo-confirmacao" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" />
       <div id="erro-passo2"></div>
@@ -634,7 +663,7 @@
       <p class="muted">Quer treinar de novo e melhorar? É grátis — é só participar outra vez na página do Desafio das Profissões.</p>
 
       <p class="muted" style="margin-top:16px">Esta área é só para você <strong>acompanhar</strong>. Para falar com a equipe do Chance na Vaga, o canal é o WhatsApp <strong>(11) 2450-7806</strong>.</p>
-      <p class="muted">⏰ Neste aparelho, a sua validação vale por <strong>24 horas</strong>: se você voltar por este mesmo celular/navegador dentro desse prazo, entra direto, sem código novo — enquanto não tocar em Sair.</p>
+      <p class="muted">⏰ Neste aparelho, a sua validação vale por <strong>30 dias</strong>: se você voltar por este mesmo celular/navegador dentro desse prazo, entra direto, sem código novo — enquanto não tocar em Sair.</p>
       <p><button id="btn-sair" class="cinza" type="button">Sair / Fechar acesso</button></p>
       <p><a class="btn-voltar" id="resultado-btn-voltar" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a></p>
 
@@ -645,6 +674,20 @@
           <p class="pequeno" style="color:#8c1f1f">Atenção: excluir apaga <strong>tudo</strong> o que é seu aqui — suas participações e todos os registros ligados ao seu código nas empresas parceiras (consultas, pastas, convites e observações). A exclusão é <strong>definitiva</strong>: nem uma nova sincronização da base traz os dados de volta. Não dá para desfazer.</p>
           <button id="btn-excluir-confirma" class="perigo" type="button">Entendi — excluir meus dados</button>
           <div id="erro-excluir"></div>
+          <!-- ACESSO FÁCIL (28 dez 2026): excluir é ação sensível —
+               com a sessão de 30 dias, o servidor pede uma prova de
+               posse FRESCA. Este bloco aparece só quando o servidor
+               responde precisaReconfirmar: a pessoa pede um código
+               novo (vai pro celular da sessão, sem redigitar nada),
+               digita e a exclusão continua. -->
+          <div id="bloco-reconfirmar" class="escondido" style="margin-top:12px;background:#fdf3f3;border:1px solid #e5a3a3;border-radius:12px;padding:12px 14px">
+            <p class="pequeno" style="margin:0 0 8px">🔐 <strong>Confirme que é você:</strong> como faz um tempo que você validou este aparelho, a exclusão pede um <strong>código temporário novo</strong> no seu celular. Ele pode levar alguns minutos para chegar e vale 10 minutos.</p>
+            <p style="margin:0 0 8px"><button id="btn-reconf-enviar" class="cinza" type="button" style="min-height:44px;padding:10px 16px">📩 Enviar o código pro meu celular</button> <span id="reconf-envio-msg" class="muted pequeno"></span></p>
+            <label for="reconf-codigo" style="font-weight:700">Código temporário (6 dígitos)</label>
+            <input id="reconf-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" style="font-size:20px;letter-spacing:4px;text-align:center;width:100%;padding:10px;border:2px solid #b3261e;border-radius:12px;margin-top:4px" />
+            <div id="erro-reconfirmar"></div>
+            <p style="margin-top:10px"><button id="btn-reconf-confirmar" class="perigo" type="button" style="min-height:48px">Confirmar o código e excluir</button></p>
+          </div>
         </div>
       </div>
     </div>
@@ -712,18 +755,21 @@
   }
   let sessao = { token: '', codigo: '' };
 
-  // SESSÃO DE 24 HORAS NO APARELHO (ideia do Fábio, aprovada pelo
-  // Augusto em 22 dez 2026, 08:45 — o item do custo): depois que a
-  // pessoa valida o celular com o Código de Validação de Acesso, a
-  // sessão fica guardada NO APARELHO (localStorage) por 24 horas —
-  // reabrindo o link no mesmo aparelho/navegador dentro do prazo,
-  // ela entra DIRETO, sem novo SMS, enquanto não tocar em Sair. O
-  // servidor guarda a sessão pelo mesmo prazo. Sem limite de
-  // acessos. Tocou em "Sair / Fechar acesso" → a sessão morre na
-  // hora (aqui e no servidor) e o próximo acesso pede código novo.
-  const SESSAO_APARELHO_MS = 24 * 3600 * 1000;
+  // SESSÃO DE 30 DIAS NO APARELHO (ACESSO FÁCIL — Fase 1, aprovada
+  // pelo Augusto em 28 dez 2026; antes eram 24 horas, desenho de
+  // 22 dez 2026): depois que a pessoa valida o celular com o Código
+  // de Validação de Acesso, a sessão fica guardada NO APARELHO
+  // (localStorage) por 30 dias — reabrindo o link no mesmo
+  // aparelho/navegador dentro do prazo, ela entra DIRETO, sem novo
+  // SMS, enquanto não tocar em Sair. O servidor guarda a sessão
+  // pelo mesmo prazo. Sem limite de acessos. Ações sensíveis
+  // (excluir os dados) pedem um código novo mesmo com a sessão
+  // viva (reconfirmação no servidor). Tocou em "Sair / Fechar
+  // acesso" → a sessão morre na hora (aqui e no servidor) e o
+  // próximo acesso pede código novo.
+  const SESSAO_APARELHO_MS = 30 * 24 * 3600 * 1000;
   // PERSISTÊNCIA DUPLA (adendo do Augusto, 22 dez 2026, 09:16): a
-  // sessão de 24h mora em DOIS lugares do aparelho — localStorage E um
+  // sessão mora em DOIS lugares do aparelho — localStorage E um
   // cookie first-party, com a MESMA validade. Quem entra pelo
   // navegador de dentro dos aplicativos (Instagram/WhatsApp) pode
   // perder um dos dois quando o aplicativo fecha a página sozinho; na
@@ -871,7 +917,7 @@
   // NAVEGADOR DE DENTRO DE APLICATIVO (adendo do Augusto, 22 dez
   // 2026, 09:16): Instagram/Facebook/WhatsApp/LinkedIn abrem a página
   // num navegador próprio, de gaveta separada e volátil — o aplicativo
-  // pode fechar a página sozinho e a sessão de 24h se perde. Detectado
+  // pode fechar a página sozinho e a sessão de 30 dias se perde. Detectado
   // pelo user-agent: mostra o aviso no topo da Área, com o botão de
   // copiar o link (endereço SEM www) pra abrir no navegador do celular.
   (function detectarNavegadorDeAplicativo() {
@@ -923,6 +969,9 @@
     if (!resp.ok) {
       const e = new Error(data.error || 'Algo deu errado. Tente de novo.');
       e.precisaConfirmar = Boolean(data.precisaConfirmar);
+      // ACESSO FÁCIL (28 dez 2026): ação sensível com sessão antiga
+      // volta precisaReconfirmar — a tela pede um código novo.
+      e.precisaReconfirmar = Boolean(data.precisaReconfirmar);
       e.status = resp.status;
       // Divergência de celular no envio (409): a tela precisa do nome
       // do arquivo e do final do número lido pra montar o alerta.
@@ -1408,6 +1457,92 @@
       if (msg) msg.textContent = 'Anote o código grande aqui em cima — ele é seu.';
     }
   });
+  // ============ ACESSO FÁCIL — CONFIRMAÇÃO NA TELA FINAL ============
+  // (28 dez 2026, Fase 1): WhatsApp é Fase 2 (só explica — nunca
+  // envia); SMS usa o fluxo real de sempre (solicitarConfirmacao +
+  // confirmarCodigo) com o celular DESTE envio; "mais tarde" fecha
+  // a etapa sem cancelar nada. Confirmado o código, a sessão de 30
+  // dias nasce neste aparelho e o selo de validado cai no servidor
+  // (a consulta seguinte, com a sessão, é quem vira o
+  // celularValidado — mesma régua do Acompanhar).
+  let confReenvioAte = 0;
+  let confReenvioTimer = null;
+  function pintarReenvioConf() {
+    const btn = $('btn-conf-reenviar');
+    const msg = $('conf-reenvio-msg');
+    if (!btn) return;
+    const resta = Math.ceil((confReenvioAte - Date.now()) / 1000);
+    if (resta > 0) {
+      btn.disabled = true;
+      if (msg) msg.textContent = `Aguarde ${resta}s para reenviar.`;
+    } else {
+      btn.disabled = false;
+      if (msg) msg.textContent = '';
+      if (confReenvioTimer) { clearInterval(confReenvioTimer); confReenvioTimer = null; }
+    }
+  }
+  function armarReenvioConf() {
+    confReenvioAte = Date.now() + 60 * 1000;
+    if (confReenvioTimer) clearInterval(confReenvioTimer);
+    confReenvioTimer = setInterval(pintarReenvioConf, 500);
+    pintarReenvioConf();
+  }
+  async function enviarCodigoConfFinal() {
+    erro($('conf-erro'), '');
+    const cel = (envio.celularConfirmacao || '').trim();
+    if (!cel) { erro($('conf-erro'), 'Não achei o celular deste envio — confirme pelo Acompanhar, aqui embaixo.'); return; }
+    try {
+      await api('solicitarConfirmacao', { celular: cel });
+      $('conf-sms-box').classList.remove('escondido');
+      $('conf-codigo').focus();
+      armarReenvioConf();
+    } catch (e) {
+      if (e.noveAMais) { mostrarNoveAMais(e.celularSugerido); }
+      erro($('conf-erro'), e.message);
+      $('conf-sms-box').classList.remove('escondido');
+    }
+  }
+  const btnConfWhats = $('btn-conf-whats');
+  if (btnConfWhats) btnConfWhats.addEventListener('click', () => {
+    $('conf-whats-aviso').classList.remove('escondido');
+    $('conf-whats-aviso').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  const btnConfSms = $('btn-conf-sms');
+  if (btnConfSms) btnConfSms.addEventListener('click', enviarCodigoConfFinal);
+  const btnConfReenviar = $('btn-conf-reenviar');
+  if (btnConfReenviar) btnConfReenviar.addEventListener('click', enviarCodigoConfFinal);
+  const btnConfDepois = $('btn-conf-depois');
+  if (btnConfDepois) btnConfDepois.addEventListener('click', () => {
+    $('conf-botoes').classList.add('escondido');
+    $('conf-sms-box').classList.add('escondido');
+    $('conf-depois-msg').classList.remove('escondido');
+  });
+  const btnConfConfirmar = $('btn-conf-confirmar');
+  if (btnConfConfirmar) btnConfConfirmar.addEventListener('click', async () => {
+    erro($('conf-erro'), '');
+    const cel = (envio.celularConfirmacao || '').trim();
+    const codigo = ($('conf-codigo').value || '').replace(/\D/g, '');
+    if (!/^\d{6}$/.test(codigo)) { erro($('conf-erro'), 'Digite o código de 6 dígitos que chegou no seu celular.'); return; }
+    btnConfConfirmar.disabled = true;
+    try {
+      const r = await api('confirmarCodigo', { celular: cel, codigo });
+      if (r.token) {
+        gravarSessaoAparelho(r.token);
+        sessao.token = r.token;
+        // Vira o selo de validado no servidor (a consulta com a
+        // sessão é o ponto onde o cadastro nasce validado).
+        try { await api('consultar', { token: r.token, codigo: sessao.codigo }); } catch (e2) { /* o selo cai na próxima entrada */ }
+      }
+      $('conf-botoes').classList.add('escondido');
+      $('conf-sms-box').classList.add('escondido');
+      $('conf-ok').classList.remove('escondido');
+      $('conf-ok').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) {
+      erro($('conf-erro'), e.message);
+    }
+    btnConfConfirmar.disabled = false;
+  });
+
   const btnNotifEnviado = $('btn-notif-enviado');
   if (btnNotifEnviado) btnNotifEnviado.addEventListener('click', () => alternarNotificacoes('enviado'));
   const btnNotifArea = $('btn-notif-area');
@@ -1450,8 +1585,49 @@
       document.querySelector('main').innerHTML = `<div class="cartao"><h2>✅ Pronto: seus dados foram eliminados do nosso sistema</h2><p class="muted">Seu currículo, seu cadastro e suas participações foram apagados. Se um dia quiser participar de novo, é só fazer uma participação nova na página do Desafio das Profissões — você vai receber um código novo. Obrigado e boa sorte! 🍀</p></div>`;
       window.scrollTo({ top: 0 });
     } catch (e) {
-      if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('erro-excluir'), e.message); btn.disabled = false; }
+      if (e.precisaReconfirmar) {
+        // Sessão antiga: abre a reconfirmação aqui mesmo (o botão
+        // de excluir volta a ficar tocável depois do código novo).
+        erro($('erro-excluir'), e.message);
+        $('bloco-reconfirmar').classList.remove('escondido');
+        btn.disabled = false;
+        $('bloco-reconfirmar').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('erro-excluir'), e.message); btn.disabled = false; }
     }
+  });
+  // ACESSO FÁCIL (28 dez 2026) — reconfirmação da exclusão: o
+  // código vai pro celular DA SESSÃO (o servidor lê o número da
+  // sessão pelo token; a página não redigita nada). Confirmado o
+  // código (finalidade 'reconfirmar'), a sessão ganha o carimbo de
+  // posse fresca e o clique em excluir é refeito automaticamente.
+  $('btn-reconf-enviar').addEventListener('click', async () => {
+    erro($('erro-reconfirmar'), '');
+    const btn = $('btn-reconf-enviar');
+    btn.disabled = true;
+    try {
+      await api('solicitarConfirmacao', { token: sessao.token });
+      $('reconf-envio-msg').textContent = '✅ Código enviado — pode levar alguns minutos.';
+      $('reconf-codigo').focus();
+    } catch (e) {
+      $('reconf-envio-msg').textContent = '';
+      erro($('erro-reconfirmar'), e.message);
+    }
+    btn.disabled = false;
+  });
+  $('btn-reconf-confirmar').addEventListener('click', async () => {
+    erro($('erro-reconfirmar'), '');
+    const btn = $('btn-reconf-confirmar');
+    const codigo = ($('reconf-codigo').value || '').replace(/\D/g, '');
+    if (!/^\d{6}$/.test(codigo)) { erro($('erro-reconfirmar'), 'Digite o código de 6 dígitos que chegou no seu celular.'); return; }
+    btn.disabled = true;
+    try {
+      await api('confirmarCodigo', { token: sessao.token, codigo, finalidade: 'reconfirmar' });
+      $('bloco-reconfirmar').classList.add('escondido');
+      $('btn-excluir-confirma').click();
+    } catch (e) {
+      erro($('erro-reconfirmar'), e.message);
+    }
+    btn.disabled = false;
   });
 
 
@@ -1669,7 +1845,7 @@
       }
       const tokSalvo = lerSessaoAparelho();
       if (tokSalvo) {
-        // Sessão de confirmação ainda viva neste aparelho (vale 24h):
+        // Sessão de confirmação ainda viva neste aparelho (vale 30 dias):
         // o envio retoma já com o celular confirmado.
         sessao.token = tokSalvo;
         liberarPassosFinais();
@@ -1986,7 +2162,10 @@
       // conclusão autoriza ligar/desligar os avisos deste código.
       envio.notifToken = r.notifToken || '';
       envio.notifCodigo = r.codigo;
-      $('enviado-validacao').classList.toggle('escondido', r.celularValidado !== false);
+      // ACESSO FÁCIL (28 dez 2026): o celular digitado neste envio
+      // alimenta a confirmação por SMS da própria tela final.
+      envio.celularConfirmacao = ($('env-celular').value || '').trim();
+      $('enviado-confirmar').classList.toggle('escondido', r.celularValidado !== false);
       pintarNotificacoes(false);
       $('tela-envio').classList.add('escondido');
       $('tela-enviado').classList.remove('escondido');
@@ -2018,7 +2197,7 @@
   if (veioEnviar) iniciarEnvio();
 
   marcarProximo(1);
-  // Sessão de 24h viva neste aparelho (validou e não saiu): pula
+  // Sessão de 30 dias viva neste aparelho (validou e não saiu): pula
   // direto para o passo 3, sem pedir código novo.
   (function () {
     const t = lerSessaoAparelho();
