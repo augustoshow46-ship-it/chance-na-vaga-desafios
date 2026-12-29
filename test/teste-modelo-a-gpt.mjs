@@ -103,7 +103,16 @@ const PAGINAS = [
   // (env-nove-box, env-nove-certo, env-nove-usar, env-nove-btn-num)
   // e o botão de correção em um toque do Passo 1 da Área
   // (btn-usar-sugerido, criado pela mensagem de erro do SMS).
-  { nome: 'participante', antes: 'participante-ANTES-CORRECAO.html', depois: path.join(pacote, 'participante', 'index.html'), script: false, idsNovos: ['env-cartao-unico', 'bloco-pendente', 'btn-pend-concordar', 'btn-pend-corrigir', 'btn-pend-desistir', 'btn-pend-desistir-area', 'pendente-area-msg', 'pendente-codigo', 'pendente-motivos', 'pendente-msg', 'pendente-prazo', 'tela-pendente', 'alerta-excesso-msg', 'bloco-alerta-excesso', 'btn-copiar-codigo', 'btn-excesso-deixar', 'btn-excesso-trocar', 'btn-whats-enviado', 'copiar-codigo-msg', 'env-vaga-link-info', 'enviado-rodape-whats', 'enviado-vinculo', 'enviado-whats-wrap', 'env-nove-box', 'env-nove-certo', 'env-nove-usar', 'env-nove-btn-num', 'btn-usar-sugerido', 'botao-voltar-css', 'botao-voltar-js', 'env-btn-voltar-topo', 'env-btn-voltar-fim', 'btn-voltar-passo2', 'btn-voltar-passo3', 'consulta-btn-voltar', 'resultado-btn-voltar', 'lista-recados'] },
+  // Etapa 80 — ACESSO FÁCIL, FASE 1 (28 dez 2026, prévia aprovada
+  // pelo Augusto): a caixa antiga da tela final (enviado-validacao,
+  // id da linha de base) SAI com aval — substituída pelo bloco novo
+  // enviado-confirmar (3 botões: WhatsApp "em breve — Fase 2", SMS
+  // real e "confirmar mais tarde") e pelo bloco de reconfirmação da
+  // exclusão (bloco-reconfirmar e família reconf-*). Os 20 ids novos
+  // entram na lista do participante; os 7 do cartão de validação do
+  // painel (inicio-validacao-box, validacao-pilula, val-*) entram
+  // na lista do painel, mais abaixo.
+  { nome: 'participante', antes: 'participante-ANTES-CORRECAO.html', depois: path.join(pacote, 'participante', 'index.html'), script: false, idsRemovidos: ['enviado-validacao'], idsNovos: ['enviado-confirmar', 'conf-botoes', 'btn-conf-whats', 'conf-whats-aviso', 'btn-conf-sms', 'btn-conf-depois', 'conf-sms-box', 'conf-codigo', 'btn-conf-confirmar', 'btn-conf-reenviar', 'conf-reenvio-msg', 'conf-erro', 'conf-ok', 'conf-depois-msg', 'bloco-reconfirmar', 'reconf-codigo', 'btn-reconf-enviar', 'btn-reconf-confirmar', 'reconf-envio-msg', 'erro-reconfirmar', 'env-cartao-unico', 'bloco-pendente', 'btn-pend-concordar', 'btn-pend-corrigir', 'btn-pend-desistir', 'btn-pend-desistir-area', 'pendente-area-msg', 'pendente-codigo', 'pendente-motivos', 'pendente-msg', 'pendente-prazo', 'tela-pendente', 'alerta-excesso-msg', 'bloco-alerta-excesso', 'btn-copiar-codigo', 'btn-excesso-deixar', 'btn-excesso-trocar', 'btn-whats-enviado', 'copiar-codigo-msg', 'env-vaga-link-info', 'enviado-rodape-whats', 'enviado-vinculo', 'enviado-whats-wrap', 'env-nove-box', 'env-nove-certo', 'env-nove-usar', 'env-nove-btn-num', 'btn-usar-sugerido', 'botao-voltar-css', 'botao-voltar-js', 'env-btn-voltar-topo', 'env-btn-voltar-fim', 'btn-voltar-passo2', 'btn-voltar-passo3', 'consulta-btn-voltar', 'resultado-btn-voltar', 'lista-recados'] },
   // idsNovos do painel: os da reorganização (btn-pesquisar-tudo) + os
   // da Etapa 30 / item 24 (botão "📣 Anunciar Vaga", autorizado pelo
   // Augusto em 23 dez 2026): abas anunciar/meuspedidos/central, a
@@ -254,7 +263,11 @@ const PAGINAS = [
     'grafico-linhas', 'grafico-eixo', 'fila-pilula',
     'inicio-empresas-box', 'inicio-maga-box',
     'ajuda-grafico', 'ajuda-busca', 'ajuda-fila', 'ajuda-modulos',
-    'mais-conta', 'mais-instalar', 'aba-mais-btn'] },
+    'mais-conta', 'mais-instalar', 'aba-mais-btn',
+    // Etapa 80 (28 dez 2026, Acesso Fácil Fase 1): o cartão de
+    // indicadores de validação de celular no Início, DEPOIS dos
+    // blocos da abertura da Etapa 77 (a ordem não muda).
+    'inicio-validacao-box', 'validacao-pilula', 'val-validados', 'val-pendentes', 'val-recebidos', 'val-barra', 'val-texto'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {
