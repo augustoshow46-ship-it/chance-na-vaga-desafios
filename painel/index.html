@@ -297,6 +297,26 @@
 .x-colchete.aberto .x-colchete-btn .col-seta{ transform:rotate(180deg); }
 .x-colchete-corpo{ display:none; padding:2px 14px 14px; border-top:1px solid #E1EAF3; }
 .x-colchete.aberto .x-colchete-corpo{ display:block; }
+/* ETAPA 81 — PAGINAÇÃO DAS LISTAS DE CANDIDATOS (pedido do Augusto,
+   29 dez 2026): colchete "Mostrando N por página" (2·5·10·15·20·50)
+   no topo de cada lista e navegação Anterior/Próxima com a faixa
+   "1–10 de 27 candidatos" embaixo. Botões grandes (>=44px); a opção
+   atual destacada na cor da casa. */
+.pag81-opcoes{ display:flex; flex-wrap:wrap; gap:8px; }
+.pag81-opcao{ min-height:48px; min-width:58px; padding:10px 16px; border-radius:12px; border:2px solid #C9D8EA; background:#fff; color:#102D50; font-size:17px; font-weight:800; cursor:pointer; font-family:inherit; }
+.pag81-opcao.atual{ background:#174B83; border-color:#174B83; color:#fff; }
+.pag81-nav{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
+.pag81-nav button{ min-height:48px; padding:10px 18px; border-radius:12px; border:2px solid #174B83; background:#174B83; color:#fff; font-size:16px; font-weight:800; cursor:pointer; font-family:inherit; }
+.pag81-nav button[disabled]{ background:#fff; color:#8AA0B8; border-color:#C9D8EA; cursor:default; }
+.pag81-info{ font-size:16px; font-weight:800; color:#102D50; }
+.pag81-faixa{ font-size:15px; color:#5B6B80; }
+/* ETAPA 81 — quadrados da validação TOCÁVEIS: viram botões de verdade
+   (abrem a lista do grupo); a dica embaixo do rótulo mostra que toca. */
+.val81-quadrado{ flex:1 1 90px; border-radius:12px; padding:10px 12px; text-align:center; cursor:pointer; font-family:inherit; min-height:64px; }
+.val81-quadrado[data-valgrupo="validados"]{ background:#e8f8ee; border:1.5px solid #9fd8b0; }
+.val81-quadrado[data-valgrupo="pendentes"]{ background:#fdf6e0; border:1.5px solid #ecd27f; }
+.val81-quadrado[data-valgrupo="recebidos"]{ background:#eef4ff; border:1.5px solid #c9d9f6; }
+.val81-dica{ display:block; font-size:12px; color:#5B6B80; margin-top:3px; font-weight:700; }
 /* Botao VOLTAR no topo de cada aba (adicao do Augusto a Etapa 74):
    pilula cheia na cor da casa, no padrao da Etapa 55, com pulsacao
    suave temporaria (5 ciclos) desligada em reduced-motion. */
@@ -1040,7 +1060,6 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
           <button id="fila-ordem" type="button">Mais antigos primeiro ▾</button>
         </div>
         <div id="fila-lista"></div>
-        <button id="fila-mais" type="button" class="escondido">Ver mais</button>
       </div>
       <!-- ETAPA 77 — EMPRESAS E CENTROS (posição 6 da abertura):
            entrada compacta para a aba Empresas e Vagas. Sem número
@@ -1072,16 +1091,28 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
           <span class="fila-pilula escondido" id="validacao-pilula"></span>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
-          <div style="flex:1 1 90px;background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:10px 12px;text-align:center"><div style="font-size:24px;font-weight:900" id="val-validados">–</div><div class="muted" style="font-size:13px">🟢 Celulares validados</div></div>
-          <div style="flex:1 1 90px;background:#fdf6e0;border:1px solid #ecd27f;border-radius:12px;padding:10px 12px;text-align:center"><div style="font-size:24px;font-weight:900" id="val-pendentes">–</div><div class="muted" style="font-size:13px">🟡 Validação pendente</div></div>
-          <div style="flex:1 1 90px;background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:10px 12px;text-align:center"><div style="font-size:24px;font-weight:900" id="val-recebidos">–</div><div class="muted" style="font-size:13px">🔵 Currículos recebidos</div></div>
+          <button type="button" class="val81-quadrado" data-valgrupo="validados" aria-label="Ver a lista de celulares validados"><div style="font-size:24px;font-weight:900" id="val-validados">–</div><div class="muted" style="font-size:13px">🟢 Celulares validados</div><span class="val81-dica">toque para ver a lista ▾</span></button>
+          <button type="button" class="val81-quadrado" data-valgrupo="pendentes" aria-label="Ver a lista de validação pendente"><div style="font-size:24px;font-weight:900" id="val-pendentes">–</div><div class="muted" style="font-size:13px">🟡 Validação pendente</div><span class="val81-dica">toque para ver a lista ▾</span></button>
+          <button type="button" class="val81-quadrado" data-valgrupo="recebidos" aria-label="Ver a lista de currículos recebidos"><div style="font-size:24px;font-weight:900" id="val-recebidos">–</div><div class="muted" style="font-size:13px">🔵 Currículos recebidos</div><span class="val81-dica">toque para ver a lista ▾</span></button>
         </div>
         <div style="margin-top:10px">
           <div style="background:#e6ecf5;border-radius:999px;height:12px;overflow:hidden"><div id="val-barra" style="background:#1d9e57;height:100%;width:0%"></div></div>
           <p class="muted" style="margin:6px 0 0;font-size:13px" id="val-texto">Carregando…</p>
         </div>
       </div>
-      <!-- ETAPA 68 — BUSCA COMBINADA "PERTO DA VAGA" (ordem do
+      <!-- ETAPA 81 — LISTA DO GRUPO DA VALIDAÇÃO: nasce escondida;
+           tocar num quadrado do cartão acima abre aqui a lista
+           daquele grupo (validados / pendentes / recebidos), com o
+           controle de paginação da etapa e o botão de voltar. -->
+      <div class="cartao escondido" id="inicio-validacao-lista-box">
+        <div class="fila-topo">
+          <h2 id="val-lista-titulo">📱 Validação de celular</h2>
+          <span class="fila-pilula escondido" id="val-lista-pilula"></span>
+        </div>
+        <div id="val-lista"></div>
+        <p style="margin:12px 0 0"><button type="button" class="cinza" id="val-lista-voltar">⬆ Voltar para o resumo</button></p>
+      </div>
+      <!-- ETAPA 68 — BUSCA COMBINADA "Perto da vaga" (ordem do
            Augusto em 27 dez 2026, Missão 1): CEP da vaga + distância
            máxima + cargo/profissão, tudo junto numa busca só, logo
            no Início. A ação é a buscarCepCargo do servidor; a mesma
@@ -1210,7 +1241,8 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
               <div id="cardInstalarPainel" class="escondido">
                 <p style="margin:0 0 6px"><strong>Deixe o Painel a um toque, sem digitar o endereço:</strong></p>
                 <p class="muted" style="margin:0 0 6px">📱 <strong>Android (pelo Chrome):</strong> toque no menu <strong>⋮</strong> do navegador e depois em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>. Confirme: o ícone do Painel aparece na sua tela.</p>
-                <p class="muted" style="margin:0">🍎 <strong>iPhone (pelo Safari):</strong> toque em <strong>Compartilhar</strong> (o quadradinho com a setinha para cima) e depois em <strong>“Adicionar à Tela de Início”</strong> → <strong>Adicionar</strong>. O ícone do Painel aparece na sua tela.</p>
+                <p class="muted" style="margin:0 0 6px">🍎 <strong>iPhone (pelo Safari):</strong> toque em <strong>Compartilhar</strong> (o quadradinho com a setinha para cima) e depois em <strong>“Adicionar à Tela de Início”</strong> → <strong>Adicionar</strong>. O ícone do Painel aparece na sua tela.</p>
+                <p class="muted" style="margin:0">💻 <strong>Computador (Chrome ou Edge):</strong> clique no <strong>ícone de instalar</strong> na barra de endereços — ou abra o menu <strong>⋮</strong> e toque em <strong>“Instalar aplicativo”</strong> ou <strong>“Instalar página como app”</strong>. O Painel vira um programa no seu computador.</p>
               </div>
             </div>
           </div>
@@ -1881,6 +1913,101 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
   </section>
 </main>
 
+<script id="paginacao81-js">
+/* ETAPA 81 — PAGINAÇÃO DAS LISTAS DE CANDIDATOS (pedido do Augusto,
+   29 dez 2026): TODA lista de candidatos do painel ganha, no topo, o
+   colchete "📄 Mostrando N por página" (opções 2·5·10·15·20·50,
+   padrão 10) e, embaixo, a navegação "⬅ Anterior · Página X de Y ·
+   Próxima ➡" com a faixa "1–10 de 27 candidatos". A quantidade é UMA
+   preferência de visualização do aparelho (localStorage) — não é
+   dado de candidato; trocar a quantidade volta a lista para a
+   página 1. Virar a página NÃO registra visualização de ninguém:
+   quem registra é abrir o cartão, como sempre foi. Cada lista se
+   registra com a sua função de pintar; o clique nos controles é
+   delegado aqui, uma vez só. */
+window.PAG81 = (function () {
+  'use strict';
+  var OPCOES = [2, 5, 10, 15, 20, 50];
+  var LS = 'painel81.porPagina';
+  var renderers = {};
+  var paginas = {};
+  function porPagina() {
+    var v = 10;
+    try { v = parseInt(localStorage.getItem(LS) || '10', 10); } catch (e) { /* sem storage: vale o padrão */ }
+    return OPCOES.indexOf(v) >= 0 ? v : 10;
+  }
+  function gravarPorPagina(n) { try { localStorage.setItem(LS, String(n)); } catch (e) { /* idem */ } }
+  function registrar(chave, fn) { renderers[chave] = fn; if (!paginas[chave]) paginas[chave] = 1; }
+  function reiniciar(chave) { paginas[chave] = 1; }
+  function repintar(chave) { if (renderers[chave]) renderers[chave](); }
+  function colcheteHtml(chave) {
+    var pp = porPagina();
+    var opcoes = OPCOES.map(function (n) {
+      return '<button type="button" class="pag81-opcao' + (n === pp ? ' atual' : '') + '" data-pag81-qtd="' + n + '" data-pag81-chave="' + chave + '">' + n + '</button>';
+    }).join('');
+    return '<div class="x-colchete pag81-col">'
+      + '<button class="x-colchete-btn pag81-col-btn" type="button" aria-expanded="false">📄 Mostrando ' + pp + ' por página <span class="col-seta">▾</span></button>'
+      + '<div class="x-colchete-corpo"><p class="muted" style="margin:2px 0 8px">Quantos candidatos aparecem de cada vez nesta lista:</p><div class="pag81-opcoes">' + opcoes + '</div></div></div>';
+  }
+  function navHtml(chave, ini, fim, total, pg, totalPaginas) {
+    return '<div class="pag81-nav">'
+      + '<button type="button" class="pag81-ant" data-pag81-chave="' + chave + '"' + (pg <= 1 ? ' disabled' : '') + '>⬅ Anterior</button>'
+      + '<span class="pag81-info">Página ' + pg + ' de ' + totalPaginas + '</span>'
+      + '<button type="button" class="pag81-prox" data-pag81-chave="' + chave + '"' + (pg >= totalPaginas ? ' disabled' : '') + '>Próxima ➡</button>'
+      + '<span class="pag81-faixa">' + ini + '–' + fim + ' de ' + total + ' candidatos</span></div>';
+  }
+  /* itens: array de strings OU de objetos {html, grupoCab, grupoFim,
+     primeiro, ultimo} para listas AGRUPADAS (o cabeçalho do grupo
+     entra no primeiro item dele e se repete quando a página começa
+     no meio do grupo; o rodapé do grupo fecha a página no meio). */
+  function montar(chave, itens, prefixo, sufixo) {
+    var total = itens.length;
+    var pp = porPagina();
+    var totalPaginas = Math.max(1, Math.ceil(total / pp));
+    var pg = paginas[chave] || 1;
+    if (pg < 1) pg = 1;
+    if (pg > totalPaginas) pg = totalPaginas;
+    paginas[chave] = pg;
+    var ini = (pg - 1) * pp;
+    var fim = Math.min(ini + pp, total);
+    var fatia = itens.slice(ini, fim);
+    var partes = [colcheteHtml(chave)];
+    if (prefixo) partes.push(prefixo);
+    fatia.forEach(function (e, i) {
+      if (typeof e === 'string') { partes.push(e); return; }
+      if (e.grupoCab && (e.primeiro || i === 0)) partes.push(e.grupoCab);
+      partes.push(e.html);
+      if (e.grupoFim && (e.ultimo || i === fatia.length - 1)) partes.push(e.grupoFim);
+    });
+    if (sufixo) partes.push(sufixo);
+    if (total > 0) partes.push(navHtml(chave, ini + 1, fim, total, pg, totalPaginas));
+    return partes.join('');
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var colBtn = t.closest('.pag81-col-btn');
+    if (colBtn) {
+      var col = colBtn.closest('.pag81-col');
+      if (col) { var ab = col.classList.toggle('aberto'); colBtn.setAttribute('aria-expanded', ab ? 'true' : 'false'); }
+      return;
+    }
+    var q = t.closest('[data-pag81-qtd]');
+    if (q) {
+      var n = parseInt(q.getAttribute('data-pag81-qtd'), 10);
+      var chq = q.getAttribute('data-pag81-chave');
+      if (OPCOES.indexOf(n) >= 0 && chq) { gravarPorPagina(n); paginas[chq] = 1; repintar(chq); }
+      return;
+    }
+    var ant = t.closest('.pag81-ant');
+    if (ant && !ant.disabled) { var ca = ant.getAttribute('data-pag81-chave'); paginas[ca] = Math.max(1, (paginas[ca] || 1) - 1); repintar(ca); return; }
+    var prox = t.closest('.pag81-prox');
+    if (prox && !prox.disabled) { var cp = prox.getAttribute('data-pag81-chave'); paginas[cp] = (paginas[cp] || 1) + 1; repintar(cp); }
+  });
+  return { OPCOES: OPCOES, porPagina: porPagina, registrar: registrar, reiniciar: reiniciar, montar: montar, repintar: repintar, _paginas: paginas };
+})();
+</script>
+
 <script>
 const API = '/api/panel';
 let token = sessionStorage.getItem('painel_token') || '';
@@ -2141,24 +2268,51 @@ function cartaoParticipante(p, clicavel = true) {
   </div>`;
 }
 
+// ETAPA 81: as duas listas do listParticipants (a principal,
+// agrupada, e a de "Só participaram") paginam pelo controle da
+// etapa — o contexto fica guardado e repintar não busca de novo.
+let listaCtx = null;
+function pintarLista() {
+  if (!listaCtx) return;
+  const completos = listaCtx.completos;
+  const outros = listaCtx.outros;
+  if (!completos.length && !outros.length) {
+    $('lista').innerHTML = '<p class="muted">Nenhum participante na base ainda.</p>';
+    return;
+  }
+  const entradas = [];
+  completos.forEach((p, i) => entradas.push({ html: cartaoParticipante(p), grupoCab: '<h3>Dados completos</h3>', primeiro: i === 0 }));
+  outros.forEach((p, i) => entradas.push({ html: cartaoParticipante(p), grupoCab: '<h3>Registros antigos e parciais</h3>', primeiro: i === 0 }));
+  const legenda = scoreLegendaHtml();
+  $('lista').innerHTML = window.PAG81
+    ? PAG81.montar('lista', entradas, legenda)
+    : legenda + entradas.map((e) => (e.primeiro ? e.grupoCab : '') + e.html).join('');
+}
+function pintarSo() {
+  if (!listaCtx) return;
+  const sos = listaCtx.sos;
+  if (!sos.length) {
+    $('so-lista').innerHTML = '<p class="muted">Ninguém aqui por enquanto: quem só participa, sem enviar currículo, aparece nesta lista.</p>';
+    return;
+  }
+  const htmls = sos.map((p) => cartaoParticipante(p));
+  $('so-lista').innerHTML = window.PAG81 ? PAG81.montar('so', htmls) : htmls.join('');
+}
 async function carregarLista() {
   try {
     const r = await api('listParticipants');
-    const partes = [];
-    if (r.completos.length || r.outros.length) partes.push(scoreLegendaHtml());
-    if (r.completos.length) partes.push('<h3>Dados completos</h3>' + r.completos.map((p) => cartaoParticipante(p)).join(''));
-    if (r.outros.length) partes.push('<h3>Registros antigos e parciais</h3>' + r.outros.map((p) => cartaoParticipante(p)).join(''));
-    $('lista').innerHTML = partes.join('') || '<p class="muted">Nenhum participante na base ainda.</p>';
+    listaCtx = { completos: r.completos || [], outros: r.outros || [], sos: r.soParticiparam || [] };
+    if (window.PAG81) { PAG81.reiniciar('lista'); PAG81.reiniciar('so'); }
+    pintarLista();
     // Visão separada "Só participaram (sem currículo)": fora das listas
     // de trabalho acima; contador próprio na aba e no topo da visão.
-    const sos = r.soParticiparam || [];
+    const sos = listaCtx.sos;
     $('contador-so').textContent = sos.length ? `(${sos.length})` : '';
     $('so-contador').innerHTML = `<span class="contador">Só participaram: ${sos.length}</span>`;
-    $('so-lista').innerHTML = sos.length
-      ? sos.map((p) => cartaoParticipante(p)).join('')
-      : '<p class="muted">Ninguém aqui por enquanto: quem só participa, sem enviar currículo, aparece nesta lista.</p>';
+    pintarSo();
   } catch (e) { $('lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
 }
+if (window.PAG81) { PAG81.registrar('lista', pintarLista); PAG81.registrar('so', pintarSo); }
 
 // O cartão completo (do participante e do importado) aparece na área
 // da consulta, no TOPO da página. Sem rolar até ele, quem clica em
@@ -2478,6 +2632,11 @@ async function consultar() {
 // de código de sempre (consultarCodigo) e o importado pelo
 // verCartaoImportado de sempre. Um resultado só abre direto; mais de
 // um vira lista para escolher.
+// ETAPA 81: a lista de achados pagina pelo controle da etapa
+// (PAG81) — o contexto da última busca fica guardado para repintar
+// a cada virada de página, sem buscar de novo (buscar não registra;
+// abrir o cartão é que registra, como sempre).
+let achadosCtx = null;
 function mostrarAchados(r, rotulo, comCargo = false) {
   const parts = r.participantes || [];
   const imps = r.importados || [];
@@ -2490,25 +2649,36 @@ function mostrarAchados(r, rotulo, comCargo = false) {
     verCartaoImportado(m.id, m.codigo);
     return;
   }
-  let html = `<h3>Achei ${total} pessoas ${rotulo} — toque para abrir o cartão:</h3>`;
-  html += scoreLegendaHtml();
+  achadosCtx = { r, rotulo, comCargo };
+  if (window.PAG81) PAG81.reiniciar('achados');
+  pintarAchados();
+  rolarParaResultado();
+}
+function pintarAchados() {
+  if (!achadosCtx) return;
+  const { r, rotulo, comCargo } = achadosCtx;
+  const parts = r.participantes || [];
+  const imps = r.importados || [];
+  const total = parts.length + imps.length;
+  const itens = [];
   for (const p of parts) {
-    html += `<div class="cartao" style="margin:8px 0"><div class="score-linha"><div class="score-info"><h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
+    itens.push(`<div class="cartao" style="margin:8px 0"><div class="score-linha"><div class="score-info"><h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
       <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · participante do Desafio</p>${scoreResumoHtml(p.scoreCandidato)}${comCargo ? `
       <p class="muted" style="margin:4px 0">🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</p>` : ''}</div>${scoreColunaHtml(p.scoreCandidato)}</div>
-      <p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p></div>`;
+      <p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p></div>`);
   }
   for (const m of imps) {
     if (m && m.id) impRegistro[String(m.id)] = m;
-    html += `<div class="cartao" style="margin:8px 0"><div class="score-linha"><div class="score-info"><h3>${esc((m.dados && m.dados.nome) || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span></h3>
+    itens.push(`<div class="cartao" style="margin:8px 0"><div class="score-linha"><div class="score-info"><h3>${esc((m.dados && m.dados.nome) || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span></h3>
       <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(m.dados && m.dados.celular))}${waIconeHtml(m.dados && m.dados.celular)} · 📥 currículo importado</p>${scoreResumoHtml(m.scoreCandidato)}${comCargo ? `
       <p class="muted" style="margin:4px 0">💼 cargo/profissão achado no texto do currículo</p>` : ''}</div>${scoreColunaHtml(m.scoreCandidato)}</div>
-      <p style="margin:8px 0 0"><button class="cinza" onclick="verCartaoImportado('${esc(String(m.id))}','${esc(String(m.codigo || ''))}')">Ver cartão completo</button></p></div>`;
+      <p style="margin:8px 0 0"><button class="cinza" onclick="verCartaoImportado('${esc(String(m.id))}','${esc(String(m.codigo || ''))}')">Ver cartão completo</button></p></div>`);
   }
-  if (r.truncado) html += `<p class="muted">Muitos resultados: mostrei os 30 primeiros de cada tipo. Refine ${comCargo ? 'o cargo ou a profissão' : 'o nome'} para achar mais rápido.</p>`;
-  $('resultado').innerHTML = html;
-  rolarParaResultado();
+  const prefixo = `<h3>Achei ${total} pessoas ${rotulo} — toque para abrir o cartão:</h3>` + scoreLegendaHtml();
+  const sufixo = r.truncado ? `<p class="muted">Muitos resultados: mostrei os 30 primeiros de cada tipo. Refine ${comCargo ? 'o cargo ou a profissão' : 'o nome'} para achar mais rápido.</p>` : '';
+  $('resultado').innerHTML = window.PAG81 ? PAG81.montar('achados', itens, prefixo, sufixo) : prefixo + itens.join('') + sufixo;
 }
+if (window.PAG81) PAG81.registrar('achados', pintarAchados);
 
 async function consultarCelular() {
   erro($('consulta-erro'), '');
@@ -3019,10 +3189,11 @@ function renderCvLista() {
     if (cvFiltroAtual === 'banco') return (m.caminhos || []).includes('banco');
     return m.status === cvFiltroAtual;
   });
-  $('cv-lista').innerHTML = itens.length
-    ? scoreLegendaHtml() + itens.map(cvItemHtml).join('')
-    : '<p class="muted">Nenhum currículo neste filtro ainda.</p>';
+  if (!itens.length) { $('cv-lista').innerHTML = '<p class="muted">Nenhum currículo neste filtro ainda.</p>'; return; }
+  const htmls = itens.map(cvItemHtml);
+  $('cv-lista').innerHTML = window.PAG81 ? PAG81.montar('cv', htmls, scoreLegendaHtml()) : scoreLegendaHtml() + htmls.join('');
 }
+if (window.PAG81) PAG81.registrar('cv', renderCvLista);
 async function carregarCurriculos() {
   try {
     const r = await api('listCurriculos');
@@ -3036,6 +3207,7 @@ async function carregarCurriculos() {
       `<span class="contador">📷 Fotos: ${c.fotos}</span>` +
       `<span class="contador" style="cursor:pointer" title="Toque para ver só os currículos do Banco de Oportunidades" onclick="document.querySelector('#cv-filtros button[data-filtro=banco]').click()">Banco de Oportunidades: ${c.banco} 👆</span>`;
     cvItensCache = r.itens;
+    if (window.PAG81) PAG81.reiniciar('cv');
     renderCvLista();
   } catch (e) { $('cv-lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
 }
@@ -3044,6 +3216,7 @@ document.querySelectorAll('#cv-filtros button').forEach((b) => {
     document.querySelectorAll('#cv-filtros button').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
     cvFiltroAtual = b.dataset.filtro;
+    if (window.PAG81) PAG81.reiniciar('cv');
     renderCvLista();
   });
 });
@@ -3196,38 +3369,42 @@ function destacarCepItem(chave) {
   const el = document.getElementById(`cep-item-${chave}`);
   if (el) { el.classList.add('destacado'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 }
-function renderBuscaCep(r) {
+// ETAPA 81: o resultado da busca por CEP pagina pelo controle da
+// etapa, POR GRUPO (o cabeçalho do grupo acompanha os seus itens e
+// se repete se a página começar no meio dele). O mapa só desenha na
+// busca nova; virar a página repinta só a lista.
+let cepCtx = null;
+function pintarBuscaCep(comMapa) {
+  const r = cepCtx;
+  if (!r) return;
   const fmtKm = (v) => String(v).replace('.', ',');
   const regiao = [r.vagaRua, r.vagaBairro].filter(Boolean).join(', ');
-  const partes = [];
-  partes.push(`<div class="ok" style="font-size:18px">🎯 Tem <strong>${r.dentro.length} candidato(s)</strong> até <strong>${fmtKm(r.raioKm)} km</strong> desta vaga${r.vagaCidade ? ` — ${esc(r.vagaCidade)}${r.vagaUf ? `/${esc(r.vagaUf)}` : ''}` : ''} (CEP ${esc(r.cepVaga)}${regiao ? ` · ${esc(regiao)}` : ''}).</div>`);
-  partes.push(`<p class="muted">${r.totalCandidatos} currículo(s) avaliados nas duas bases${r.foraDoRaio ? ` · ${r.foraDoRaio} com CEP medido e fora do raio` : ''}. O raio é sempre <strong>até</strong> o valor escolhido (de zero até ele), nunca "exatamente a" aquele valor.</p>`);
-  partes.push(scoreLegendaHtml());
-  if (r.dentro.length) {
-    partes.push(`<h3>📍 Com CEP — até ${fmtKm(r.raioKm)} km da vaga (${r.dentro.length})</h3>`);
-    partes.push(r.dentro.map(cepItemHtml).join(''));
+  const prefixo = `<div class="ok" style="font-size:18px">🎯 Tem <strong>${r.dentro.length} candidato(s)</strong> até <strong>${fmtKm(r.raioKm)} km</strong> desta vaga${r.vagaCidade ? ` — ${esc(r.vagaCidade)}${r.vagaUf ? `/${esc(r.vagaUf)}` : ''}` : ''} (CEP ${esc(r.cepVaga)}${regiao ? ` · ${esc(regiao)}` : ''}).</div>`
+    + `<p class="muted">${r.totalCandidatos} currículo(s) avaliados nas duas bases${r.foraDoRaio ? ` · ${r.foraDoRaio} com CEP medido e fora do raio` : ''}. O raio é sempre <strong>até</strong> o valor escolhido (de zero até ele), nunca "exatamente a" aquele valor.</p>`
+    + scoreLegendaHtml();
+  const grupos = [
+    { lista: r.dentro, cab: `<h3>📍 Com CEP — até ${fmtKm(r.raioKm)} km da vaga (${r.dentro.length})</h3>` },
+    { lista: r.mesmaCidade, cab: `<h3>🏙️ Achados pela cidade — sem CEP: distância não medida (${r.mesmaCidade.length})</h3><p class="muted">São da <strong>mesma cidade da vaga</strong>, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar o bairro/região.</p>` },
+    { lista: r.mesmoEstado, cab: `<h3>🗺️ Achados pelo estado — sem CEP: distância não medida (${r.mesmoEstado.length})</h3><p class="muted">São do <strong>mesmo estado da vaga</strong>, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar a cidade/bairro.</p>` },
+    { lista: r.semLocalizacao, cab: `<h3>Sem localização pelo CEP (${r.semLocalizacao.length})</h3><p class="muted">Estes currículos não têm CEP nem cidade/estado que cruzem com esta vaga — ficam visíveis aqui para ninguém sumir da busca.</p>` },
+  ];
+  const entradas = [];
+  for (const g of grupos) g.lista.forEach((m, i) => entradas.push({ html: cepItemHtml(m), grupoCab: g.cab, primeiro: i === 0 }));
+  if (!entradas.length) {
+    $('cep-resultado').innerHTML = prefixo + '<p class="muted">Nenhum currículo nas bases ainda.</p>';
+  } else if (window.PAG81) {
+    $('cep-resultado').innerHTML = PAG81.montar('cep', entradas, prefixo);
+  } else {
+    $('cep-resultado').innerHTML = prefixo + entradas.map((e) => (e.primeiro ? e.grupoCab : '') + e.html).join('');
   }
-  if (r.mesmaCidade.length) {
-    partes.push(`<h3>🏙️ Achados pela cidade — sem CEP: distância não medida (${r.mesmaCidade.length})</h3>`);
-    partes.push('<p class="muted">São da <strong>mesma cidade da vaga</strong>, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar o bairro/região.</p>');
-    partes.push(r.mesmaCidade.map(cepItemHtml).join(''));
-  }
-  if (r.mesmoEstado.length) {
-    partes.push(`<h3>🗺️ Achados pelo estado — sem CEP: distância não medida (${r.mesmoEstado.length})</h3>`);
-    partes.push('<p class="muted">São do <strong>mesmo estado da vaga</strong>, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar a cidade/bairro.</p>');
-    partes.push(r.mesmoEstado.map(cepItemHtml).join(''));
-  }
-  if (r.semLocalizacao.length) {
-    partes.push(`<h3>Sem localização pelo CEP (${r.semLocalizacao.length})</h3>`);
-    partes.push('<p class="muted">Estes currículos não têm CEP nem cidade/estado que cruzem com esta vaga — ficam visíveis aqui para ninguém sumir da busca.</p>');
-    partes.push(r.semLocalizacao.map(cepItemHtml).join(''));
-  }
-  if (!r.dentro.length && !r.mesmaCidade.length && !r.mesmoEstado.length && !r.semLocalizacao.length) {
-    partes.push('<p class="muted">Nenhum currículo nas bases ainda.</p>');
-  }
-  $('cep-resultado').innerHTML = partes.join('');
-  desenharMapaCep(r);
+  if (comMapa) desenharMapaCep(r);
 }
+function renderBuscaCep(r) {
+  cepCtx = r;
+  if (window.PAG81) PAG81.reiniciar('cep');
+  pintarBuscaCep(true);
+}
+if (window.PAG81) PAG81.registrar('cep', () => pintarBuscaCep(false));
 async function buscarPorCep() {
   erro($('cep-erro'), '');
   // ETAPA 68: com o cargo do Passo 2 preenchido, esta busca é a
@@ -3479,10 +3656,11 @@ function renderImpLista() {
     if (impFiltroAtual === 'foto') return m.status === 'foto' || m.status === 'nao-lido';
     return m.status === impFiltroAtual;
   });
-  $('imp-lista').innerHTML = itens.length
-    ? scoreLegendaHtml() + itens.map(impItemHtml).join('')
-    : '<p class="muted">Nenhum currículo importado neste filtro ainda.</p>';
+  if (!itens.length) { $('imp-lista').innerHTML = '<p class="muted">Nenhum currículo importado neste filtro ainda.</p>'; return; }
+  const htmls = itens.map(impItemHtml);
+  $('imp-lista').innerHTML = window.PAG81 ? PAG81.montar('imp', htmls, scoreLegendaHtml()) : scoreLegendaHtml() + htmls.join('');
 }
+if (window.PAG81) PAG81.registrar('imp', renderImpLista);
 async function carregarImportados() {
   try {
     const r = await api('listCurriculosImportados', { busca: $('imp-busca').value, uf: $('imp-uf').value });
@@ -3497,6 +3675,7 @@ async function carregarImportados() {
       `<span class="contador">❔ Não lidos: ${c.naoLidos}</span>`;
     $('contador-imp').textContent = c.importados ? `(${c.importados})` : '';
     impItensCache = r.itens;
+    if (window.PAG81) PAG81.reiniciar('imp');
     renderImpLista();
   } catch (e) { $('imp-lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
 }
@@ -3505,6 +3684,7 @@ document.querySelectorAll('#imp-filtros button').forEach((b) => {
     document.querySelectorAll('#imp-filtros button').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
     impFiltroAtual = b.dataset.ifiltro;
+    if (window.PAG81) PAG81.reiniciar('imp');
     renderImpLista();
   });
 });
@@ -3697,12 +3877,40 @@ $('btn-imp-relatorio').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 
+// ETAPA 81: as pastas paginam juntas pelo controle da etapa — cada
+// pasta é um grupo (cabeçalho + itens + fecho), e a página corta a
+// sequência inteira sem quebrar o desenho de nenhuma pasta.
+let pastasCtx = null;
+function pintarPastas() {
+  if (!pastasCtx) return;
+  const r = pastasCtx;
+  const entradas = [];
+  for (const f of Object.keys(r.labels)) {
+    const cab = `
+    <div class="pasta"><h3>${esc(r.labels[f])} (${r.folders[f].length})</h3>
+    `;
+    const fim = '</div>';
+    const itensPasta = r.folders[f] || [];
+    if (!itensPasta.length) {
+      entradas.push({ html: '<p class="muted">Vazia.</p>', grupoCab: cab, grupoFim: fim, primeiro: true, ultimo: true });
+    } else {
+      itensPasta.forEach((p, i) => entradas.push({
+        html: p.origem === 'importado' ? impItemHtml(p) : cartaoParticipante(p),
+        grupoCab: cab, grupoFim: fim, primeiro: i === 0, ultimo: i === itensPasta.length - 1,
+      }));
+    }
+  }
+  $('pastas').innerHTML = window.PAG81
+    ? PAG81.montar('pastas', entradas)
+    : entradas.map((e) => (e.primeiro ? e.grupoCab : '') + e.html + (e.ultimo ? e.grupoFim : '')).join('');
+}
 async function carregarPastas() {
   const r = await api('listMyFolders');
-  $('pastas').innerHTML = Object.keys(r.labels).map((f) => `
-    <div class="pasta"><h3>${esc(r.labels[f])} (${r.folders[f].length})</h3>
-    ${r.folders[f].length ? r.folders[f].map((p) => p.origem === 'importado' ? impItemHtml(p) : cartaoParticipante(p)).join('') : '<p class="muted">Vazia.</p>'}</div>`).join('');
+  pastasCtx = r;
+  if (window.PAG81) PAG81.reiniciar('pastas');
+  pintarPastas();
 }
+if (window.PAG81) PAG81.registrar('pastas', pintarPastas);
 async function carregarDialogo() {
   const r = await api('listMyActivity');
   $('dialogo').innerHTML = r.activity.length
@@ -3761,20 +3969,33 @@ function alertaImpItemHtml(e) {
     ${botoes.length ? `<p style="margin:8px 0 0">${botoes.join(' ')}</p>` : ''}
   </div>`;
 }
+// ETAPA 81: as duas listas da pasta de alertas paginam pelo
+// controle da etapa (contexto guardado; repintar não busca de novo).
+let alertasCtx = null;
+function pintarAlertas() {
+  if (!alertasCtx) return;
+  const alertas = alertasCtx.alertas;
+  const importada = alertasCtx.listaImportada;
+  $('alertas-lista').innerHTML = alertas.length
+    ? (window.PAG81 ? PAG81.montar('alertas', alertas.map(alertaItemHtml)) : alertas.map(alertaItemHtml).join(''))
+    : '<p class="muted">Nenhum candidato em alerta no seu grupo ainda.</p>';
+  $('alertas-lista-importada').innerHTML = importada.length
+    ? (window.PAG81 ? PAG81.montar('alertasimp', importada.map(alertaImpItemHtml)) : importada.map(alertaImpItemHtml).join(''))
+    : '<p class="muted">Nenhuma entrada na lista importada do seu grupo.</p>';
+}
 async function carregarAlertas() {
   try {
     const r = await api('listGroupAlerts', {});
     $('contador-alertas').textContent = r.totalAlertas ? `(${r.totalAlertas})` : '';
-    $('alertas-lista').innerHTML = (r.alertas && r.alertas.length)
-      ? r.alertas.map(alertaItemHtml).join('')
-      : '<p class="muted">Nenhum candidato em alerta no seu grupo ainda.</p>';
-    $('alertas-lista-importada').innerHTML = (r.listaImportada && r.listaImportada.length)
-      ? r.listaImportada.map(alertaImpItemHtml).join('')
-      : '<p class="muted">Nenhuma entrada na lista importada do seu grupo.</p>';
+    alertasCtx = { alertas: r.alertas || [], listaImportada: r.listaImportada || [] };
+    if (window.PAG81) { PAG81.reiniciar('alertas'); PAG81.reiniciar('alertasimp'); }
+    pintarAlertas();
   } catch (e) {
     $('alertas-lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`;
   }
 }
+if (window.PAG81) PAG81.registrar('alertas', pintarAlertas);
+if (window.PAG81) PAG81.registrar('alertasimp', pintarAlertas);
 async function abrirCartaoAlerta(codigo) {
   document.querySelector('button[data-aba="consulta"]').click();
   $('codigo').value = String(codigo);
@@ -3792,14 +4013,9 @@ async function removerAlertaLista(codigo) {
   } catch (e) { alert(e.message); }
 }
 
-async function carregarQuarentena() {
-  const r = await api('listarQuarentena', {});
-  $('contador-quar').textContent = r.total ? `(${r.total})` : '';
-  if (!r.itens.length) {
-    $('quar-lista').innerHTML = '<p class="muted">Ninguém aguardando decisão. Quando um excluído tentar voltar, ele aparece aqui.</p>';
-    return;
-  }
-  $('quar-lista').innerHTML = r.itens.map((m) => {
+// ETAPA 81: a lista da quarentena pagina pelo controle da etapa.
+let quarItens = [];
+function quarItemHtml(m) {
     const origem = m.origemQuarentena === 'envio' ? 'Tentativa de envio novo pelo candidato' : 'Importação de currículos';
     const veio = m.exclusao.codigoImp
       ? `veio da exclusão do currículo importado ${esc(m.exclusao.codigoImp)}${m.exclusao.ts ? ` (excluído em ${esc(quarData(m.exclusao.ts))})` : ''}`
@@ -3815,8 +4031,23 @@ async function carregarQuarentena() {
         <button class="perigo" onclick="quarManter('${esc(m.id)}')">🔒 Manter excluído</button>
       </p>
     </div>`;
-  }).join('');
 }
+function pintarQuarentena() {
+  if (!quarItens.length) {
+    $('quar-lista').innerHTML = '<p class="muted">Ninguém aguardando decisão. Quando um excluído tentar voltar, ele aparece aqui.</p>';
+    return;
+  }
+  const htmls = quarItens.map(quarItemHtml);
+  $('quar-lista').innerHTML = window.PAG81 ? PAG81.montar('quar', htmls) : htmls.join('');
+}
+async function carregarQuarentena() {
+  const r = await api('listarQuarentena', {});
+  $('contador-quar').textContent = r.total ? `(${r.total})` : '';
+  quarItens = r.itens || [];
+  if (window.PAG81) PAG81.reiniciar('quar');
+  pintarQuarentena();
+}
+if (window.PAG81) PAG81.registrar('quar', pintarQuarentena);
 async function quarAutorizar(id) {
   if (!confirm('Autorizar o retorno? O item entra na base normalmente.')) return;
   try {
@@ -3837,18 +4068,9 @@ async function quarManter(id) {
 // ETAPA 40 — PASTA DOS PENDENTES: lista quem a varredura barrou,
 // com o MOTIVO de cada um e o prazo restante. Abrir o arquivo é
 // pelos links ver/baixar do próprio item (GET com a sessão).
-async function carregarPendentes() {
-  const r = await api('listPendentes', {});
-  // Selo (pill) da aba: só o NÚMERO, âmbar forte quando tem gente
-  // aguardando (visual da Etapa 40, pedido do Augusto 23 dez 20:41).
-  const seloPend = $('contador-pend');
-  seloPend.textContent = r.total ? String(r.total) : '';
-  seloPend.classList.toggle('tem-gente', r.total > 0);
-  if (!r.itens.length) {
-    $('pend-lista').innerHTML = '<p class="muted">Nenhum currículo pendente agora. Quando a varredura barrar um envio por dado pessoal em excesso, ele aparece aqui — e some sozinho quando o candidato corrigir, desistir ou o prazo vencer.</p>';
-    return;
-  }
-  $('pend-lista').innerHTML = r.itens.map((m) => {
+// ETAPA 81: a lista de pendentes pagina pelo controle da etapa.
+let pendItens = [];
+function pendItemHtml(m) {
     const destinos = [m.destinoVaga ? `vaga: ${esc(m.destinoVaga)}` : '', m.destinoBanco ? 'Banco de Oportunidades' : ''].filter(Boolean).join(' · ');
     const prazo = m.expiraEm ? `corrigir até ${esc(quarData(m.expiraEm))} (faltam ~${esc(m.restanteHoras)}h)` : '';
     const linksPend = linksArquivoCv('verCurriculoPendente', 'downloadCurriculoPendente', 'codigo', m.codigo);
@@ -3861,11 +4083,31 @@ async function carregarPendentes() {
         <a class="baixar" target="_blank" rel="noopener" href="${linksPend.baixar}">⬇️ Baixar</a>
       </p>
     </div>`;
-  }).join('');
 }
+function pintarPendentes() {
+  if (!pendItens.length) {
+    $('pend-lista').innerHTML = '<p class="muted">Nenhum currículo pendente agora. Quando a varredura barrar um envio por dado pessoal em excesso, ele aparece aqui — e some sozinho quando o candidato corrigir, desistir ou o prazo vencer.</p>';
+    return;
+  }
+  const htmls = pendItens.map(pendItemHtml);
+  $('pend-lista').innerHTML = window.PAG81 ? PAG81.montar('pend', htmls) : htmls.join('');
+}
+async function carregarPendentes() {
+  const r = await api('listPendentes', {});
+  // Selo (pill) da aba: só o NÚMERO, âmbar forte quando tem gente
+  // aguardando (visual da Etapa 40, pedido do Augusto 23 dez 20:41).
+  const seloPend = $('contador-pend');
+  seloPend.textContent = r.total ? String(r.total) : '';
+  seloPend.classList.toggle('tem-gente', r.total > 0);
+  pendItens = r.itens || [];
+  if (window.PAG81) PAG81.reiniciar('pend');
+  pintarPendentes();
+}
+if (window.PAG81) PAG81.registrar('pend', pintarPendentes);
 
 // ===== CENTRAL DIGITAL — FASE 2: a aba Empresas e Vagas =====
 let evParticipantesAtual = [];
+let evSelSet = new Set();
 let evResumoPorVaga = {};
 function evUrlGet(acao, params) {
   const qs = new URLSearchParams({ action: acao, token, ...params });
@@ -3897,6 +4139,8 @@ async function evCarregarParticipantes() {
       situacao: $('ev-f-situacao').value || '',
     });
     evParticipantesAtual = r.participantes || [];
+    evSelSet = new Set();
+    if (window.PAG81) PAG81.reiniciar('ev');
     $('ev-todos').checked = false;
     const v = r.vaga || {};
     try {
@@ -3911,21 +4155,32 @@ async function evCarregarParticipantes() {
       <span class="tag verde">🎯 Selecionados p/ entrevista: <strong>${esc(resumo.selecionados || 0)}</strong></span>
       ${v.modalidade ? `<span class="tag">Modalidade ${esc(v.modalidade)}</span>` : ''}
     </div>`;
-    if (!evParticipantesAtual.length) {
-      $('ev-lista').innerHTML = '<p class="muted">Ninguém nesta vaga com estes filtros. Troque os filtros ou escolha outra vaga.</p>';
-      return;
-    }
-    $('ev-lista').innerHTML = evParticipantesAtual.map((c) => `<div class="pasta">
+    renderEvLista();
+  } catch (e) { erro($('ev-msg'), e.message); }
+}
+// ETAPA 81: a lista de participantes da vaga pagina pelo controle
+// da etapa; a seleção mora num conjunto por código (não no DOM),
+// então marcar numa página NÃO se perde ao virar a página.
+function renderEvLista() {
+  if (!evParticipantesAtual.length) {
+    $('ev-lista').innerHTML = '<p class="muted">Ninguém nesta vaga com estes filtros. Troque os filtros ou escolha outra vaga.</p>';
+    return;
+  }
+  const htmls = evParticipantesAtual.map((c) => `<div class="pasta">
       <label style="display:block">
-        <input type="checkbox" class="ev-check" data-codigo="${esc(c.codigo)}" />
+        <input type="checkbox" class="ev-check" data-codigo="${esc(c.codigo)}" ${evSelSet.has(String(c.codigo)) ? 'checked' : ''} />
         <strong>${esc(c.nome || '(nome não identificado)')}</strong>${bolinhaScoreListaHtml(c.scoreCandidato)} — código <strong>${esc(c.codigo)}</strong>
       </label>
       <div class="muted">${c.vaga ? `vaga: ${esc(c.vaga)} · ` : ''}${c.area ? `área: ${esc(c.area)} · ` : ''}${c.recebidoEm ? `recebido em ${esc(c.recebidoEm)} · ` : ''}<strong>${esc(c.situacaoRotulo)}</strong>${c.temCurriculo ? '' : ' · (sem currículo guardado)'}</div>
-    </div>`).join('');
-  } catch (e) { erro($('ev-msg'), e.message); }
+    </div>`);
+  $('ev-lista').innerHTML = window.PAG81 ? PAG81.montar('ev', htmls) : htmls.join('');
+  document.querySelectorAll('#ev-lista .ev-check').forEach((chk) => chk.addEventListener('change', () => {
+    if (chk.checked) evSelSet.add(chk.dataset.codigo); else evSelSet.delete(chk.dataset.codigo);
+  }));
 }
+if (window.PAG81) PAG81.registrar('ev', renderEvLista);
 function evCodigosSelecionados() {
-  return [...document.querySelectorAll('.ev-check:checked')].map((c) => c.dataset.codigo);
+  return evParticipantesAtual.map((c) => String(c.codigo)).filter((cod) => evSelSet.has(cod));
 }
 let evSouAdmin = false;
 const evUrlsEntrega = {};
@@ -3948,7 +4203,9 @@ async function evCarregarEntregas() {
 $('ev-vagas').addEventListener('change', evCarregarParticipantes);
 $('ev-btn-filtrar').addEventListener('click', evCarregarParticipantes);
 $('ev-todos').addEventListener('change', () => {
-  document.querySelectorAll('.ev-check').forEach((c) => { c.checked = $('ev-todos').checked; });
+  if ($('ev-todos').checked) evParticipantesAtual.forEach((c) => evSelSet.add(String(c.codigo)));
+  else evSelSet = new Set();
+  renderEvLista();
 });
 $('ev-btn-abrir').addEventListener('click', () => {
   const sel = evCodigosSelecionados();
@@ -5184,10 +5441,9 @@ $('an-conf-outra').addEventListener('click', () => {
      PREENCHE o campo: quem pesquisa é o toque no Pesquisar. */
   (function () {
     'use strict';
-    var TAM = 10;
     var fila = [];
     var ordem = 'antigos';
-    var mostra = TAM;
+    var filaTotalAtual = 0;
     var carregou = false;
     function el(id) { return document.getElementById(id); }
     function abaBtn(nome) { return document.querySelector('button[data-aba="' + nome + '"]'); }
@@ -5220,9 +5476,9 @@ $('an-conf-outra').addEventListener('click', () => {
         desenharGrafico(r && r.serieSemana);
         fila = Array.isArray(r.fila) ? r.fila.slice() : [];
         if (ordem === 'recentes') fila.reverse();
-        if (!manterMostra) mostra = TAM;
-        if (mostra > Math.max(fila.length, TAM)) mostra = Math.max(fila.length, TAM);
-        desenharFila(r.filaTotal != null ? r.filaTotal : fila.length);
+        if (!manterMostra && window.PAG81) PAG81.reiniciar('fila');
+        filaTotalAtual = r.filaTotal != null ? r.filaTotal : fila.length;
+        desenharFila(filaTotalAtual);
       } catch (e) {
         var fl = el('fila-lista');
         if (fl) fl.innerHTML = '<p class="muted">Não consegui carregar o resumo agora — toque na aba 🏠 Início de novo para tentar outra vez.</p>';
@@ -5254,6 +5510,56 @@ $('an-conf-outra').addEventListener('click', () => {
       }
     }
 
+    // ETAPA 81 — QUADRADOS DA VALIDAÇÃO TOCÁVEIS (ampliação do
+    // pedido do Augusto, 29 dez 2026): tocar num quadrado abre a
+    // lista DAQUELE grupo (ação listarPorValidacao — o MESMO
+    // universo da contagem do resumoInicio, então o tamanho da
+    // lista bate com o número do quadrado). As linhas são os
+    // cartões-resumo de sempre (score de cara, resumo, selos) e
+    // abrir o cartão de alguém registra a visualização pela porta
+    // de sempre (consultarCodigo). A lista pagina pelo PAG81.
+    var valListaItens = [];
+    function pintarValLista() {
+      var box = el('val-lista');
+      if (!box) return;
+      if (!valListaItens.length) {
+        box.innerHTML = '<p class="muted" style="margin:8px 0 2px">Ninguém neste grupo ainda.</p>';
+        return;
+      }
+      var legenda = (typeof scoreLegendaHtml === 'function') ? scoreLegendaHtml() : '';
+      var htmls = valListaItens.map(function (p) { return (typeof cartaoParticipante === 'function') ? cartaoParticipante(p) : ''; });
+      box.innerHTML = window.PAG81 ? PAG81.montar('validacao', htmls, legenda) : legenda + htmls.join('');
+    }
+    async function abrirListaValidacao(grupo) {
+      var box = el('inicio-validacao-lista-box');
+      if (!box) return;
+      var titulos = { validados: '🟢 Celulares validados', pendentes: '🟡 Validação pendente', recebidos: '🔵 Currículos recebidos' };
+      el('val-lista-titulo').textContent = titulos[grupo] || '📱 Validação de celular';
+      box.classList.remove('escondido');
+      el('val-lista').innerHTML = '<p class="muted">Carregando a lista…</p>';
+      try {
+        var r = await api('listarPorValidacao', { grupo: grupo });
+        valListaItens = (r && r.itens) || [];
+        var pilula = el('val-lista-pilula');
+        if (pilula) {
+          pilula.textContent = valListaItens.length + (valListaItens.length === 1 ? ' candidato' : ' candidatos');
+          pilula.classList.remove('escondido');
+        }
+        if (window.PAG81) PAG81.reiniciar('validacao');
+        pintarValLista();
+      } catch (e) {
+        el('val-lista').innerHTML = '<p class="muted">Não consegui carregar a lista agora — toque no quadrado de novo para tentar outra vez.</p>';
+      }
+      if (box.scrollIntoView) { try { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* sem rolagem suave */ } }
+    }
+    ['validados', 'pendentes', 'recebidos'].forEach(function (g) {
+      var q = document.querySelector('[data-valgrupo="' + g + '"]');
+      if (q) q.addEventListener('click', function () { abrirListaValidacao(g); });
+    });
+    var btnValVoltar = el('val-lista-voltar');
+    if (btnValVoltar) btnValVoltar.addEventListener('click', function () { el('inicio-validacao-lista-box').classList.add('escondido'); });
+    if (window.PAG81) PAG81.registrar('validacao', pintarValLista);
+
     function desenharFila(total) {
       var box = el('fila-lista');
       if (!box) return;
@@ -5264,7 +5570,6 @@ $('an-conf-outra').addEventListener('click', () => {
       if (!fila.length) {
         box.innerHTML = '<p class="muted" style="margin:8px 0 2px">🎉 Fila vazia: quem chegou já foi aberto por alguém.</p>';
         el('fila-info').textContent = '';
-        el('fila-mais').classList.add('escondido');
         if (pilula) pilula.classList.add('escondido');
         return;
       }
@@ -5272,10 +5577,8 @@ $('an-conf-outra').addEventListener('click', () => {
         pilula.textContent = total + (total === 1 ? ' novo' : ' novos');
         pilula.classList.remove('escondido');
       }
-      var partes = [];
-      if (typeof scoreLegendaHtml === 'function') partes.push(scoreLegendaHtml());
-      var visiveis = fila.slice(0, mostra);
-      for (const f of visiveis) {
+      var itens = [];
+      for (const f of fila) {
         var meta = [];
         if (f.recebidoRotulo) meta.push('🕐 ' + f.recebidoRotulo);
         if (f.area) meta.push('🎯 ' + f.area);
@@ -5286,17 +5589,18 @@ $('an-conf-outra').addEventListener('click', () => {
         // de currículo, a API não manda score e a coluna some —
         // número nenhum é inventado.
         var scHtml = (f.scoreCandidato && typeof scoreColunaHtml === 'function') ? scoreColunaHtml(f.scoreCandidato, 'fila-score') : '';
-        partes.push('<div class="fila-item"><div class="fila-dados">'
+        itens.push('<div class="fila-item"><div class="fila-dados">'
           + '<div class="fila-nome">' + esc(f.nome || 'Participante') + ' <span class="fila-selo">NOVO</span></div>'
           + '<div class="fila-meta">' + esc(meta.join(' · ')) + ' · código ' + esc(f.codigo) + '</div>'
           + ((typeof scoreResumoHtml === 'function') ? scoreResumoHtml(f.scoreCandidato) : '')
           + '</div>' + scHtml
           + '<button type="button" class="fila-abrir" data-codigo="' + esc(f.codigo) + '">Abrir ficha</button></div>');
       }
-      box.innerHTML = partes.join('');
-      el('fila-info').textContent = total + ' na fila · mostrando ' + visiveis.length;
-      el('fila-mais').classList.toggle('escondido', mostra >= fila.length);
+      var legendaFila = (typeof scoreLegendaHtml === 'function') ? scoreLegendaHtml() : '';
+      box.innerHTML = window.PAG81 ? PAG81.montar('fila', itens, legendaFila) : legendaFila + itens.join('');
+      el('fila-info').textContent = total + ' na fila';
     }
+    if (window.PAG81) PAG81.registrar('fila', function () { desenharFila(filaTotalAtual); });
 
     el('fila-lista').addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target.closest('.fila-abrir') : null;
@@ -5305,11 +5609,10 @@ $('an-conf-outra').addEventListener('click', () => {
     el('fila-ordem').addEventListener('click', function () {
       ordem = ordem === 'antigos' ? 'recentes' : 'antigos';
       fila.reverse();
-      mostra = TAM;
+      if (window.PAG81) PAG81.reiniciar('fila');
       el('fila-ordem').textContent = ordem === 'antigos' ? 'Mais antigos primeiro ▾' : 'Mais recentes primeiro ▾';
-      desenharFila(fila.length);
+      desenharFila(filaTotalAtual);
     });
-    el('fila-mais').addEventListener('click', function () { mostra += TAM; desenharFila(fila.length); });
 
     async function buscarInicio() {
       var campo = el('busca-inicio');
@@ -5771,7 +6074,9 @@ $('an-conf-outra').addEventListener('click', () => {
   // só (renderBuscaCepCargo), com os cartões de sempre
   // (cepItemHtml: pastas, WhatsApp, ver/baixar/texto do currículo).
   // A busca só localiza — abrir a ficha é que registra a consulta.
-  function renderBuscaCepCargo(r, destinoId, comMapa) {
+  function renderBuscaCepCargo(r, destinoId, comMapa, repintar) {
+    if (!repintar) cepCargoCtx[destinoId] = { r: r };
+    else if (cepCargoCtx[destinoId]) cepCargoCtx[destinoId].r = r;
     const fmtKm = (v) => String(v).replace('.', ',');
     const partes = [];
     const cargoTxt = esc(r.cargo || '');
@@ -5792,32 +6097,38 @@ $('an-conf-outra').addEventListener('click', () => {
     if (!r.totalCargo) {
       partes.push('<p class="muted">Nenhum candidato com esse cargo ou profissão nas bases. Confira a escrita ou tente um termo mais curto — ex.: “recepcionista”, “vendedor”, “cobrador”.</p>');
     }
-    if (r.dentro.length) {
-      const tituloDentro = r.semCep
-        ? `<h3>💼 Com esse cargo ou profissão (${r.dentro.length})</h3>`
-        : r.semLimite
-          ? `<h3>📍 Com CEP — distância medida (${r.dentro.length})</h3>`
-          : `<h3>📍 Com CEP — até ${fmtKm(r.raioKm)} km da vaga (${r.dentro.length})</h3>`;
-      partes.push(tituloDentro);
-      partes.push(r.dentro.map(cepItemHtml).join(''));
+    // ETAPA 81: os grupos viram ENTRADAS paginadas (cabeçalho do
+    // grupo acompanha os itens; repete se a página começa no meio).
+    const tituloDentro = r.semCep
+      ? `<h3>💼 Com esse cargo ou profissão (${r.dentro.length})</h3>`
+      : r.semLimite
+        ? `<h3>📍 Com CEP — distância medida (${r.dentro.length})</h3>`
+        : `<h3>📍 Com CEP — até ${fmtKm(r.raioKm)} km da vaga (${r.dentro.length})</h3>`;
+    const gruposCC = [
+      { lista: r.dentro, cab: tituloDentro },
+      { lista: r.mesmaCidade, cab: `<h3>🏙️ Achados pela cidade — sem CEP: distância não medida (${r.mesmaCidade.length})</h3><p class="muted">São da <strong>mesma cidade da vaga</strong> e têm o cargo, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar o bairro/região.</p>` },
+      { lista: r.mesmoEstado, cab: `<h3>🗺️ Achados pelo estado — sem CEP: distância não medida (${r.mesmoEstado.length})</h3><p class="muted">São do <strong>mesmo estado da vaga</strong> e têm o cargo, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar a cidade/bairro.</p>` },
+      { lista: r.semLocalizacao, cab: `<h3>Sem localização pelo CEP (${r.semLocalizacao.length})</h3><p class="muted">Têm o cargo, mas o currículo não tem CEP nem cidade/estado que cruzem com esta vaga — ficam visíveis aqui para ninguém sumir da busca.</p>` },
+    ];
+    const entradasCC = [];
+    for (const g of gruposCC) g.lista.forEach((m, i) => entradasCC.push({ html: cepItemHtml(m), grupoCab: g.cab, primeiro: i === 0 }));
+    const chaveCC = 'cepcargo:' + destinoId;
+    if (!repintar && window.PAG81) PAG81.reiniciar(chaveCC);
+    if (!entradasCC.length || !window.PAG81) {
+      document.getElementById(destinoId).innerHTML = partes.join('') + entradasCC.map((e) => (e.primeiro ? e.grupoCab : '') + e.html).join('');
+    } else {
+      document.getElementById(destinoId).innerHTML = PAG81.montar(chaveCC, entradasCC, partes.join(''));
     }
-    if (r.mesmaCidade.length) {
-      partes.push(`<h3>🏙️ Achados pela cidade — sem CEP: distância não medida (${r.mesmaCidade.length})</h3>`);
-      partes.push('<p class="muted">São da <strong>mesma cidade da vaga</strong> e têm o cargo, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar o bairro/região.</p>');
-      partes.push(r.mesmaCidade.map(cepItemHtml).join(''));
-    }
-    if (r.mesmoEstado.length) {
-      partes.push(`<h3>🗺️ Achados pelo estado — sem CEP: distância não medida (${r.mesmoEstado.length})</h3>`);
-      partes.push('<p class="muted">São do <strong>mesmo estado da vaga</strong> e têm o cargo, mas o currículo não tem CEP para medir a distância. Chame no <strong>WhatsApp</strong> e pergunte o CEP para confirmar a cidade/bairro.</p>');
-      partes.push(r.mesmoEstado.map(cepItemHtml).join(''));
-    }
-    if (r.semLocalizacao.length) {
-      partes.push(`<h3>Sem localização pelo CEP (${r.semLocalizacao.length})</h3>`);
-      partes.push('<p class="muted">Têm o cargo, mas o currículo não tem CEP nem cidade/estado que cruzem com esta vaga — ficam visíveis aqui para ninguém sumir da busca.</p>');
-      partes.push(r.semLocalizacao.map(cepItemHtml).join(''));
-    }
-    document.getElementById(destinoId).innerHTML = partes.join('');
     if (comMapa) desenharMapaCep(r);
+  }
+  // ETAPA 81: repintar a busca combinada ao virar a página — reaplica
+  // o último resultado guardado, sem buscar de novo e sem redesenhar
+  // o mapa. O contexto guarda o HTML já montado por grupo.
+  var cepCargoCtx = {};
+  function repintarCepCargo(destinoId) {
+    const ctx = cepCargoCtx[destinoId];
+    if (!ctx || !ctx.r) return;
+    renderBuscaCepCargo(ctx.r, destinoId, false, true);
   }
   async function buscarPertoVaga() {
     const campoErro = document.getElementById('perto-erro');
@@ -5856,6 +6167,10 @@ $('an-conf-outra').addEventListener('click', () => {
   document.getElementById('perto-raio').addEventListener('input', () => {
     document.querySelectorAll('#perto-raios button').forEach((x) => x.classList.toggle('ativa', x.dataset.raio === document.getElementById('perto-raio').value));
   });
+  if (window.PAG81) {
+    PAG81.registrar('cepcargo:cep-resultado', () => repintarCepCargo('cep-resultado'));
+    PAG81.registrar('cepcargo:perto-resultado', () => repintarCepCargo('perto-resultado'));
+  }
   </script>
   <script id="convite-lote-js">
   // ================= ETAPA 71 — CONVITE EM LOTE PELO WHATSAPP =================
@@ -5873,7 +6188,16 @@ $('an-conf-outra').addEventListener('click', () => {
   // mesmo desenho que a Etapa 62 fez para o Início) — nenhum handler
   // antigo foi tocado.
   let loteItens = [];
+  let loteSelSet = new Set();
   let loteCriterios = null;
+  // ETAPA 81: a seleção do lote mora neste conjunto de índices (não
+  // no DOM): a lista pagina e marcar numa página NÃO se perde ao
+  // virar a página. O padrão de sempre: quem tem celular nasce
+  // marcado; sem celular, não entra (não recebe WhatsApp).
+  function loteSelPadrao() {
+    loteSelSet = new Set();
+    loteItens.forEach((it, ix) => { if (it.celular) loteSelSet.add(ix); });
+  }
   let loteRascunhoAtual = '';
   let loteCfg = { habilitado: false, apiConfigurada: false, custoUnitario: 0.035, loteMax: 200 };
   const loteFmtR$ = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
@@ -5949,6 +6273,8 @@ $('an-conf-outra').addEventListener('click', () => {
       });
       loteCriterios = r.criterios;
       loteItens = r.itens || [];
+      loteSelPadrao();
+      if (window.PAG81) PAG81.reiniciar('lote');
       loteRascunhoAtual = '';
       if (!loteEl('lote-vaga').value.trim()) loteEl('lote-vaga').value = cargo;
       loteRenderResumo(r);
@@ -5980,7 +6306,7 @@ $('an-conf-outra').addEventListener('click', () => {
       loteAtualizarContagem();
       return;
     }
-    box.innerHTML = loteItens.map((i, idx) => {
+    const htmlsLote = loteItens.map((i, idx) => {
       const det = [];
       if (i.cargoRef) det.push(esc(i.cargoRef));
       const local = [i.cidade, i.uf].filter(Boolean).join('/');
@@ -5990,28 +6316,38 @@ $('an-conf-outra').addEventListener('click', () => {
       else det.push('🎂 idade não registrada');
       det.push(i.celular ? `📱 ${esc(mascaraCel(i.celular))}` : 'sem celular no currículo — não recebe WhatsApp');
       return `<div class="lote-item${i.celular ? '' : ' sem-fone'}">
-        <input type="checkbox" class="lote-chk" data-idx="${idx}" ${i.celular ? 'checked' : 'disabled'} />
+        <input type="checkbox" class="lote-chk" data-idx="${idx}" ${loteSelSet.has(idx) ? 'checked' : ''} ${i.celular ? '' : 'disabled'} />
         <div class="lote-item-corpo">
           <div class="lote-item-nome">${esc(i.nome || '(nome não identificado)')}${bolinhaScoreListaHtml(i.scoreCandidato)}</div>
           <div class="lote-item-det">${det.join(' · ')}</div>
         </div>
       </div>`;
-    }).join('');
-    box.querySelectorAll('.lote-chk').forEach((chk) => chk.addEventListener('change', loteAtualizarContagem));
+    });
+    box.innerHTML = window.PAG81 ? PAG81.montar('lote', htmlsLote) : htmlsLote.join('');
+    box.querySelectorAll('.lote-chk').forEach((chk) => chk.addEventListener('change', () => {
+      const ix = Number(chk.dataset.idx);
+      if (chk.checked) loteSelSet.add(ix); else loteSelSet.delete(ix);
+      loteAtualizarContagem();
+    }));
     loteAtualizarContagem();
   }
+  if (window.PAG81) PAG81.registrar('lote', loteRenderItens);
   document.querySelectorAll('#lote-qtd-box button').forEach((b) => {
     b.addEventListener('click', () => {
       const q = b.dataset.qtd;
-      const chks = [...document.querySelectorAll('.lote-chk:not([disabled])')];
-      chks.forEach((chk, i) => {
-        chk.checked = q === 'todos' ? true : q === 'nenhum' ? false : i < Number(q);
-      });
-      loteAtualizarContagem();
+      if (q === 'todos') loteSelPadrao();
+      else if (q === 'nenhum') loteSelSet = new Set();
+      else {
+        const n = Number(q);
+        loteSelSet = new Set();
+        let cont = 0;
+        loteItens.forEach((it, ix) => { if (it.celular && cont < n) { loteSelSet.add(ix); cont++; } });
+      }
+      loteRenderItens();
     });
   });
   function loteMarcados() {
-    return [...document.querySelectorAll('.lote-chk')].filter((c) => c.checked).map((c) => loteItens[Number(c.dataset.idx)]).filter(Boolean);
+    return [...loteSelSet].sort((a, b) => a - b).map((ix) => loteItens[ix]).filter(Boolean);
   }
   function loteAtualizarContagem() {
     const marcados = loteMarcados();
@@ -6125,6 +6461,8 @@ $('an-conf-outra').addEventListener('click', () => {
         loteEl('lote-empresa').value = l.empresaNome || '';
         loteEl('lote-mensagem').value = l.mensagem || '';
         loteItens = (l.candidatos || []).map((c) => ({ origem: c.origem, codigo: c.codigo, nome: c.nome, celular: c.celular, cidade: '', uf: '', cargoRef: '', distanciaKm: null, idade: null, idadeBase: null, scoreCandidato: null }));
+        loteSelPadrao();
+        if (window.PAG81) PAG81.reiniciar('lote');
         loteRascunhoAtual = l.id;
         loteEl('lote-resumo').innerHTML = `<div class="ok" style="font-size:17px">📂 Rascunho carregado: <strong>${loteItens.length} candidato(s)</strong>. Confira a mensagem e a seleção.</div>`;
         loteEl('lote-avisos').innerHTML = '';
@@ -6316,7 +6654,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '80.1';
+  var VERSAO_PAINEL = '81.1';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
