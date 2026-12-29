@@ -1367,6 +1367,11 @@ function cardResumo(p) {
     // selo âmbar "nome digitado difere do currículo".
     nomeDivergente: p.nomeDivergente === true,
     nomeCurriculo: p.nomeCurriculo || '',
+    // Alerta de idade — fronteira (Etapa 84): nascimento só com o
+    // ano de quem faz 18 neste ano civil, sem mês/dia; o cartão
+    // mostra o selo âmbar "verificar idade".
+    alertaIdade: p.alertaIdade === true,
+    alertaIdadeMotivo: p.alertaIdadeMotivo || '',
   };
 }
 // ------------------------------------------------ SCORE DO CANDIDATO
@@ -2198,6 +2203,42 @@ function chavesSemanaSP() {
     chaves.push(`${d.getUTCFullYear()}-${mm}-${dd}`);
   }
   return chaves;
+}
+// ------------------------------------------------------ ETAPA 83
+// LINHA LARANJA DO GRÁFICO (pedido do Augusto em 29 dez 2026, prévia
+// aprovada): a série diária de currículos IMPORTADOS, no MESMO
+// formato da serieSemana (7 dias Seg–Dom). A contagem NÃO varre as
+// metas a cada reconsulta da Início (seriam dezenas de milhares de
+// leituras por minuto): vive em contadores por dia no KV —
+//   panel:impserie:dia:<AAAA-MM-DD>  (dia civil de SP da importação)
+// alimentados por (a) UM backfill único a partir do campo
+// importadoEm/guardadoEm REAL de cada meta (ação
+// backfillSerieImportados, nível diretoria, em lotes com checkpoint)
+// e (b) daí em diante, um INCR a cada importação nova bem-sucedida
+// (registrarImportadoNaSerie, chamado pelos fluxos que gravam
+// importado: importCurriculos e a readmissão da quarentena). O INCR
+// só vale depois que o backfill ativa a série (chave
+// panel:impserie:ativa): antes disso quem conta é a varredura do
+// backfill, e o fechamento dele soma o que entrou durante a varredura
+// (diferença do índice) — nenhum registro é contado duas vezes nem
+// fica de fora. Sem a série ativa, o resumoInicio devolve a série de
+// importados ZERADA apenas como campo presente (a tela mostra a
+// linha rente à base) — o backfill roda logo após a publicação.
+const IMP_SERIE_PREFIXO = 'panel:impserie:dia:';
+async function serieImportadosDaSemana(serieChaves) {
+  const out = [];
+  for (const chave of serieChaves || []) {
+    const v = await kvCmd(['GET', IMP_SERIE_PREFIXO + chave]);
+    out.push(Number(v) || 0);
+  }
+  return out;
+}
+async function registrarImportadoNaSerie() {
+  try {
+    const ativa = await kvCmd(['GET', 'panel:impserie:ativa']);
+    if (!ativa) return;
+    await kvCmd(['INCR', IMP_SERIE_PREFIXO + diaChaveSP(Date.now())]);
+  } catch { /* a série é estatística da abertura — nunca derruba a importação */ }
 }
 // Rótulo curto do recebimento, em São Paulo: '26/12 · 08:10'.
 function rotuloRecebido(ts) {
@@ -3389,6 +3430,70 @@ module.exports = async (req, res) => {
         }
         return send(200, { ok: true, contadores: curriculo.contadoresDeMetas(metas), itens });
       }
+      case 'backfillSerieImportados': {
+        // ETAPA 83 — BACKFILL ÚNICO da série de importados por dia
+        // (nível DIRETORIA, como importar): conta os importados de
+        // cada dia a partir do importadoEm/guardadoEm REAL das metas
+        // já gravadas e liga os contadores panel:impserie:dia:*.
+        // Chamadas repetidas avançam o checkpoint (panel:impserie:bf):
+        //   1ª chamada: fotografa o índice e começa a varredura;
+        //   seguintes: varrem lotes de 1.500 metas;
+        //   última (fase 'fechar'): soma o que entrou DURANTE a
+        //   varredura (ids novos do índice), grava os contadores e
+        //   ativa a série (panel:impserie:ativa) — a partir daí o
+        //   INCR de registrarImportadoNaSerie mantém os dias novos.
+        // Rodar de novo depois de pronto NÃO reconta (responde o
+        // estado 'pronto' sem tocar em nada).
+        if (!diretoriaDesbloqueada(session, user)) {
+          return send(403, { error: ERRO_DIRETORIA });
+        }
+        const CHAVE_BF = 'panel:impserie:bf';
+        let bf = await kvGetJson(CHAVE_BF, null);
+        if (bf && bf.fase === 'pronto') {
+          return send(200, { ok: true, fase: 'pronto', total: (bf.ids || []).length, contagens: bf.contagens || {} });
+        }
+        if (!bf) {
+          const ids = (await kvCmd(['SMEMBERS', 'panel:cvimp:index'])) || [];
+          bf = { fase: 'varrendo', ids, pos: 0, contagens: {} };
+          await kvSetJson(CHAVE_BF, bf);
+          return send(200, { ok: true, fase: 'varrendo', pos: 0, total: ids.length });
+        }
+        if (bf.fase === 'varrendo') {
+          const loteIds = (bf.ids || []).slice(bf.pos || 0, (bf.pos || 0) + 1500);
+          for (const idImp of loteIds) {
+            const metaImp = await kvGetJson(`panel:cvimpmeta:${idImp}`, null);
+            if (!metaImp) continue;
+            const tsImp = Date.parse(metaImp.importadoEm || metaImp.guardadoEm || '');
+            if (!(tsImp > 0)) continue;
+            const diaImp = diaChaveSP(tsImp);
+            if (diaImp) bf.contagens[diaImp] = (bf.contagens[diaImp] || 0) + 1;
+          }
+          bf.pos = (bf.pos || 0) + loteIds.length;
+          if (bf.pos >= (bf.ids || []).length) bf.fase = 'fechar';
+          await kvSetJson(CHAVE_BF, bf);
+          return send(200, { ok: true, fase: bf.fase, pos: bf.pos, total: (bf.ids || []).length });
+        }
+        // fase 'fechar'
+        const antigos = new Set(bf.ids || []);
+        const atuais = (await kvCmd(['SMEMBERS', 'panel:cvimp:index'])) || [];
+        let novosDurante = 0;
+        for (const idImp of atuais) {
+          if (antigos.has(idImp)) continue;
+          const metaImp = await kvGetJson(`panel:cvimpmeta:${idImp}`, null);
+          if (!metaImp) continue;
+          const tsImp = Date.parse(metaImp.importadoEm || metaImp.guardadoEm || '');
+          if (!(tsImp > 0)) continue;
+          const diaImp = diaChaveSP(tsImp);
+          if (diaImp) { bf.contagens[diaImp] = (bf.contagens[diaImp] || 0) + 1; novosDurante++; }
+        }
+        for (const [diaImp, nImp] of Object.entries(bf.contagens)) {
+          await kvCmd(['SET', IMP_SERIE_PREFIXO + diaImp, String(nImp)]);
+        }
+        await kvCmd(['SET', 'panel:impserie:ativa', new Date().toISOString()]);
+        bf.fase = 'pronto';
+        await kvSetJson(CHAVE_BF, bf);
+        return send(200, { ok: true, fase: 'pronto', total: atuais.length, novosDurante, contagens: bf.contagens });
+      }
       case 'importCurriculos': {
         // IMPORTAÇÃO DE CURRÍCULOS DE OUTRAS BASES (item 12 do
         // cabeçalho), RE-GATE do item 13: importar agora é poder do
@@ -3507,6 +3612,8 @@ module.exports = async (req, res) => {
               triagem: r.triagem, dados: r.dados, textoBusca: r.textoBusca,
             });
             const resumo = curriculo.resumoImportado(meta);
+            // ETAPA 83: importação nova conta na série laranja do dia.
+            await registrarImportadoNaSerie();
             resultado = { nomeArquivo, ok: true, id, codigo: codigoImp, status: resumo.status, rotulo: resumo.rotulo, dados: resumo.dados };
           });
           resultados.push(resultado);
@@ -4476,6 +4583,11 @@ module.exports = async (req, res) => {
         // reconsulta de 60s da Início. O quadrado Importados da
         // Início mostra este total e o toque abre a aba de sempre.
         const importadosIni = Number(await kvCmd(['SCARD', 'panel:cvimp:index'])) || 0;
+        // ETAPA 83 — série de IMPORTADOS por dia da mesma semana
+        // (campo NOVO `importados` na serieSemana, ESTRITAMENTE
+        // ADITIVO): contadores por dia no KV (ver o bloco ETAPA 83
+        // junto de diaChaveSP) — 7 leituras baratas, sem varrer metas.
+        const serieImportados = await serieImportadosDaSemana(serieChaves);
         return send(200, {
           ok: true,
           contadores: { novos: novosIni, emAnalise: emAnaliseIni, entrevistas: entrevistasIni, pendencias: pendenciasIni, importados: importadosIni },
@@ -4484,6 +4596,7 @@ module.exports = async (req, res) => {
             dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
             recebidos: serieRecebidos,
             avancaram: serieAvancaram,
+            importados: serieImportados,
             semana: serieChaves.length === 7 ? `${serieChaves[0].slice(8, 10)}/${serieChaves[0].slice(5, 7)} a ${serieChaves[6].slice(8, 10)}/${serieChaves[6].slice(5, 7)}` : '',
           },
           filaTotal: filaIni.length,
@@ -5986,6 +6099,8 @@ module.exports = async (req, res) => {
           lote: metaQ.lote || '', readmitidoDaQuarentena: true,
           triagem: metaQ.triagem, dados: metaQ.dados, textoBusca: metaQ.textoBusca,
         });
+        // ETAPA 83: a readmissão também é uma importação do dia.
+        await registrarImportadoNaSerie();
         if (metaQ.hashConteudo) await apagarImpressaoExcluidoHash(metaQ.hashConteudo);
         if (metaQ.exclusao && metaQ.exclusao.codigo) {
           await levantarLapidesExcluido(metaQ.exclusao.codigo, metaQ.celular || metaQ.exclusao.celular);
