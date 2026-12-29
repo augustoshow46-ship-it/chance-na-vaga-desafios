@@ -115,8 +115,8 @@ check('P5: sem leitura na coluna NÃO mostra indicativo nem resumo (regra no hel
 check('P6: gráfico VIVO — respiração por rAF + brilho do selo; sem a oscilação antiga',
   html.includes('function grafRespirar') && html.includes('function grafIniciarRespiracao') &&
   html.includes('@keyframes graf78brilho') && !html.includes('graf-oscila'));
-check('P7: versão 82.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '82.0'") && JSON.parse(versaoJson).versao === '82.0');
+check('P7: versão 83.0 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '83.0'") && JSON.parse(versaoJson).versao === '83.0');
 
 /* ============ O CANDIDATO NUNCA VÊ (arquivos dele, estático) ============ */
 for (const arq of ['participante/index.html', 'desafios/profissoes.html']) {
@@ -215,7 +215,7 @@ try {
   await esperar(800);
   const g2 = await page.evaluate(() => document.querySelector('.graf-linha-rec').getAttribute('d'));
   check('N7: GRÁFICO VIVO — a linha se move sozinha (d muda) com os valores reais intactos (rec/av/pontos)',
-    g1.d !== g2 && g1.rec === '3,5,2,6,4,1,0' && g1.av === '1,2,0,3,2,0,0' && g1.pontos === 14,
+    g1.d !== g2 && g1.rec === '3,5,2,6,4,1,0' && g1.av === '1,2,0,3,2,0,0' && g1.pontos === 21,
     `mudou=${g1.d !== g2} rec=${g1.rec} av=${g1.av} pontos=${g1.pontos}`);
   await page.close();
 
