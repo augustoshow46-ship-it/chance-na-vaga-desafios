@@ -294,10 +294,15 @@ for (const L of LARGURAS) {
 /* interações a 390px */
 {
   const page = await novaPagina(390, 844, false);
-  await page.click('#fila-mais');
+  // ETAPA 81 (29 dez 2026): o "Ver mais" da fila foi aposentado —
+  // quem pagina é o controle da etapa (Próxima → página 2 com o
+  // restante, 2 linhas; a página 1 tinha as 10 do padrão).
+  await page.click('#fila-lista .pag81-prox');
   await esperar(300);
   let n = await page.evaluate(() => document.querySelectorAll('#fila-lista .fila-item').length);
-  check('N13: "Ver mais" pagina a fila (10 → 12)', n === 12, `linhas=${n}`);
+  check('N13: paginação da fila: página 2 mostra o restante (2)', n === 2, `linhas=${n}`);
+  await page.click('#fila-lista .pag81-ant');
+  await esperar(300);
   const primeiroAntes = await page.evaluate(() => document.querySelector('#fila-lista .fila-nome').textContent);
   await page.click('#fila-ordem');
   await esperar(300);
