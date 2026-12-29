@@ -40,6 +40,7 @@
 
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
+const score = require('./_score.js');
 // Emissor oficial do código único (api/codigo.js): o FLUXO NOVO usa a
 // MESMA emissão de sempre (sorteio amplo + SET NX + nunca reutiliza
 // código de excluído) — o código nasce na CONCLUSÃO do envio.
@@ -566,7 +567,53 @@ function resumoEstagiado(meta) {
   return {
     nomeArquivo: meta.nomeArquivo || '', tipo: meta.tipo || '',
     tamanhoBytes: meta.tamanhoBytes || 0,
+    // ENVIO EXPRESS (29 dez 2026): as sugestões de pré-preenchimento
+    // calculadas na hora do anexo viajam no resumo — a página
+    // preenche nome/WhatsApp/área SÓ com leitura confiante.
+    sugestoes: meta.sugestoes || null,
   };
+}
+
+// ENVIO EXPRESS (29 dez 2026): sugestões de pré-preenchimento a
+// partir do que a extração JÁ leu do currículo estagiado. Régua
+// conservadora — só entra o CONFIANTE:
+//  - nome: o nome extraído, sem o rótulo "Currículo/CV" na frente,
+//    com pelo menos nome+sobrenome de 2+ letras, sem dígito nem @;
+//  - celular: SOMENTE quando há exatamente UM número válido
+//    distinto (DDD existente e sem o problema do "9 a mais");
+//  - profissão: SOMENTE quando o currículo traz o objetivo ESCRITO
+//    ("Objetivo: ..." / "Cargo desejado: ...") e ele resolve para
+//    uma família conhecida do motor de score (rótulo de exibição).
+// Leitura fraca = sugestão ausente (a página deixa em branco —
+// nunca chuta). Tudo é editável pelo candidato.
+function sugestoesDoCurriculo(dados, textoBusca) {
+  const d = dados || {};
+  const out = {};
+  let nome = String(d.nome || '').replace(/\s+/g, ' ').trim();
+  nome = nome.replace(/^(curr[ií]culo|curriculum\s+vitae|cv)\b[:\s-]*/i, '').trim();
+  const partes = nome.split(/\s+/).filter((w) => (w.match(/\p{L}/gu) || []).length >= 2);
+  if (nome && !/\d|@/.test(nome) && partes.length >= 2 && nome.length <= 120) {
+    out.nome = nome === nome.toLowerCase()
+      ? nome.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+      : nome;
+  }
+  const cels = Array.isArray(d.celulares)
+    ? [...new Set(d.celulares.map((c) => soDigitos(c)).filter(Boolean))]
+    : [];
+  if (cels.length === 1) {
+    const c = cels[0];
+    if (c.length >= 10 && c.length <= 11 && dddExiste(c) && !correcaoNoveAMais(c)) out.celular = c;
+  }
+  const texto = String(textoBusca || '');
+  if (texto && /(^|\s)(objetivo|cargo desejado)\s*:/i.test(texto)) {
+    try {
+      const alvo = score.alvoDoTextoObjetivo(texto);
+      if (alvo && alvo.familia && score.AREA_EXIBICAO[alvo.familia]) {
+        out.profissao = score.AREA_EXIBICAO[alvo.familia];
+      }
+    } catch { /* sem sugestão de profissão */ }
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 // ------------------------------------------- conferência do celular (22 dez)
@@ -1443,6 +1490,9 @@ module.exports = async (req, res) => {
       const meta = await salvarEstagiado(token, buf, {
         nomeArquivo, tipo: r.tipo, tamanhoBytes: r.tamanhoBytes, paginas: r.paginas,
         triagem: r.triagem, dados: r.dados || {}, celular: celStage,
+        // ENVIO EXPRESS: sugestões calculadas UMA vez, na hora do
+        // anexo (o texto extraído não fica guardado na meta).
+        sugestoes: sugestoesDoCurriculo(r.dados || {}, r.textoBusca),
       });
       return send(200, { ok: true, stagedToken: token, validadeHoras: STAGE_TTL_S / 3600, curriculo: resumoEstagiado(meta) });
     }
@@ -1633,7 +1683,14 @@ module.exports = async (req, res) => {
         if (!vagaTexto) return send(400, { error: 'Para o destino "vaga", escreva o nome da vaga que você quer.' });
         origemVaga = String(destVaga.origem || '').trim().slice(0, 40);
         if (origemVaga && !ORIGENS_VAGA.includes(origemVaga)) {
-          return send(400, { error: 'Origem da vaga inválida. Escolha uma opção da lista "Onde você viu essa vaga?".' });
+          // ENVIO EXPRESS (29 dez 2026): a origem agora chega pelo
+          // PARÂMETRO do link (?origem=) — um slug curto (ex.:
+          // 'augustonamidia', 'whatsapp', 'direto'). Aceita o slug
+          // limpo (a mesma régua do registrarResultado); o que não
+          // for lista conhecida nem slug limpo continua barrado.
+          const slug = origemVaga.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20);
+          if (slug.length >= 2) origemVaga = slug;
+          else return send(400, { error: 'Origem da vaga inválida. Escolha uma opção da lista "Onde você viu essa vaga?".' });
         }
         // ÁREA DA VAGA OBRIGATÓRIA (Augusto + Fábio, 22 dez 2026,
         // 10:37): a vaga tem que estar IDENTIFICADA pela área — sem a
