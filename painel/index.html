@@ -297,6 +297,16 @@
 .x-colchete.aberto .x-colchete-btn .col-seta{ transform:rotate(180deg); }
 .x-colchete-corpo{ display:none; padding:2px 14px 14px; border-top:1px solid #E1EAF3; }
 .x-colchete.aberto .x-colchete-corpo{ display:block; }
+
+/* Botao VOLTAR no topo de cada aba (adicao do Augusto a Etapa 74):
+   pilula cheia na cor da casa, no padrao da Etapa 55, com pulsacao
+   suave temporaria (5 ciclos) desligada em reduced-motion. */
+.btn-voltar-aba{ display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:10px 18px; margin:0 0 12px; border:none; border-radius:999px; background:#174B83; color:#fff; font-size:16px; font-weight:800; cursor:pointer; font-family:inherit; animation:voltarPulso74 1.6s ease-in-out 5; }
+@keyframes voltarPulso74{ 0%,100%{ transform:scale(1) } 50%{ transform:scale(1.04) } }
+@media (prefers-reduced-motion: reduce){
+  .x-colchete-btn .col-seta{ transition:none; }
+  .btn-voltar-aba{ animation:none; }
+}
 /* ETAPA 81 — PAGINAÇÃO DAS LISTAS DE CANDIDATOS (pedido do Augusto,
    29 dez 2026): colchete "Mostrando N por página" (2·5·10·15·20·50)
    no topo de cada lista e navegação Anterior/Próxima com a faixa
@@ -312,20 +322,11 @@
 .pag81-faixa{ font-size:15px; color:#5B6B80; }
 /* ETAPA 81 — quadrados da validação TOCÁVEIS: viram botões de verdade
    (abrem a lista do grupo); a dica embaixo do rótulo mostra que toca. */
-.val81-quadrado{ flex:1 1 90px; border-radius:12px; padding:10px 12px; text-align:center; cursor:pointer; font-family:inherit; min-height:64px; }
+.val81-quadrado{ flex:1 1 90px; border-radius:12px; padding:10px 12px; text-align:center; cursor:pointer; font-family:inherit; min-height:64px; color:#102D50; }
 .val81-quadrado[data-valgrupo="validados"]{ background:#e8f8ee; border:1.5px solid #9fd8b0; }
 .val81-quadrado[data-valgrupo="pendentes"]{ background:#fdf6e0; border:1.5px solid #ecd27f; }
 .val81-quadrado[data-valgrupo="recebidos"]{ background:#eef4ff; border:1.5px solid #c9d9f6; }
 .val81-dica{ display:block; font-size:12px; color:#5B6B80; margin-top:3px; font-weight:700; }
-/* Botao VOLTAR no topo de cada aba (adicao do Augusto a Etapa 74):
-   pilula cheia na cor da casa, no padrao da Etapa 55, com pulsacao
-   suave temporaria (5 ciclos) desligada em reduced-motion. */
-.btn-voltar-aba{ display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:10px 18px; margin:0 0 12px; border:none; border-radius:999px; background:#174B83; color:#fff; font-size:16px; font-weight:800; cursor:pointer; font-family:inherit; animation:voltarPulso74 1.6s ease-in-out 5; }
-@keyframes voltarPulso74{ 0%,100%{ transform:scale(1) } 50%{ transform:scale(1.04) } }
-@media (prefers-reduced-motion: reduce){
-  .x-colchete-btn .col-seta{ transition:none; }
-  .btn-voltar-aba{ animation:none; }
-}
 </style>
 <style id="perto-vaga-css">
 /* ETAPA 68 — BUSCA COMBINADA "Perto da vaga" (Início) + Passo do
