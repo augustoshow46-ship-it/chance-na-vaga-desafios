@@ -36,8 +36,8 @@ const panelJs = fs.readFileSync(path.join(RAIZ, 'api', 'panel.js'), 'utf8');
 const versaoJson = JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8'));
 
 /* ================= ESTÁTICO ================= */
-check('E1: versão 91.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '91.0'") && versaoJson.versao === '91.0');
+check('E1: versão 92.0 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '92.0'") && versaoJson.versao === '92.0');
 check('E2: linha laranja no SVG (stroke #E85D04, classe graf-linha-imp)',
   html.includes('graf-linha-imp" fill="none" stroke="#E85D04" stroke-width="2.5"'));
 check('E3: legenda com os TRÊS botões tocáveis (rec/av/imp, aria-pressed)',
@@ -232,8 +232,8 @@ try {
   await page.evaluate(() => { document.querySelector('.graf-hit[data-dia="1"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); });
   await esperar(150);
   const det = await page.evaluate(() => document.getElementById('grafico-detalhe').textContent);
-  check('N5: toque no dia mostra os TRÊS números (Recebidos 18 · Avançaram 7 · Importados 0)',
-    det.includes('Recebidos 18') && det.includes('Avançaram 7') && det.includes('Importados 0'), det);
+  check('N5: toque no dia mostra os TRÊS números (Recebidos 18 · Avançaram 7 · Arquivo de Currículos 0)',
+    det.includes('Recebidos 18') && det.includes('Avançaram 7') && det.includes('Arquivo de Currículos 0'), det);
   // Legenda: desligar a laranja some com a linha; religar traz de volta.
   await page.click('#graf-leg-imp');
   await esperar(120);

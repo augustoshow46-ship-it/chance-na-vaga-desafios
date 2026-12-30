@@ -636,6 +636,14 @@ function resumoEstagiado(meta) {
   // ferramenta "não lê nada", descartava e tentava de novo.
   const sug = meta.sugestoes || {};
   const statusTriagem = meta.triagem && meta.triagem.status;
+  // ETAPA 94 (Augusto, 30 dez 2026, 12:30): os TIPOS de dado pessoal
+  // em excesso achados na varredura (CPF/RG/endereço completo — só os
+  // rótulos, nunca os valores) viajam no resumo pra página acender o
+  // ALERTA VERMELHO do candidato logo depois da leitura. É a exceção
+  // desenhada por ele à regra de 22 dez ("a triagem é nossa"): o
+  // semáforo continua interno, mas o excesso vira CIÊNCIA do próprio
+  // candidato na hora — sem travar nada (o envio conclui igual).
+  const tiposExcesso = curriculo.tiposExcessoCandidato(meta.triagem);
   return {
     nomeArquivo: meta.nomeArquivo || '', tipo: meta.tipo || '',
     tamanhoBytes: meta.tamanhoBytes || 0,
@@ -647,6 +655,7 @@ function resumoEstagiado(meta) {
       semTexto: statusTriagem === 'nao-lido' || statusTriagem === 'foto',
       aproveitou: Boolean(sug.nome || sug.celular || (Array.isArray(sug.celulares) && sug.celulares.length) || sug.profissao),
     },
+    excesso: tiposExcesso.length ? { tipos: tiposExcesso } : null,
   };
 }
 
@@ -1909,6 +1918,11 @@ module.exports = async (req, res) => {
       // registro interno p.excessoDados + o alerta amigável do
       // segundo acesso.
       const motivosExcesso = curriculo.motivosExcessoPessoais(staged.meta.triagem);
+      // ETAPA 94: os tipos discriminados (CPF/RG/endereço completo)
+      // da MESMA varredura — vão no registro (p.excessoDados.tipos,
+      // pro selo do painel) e na resposta, pra tela de recebido
+      // repetir o alerta vermelho da tela de envio.
+      const tiposExcesso = curriculo.tiposExcessoCandidato(staged.meta.triagem);
       // Nome: o digitado no Passo 3; sem ele, o extraído do currículo
       // na pré-varredura; sem nenhum dos dois, o envio não completa.
       // NOME COMPLETO OBRIGATÓRIO (Augusto + Fábio, 22 dez 2026,
@@ -2124,7 +2138,7 @@ module.exports = async (req, res) => {
         p.modalidade = String(vagaLink.modalidade || 'A').toUpperCase();
       }
       if (motivosExcesso.length) {
-        p.excessoDados = { motivos: motivosExcesso, desde: now(), dispensadoEm: '' };
+        p.excessoDados = { motivos: motivosExcesso, tipos: tiposExcesso, desde: now(), dispensadoEm: '' };
       } else if (p.excessoDados) {
         delete p.excessoDados;
       }
@@ -2217,6 +2231,9 @@ module.exports = async (req, res) => {
         celularValidado: envioValidado,
         notifToken,
         destinos: { vaga: Boolean(destVaga), banco: Boolean(destBanco) },
+        // ETAPA 94: tipos do excesso pra tela de recebido repetir o
+        // alerta vermelho (a ciência é do momento do recebimento).
+        excessoTipos: tiposExcesso,
       });
     }
 
@@ -2509,7 +2526,7 @@ module.exports = async (req, res) => {
         // alerta se atualiza (e se rearma, mesmo se um alerta
         // anterior tinha sido dispensado).
         const motivosNovos = curriculo.motivosExcessoPessoais(r.triagem);
-        if (motivosNovos.length) p.excessoDados = { motivos: motivosNovos, desde: now(), dispensadoEm: '' };
+        if (motivosNovos.length) p.excessoDados = { motivos: motivosNovos, tipos: curriculo.tiposExcessoCandidato(r.triagem), desde: now(), dispensadoEm: '' };
         else if (p.excessoDados) delete p.excessoDados;
         await kvSetJson(`panel:participant:${codigo}`, p);
         // Reenvio — inclusive o CORRIGIDO, pelo aviso da conferência:

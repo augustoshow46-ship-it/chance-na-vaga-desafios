@@ -1382,6 +1382,27 @@ function motivosExcessoPessoais(analiseOuTriagem) {
   return motivos;
 }
 
+// ETAPA 94 — TIPOS DO EXCESSO PRO CANDIDATO (ordem do Augusto, 30 dez
+// 2026, 12:30): a MESMA varredura de analisarTexto, recortada nos
+// TRÊS tipos que o candidato reconhece no próprio currículo — CPF,
+// RG e endereço completo — sempre nesta ordem e SÓ com os rótulos:
+// o VALOR achado (o número do documento, a rua e o número da casa)
+// NUNCA sai desta função. É o que alimenta (a) o ALERTA VERMELHO do
+// candidato na hora do envio (colchete na tela de envio e na tela de
+// recebido — ciência e orientação, nunca barreira: o envio conclui
+// igual) e (b) o selo discriminado do cartão do painel ("dados em
+// excesso no currículo: CPF, RG, endereço completo"). PIS, CNH,
+// cartão, dados bancários e filiação seguem existindo SÓ no registro
+// interno (motivosExcessoPessoais/p.excessoDados), como sempre.
+function tiposExcessoCandidato(triagemOuAnalise) {
+  const sens = (triagemOuAnalise && triagemOuAnalise.sensiveis) || [];
+  const tipos = [];
+  if (sens.some((s) => String(s) === 'CPF')) tipos.push('CPF');
+  if (sens.some((s) => String(s) === 'RG')) tipos.push('RG');
+  if (sens.some((s) => /endere[çc]o completo/i.test(String(s)))) tipos.push('endereço completo');
+  return tipos;
+}
+
 // Extração de texto por tipo de arquivo (usada pela triagem e, para os
 // importados, também pela extração de dados para busca).
 function extrairTextoDoArquivo(buf, tipo) {
@@ -2537,7 +2558,7 @@ module.exports = {
   hashDoConteudo, buscarImportadoPorHash, garantirIndiceHashImportados,
   salvarQuarentena, lerMetaQuarentena, lerArquivoQuarentena,
   apagarQuarentena, listarMetasQuarentena, buscarQuarentenaPorHash,
-  motivosExcessoPessoais,
+  motivosExcessoPessoais, tiposExcessoCandidato,
   salvarCurriculoPendente, lerMetaCurriculoPendente, lerArquivoCurriculoPendente,
   apagarCurriculoPendente, listarMetasPendentes,
   contadoresDeImportados, resumoImportado,

@@ -77,6 +77,13 @@
   button.colchete-btn[aria-expanded="true"]::after{content:"▴";animation:none}
   @media (prefers-reduced-motion: reduce){button.colchete-btn::after{animation:none}}
   .colchete-corpo{border:2px solid var(--borda);border-top:none;border-radius:0 0 12px 12px;padding:12px 14px;font-size:15px;line-height:1.55}
+  /* ETAPA 94 — ALERTA VERMELHO DO EXCESSO (Augusto, 30 dez 2026):
+     o colchete do dado pessoal em excesso PULSA em vermelho (a mesma
+     pisca do alerta de divergência) até a pessoa tocar e ler. Discreto
+     no tamanho, impossível de não ver — e nunca bloqueia o envio. */
+  button.colchete-btn.vermelho{background:#fdecec;color:#a31d12;border:3px solid #c4281c;animation:piscaDivergencia 1s ease-in-out infinite}
+  .colchete-corpo.vermelho{border-color:#c4281c;background:#fff7f7}
+  @media (prefers-reduced-motion: reduce){button.colchete-btn.vermelho{animation:none;outline:3px solid #c4281c;outline-offset:2px}}
   @media (prefers-reduced-motion: reduce){ .btn-comecar,.seta-pisca,.passo-next{ animation:none; } .passo-next{ outline:3px solid var(--azul2); outline-offset:3px; } }
   @media (max-width:560px){ header h1{font-size:22px} }
   /* ===== VARREDURA VISÍVEL NA VOLTA (22 dez 2026): a esperinha com o
@@ -307,6 +314,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         <input type="file" id="env-arquivo" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png" class="escondido" />
         <p class="express-convite">👉 <strong>Anexe primeiro:</strong> eu leio o seu currículo e já preencho os campos aqui embaixo pra você — depois é só conferir e corrigir o que precisar. Se preferir, pode digitar tudo você mesmo.</p>
         <div id="env-cv-resumo"></div>
+        <div id="env-excesso-box"></div>
         <div id="env-cv-msg"></div>
         <p class="muted pequeno" style="margin:10px 0 0">⚠️ Seu currículo vai ser recepcionado do jeito que estiver. Conselho: endereço completo da casa e número de documento (RG, CPF, PIS) não precisam estar nele.</p>
         <div id="env-sugestoes" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:10px 12px;margin-top:10px;line-height:1.55"></div>
@@ -416,6 +424,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       <p style="font-size:17px;font-weight:700;margin:10px 0 6px">✍️ Anote esse número, guarde esse número — esse número é seu.</p>
       <p style="line-height:1.55">Ele é <strong>só seu</strong> e é <strong>sempre o mesmo</strong>: com ele e o seu celular, você entra na sua área e acompanha tudo — sem ele, ninguém acessa as suas informações.</p>
       <div id="enviado-detalhes"></div>
+      <div id="enviado-excesso-box" style="text-align:left"></div>
       <div id="enviado-vinculo"></div>
       <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:#153B75">📋 Acompanhar candidatura</a></p>
       <div id="enviado-whats-wrap" class="escondido" style="margin-top:14px;text-align:left">
@@ -1750,9 +1759,41 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     const el = $('env-convite-prazo');
     if (el) el.classList.toggle('escondido', !envio.stagedToken);
   }
+  // ETAPA 94 — ALERTA VERMELHO DO EXCESSO (Augusto, 30 dez 2026,
+  // 12:30): a varredura achou CPF, RG e/ou endereço completo no
+  // currículo → o candidato fica CIENTE na hora, num colchete
+  // vermelho PISCANDO que ele toca para abrir. Mostra SÓ os tipos
+  // achados (nunca os valores) e orienta: o currículo certo traz
+  // nome completo, ano de nascimento, WhatsApp, e-mail, CEP, cidade
+  // e estado; corrigindo em até 72 horas, o envio novo SUBSTITUI o
+  // anterior sozinho. É ciência e orientação — o envio conclui
+  // igual, com código, sem travar nada. O MESMO componente aparece
+  // na tela de envio (logo depois da leitura) e na tela de recebido.
+  function rotuloTipoExcesso(t) {
+    return t === 'endereço completo' ? 'endereço completo da sua casa' : t;
+  }
+  function montarAlertaExcesso(boxId, prefixo, tipos) {
+    const box = $(boxId);
+    if (!box) return;
+    if (!Array.isArray(tipos) || !tipos.length) { box.innerHTML = ''; return; }
+    const btnId = `${prefixo}-excesso-btn`;
+    const corpoId = `${prefixo}-excesso-corpo`;
+    box.innerHTML = `<div class="colchete">
+      <button type="button" class="colchete-btn vermelho" id="${btnId}" aria-expanded="false">[ 🔴 Seu currículo tem dados que não precisam estar nele ]</button>
+      <div class="colchete-corpo vermelho escondido" id="${corpoId}">
+        <p style="margin:0 0 8px">✅ <strong>Recebemos o seu currículo e ele está valendo</strong> — o seu envio está certo e nada disso atrapalha.</p>
+        <p style="margin:0 0 6px">Mas a nossa leitura encontrou dados que <strong>não precisam estar</strong> no currículo:</p>
+        <ul style="margin:0 0 8px;padding-left:20px">${tipos.map((t) => `<li><strong>${esc(rotuloTipoExcesso(t))}</strong></li>`).join('')}</ul>
+        <p style="margin:0 0 8px">O currículo certo traz só: <strong>nome completo, ano de nascimento, WhatsApp, e-mail, CEP, cidade e estado</strong>.</p>
+        <p style="margin:0">Se puder, envie um currículo atualizado <strong>sem esses dados</strong>, de preferência <strong>em até 72 horas</strong> — isso facilita a análise do seu currículo. Quando você enviar o novo, ele <strong>substitui o anterior automaticamente</strong>.</p>
+      </div>
+    </div>`;
+    ligaColchete(btnId, corpoId);
+  }
+
   function mostrarResumoEstagiado(cv) {
     esconderAlertaDivergencia();
-    if (!cv) { $('env-cv-resumo').innerHTML = ''; atualizarPrazoConvite(); return; }
+    if (!cv) { $('env-cv-resumo').innerHTML = ''; montarAlertaExcesso('env-excesso-box', 'env', null); atualizarPrazoConvite(); return; }
     // LEITURA HONESTA (30 dez 2026): se o arquivo não tem texto
     // legível (foto ou PDF escaneado) — ou se a leitura automática
     // não aproveitou nada — a página DIZ isso com franqueza e pede
@@ -1767,6 +1808,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       avisoLeitura = '<br />🤖 Não consegui aproveitar a leitura automática deste currículo. <strong>Digite seu nome, seu WhatsApp e sua área</strong> aqui embaixo — o envio funciona do mesmo jeito.';
     }
     $('env-cv-resumo').innerHTML = `<div class="ok">✅ <strong>Currículo anexado: ${esc(cv.nomeArquivo)}</strong><br />Agora complete os campos aqui embaixo — é rapidinho.${avisoLeitura}<br /><button id="env-cv-trocar" class="cinza" type="button" style="margin-top:10px">Trocar ou descartar este currículo</button></div>`;
+    // ETAPA 94: o alerta vermelho do excesso mora logo abaixo do
+    // resumo da leitura — some sozinho quando o anexo é limpo.
+    montarAlertaExcesso('env-excesso-box', 'env', cv.excesso ? cv.excesso.tipos : null);
     const btnTrocar = $('env-cv-trocar');
     if (btnTrocar) btnTrocar.addEventListener('click', descartarAnexoEstagiado);
     atualizarPrazoConvite();
@@ -1899,6 +1943,8 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     envio.stagedToken = '';
     ssDel('anm_staged_token');
     $('env-cv-resumo').innerHTML = '';
+    const boxExc = $('env-excesso-box');
+    if (boxExc) boxExc.innerHTML = '';
     const boxSug = $('env-sugestoes');
     if (boxSug) { boxSug.classList.add('escondido'); boxSug.innerHTML = ''; }
     const opDesc = $('env-cel-opcoes');
@@ -2400,6 +2446,10 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       let extra = r.resultadoAnexado ? ' Seu resultado do Desafio foi junto do currículo. 🏅' : '';
       if (r.avisoTentativas === 'limite-tentativas') extra += ' (Vale o limite de 2 participações por nível neste envio — este foi só com o currículo.)';
       $('enviado-detalhes').innerHTML = `<div class="ok" style="text-align:left">✔ <strong>Currículo recepcionado</strong><br>Destino: <strong>${esc(partes.join(' e '))}</strong>.${esc(extra)}</div>`;
+      // ETAPA 94: a tela de recebido repete o alerta vermelho do
+      // excesso (a ciência é do momento do recebimento) — sem tipos,
+      // o componente nem aparece.
+      montarAlertaExcesso('enviado-excesso-box', 'enviado', r.excessoTipos);
       const posOk = $('env-pos-desafio-ok');
       if (posOk) posOk.classList.toggle('escondido', !r.resultadoAnexado);
       // CENTRAL DIGITAL — FASE 1: a tela final combinada mostra o
@@ -3290,7 +3340,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.14';
+  var VERSAO_CANDIDATO = '1.15';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';

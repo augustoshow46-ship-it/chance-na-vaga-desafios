@@ -4956,6 +4956,8 @@ module.exports = async (req, res) => {
           if (cvMetaVal && cvMetaVal.triagem) {
             cardVal.curriculoStatus = cvMetaVal.triagem.status || '';
             cardVal.curriculoRotulo = cvMetaVal.triagem.rotulo || '';
+            // ETAPA 94: tipos do excesso (CPF/RG/endereço) pro selo.
+            cardVal.excessoTipos = curriculo.tiposExcessoCandidato(cvMetaVal.triagem);
           }
           cardVal.reenvio = reenvioDaMeta(cvMetaVal);
           cardVal.caminho = caminhoDoParticipante(pVal81, cvMetaVal);
@@ -4978,6 +4980,8 @@ module.exports = async (req, res) => {
             if (cvMetaLista && cvMetaLista.triagem) {
               card.curriculoStatus = cvMetaLista.triagem.status || '';
               card.curriculoRotulo = cvMetaLista.triagem.rotulo || '';
+              // ETAPA 94: tipos do excesso (CPF/RG/endereço) pro selo.
+              card.excessoTipos = curriculo.tiposExcessoCandidato(cvMetaLista.triagem);
             }
             card.reenvio = reenvioDaMeta(cvMetaLista);
             // Separação "só participou" (item 11): derivada dos dados a
@@ -5310,6 +5314,12 @@ module.exports = async (req, res) => {
             // Profissões × Simulação de Entrevista) resumida do
             // histórico real do código — os selos de cor do cartão.
             atividades: resumirAtividades(await kvGetJson(`panel:participations:${codigo}`, [])),
+            // ETAPA 94 (30 dez 2026): dados em excesso no currículo
+            // guardado (CPF/RG/endereço completo) — derivado da
+            // triagem da meta, a MESMA varredura do alerta vermelho
+            // do candidato; o cartão mostra o selo discriminado.
+            // Registro antigo também ganha o selo (nada é migrado).
+            excessoTipos: curriculo.tiposExcessoCandidato(cvMeta && cvMeta.triagem),
           },
           // Opt-in de avisos do participante (botão 🔔 da Área/tela
           // final): o recrutador VÊ no cartão quem ativou.
@@ -5604,6 +5614,8 @@ module.exports = async (req, res) => {
               if (cvMetaPasta && cvMetaPasta.triagem) {
                 card.curriculoStatus = cvMetaPasta.triagem.status || '';
                 card.curriculoRotulo = cvMetaPasta.triagem.rotulo || '';
+                // ETAPA 94: tipos do excesso (CPF/RG/endereço) pro selo.
+                card.excessoTipos = curriculo.tiposExcessoCandidato(cvMetaPasta.triagem);
               }
               card.reenvio = reenvioDaMeta(cvMetaPasta);
               // SCORE DO CANDIDATO (Missão 2, Etapa C): bolinha na

@@ -122,7 +122,7 @@ const ehManutencao = (r) => r.status === 403 && /manutenção/i.test(String((r.d
   check('front: título da aba = Arquivo de Currículos', html.includes('<h2>📥 Arquivo de Currículos</h2>'));
   check('front: legenda do gráfico = Arquivo de Currículos', html.includes('id="graf-leg-imp"') && html.includes('</span> Arquivo de Currículos</button>'));
   check('front: bloco de manutenção da aba + trava da vitrine', html.includes('id="imp-manutencao"') && html.includes('Arquivo de Currículos em manutenção') && html.includes('aplicarTravaArquivo()') && html.includes('window._arqLiberado'));
-  check('front: versão 91.0 (constante + versao.json)', html.includes("var VERSAO_PAINEL = '91.0'") && versao.versao === '91.0');
+  check('front: versão 92.0 (constante + versao.json)', html.includes("var VERSAO_PAINEL = '92.0'") && versao.versao === '92.0');
 }
 
 // ---------- seed + logins ----------
