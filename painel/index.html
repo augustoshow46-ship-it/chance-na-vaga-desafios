@@ -3898,11 +3898,27 @@ $('cep-raio').addEventListener('input', () => {
 // — só a PESSOA (primeiro nome) e a data/hora: "👁️ Luis · 30/12/2026,
 // 18:49". O REGISTRO interno segue gravado com a empresa completa
 // (controle/extrato intactos); o que muda é só o que a linha mostra.
+// ETAPA 102 (30 dez 2026, pergunta dele às 19:08: "Não vai aparecer
+// a palavra VISUALIZADO, mais aquela sigla de letra, nada?"): a
+// linha do painel ganha a MESMA linguagem do formato que ele
+// desenhou pro candidato (Etapa 98): TODA linha traz a palavra
+// VISUALIZADO e a linha da PRIMEIRA vista (a que fez o perfil
+// entrar em análise — menor ts da lista inteira, a mesma definição
+// da Etapa 98) ganha o selo dourado "ANP · ENTROU EM ANÁLISE".
+// A etiqueta "Já consultado por <Nome>" NÃO ganhou o VISUALIZADO:
+// ela mora no topo DESTE MESMO cartão, junto do bloco — a palavra
+// duplicaria na mesma tela (decisão registrada na Etapa 102).
 const ROTULOS_PASTAS = {consultados:'Consultados',aprovados:'Aprovados',reprovados:'Reprovados',entrevista:'Chamar para entrevista',entrevistados:'Entrevistados',banco:'Banco de Oportunidades'};
 function quemViuHtml(lista) {
   const itens = Array.isArray(lista) ? lista : [];
   if (!itens.length) return '';
-  const mostra = itens.slice(0, 10).map((v) => `<div class="item" style="background:#f7f9fc;border:1px solid #e3e9f2;border-radius:10px;padding:6px 10px;margin:4px 0;font-size:15px">👁️ <strong>${esc(v.nome || '')}</strong> <span class="muted">· ${esc(new Date(v.ts).toLocaleString('pt-BR'))}</span></div>`).join('');
+  const primeiraTs = itens.map((v) => String(v.ts || '')).filter(Boolean).sort()[0] || '';
+  const mostra = itens.slice(0, 10).map((v) => {
+    const seloAnp = primeiraTs && String(v.ts || '') === primeiraTs
+      ? ' <span style="display:inline-block;font-size:11px;font-weight:900;letter-spacing:.4px;padding:2px 8px;border-radius:999px;background:#FFF3D6;color:#7A5200;border:1.5px solid #E3A008;vertical-align:2px">ANP · ENTROU EM ANÁLISE</span>'
+      : '';
+    return `<div class="item" style="background:#f7f9fc;border:1px solid #e3e9f2;border-radius:10px;padding:6px 10px;margin:4px 0;font-size:15px">👁️ VISUALIZADO · <strong>${esc(v.nome || '')}</strong> <span class="muted">· ${esc(new Date(v.ts).toLocaleString('pt-BR'))}</span>${seloAnp}</div>`;
+  }).join('');
   const resto = itens.length > 10 ? `<p class="muted" style="margin:4px 0 0">… e mais ${itens.length - 10} abertura(s) registrada(s).</p>` : '';
   return `<div class="grupo-obs"><strong>👁️ Quem viu este cartão</strong><p class="muted" style="margin:4px 0">Toda abertura do cartão fica registrada aqui sozinha — quem só viu, sem fazer nada, deixa o candidato livre para os outros.</p>${mostra}${resto}</div>`;
 }
@@ -7493,7 +7509,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '94.5';
+  var VERSAO_PAINEL = '94.6';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';

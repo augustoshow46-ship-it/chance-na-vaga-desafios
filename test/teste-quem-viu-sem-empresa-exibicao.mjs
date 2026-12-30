@@ -125,9 +125,12 @@ function check(nome, cond, extra = '') {
   const html = fs.readFileSync(path.join(RAIZ, 'painel', 'index.html'), 'utf8');
   const fn = html.slice(html.indexOf('function quemViuHtml'), html.indexOf('function quemViuHtml') + 1600);
   check('FONTE1 quemViuHtml NÃO cita nomeFantasia (linha sem empresa)', !fn.includes('nomeFantasia'), fn.slice(0, 200));
-  check('FONTE2 quemViuHtml mostra 👁️ + nome forte + data (formato da ordem)', fn.includes('👁️ <strong>') && fn.includes('toLocaleString'), fn.slice(0, 200));
+  // ETAPA 102: a linha ganhou o VISUALIZADO (e o selo ANP) — o
+  // formato conferido aqui é o novo; a REGRA da 101 (sem empresa)
+  // segue intacta nas demais asserções desta bateria.
+  check('FONTE2 quemViuHtml mostra 👁️ VISUALIZADO + nome forte + data (formato 101+102)', fn.includes('👁️ VISUALIZADO · <strong>') && fn.includes('toLocaleString'), fn.slice(0, 200));
   check('FONTE3 etiqueta "Já consultado por" sem nomeFantasia', !/Já consultado por[^;]*nomeFantasia/.test(html));
-  check('FONTE4 versão do painel = 94.5', JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8')).versao === '94.5');
+  check('FONTE4 versão do painel = 94.6', JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8')).versao === '94.6');
   const apiP = fs.readFileSync(path.join(RAIZ, 'api', 'panel.js'), 'utf8');
   check('FONTE5 API do painel SEGUE gravando nomeFantasia nas consultas (interno intacto)', /nomeFantasia: user\.ident\.nomeFantasia/.test(apiP));
   const apiC = fs.readFileSync(path.join(RAIZ, 'api', 'participante.js'), 'utf8');
@@ -226,8 +229,8 @@ const blocoQuemViu = await page.$$eval('#resultado .grupo-obs', (els) => {
   return alvo ? alvo.textContent.replace(/\s+/g, ' ').trim() : '';
 });
 check('(painel1) bloco "Quem viu" renderizado na página', blocoQuemViu.length > 0, blocoQuemViu.slice(0, 160));
-check('(painel2) linha do quem-viu: "👁️ Luis · data" — pessoa e data, formato da ordem', /👁️\s*Luis\s*·\s*\d{2}\/\d{2}\/\d{4}/.test(blocoQuemViu), blocoQuemViu.slice(0, 240));
-check('(painel3) linha do quem-viu: "👁️ Danilo · data" idem', /👁️\s*Danilo\s*·\s*\d{2}\/\d{2}\/\d{4}/.test(blocoQuemViu), blocoQuemViu.slice(0, 240));
+check('(painel2) linha do quem-viu: "👁️ VISUALIZADO · Luis · data" — pessoa e data, formato 101+102', /👁️ VISUALIZADO · Luis · \d{2}\/\d{2}\/\d{4}/.test(blocoQuemViu), blocoQuemViu.slice(0, 240));
+check('(painel3) linha do quem-viu: "👁️ VISUALIZADO · Danilo · data" idem', /👁️ VISUALIZADO · Danilo · \d{2}\/\d{2}\/\d{4}/.test(blocoQuemViu), blocoQuemViu.slice(0, 240));
 check('(painel4) bloco "Quem viu": NENHUM nome de empresa (nem L A BRASIL, nem a do Danilo)', !blocoQuemViu.includes('L A BRASIL') && !blocoQuemViu.includes('Empresa Secreta Teste'), blocoQuemViu.slice(0, 240));
 const textoCartao = await page.$eval('#resultado', (e) => e.textContent.replace(/\s+/g, ' '));
 check('(painel5) etiqueta "Já consultado por Luis" SEM empresa ao lado', textoCartao.includes('Já consultado por Luis') && !/Já consultado por Luis\s*·\s*L A BRASIL/.test(textoCartao), textoCartao.slice(0, 300));
