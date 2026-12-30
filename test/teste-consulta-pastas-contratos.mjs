@@ -159,13 +159,13 @@ function check(nome, cond, extra = '') {
 // ---------- front-end: as peças novas existem na tela ----------
 {
   const html = readFileSync(new URL('../painel/index.html', import.meta.url), 'utf-8');
-  check('front: aba "📄 Contratos para Assinar" existe', html.includes('data-aba="contratos"') && html.includes('📄 Contratos para Assinar'));
+  check('front: aba "📄 Contratos para Assinar" REMOVIDA (ordem do Augusto, 23 dez)', !html.includes('data-aba="contratos"') && !html.includes('id="aba-contratos"') && !html.includes('id="modelos-lista"'));
   check('front: seção "👁️ Quem viu este cartão" no cartão', html.includes('quemViuHtml') && html.includes('Quem viu este cartão'));
   check('front: abrir o cartão do importado registra a vista', html.includes("api('registrarConsultaImportado'"));
   check('front: pastas do importado ligadas', html.includes("api('toggleFolderImportado'") && html.includes('pastasImpHtml'));
-  check('front: documentos ligados (anexar/listar/modelos)', html.includes("api('anexarDocumentoContratacao'") && html.includes("api('listarDocumentosContratacao'") && html.includes("api('listarModelosContrato'"));
+  check('front: documentos ligados (anexar/listar)', html.includes("api('anexarDocumentoContratacao'") && html.includes("api('listarDocumentosContratacao'"));
   check('front: categorias fechadas no seletor do anexo', html.includes('<option>Contrato de trabalho</option>') && html.includes('<option>Modelo de contrato</option>') && html.includes('<option>Termo de desligamento</option>'));
-  check('front: biblioteca de modelos na aba', html.includes('id="modelos-lista"') && html.includes('Biblioteca de modelos'));
+  check('front: seção de documentos DENTRO do cartão segue (recurso distinto da aba removida)', html.includes('documentos desta contratação') && html.includes('id="docs-lista"'));
 }
 
 // ---------- seed + logins + identificações ----------
