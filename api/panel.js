@@ -1374,6 +1374,18 @@ function cardResumo(p) {
     alertaIdadeMotivo: p.alertaIdadeMotivo || '',
   };
 }
+// ETAPA 85 — SELO DE REENVIO (pedido do Augusto em 29 dez 2026):
+// a pessoa que JÁ tinha currículo e enviou de novo é recepcionada
+// normalmente (mesmo código, arquivo substituído — o fluxo de
+// sempre), e o cartão/lista mostram o alerta "já tinha currículo"
+// a partir do rastro gravado na meta (totalEnvios/historicoEnvios,
+// ver salvarCurriculo em api/_curriculo.js). Sem reenvio, null.
+function reenvioDaMeta(cvMeta) {
+  if (!cvMeta || !(Number(cvMeta.totalEnvios) > 1)) return null;
+  const hist = Array.isArray(cvMeta.historicoEnvios) ? cvMeta.historicoEnvios : [];
+  const ult = hist.length ? hist[hist.length - 1] : null;
+  return { total: Number(cvMeta.totalEnvios), anteriorEm: ult ? (ult.em || '') : '' };
+}
 // ------------------------------------------------ SCORE DO CANDIDATO
 // (Missão 2 do Augusto, aprovada em 27 dez 2026 — desenho e
 // calibração em hidden_files/score-prototipo-27dez/RELATORIO.md).
@@ -4406,6 +4418,7 @@ module.exports = async (req, res) => {
             cardVal.curriculoStatus = cvMetaVal.triagem.status || '';
             cardVal.curriculoRotulo = cvMetaVal.triagem.rotulo || '';
           }
+          cardVal.reenvio = reenvioDaMeta(cvMetaVal);
           cardVal.caminho = caminhoDoParticipante(pVal81, cvMetaVal);
           cardVal.soParticipou = soParticipou(pVal81, cvMetaVal);
           cardVal.scoreCandidato = await obterScoreParticipante(codigoVal81, pVal81, cvMetaVal, { calcular: true });
@@ -4427,6 +4440,7 @@ module.exports = async (req, res) => {
               card.curriculoStatus = cvMetaLista.triagem.status || '';
               card.curriculoRotulo = cvMetaLista.triagem.rotulo || '';
             }
+            card.reenvio = reenvioDaMeta(cvMetaLista);
             // Separação "só participou" (item 11): derivada dos dados a
             // cada leitura — sem currículo e sem caminho, o cartão vai
             // para a visão de leads, fora das pastas de trabalho.
@@ -4744,6 +4758,8 @@ module.exports = async (req, res) => {
             ...p, completo: completo(p),
             soParticipou: soParticipou(p, cvMeta),
             caminho: caminhoDoParticipante(p, cvMeta),
+            // ETAPA 85: selo de reenvio no cartão (já tinha currículo).
+            reenvio: reenvioDaMeta(cvMeta),
           },
           // Opt-in de avisos do participante (botão 🔔 da Área/tela
           // final): o recrutador VÊ no cartão quem ativou.
@@ -5031,6 +5047,7 @@ module.exports = async (req, res) => {
                 card.curriculoStatus = cvMetaPasta.triagem.status || '';
                 card.curriculoRotulo = cvMetaPasta.triagem.rotulo || '';
               }
+              card.reenvio = reenvioDaMeta(cvMetaPasta);
               // SCORE DO CANDIDATO (Missão 2, Etapa C): bolinha na
               // lista de pastas também (importados já trazem o campo
               // pelo resumoImportado).
