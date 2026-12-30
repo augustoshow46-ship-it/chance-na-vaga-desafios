@@ -52,7 +52,7 @@ check('E4: preferência no localStorage do aparelho', html.includes("'painel81.p
 check('E5: quadrados da validação são BOTÕES com data-valgrupo', ['validados', 'pendentes', 'recebidos'].every((g) => html.includes(`data-valgrupo="${g}"`)) && conta(html, 'class="val81-quadrado"') === 3);
 check('E6: caixa da lista da validação + voltar', html.includes('id="inicio-validacao-lista-box"') && html.includes('id="val-lista-voltar"') && html.includes('id="val-lista"'));
 check('E7: botão "Ver mais" da fila aposentado', !html.includes('id="fila-mais"'));
-check('E8: versão 84.0 na página', html.includes("var VERSAO_PAINEL = '84.0';"));
+check('E8: versão 85.1 na página', html.includes("var VERSAO_PAINEL = '85.1';"));
 check('E9: API conhece listarPorValidacao', fs.readFileSync(path.join(aqui, '..', 'api', 'panel.js'), 'utf8').includes("case 'listarPorValidacao'"));
 check('E10: todas as listas registradas no PAG81', ['fila', 'achados', 'lista', 'so', 'cv', 'imp', 'cep', 'pastas', 'quar', 'pend', 'alertas', 'ev', 'lote', 'validacao'].every((c) => html.includes(`PAG81.registrar('${c}'`) || html.includes(`registrar('${c}'`)));
 
