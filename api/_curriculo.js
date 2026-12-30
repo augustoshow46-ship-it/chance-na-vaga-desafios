@@ -1058,6 +1058,134 @@ function extrairValorNascimento(original, norm) {
   return { ano: null, idade: null, forma: null };
 }
 
+// --------------------------------------- BLOQUEIO DE MENOR DE 18
+// ETAPA 84 (Augusto, 29 dez 2026, 20:37): "na hora que vai se
+// inscrever para a vaga também. Se é menor, não é para aceitar. A
+// vaga não tem disponibilidade para menores." Quem usa esta
+// avaliação é a inscrição ao vivo (api/participante.js,
+// concluirEnvio) — é a ÚNICA exceção ao "recebe tudo, alerta
+// depois" da Central Digital: menoridade COMPROVADA recusa o envio
+// (nada é gravado, nenhum código nasce, nenhum SMS sai). Decisões:
+//   'menor'     — data completa com idade exata < 18 no dia do
+//                 envio; OU só o ANO de nascimento >= (ano
+//                 atual − 17) — quem nasceu nesse ano tem no
+//                 máximo 17; OU idade declarada < 18.
+//   'fronteira' — SÓ o ano de nascimento == (ano atual − 18), sem
+//                 mês/dia: a pessoa pode ter 18 ou 17 — NÃO prova
+//                 menoridade. O envio conclui e o registro nasce
+//                 com o alerta âmbar "verificar idade" no painel.
+//   'maior'     — data, ano ou idade provam 18 ou mais.
+//   'sem-data'  — nenhuma das 3 formas achada (inclui foto e texto
+//                 ilegível): fluxo normal, sem alerta. LIMITAÇÃO
+//                 DECLARADA: menor SEM data/idade escrita no
+//                 currículo não é detectável por este caminho.
+// A extração segue a MESMA régua do detectarNascimento e do
+// extrairValorNascimento (rótulo primeiro; data solta fora de
+// contexto de evento), com dois ajustes próprios: (i) na data
+// ROTULADA o ano vale de 1935 até o ano atual — o rótulo é
+// explícito, e é assim que a data de um adolescente aparece;
+// (ii) com data completa, a decisão é pela IDADE EXATA no dia de
+// hoje (fuso America/Sao_Paulo), não pelo ano.
+const MESES_NUM_IDADE = { janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
+function hojeSP() {
+  const partes = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const o = {};
+  for (const p of partes) if (p.type !== 'literal') o[p.type] = Number(p.value);
+  return { ano: o.year, mes: o.month, dia: o.day };
+}
+function idadeExataEm(hoje, dia, mes, ano) {
+  let i = hoje.ano - ano;
+  if (hoje.mes < mes || (hoje.mes === mes && hoje.dia < dia)) i--;
+  return i;
+}
+function avaliarIdadeDoTexto(original, norm, hoje) {
+  original = String(original || '');
+  norm = String(norm || '');
+  hoje = hoje || hojeSP();
+  const anoRotuloOk = (a) => a >= 1935 && a <= hoje.ano;
+  const anoSoltoOk = (a) => a >= 1935 && a <= hoje.ano - 14;
+  const MESES = 'janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro';
+  const RE_DATA_NUM = /\b(0?[1-9]|[12]\d|3[01])[\/.\-](0?[1-9]|1[0-2])[\/.\-]((?:19|20)\d{2})\b/;
+  const RE_DATA_EXT = new RegExp(`\\b(0?[1-9]|[12]\\d|3[01]) de (${MESES}) de ((?:19|20)\\d{2})\\b`);
+  const daData = (dia, mes, ano) => {
+    const idade = idadeExataEm(hoje, dia, mes, ano);
+    return {
+      decisao: idade < 18 ? 'menor' : 'maior', forma: 'data', ano, idade,
+      dataNasc: `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${ano}`,
+    };
+  };
+  const daIdade = (idade) => ({ decisao: idade < 18 ? 'menor' : 'maior', forma: 'idade', ano: null, idade, dataNasc: '' });
+
+  // (a1) rótulo de nascimento + data na janela seguinte.
+  const reRotulo = /\b(data de nascimento|nascimento|nascid[oa]s?|nasceu|nasci|nasc\.?)\b/g;
+  let mRot;
+  while ((mRot = reRotulo.exec(norm)) !== null) {
+    const janela = norm.slice(mRot.index, mRot.index + 60);
+    const md = janela.match(RE_DATA_NUM);
+    if (md && anoRotuloOk(Number(md[3]))) return daData(Number(md[1]), Number(md[2]), Number(md[3]));
+    const me = janela.match(RE_DATA_EXT);
+    if (me && anoRotuloOk(Number(me[3]))) return daData(Number(me[1]), MESES_NUM_IDADE[me[2]], Number(me[3]));
+  }
+
+  // (a2) data SOLTA fora de contexto de evento (a mesma guarda da
+  // régua da casa e o mesmo ano plausível de sempre).
+  const CONTEXTO_EVENTO = /(atualiz|emiss|emitid|exped|validade|venc|conclus|formatur|formad|gradua|curso|faculdade|universidade|escola|admiss|demiss|experi|trabalh|empreg|empresa|inici|termin|desde|contrat|matricula|casam|habilitacao|vacin)/;
+  const varreData = (texto, reGlobal, extenso) => {
+    let m;
+    while ((m = reGlobal.exec(texto)) !== null) {
+      const ano = Number(m[3]);
+      if (!anoSoltoOk(ano)) continue;
+      const antes = texto.slice(Math.max(0, m.index - 40), m.index).toLowerCase();
+      if (CONTEXTO_EVENTO.test(antes)) continue;
+      return extenso ? daData(Number(m[1]), MESES_NUM_IDADE[m[2]], ano) : daData(Number(m[1]), Number(m[2]), ano);
+    }
+    return null;
+  };
+  const solta = varreData(original, new RegExp(RE_DATA_NUM.source, 'g'), false)
+    || varreData(norm, new RegExp(RE_DATA_EXT.source, 'g'), true);
+  if (solta) return solta;
+
+  // (b) só o ANO, com contexto de nascimento: >= ano−17 é menor
+  // certo; == ano−18 é a FRONTEIRA (sem mês/dia não dá pra provar).
+  const mAno = norm.match(/\b(nascimento|nascid[oa]s?|nasceu|nasci|nasc\.?|idade)\b[^0-9]{0,16}((?:19|20)\d{2})\b/);
+  if (mAno && anoRotuloOk(Number(mAno[2]))) {
+    const ano = Number(mAno[2]);
+    if (ano >= hoje.ano - 17) return { decisao: 'menor', forma: 'ano', ano, idade: null, dataNasc: '' };
+    if (ano === hoje.ano - 18) {
+      return { decisao: 'fronteira', forma: 'ano', ano, idade: null, dataNasc: '', motivo: `verificar idade — nascimento só com ano ${ano}` };
+    }
+    return { decisao: 'maior', forma: 'ano', ano, idade: null, dataNasc: '' };
+  }
+
+  // (c) idade declarada. O rótulo direto ("idade: 16") é explícito
+  // e aceita 5..90; o "NN anos" solto segue as guardas da régua da
+  // casa (14..90 e os contextos de tempo que NÃO são idade).
+  const mIdadeRot = norm.match(/\bidade[:\s]+(\d{1,3})(?!\d)/);
+  if (mIdadeRot && Number(mIdadeRot[1]) >= 5 && Number(mIdadeRot[1]) <= 90) return daIdade(Number(mIdadeRot[1]));
+  const reAnos = /\b(\d{1,3})\s*anos\b/g;
+  let m;
+  while ((m = reAnos.exec(norm)) !== null) {
+    const idade = Number(m[1]);
+    if (idade < 14 || idade > 90) continue;
+    const antes = norm.slice(Math.max(0, m.index - 30), m.index);
+    const depois = norm.slice(m.index + m[0].length, m.index + m[0].length + 30);
+    if (/^\s*de\s+idade\b/.test(depois)) return daIdade(idade);
+    if (/^\s*(de|na|no)\s+(experiencia|atuacao|mercado|carreira|profissao|trabalho|formacao|formado|empresa|ramo|area|tradicao)\b/.test(depois)) continue;
+    if (/\b(experiencia|atuacao|tempo|mais)\s+de\s*$/.test(antes)) continue;
+    if (/\bha\s*$/.test(antes)) continue;
+    return daIdade(idade);
+  }
+  return { decisao: 'sem-data', forma: null, ano: null, idade: null, dataNasc: '' };
+}
+function avaliarIdadeDoArquivo(buf, tipo) {
+  const semData = { decisao: 'sem-data', forma: null, ano: null, idade: null, dataNasc: '' };
+  if (!buf || !buf.length || tipo === 'jpg' || tipo === 'png') return semData;
+  let texto = '';
+  try { texto = extrairTextoDoArquivo(buf, tipo); } catch { texto = ''; }
+  if (!texto || texto.replace(/\s/g, '').length < 30) return semData;
+  return avaliarIdadeDoTexto(texto, normTexto(texto));
+}
+
 function analisarTexto(texto, nomeEsperado) {
   const original = String(texto || '');
   const norm = normTexto(original);
@@ -1967,6 +2095,7 @@ module.exports = {
   extrairTextoPdf, extrairTextoDocx, extrairTextoDoc,
   analisarTexto, triarCurriculo, extrairDados, triarCurriculoCompleto,
   extrairValorNascimento,
+  avaliarIdadeDoArquivo, avaliarIdadeDoTexto,
   celularValidoDeTexto, celularesValidosDeTexto,
   salvarCurriculo, lerMetaCurriculo, lerArquivoCurriculo, apagarCurriculo,
   listarMetasCurriculos, contadoresDeMetas, resumoPublico,
