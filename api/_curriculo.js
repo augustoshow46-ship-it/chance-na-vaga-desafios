@@ -193,7 +193,11 @@ function detectarTipo(buf, nomeArquivo) {
   if (buf[0] === 0xd0 && buf[1] === 0xcf && buf[2] === 0x11 && buf[3] === 0xe0) return 'doc'; // OLE
   if (buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04) { // ZIP
     // DOCX tem word/document.xml; outro ZIP qualquer não é currículo.
-    return zipLer(buf, 'word/document.xml') ? 'docx' : null;
+    // (Etapa 100: conversores exóticos às vezes nomeiam a parte
+    // principal de outro jeito — qualquer parte word/*.xml de texto
+    // já caracteriza o pacote como documento Word.)
+    if (zipLer(buf, 'word/document.xml')) return 'docx';
+    return zipNomes(buf).some((n) => /^word\/(document|header|footer|footnotes|endnotes|comments)\w*\.xml$/i.test(n)) ? 'docx' : null;
   }
   // Última chance: extensão conhecida (arquivos gerados por apps exóticos)
   const ext = String(nomeArquivo || '').toLowerCase().split('.').pop();
@@ -202,13 +206,15 @@ function detectarTipo(buf, nomeArquivo) {
 }
 
 // ---------------------------------------------------------------- ZIP (docx)
-function zipLer(buf, nomeAlvo) {
+// Índice do diretório central: [{nome, metodo, tamComp, localOff}].
+function zipIndice(buf) {
+  const entradas = [];
   let eocd = -1;
   const inicio = Math.max(0, buf.length - 22 - 65536);
   for (let i = buf.length - 22; i >= inicio; i--) {
     if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
   }
-  if (eocd < 0) return null;
+  if (eocd < 0) return entradas;
   const total = buf.readUInt16LE(eocd + 10);
   let off = buf.readUInt32LE(eocd + 16);
   for (let n = 0; n < total; n++) {
@@ -219,21 +225,30 @@ function zipLer(buf, nomeAlvo) {
     const extraLen = buf.readUInt16LE(off + 30);
     const comentLen = buf.readUInt16LE(off + 32);
     const localOff = buf.readUInt32LE(off + 42);
-    const nomeArq = buf.toString('utf8', off + 46, off + 46 + nomeLen);
-    if (nomeArq === nomeAlvo) {
-      const lNomeLen = buf.readUInt16LE(localOff + 26);
-      const lExtraLen = buf.readUInt16LE(localOff + 28);
-      const dataOff = localOff + 30 + lNomeLen + lExtraLen;
-      const comp = buf.subarray(dataOff, dataOff + tamComp);
-      try {
-        if (metodo === 0) return Buffer.from(comp);
-        if (metodo === 8) return zlib.inflateRawSync(comp);
-      } catch { return null; }
-      return null;
-    }
+    const nome = buf.toString('utf8', off + 46, off + 46 + nomeLen);
+    entradas.push({ nome, metodo, tamComp, localOff });
     off += 46 + nomeLen + extraLen + comentLen;
   }
+  return entradas;
+}
+function zipLerEntrada(buf, e) {
+  if (!e || e.localOff + 30 > buf.length) return null;
+  const lNomeLen = buf.readUInt16LE(e.localOff + 26);
+  const lExtraLen = buf.readUInt16LE(e.localOff + 28);
+  const dataOff = e.localOff + 30 + lNomeLen + lExtraLen;
+  const comp = buf.subarray(dataOff, dataOff + e.tamComp);
+  try {
+    if (e.metodo === 0) return Buffer.from(comp);
+    if (e.metodo === 8) return zlib.inflateRawSync(comp);
+  } catch { return null; }
   return null;
+}
+function zipLer(buf, nomeAlvo) {
+  const e = zipIndice(buf).find((x) => x.nome === nomeAlvo);
+  return e ? zipLerEntrada(buf, e) : null;
+}
+function zipNomes(buf) {
+  return zipIndice(buf).map((e) => e.nome);
 }
 function decodificarEntidadesXml(s) {
   return String(s || '')
@@ -242,17 +257,77 @@ function decodificarEntidadesXml(s) {
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 }
+// XML do pacote OOXML nem sempre é UTF-8: geradores exóticos e
+// conversores (o "Curriculo_.pdf.docx" que o Augusto testou em
+// 30 dez 2026) gravam document.xml em UTF-16 — lido como UTF-8 vira
+// lixo com \0 no meio, a legibilidade reprova e NADA é extraído
+// (nem nome, nem telefone). Detecta BOM e, sem BOM, a assinatura
+// estatística do UTF-16LE (byte alto zerado em posição ímpar).
+function decodificarXml(buf) {
+  if (!buf || !buf.length) return '';
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) return buf.subarray(2).toString('utf16le');
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    const trocado = Buffer.allocUnsafe(buf.length - 2);
+    for (let i = 2; i + 1 < buf.length; i += 2) { trocado[i - 2] = buf[i + 1]; trocado[i - 1] = buf[i]; }
+    return trocado.toString('utf16le');
+  }
+  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) return buf.subarray(3).toString('utf8');
+  const amostra = buf.subarray(0, Math.min(buf.length, 400));
+  let zeros = 0, pares = 0;
+  for (let i = 1; i < amostra.length; i += 2) { pares++; if (amostra[i] === 0) zeros++; }
+  if (pares > 20 && zeros / pares > 0.6) return buf.toString('utf16le');
+  return buf.toString('utf8');
+}
+// Uma parte XML do DOCX vira texto corrido. A régua que mudou na
+// Etapa 100: as tags NÃO viram espaço — dentro de um parágrafo, os
+// runs (w:t) são FRAGMENTOS do mesmo fluxo de texto (o Word parte a
+// frase onde quer: no meio do telefone, inclusive), então eles se
+// COLAM; espaço/quebra só entra onde a estrutura manda (fim de
+// parágrafo/linha de tabela = quebra; fim de célula = espaço; tab e
+// br = tab/quebra). Antes, cada tag virava um espaço e o telefone
+// partido entre runs saía "(11) 987 65-4321" — ilegível pras regexes.
+// Some também o que não é texto do documento: instruções de campo
+// (w:instrText), texto deletado de revisão (w:delText) e o FALLBACK
+// VML do AlternateContent (é a MESMA caixa de texto da Choice —
+// lendo os dois, o conteúdo duplicava).
+function xmlDocxParaTexto(xml) {
+  let x = String(xml || '');
+  x = x.replace(/<w:instrText[^>]*>[\s\S]*?<\/w:instrText>/g, '');
+  x = x.replace(/<w:delText[^>]*>[\s\S]*?<\/w:delText>/g, '');
+  x = x.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, '');
+  x = x.replace(/<\/w:p>/g, '\n').replace(/<\/a:p>/g, '\n');
+  x = x.replace(/<\/w:tr>/g, '\n').replace(/<\/a:tr>/g, '\n');
+  x = x.replace(/<\/w:tc>/g, ' ').replace(/<\/a:tc>/g, ' ');
+  x = x.replace(/<w:tab[^>]*\/>/g, '\t').replace(/<w:br[^>]*\/>/g, '\n').replace(/<w:cr[^>]*\/>/g, '\n');
+  x = x.replace(/<[^>]+>/g, '');
+  return decodificarEntidadesXml(x).replace(/[ \t]+/g, ' ');
+}
+// ETAPA 100 (30 dez 2026, ordem do Augusto em vídeo): a leitura do
+// DOCX cobria SÓ o corpo (word/document.xml) — telefone em
+// CABEÇALHO, RODAPÉ, NOTA ou COMENTÁRIO sumia (foi o que ele filmou
+// com os currículos do Raif e da Mariana: nome vinha, telefone não).
+// Agora a varredura cobre o pacote inteiro, na ordem visual da
+// página: cabeçalhos (topo) → corpo → notas/comentários → rodapés.
 function extrairTextoDocx(buf) {
-  const xmlBuf = zipLer(buf, 'word/document.xml');
-  if (!xmlBuf) return '';
-  let xml = xmlBuf.toString('utf8');
-  xml = xml.replace(/<\/w:p>/g, '\n').replace(/<w:tab[^>]*\/>/g, '\t').replace(/<[^>]+>/g, ' ');
-  return decodificarEntidadesXml(xml).replace(/[ \t]+/g, ' ');
+  const nomes = zipNomes(buf);
+  if (!nomes.length) return '';
+  const ordem = [];
+  for (const n of nomes.filter((x) => /^word\/header\d*\.xml$/i.test(x)).sort()) ordem.push(n);
+  if (nomes.includes('word/document.xml')) ordem.push('word/document.xml');
+  for (const n of nomes.filter((x) => /^word\/document\d+\.xml$/i.test(x) && x !== 'word/document.xml').sort()) ordem.push(n);
+  for (const n of ['word/footnotes.xml', 'word/endnotes.xml', 'word/comments.xml']) if (nomes.includes(n)) ordem.push(n);
+  for (const n of nomes.filter((x) => /^word\/footer\d*\.xml$/i.test(x)).sort()) ordem.push(n);
+  const partes = [];
+  for (const n of ordem) {
+    const b = zipLer(buf, n);
+    if (b) partes.push(xmlDocxParaTexto(decodificarXml(b)));
+  }
+  return partes.join('\n');
 }
 function paginasDocx(buf) {
   const app = zipLer(buf, 'docProps/app.xml');
   if (!app) return null;
-  const m = app.toString('utf8').match(/<Pages>(\d+)<\/Pages>/);
+  const m = decodificarXml(app).match(/<Pages>(\d+)<\/Pages>/);
   return m ? Number(m[1]) : null;
 }
 
@@ -899,6 +974,38 @@ function celularesValidosDeTexto(texto) {
     let n = c.replace(/\D/g, '');
     if (n.length === 10 && '6789'.includes(n[2])) n = `${n.slice(0, 2)}9${n.slice(2)}`;
     incluir(n);
+  }
+  // CADEIA DE GRUPOS (Etapa 100, 30 dez 2026): os formatos que as
+  // passadas de cima perdem porque o número vem fatiado em grupos
+  // com separador entre TODOS eles — "(11) 9 8765-4321" (o 9
+  // separado, jeito comum de a pessoa digitar), "11 9 8765 4321",
+  // e o telefone partido entre linhas/runs que a extração não
+  // conseguiu colar por inteiro ("(11) 987 65-4321"). A cadeia
+  // ancora no DDD e consome grupos de dígitos separados por
+  // espaço/ponto/hífen/quebra; só entra o que fecha 10 ou 11
+  // dígitos e passa na validação de sempre (DDD real + 9 de
+  // celular, com a regra 10→11). Guardas: CPF fatiado válido
+  // ("529.982.247-25" casaria no formato) não vira telefone; o 9
+  // separado seguido de fixo (2–4) é o "9 a mais" da Etapa 53-A,
+  // não celular; e a regra 10→11 só se aplica no formato antigo
+  // 4+4 (5+3 é número moderno truncado, não se inventa dígito).
+  const cadeia = t.match(/(?<!\d)\(?(\d{2})\)?((?:[\s.\-]?\d{1,5}){2,5})(?!\d)/g) || [];
+  for (const c of cadeia) {
+    const grupos = (c.match(/\d+/g) || []).slice(1); // sem o DDD
+    let n = c.replace(/\D/g, '');
+    if (n.length === 11) {
+      if (cpfValido(n)) continue;
+      // "9 A MAIS" SOBRE FIXO (Etapa 53-A): o 9 separado seguido de
+      // número de fixo (começa em 2–4) NÃO é celular — é o fixo da
+      // pessoa com um 9 indevido na frente ("11 9 2450-7370").
+      if (grupos[0] === '9' && grupos[1] && '234'.includes(grupos[1][0])) continue;
+      incluir(n);
+    } else if (n.length === 10 && grupos.length === 2 && grupos[0].length === 4 && grupos[1].length === 4) {
+      // A regra 10→11 (número antigo de 8 dígitos) só vale no
+      // formato antigo 4+4: "11 98765-432" é número moderno
+      // TRUNCADO (5+3), não número antigo — não se inventa dígito.
+      if ('6789'.includes(n[2])) incluir(`${n.slice(0, 2)}9${n.slice(2)}`);
+    }
   }
   return achados;
 }
