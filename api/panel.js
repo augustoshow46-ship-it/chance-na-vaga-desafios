@@ -822,6 +822,29 @@ function diretoriaDesbloqueada(session, user) {
 }
 const ERRO_DIRETORIA = 'Ação do nível diretoria: identifique-se com cargo de diretoria e desbloqueie com a sua segunda senha (8 dígitos) nesta sessão para liberar.';
 const ERRO_SENHA2_FORMATO = 'A segunda senha de diretoria tem 8 dígitos (só números).';
+// ------------------------------------------------- TRAVA DO ARQUIVO DE CURRÍCULOS (ACD)
+// Ordem do Augusto (30 dez 2026, 10:27 — "eu te autorizo agora a
+// travar"): a coleção Arquivo de Currículos (os antigos importados)
+// nasce TRAVADA. Enquanto a trava estiver LIGADA, a coleção inteira —
+// a aba, os cartões/textos/arquivos dela e a presença dela nas
+// buscas — só existe para a sessão do PRÓPRIO Augusto (user.id
+// 'augusto') com o desbloqueio da segunda senha ativo nesta sessão.
+// Nem a diretoria de outra pessoa destrava ("quem destrava sou eu").
+// A trava é uma FLAG persistente no KV: chave 'panel:acd:travado' —
+// ausente ou diferente de '0' = TRAVADO; gravada com '0' = LIBERADO
+// (aí voltam as regras de sempre desta base). A flag só muda por
+// ordem expressa do Augusto.
+const CHAVE_TRAVA_ARQUIVO = 'panel:acd:travado';
+const ERRO_ARQUIVO_MANUTENCAO = '🔧 O Arquivo de Currículos está em manutenção no momento.';
+async function arquivoTravado() {
+  try { return (await kvCmd(['GET', CHAVE_TRAVA_ARQUIVO])) !== '0'; } catch { return true; }
+}
+// true quando ESTA sessão não pode ver nem usar o Arquivo agora.
+async function arquivoBloqueadoPara(session, user) {
+  if (!(await arquivoTravado())) return false;
+  return !(user && user.id === 'augusto' && diretoriaDesbloqueada(session, user));
+}
+
 // ------------------------------------------------- TRAVA DE MANUTENÇÃO DO PAINEL
 // Ordem EXPRESSA do Augusto (23 dez 2026, 15:34; AJUSTE de horário na
 // mesma tarde, 15:44): até o dia 28/12/2026, às 10:00 da manhã, SÓ o
@@ -2821,12 +2844,15 @@ module.exports = async (req, res) => {
       // cadastrados, o GET responde a mesma cobrança das ações POST.
       if (!temRecuperacao(dlUser)) return send(403, { error: 'Para concluir seu acesso, cadastre um e-mail e um celular seus — são eles que recuperam sua senha se você esquecer.', needsRecuperacao: true });
       if (acaoGet === 'downloadCurriculoImportado' || acaoGet === 'verCurriculoImportado') {
+        // TRAVA DO ARQUIVO (30 dez 2026): ver/baixar arquivo do
+        // Arquivo de Currículos segue a mesma trava das ações POST.
+        if (await arquivoBloqueadoPara(dlSession, dlUser)) return send(403, { error: ERRO_ARQUIVO_MANUTENCAO, manutencao: true });
         // Importado não é participante: não tem lápide nem código — o id
         // é gerado pelo servidor na importação e validado no formato.
         const dlId = String(q.get('id') || '');
-        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(dlId)) return send(400, { error: 'Identificador de currículo importado inválido.' });
+        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(dlId)) return send(400, { error: 'Identificador de currículo do Arquivo de Currículos inválido.' });
         const arqImp = await curriculo.lerArquivoCurriculoImportado(dlId);
-        if (!arqImp) return send(404, { error: 'Currículo importado não encontrado.' });
+        if (!arqImp) return send(404, { error: 'Currículo do Arquivo de Currículos não encontrado.' });
         const nomeSeguroImp = String(arqImp.meta.nomeArquivo || `curriculo-importado-${dlId}`).replace(/[^\w.\- ]+/g, '_');
         res.statusCode = 200;
         res.setHeader('Content-Type', curriculo.MIME[arqImp.meta.tipo] || 'application/octet-stream');
@@ -3374,6 +3400,10 @@ module.exports = async (req, res) => {
           temSenhaDiretoria: temSenhaDiretoria(user),
           diretoriaCargo: user.ident ? cargoEhDiretoria(user.ident.cargo) : false,
           diretoriaDesbloqueada: diretoriaDesbloqueada(session, user),
+          // TRAVA DO ARQUIVO (30 dez 2026): a tela só monta a vitrine
+          // da aba quando o servidor libera ESTA sessão — a trava de
+          // verdade é o 403 das ações da coleção.
+          arquivoLiberado: !(await arquivoBloqueadoPara(session, user)),
           needsIdentification: !user.ident,
           ident: user.ident ? { ...user.ident } : null,
           // Contatos de recuperação (item 19): só a visão MASCARADA —
@@ -3586,6 +3616,7 @@ module.exports = async (req, res) => {
         return send(200, { ok: true, contadores: curriculo.contadoresDeMetas(metas), itens });
       }
       case 'backfillSerieImportados': {
+        if (await arquivoBloqueadoPara(session, user)) return send(403, { error: ERRO_ARQUIVO_MANUTENCAO, manutencao: true });
         // ETAPA 83 — BACKFILL ÚNICO da série de importados por dia
         // (nível DIRETORIA, como importar): conta os importados de
         // cada dia a partir do importadoEm/guardadoEm REAL das metas
@@ -3666,6 +3697,7 @@ module.exports = async (req, res) => {
         return send(200, { ok: true, fase: 'pronto', total: atuais.length, novosDurante, contagens: bf.contagens });
       }
       case 'importCurriculos': {
+        if (await arquivoBloqueadoPara(session, user)) return send(403, { error: ERRO_ARQUIVO_MANUTENCAO, manutencao: true });
         // IMPORTAÇÃO DE CURRÍCULOS DE OUTRAS BASES (item 12 do
         // cabeçalho), RE-GATE do item 13: importar agora é poder do
         // NÍVEL DIRETORIA DESBLOQUEADO nesta sessão. A marca master
@@ -3801,6 +3833,7 @@ module.exports = async (req, res) => {
         return send(200, { ok: true, lote, resultados, importados, recusados, repetidos, emQuarentena });
       }
       case 'listCurriculosImportados': {
+        if (await arquivoBloqueadoPara(session, user)) return send(403, { error: ERRO_ARQUIVO_MANUTENCAO, manutencao: true });
         // Pasta "📥 Currículos Importados": visível para TODOS os
         // recrutadores (importar é que é master). Busca: texto livre
         // (o código da série IMP, nome extraído, nome do arquivo,
@@ -3930,7 +3963,7 @@ module.exports = async (req, res) => {
           });
         }
         // --- importados (panel:cvimp*) ---
-        const metasImp = await curriculo.listarMetasImportados();
+        const metasImp = (await arquivoBloqueadoPara(session, user)) ? [] : await curriculo.listarMetasImportados();
         for (const meta of metasImp) {
           const r = curriculo.resumoImportado(meta);
           itens.push({
@@ -4107,7 +4140,7 @@ module.exports = async (req, res) => {
           });
         }
         // --- importados (panel:cvimp*) que casam no cargo ---
-        const metasImp = await curriculo.listarMetasImportados();
+        const metasImp = (await arquivoBloqueadoPara(session, user)) ? [] : await curriculo.listarMetasImportados();
         for (const meta of metasImp) {
           if (!cargoCombinaTexto(meta.textoBusca, termoCargo)) continue;
           const r = curriculo.resumoImportado(meta);
@@ -4242,7 +4275,7 @@ module.exports = async (req, res) => {
         const codImpFiltro = codBruto ? codigoImpDeEntrada(codBruto) : null;
         const codNumFiltro = /^\d+$/.test(codBruto) ? codBruto : null;
         if (codBruto && !codImpFiltro && !codNumFiltro) {
-          return send(400, { error: 'Digite o código do participante (só números) ou o código do importado (ex.: IMP-0049).' });
+          return send(400, { error: 'Digite o código do participante (só números) ou o código do Arquivo de Currículos (ex.: IMP-0049).' });
         }
         const ufFiltro = String(F.uf || '').trim().toUpperCase();
         if (ufFiltro && !/^[A-Z]{2}$/.test(ufFiltro)) return send(400, { error: 'Escolha o estado (UF) da lista — ou deixe em "Todos".' });
@@ -4275,6 +4308,15 @@ module.exports = async (req, res) => {
         const algumFiltro = Boolean(termoCargo || termoArea || termoNome || celFiltro || codBruto || ufFiltro
           || termoCidade || statusFiltro || validFiltro || deFiltro || ateFiltro || cepVaga);
         if (!algumFiltro) return send(400, { error: 'Preencha pelo menos um filtro da Pesquisa avançada para buscar.' });
+        // TRAVA DO ARQUIVO DE CURRÍCULOS (Augusto, 30 dez 2026,
+        // 10:27): a base do Arquivo (os antigos importados) só entra
+        // nesta busca na sessão DO AUGUSTO com o desbloqueio da
+        // segunda senha ativo. Para qualquer outra sessão — mesmo
+        // diretoria desbloqueada de outra pessoa — o Arquivo NÃO é
+        // consultado (a caminhada nem roda) e a resposta marca
+        // arquivoBloqueado, pra tela avisar "em manutenção" e cobrir
+        // só os recepcionados/participantes.
+        const podeArquivo = !(await arquivoBloqueadoPara(session, user));
         let porPagina = Math.floor(Number(F.porPagina) || 10);
         if (!Number.isFinite(porPagina) || porPagina < 1) porPagina = 10;
         if (porPagina > 50) porPagina = 50;
@@ -4420,7 +4462,7 @@ module.exports = async (req, res) => {
           // importados (série desc) e para com página+1 na mão.
           const fila = [];
           let pIdx = 0;
-          const varredura = await curriculo.varrerImportadosRecentes({
+          const varredura = podeArquivo ? await curriculo.varrerImportadosRecentes({
             maxExaminados: LIMITE_EXAMINADOS,
             visita: (meta) => {
               const item = avaliarImportado(meta);
@@ -4430,7 +4472,7 @@ module.exports = async (req, res) => {
               if (fila.length > fim) return 'parar';
               return undefined;
             },
-          });
+          }) : { examinados: 0, esgotou: true, limiteAtingido: false };
           cont.examinadosImp = varredura.examinados;
           cont.limiteAtingido = varredura.limiteAtingido;
           if (varredura.esgotou) {
@@ -4442,19 +4484,19 @@ module.exports = async (req, res) => {
         } else {
           // COM CEP: ordenar por distância pede todos os que casam.
           const todos = [...matchesP];
-          const varredura = await curriculo.varrerImportadosRecentes({
+          const varredura = podeArquivo ? await curriculo.varrerImportadosRecentes({
             maxExaminados: LIMITE_EXAMINADOS,
             visita: (meta) => {
               const item = avaliarImportado(meta);
               if (item) todos.push(item);
               return undefined;
             },
-          });
+          }) : { examinados: 0, esgotou: true, limiteAtingido: false };
           cont.examinadosImp = varredura.examinados;
           cont.limiteAtingido = varredura.limiteAtingido;
           // Legado fora da série IMP (hoje zero): entra pela lista
           // completa, como na Fase 2 da Etapa 86.
-          if (varredura.esgotou) {
+          if (podeArquivo && varredura.esgotou) {
             const contagem = await curriculo.contagemImportadosCache();
             if (contagem.semCodigo > 0) {
               for (const meta of await curriculo.listarMetasImportados()) {
@@ -4517,6 +4559,7 @@ module.exports = async (req, res) => {
           vagaCidade: centro ? (centro.cidade || '') : '', vagaUf: centro ? (centro.uf || '') : '',
           itens: itensPagina, totalFiltrado, temMais, pagina, totalPaginas,
           contadores: cont,
+          arquivoBloqueado: !podeArquivo,
         });
       }
       case 'buscarParaLote': {
@@ -4626,7 +4669,7 @@ module.exports = async (req, res) => {
           });
         }
         // --- importados que casam no cargo ---
-        const metasImpL = await curriculo.listarMetasImportados();
+        const metasImpL = (await arquivoBloqueadoPara(session, user)) ? [] : await curriculo.listarMetasImportados();
         for (const meta of metasImpL) {
           if (!cargoCombinaTexto(meta.textoBusca, termoCargoL)) continue;
           const r = curriculo.resumoImportado(meta);
@@ -4709,7 +4752,7 @@ module.exports = async (req, res) => {
         const pedidosL = Array.isArray(body.candidatos) ? body.candidatos : [];
         if (!pedidosL.length) return send(400, { error: 'Selecione pelo menos 1 candidato para salvar o lote.' });
         if (pedidosL.length > LOTE_MAX_CANDIDATOS) return send(400, { error: `O lote é de no máximo ${LOTE_MAX_CANDIDATOS} candidatos por vez. Diminua a seleção.` });
-        const metasImpSalvar = await curriculo.listarMetasImportados();
+        const metasImpSalvar = (await arquivoBloqueadoPara(session, user)) ? [] : await curriculo.listarMetasImportados();
         const impPorCodigo = new Map();
         for (const m of metasImpSalvar) {
           const rr = curriculo.resumoImportado(m);
@@ -4875,11 +4918,12 @@ module.exports = async (req, res) => {
         return send(200, { ok: true, tipo: rTexto.meta.tipo || '', texto: rTexto.texto });
       }
       case 'textoCurriculoImportado': {
+        if (await arquivoBloqueadoPara(session, user)) return send(403, { error: ERRO_ARQUIVO_MANUTENCAO, manutencao: true });
         // Texto COMPLETO do currículo importado (item 16).
         const idTexto = String(body.id || '');
-        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idTexto)) return send(400, { error: 'Identificador de currículo importado inválido.' });
+        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idTexto)) return send(400, { error: 'Identificador de currículo do Arquivo de Currículos inválido.' });
         const rTextoImp = await curriculo.textoCompletoCurriculoImportado(idTexto);
-        if (!rTextoImp) return send(404, { error: 'Currículo importado não encontrado.' });
+        if (!rTextoImp) return send(404, { error: 'Currículo do Arquivo de Currículos não encontrado.' });
         return send(200, { ok: true, tipo: rTextoImp.meta.tipo || '', texto: rTextoImp.texto });
       }
       case 'listarPorValidacao': {
@@ -5152,6 +5196,11 @@ module.exports = async (req, res) => {
         // importado, responde 200 com participant=null — o 404 antigo
         // só volta quando NÃO existe nenhum dos dois.
         let impMetaConsulta = await curriculo.buscarImportadoPorCodigo(codigoImpDeEntrada(codigo));
+        // TRAVA DO ARQUIVO (30 dez 2026): com a trava ligada, a
+        // sessão sem o Arquivo liberado nem enxerga o importado
+        // pela consulta de código — a resposta segue como se ele
+        // não existisse (nem o banner do grupo dele aparece).
+        if (impMetaConsulta && (await arquivoBloqueadoPara(session, user))) impMetaConsulta = null;
         // CONSULTA AUTOMÁTICA DO IMPORTADO (item 18): a consulta que
         // devolve o importado ABRE o cartão dele — a vista é registrada
         // na meta neste instante, sem depender de nenhuma ação, e a
@@ -5336,9 +5385,9 @@ module.exports = async (req, res) => {
         const partsTodos = await participantesPorCelular(cel);
         const parts = [];
         for (const p of partsTodos) if (await podeVerParticipante(user, p)) parts.push(p);
-        const imps = await importadosPorCelular(cel);
+        const imps = (await arquivoBloqueadoPara(session, user)) ? [] : await importadosPorCelular(cel);
         if (!parts.length && !imps.length) {
-          return send(404, { error: 'Nenhum participante ou currículo importado com esse celular.' });
+          return send(404, { error: 'Nenhum participante ou currículo do Arquivo de Currículos com esse celular.' });
         }
         return send(200, {
           ok: true, celular: cel,
@@ -5364,12 +5413,12 @@ module.exports = async (req, res) => {
           if (p && nomeCombina(p.nome, buscaNome) && await podeVerParticipante(user, p)) achadosP.push(p);
         }
         const achadosI = [];
-        for (const meta of await curriculo.listarMetasImportados()) {
+        for (const meta of (await arquivoBloqueadoPara(session, user)) ? [] : await curriculo.listarMetasImportados()) {
           const r = curriculo.resumoImportado(meta);
           if (r && nomeCombina(r.dados.nome, buscaNome)) achadosI.push(r);
         }
         if (!achadosP.length && !achadosI.length) {
-          return send(404, { error: 'Nenhum participante ou currículo importado com esse nome.' });
+          return send(404, { error: 'Nenhum participante ou currículo do Arquivo de Currículos com esse nome.' });
         }
         const ordemNome = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR');
         achadosP.sort((a, b) => ordemNome(a.nome, b.nome));
@@ -5403,12 +5452,12 @@ module.exports = async (req, res) => {
           if (p && cargoCombina(p, buscaCargo) && await podeVerParticipante(user, p)) achadosPCargo.push(p);
         }
         const achadosICargo = [];
-        for (const meta of await curriculo.listarMetasImportados()) {
+        for (const meta of (await arquivoBloqueadoPara(session, user)) ? [] : await curriculo.listarMetasImportados()) {
           const r = curriculo.resumoImportado(meta);
           if (r && cargoCombinaTexto(meta.textoBusca, buscaCargo)) achadosICargo.push(r);
         }
         if (!achadosPCargo.length && !achadosICargo.length) {
-          return send(404, { error: 'Nenhum participante ou currículo importado com esse cargo ou profissão.' });
+          return send(404, { error: 'Nenhum participante ou currículo do Arquivo de Currículos com esse cargo ou profissão.' });
         }
         const ordemNomeCargo = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR');
         achadosPCargo.sort((a, b) => ordemNomeCargo(a.nome, b.nome));
@@ -5450,6 +5499,7 @@ module.exports = async (req, res) => {
         return send(200, { ok: true, saved });
       }
       case 'registrarConsultaImportado': {
+        if (await arquivoBloqueadoPara(session, user)) return send(403, { error: ERRO_ARQUIVO_MANUTENCAO, manutencao: true });
         // CONSULTA AUTOMÁTICA DO IMPORTADO (item 18): a tela chama esta
         // ação ao ABRIR o cartão completo do importado a partir da
         // pasta de importados ou de um resultado da busca por CEP (a
@@ -5458,9 +5508,9 @@ module.exports = async (req, res) => {
         // chega aqui (401/403 dos portões de sempre) — abertura sem
         // sessão NÃO registra nada. O importado não é avisado.
         const idImp = String(body.id || '');
-        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idImp)) return send(400, { error: 'Identificador de currículo importado inválido.' });
+        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idImp)) return send(400, { error: 'Identificador de currículo do Arquivo de Currículos inválido.' });
         let metaImp = await curriculo.lerMetaCurriculoImportado(idImp);
-        if (!metaImp) return send(404, { error: 'Currículo importado não encontrado.' });
+        if (!metaImp) return send(404, { error: 'Currículo do Arquivo de Currículos não encontrado.' });
         metaImp = await registrarVistaImportado(metaImp, user);
         const resumoImp = curriculo.resumoImportadoComVistas(metaImp);
         // SCORE DO CANDIDATO (Missão 2): abrir o cartão do importado
@@ -5479,11 +5529,12 @@ module.exports = async (req, res) => {
           groupAlertImportado.podeRemover = alertaPodeRemover(aImp, user, session);
           resumoImp.alertaGrupo = true;
         }
-        await logActivity(st, `Abriu o cartão do currículo importado ${resumoImp.codigo}.`);
+        await logActivity(st, `Abriu o cartão do currículo do Arquivo de Currículos ${resumoImp.codigo}.`);
         await saveState(st);
         return send(200, { ok: true, curriculoImportado: resumoImp, groupAlertImportado });
       }
       case 'toggleFolderImportado': {
+        if (await arquivoBloqueadoPara(session, user)) return send(403, { error: ERRO_ARQUIVO_MANUTENCAO, manutencao: true });
         // PASTAS EM TODO LUGAR (item 18): a pasta pessoal do recrutador
         // guarda a CHAVE do registro — para o importado, o código da
         // série IMP ("IMP-0049"), na MESMA lista st.folders[<pasta>]
@@ -5502,7 +5553,7 @@ module.exports = async (req, res) => {
           const codImp = codigoImpDeEntrada(body.codigoImp || body.codigo);
           if (codImp) metaImp = await curriculo.buscarImportadoPorCodigo(codImp);
         }
-        if (!metaImp || !metaImp.codigo) return send(404, { error: 'Currículo importado não encontrado.' });
+        if (!metaImp || !metaImp.codigo) return send(404, { error: 'Currículo do Arquivo de Currículos não encontrado.' });
         const chaveImp = String(metaImp.codigo);
         const st = await loadState();
         st.folders[folder] = st.folders[folder] || [];
@@ -5510,7 +5561,7 @@ module.exports = async (req, res) => {
         let saved;
         if (idx >= 0) { st.folders[folder].splice(idx, 1); saved = false; }
         else { st.folders[folder].push(chaveImp); saved = true; }
-        await logActivity(st, `${saved ? 'Salvou' : 'Removeu'} o importado ${chaveImp} ${saved ? 'em' : 'de'} "${FOLDER_LABELS[folder]}".`);
+        await logActivity(st, `${saved ? 'Salvou' : 'Removeu'} o currículo ${chaveImp} do Arquivo de Currículos ${saved ? 'em' : 'de'} "${FOLDER_LABELS[folder]}".`);
         await saveState(st);
         return send(200, {
           ok: true, saved, codigo: chaveImp,
@@ -5598,7 +5649,7 @@ module.exports = async (req, res) => {
         let impMeta = null;
         if (codigoImpAcao) {
           impMeta = await curriculo.buscarImportadoPorCodigo(codigoImpAcao);
-          if (!impMeta) return send(404, { error: 'Currículo importado não encontrado.' });
+          if (!impMeta) return send(404, { error: 'Currículo do Arquivo de Currículos não encontrado.' });
         } else {
           if (await isTombstoned(codigo)) return send(404, { error: 'Participante não encontrado.' });
           p = await getParticipant(codigo);
@@ -5745,7 +5796,11 @@ module.exports = async (req, res) => {
             let impId = null;
             const parts = await participantesPorCelular(cel);
             if (parts.length) codigo = String(parts[0].codigo);
-            const imps = await importadosPorCelular(cel);
+            // TRAVA DO ARQUIVO (30 dez 2026): a lista do grupo é do
+            // grupo e continua visível; o que some, com a trava
+            // ligada, é só o VÍNCULO com o registro do Arquivo
+            // (codigoImp/impId) para a sessão sem o Arquivo liberado.
+            const imps = (await arquivoBloqueadoPara(session, user)) ? [] : await importadosPorCelular(cel);
             if (imps.length) { codigoImp = imps[0].codigo; impId = imps[0].id; }
             listaImportada.push({
               nomeLista: e.nomeLista || '', celular: cel,
@@ -6520,12 +6575,13 @@ module.exports = async (req, res) => {
         return send(200, { ok: true });
       }
       case 'excluirCurriculoImportado': {
+        if (await arquivoBloqueadoPara(session, user)) return send(403, { error: ERRO_ARQUIVO_MANUTENCAO, manutencao: true });
         // EXCLUSÃO DEFINITIVA DE CURRÍCULO IMPORTADO (item 13): apaga o
         // arquivo, os metadados e os índices (celular e código IMP) do
         // importado. Nível diretoria desbloqueado.
         if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
         const idImp = String(body.id || '');
-        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idImp)) return send(400, { error: 'Identificador de currículo importado inválido.' });
+        if (!/^imp-[a-z0-9]+-[a-z0-9]+$/i.test(idImp)) return send(400, { error: 'Identificador de currículo do Arquivo de Currículos inválido.' });
         const metaImpExc = await curriculo.lerMetaCurriculoImportado(idImp);
         // IMPRESSÃO DURÁVEL DA EXCLUSÃO (item 23): ANTES de apagar,
         // o hash do conteúdo + nome/celular/arquivo/código IMP ficam
@@ -6550,7 +6606,7 @@ module.exports = async (req, res) => {
           }
         }
         const apagou = await curriculo.apagarCurriculoImportado(idImp);
-        if (!apagou) return send(404, { error: 'Currículo importado não encontrado.' });
+        if (!apagou) return send(404, { error: 'Currículo do Arquivo de Currículos não encontrado.' });
         // Pastas (item 18): a exclusão do importado limpa também as
         // menções ao código IMP dele nas pastas de todos os
         // recrutadores — pasta nenhuma aponta para registro apagado.
@@ -6569,7 +6625,7 @@ module.exports = async (req, res) => {
           }
         }
         const st = await loadState();
-        await logActivity(st, 'Excluiu definitivamente um currículo importado (nível diretoria).');
+        await logActivity(st, 'Excluiu definitivamente um currículo do Arquivo de Currículos (nível diretoria).');
         await saveState(st);
         return send(200, { ok: true });
       }
