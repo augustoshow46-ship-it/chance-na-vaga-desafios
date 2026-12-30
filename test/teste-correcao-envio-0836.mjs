@@ -255,11 +255,14 @@ const visivel = (page, sel) => page.evaluate((s) => {
   const input = await page.$('#env-arquivo');
   await input.uploadFile(arqCvPagina);
   await page.waitForFunction(() => (document.getElementById('env-cv-resumo') || {}).textContent.includes('Currículo anexado'), { timeout: 20000, polling: 200 });
+  // ENVIO EXPRESS (29 dez): o anexo PRÉ-PREENCHE nome/celular com a
+  // leitura confiante do CV — o teste limpa os campos antes de
+  // digitar os valores do cenário (page.type anexa ao que já está).
+  await page.evaluate(() => { document.getElementById('env-nome').value = ''; document.getElementById('env-celular').value = ''; });
   await page.type('#env-nome', 'Paulo Amostra Teste');
   await page.click('label[for="env-dest-banco"]');
   await page.evaluate(() => { const s = document.getElementById('env-area'); s.value = s.options[0].value; });
   await page.type('#env-celular', '21988884444'); // número DIFERENTE do CV (21970003333) — Etapa 40: não barra no envio
-  await page.click('#env-confere-celular');
   await page.click('#env-btn-concluir');
   await page.waitForFunction(() => {
     const t = document.getElementById('tela-enviado');
@@ -294,9 +297,8 @@ const visivel = (page, sel) => page.evaluate((s) => {
   await page.type('#env-nome', 'Foto Amostra Teste');
   await page.click('label[for="env-dest-vaga"]');
   await page.type('#env-vaga', 'Atendente');
-  await page.evaluate(() => { const s = document.getElementById('env-area-vaga'); s.value = 'Atendimento e Call Center'; });
+  await page.evaluate(() => { const s = document.getElementById('env-area'); s.value = 'Atendimento e Call Center'; }); // ENVIO EXPRESS: seletor único
   await page.type('#env-celular', '41966665555');
-  await page.click('#env-confere-celular');
   await page.click('#env-btn-concluir');
   await page.waitForFunction(() => {
     const t = document.getElementById('tela-enviado');
@@ -376,7 +378,7 @@ let codigoDois = '';
   await page.close();
 }
 
-/* M5 — sessão de 30 dias no aparelho (Acesso Fácil; antes 24h) + Sair encerra na hora */
+/* M5 — sessão de 24 horas no aparelho (ordem do Augusto, 30 dez 2026; substitui os 30 dias do Acesso Fácil) + Sair encerra na hora */
 const CV_SESSAO = [
   'Sessao Teste', 'E-mail: sessao.teste@exemplo.com',
   'WhatsApp: (11) 96666-1111', 'Nascimento: 10/05/1995',
@@ -411,8 +413,8 @@ let codigoSessao = '';
     token: localStorage.getItem('part_token') || '',
     expira: Number(localStorage.getItem('part_token_expira') || 0),
   }));
-  check('M5c sessão gravada NO APARELHO (localStorage) valendo ~30 dias (Acesso Fácil, 28 dez 2026 — antes eram ~24h)',
-    gravada.token.length >= 32 && gravada.expira > Date.now() + 29 * 24 * 3600 * 1000 && gravada.expira < Date.now() + 31 * 24 * 3600 * 1000, JSON.stringify(gravada));
+  check('M5c sessão gravada NO APARELHO (localStorage) valendo ~24 horas (ordem do Augusto, 30 dez 2026 — substitui os 30 dias do Acesso Fácil)',
+    gravada.token.length >= 32 && gravada.expira > Date.now() + 23 * 3600 * 1000 && gravada.expira < Date.now() + 25 * 3600 * 1000, JSON.stringify(gravada));
   // A varredura PRÉ-PREENCHE o #codigo com o código digitado no
   // Passo 1 (prova do dump de 22 dez: o campo já vem com o código —
   // um page.type por cima ANEXA e o código dobra, caindo no erro

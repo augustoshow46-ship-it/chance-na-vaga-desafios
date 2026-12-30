@@ -16,8 +16,9 @@
 //   consulta, recuperação de código ou exclusão, a pessoa CONFIRMA A POSSE do
 //   número: pedimos um Código de Validação de Acesso de 6 dígitos enviado ao celular
 //   (hash guardado no KV, validade de 10 min, no máximo 3 tentativas) e a
-//   confirmação abre uma sessão de 30 dias (Acesso Fácil, 28 dez
-//   2026) amarrada àquele celular; ação sensível pede reconfirmação.
+//   confirmação abre uma sessão de 24 horas (ordem do Augusto,
+//   30 dez 2026, substituindo os 30 dias do Acesso Fácil) amarrada
+//   àquele celular; ação sensível pede reconfirmação.
 // - O ENVIO do código passa por um provedor configurável por variável de
 //   ambiente (CONFIRM_WEBHOOK_URL, com CONFIRM_WEBHOOK_TOKEN opcional): um
 //   webhook que recebe {celular, codigo} e dispara o SMS/WhatsApp. SEM
@@ -49,18 +50,22 @@ const emitirCodigoUnico = require('./codigo.js').emitirCodigo;
 const CONFIRM_TTL_S = 10 * 60;
 const CONFIRM_MAX_TENTATIVAS = 3;
 const CONFIRM_RL_S = 60;
-// SESSÃO DE 30 DIAS (ACESSO FÁCIL — Fase 1, aprovada pelo Augusto
-// em 28 dez 2026; antes eram 24 HORAS, desenho de 22 dez 2026):
-// depois que a pessoa valida o celular com o Código de Validação
-// de Acesso, a sessão dela vale por 30 DIAS enquanto ela não
-// clicar em Sair — a página guarda a sessão no aparelho
-// (localStorage + cookie) e ela entra direto ao reabrir, sem novo
-// SMS. Sem limite de acessos dentro dos 30 dias. Os limites de
-// REENVIO de código (anti-abuso) continuam os mesmos. AÇÕES
-// SENSÍVEIS (excluir os dados, a principal) exigem RECONFIRMAÇÃO:
-// um Código de Validação novo, mesmo com a sessão viva — ver
-// RECONFIRM_TTL_MS e a finalidade 'reconfirmar' do confirmarCodigo.
-const SESSAO_TTL_S = 30 * 24 * 3600;
+// SESSÃO DE 24 HORAS (ordem do Augusto, 30 dez 2026 — SUBSTITUI os
+// 30 dias do Acesso Fácil/Etapa 80, de 28 dez 2026; volta ao prazo
+// do desenho original de 22 dez 2026): depois que a pessoa valida o
+// celular com o Código de Validação de Acesso, a sessão dela vale
+// por 24 HORAS enquanto ela não clicar em Sair — a página guarda a
+// sessão no aparelho (localStorage + cookie) e ela entra direto ao
+// reabrir, sem novo SMS. Sem limite de acessos dentro das 24 horas.
+// Os limites de REENVIO de código (anti-abuso) continuam os mesmos.
+// AÇÕES SENSÍVEIS (excluir os dados, a principal) exigem
+// RECONFIRMAÇÃO: um Código de Validação novo, mesmo com a sessão
+// viva — ver RECONFIRM_TTL_MS e a finalidade 'reconfirmar' do
+// confirmarCodigo. Sessões abertas ANTES desta troca guardam o TTL
+// com que nasceram e vencem sozinhas — ninguém é derrubado à mão;
+// toda validação nova (e toda reconfirmação, que regrava a sessão)
+// já nasce com as 24 horas.
+const SESSAO_TTL_S = 24 * 3600;
 // Janela de frescor da prova de posse para ação sensível: a sessão
 // recém-criada (validação feita agora) ou reconfirmada há menos
 // de 10 minutos libera a ação; sessão antiga precisa reconfirmar.
@@ -2444,7 +2449,7 @@ module.exports = async (req, res) => {
           return send(400, { error: 'Para excluir, é preciso confirmar a exclusão.' });
         }
         // ACESSO FÁCIL (28 dez 2026) — RECONFIRMAÇÃO obrigatória:
-        // com a sessão valendo 30 dias, excluir exige prova de posse
+        // com a sessão valendo 24 horas, excluir exige prova de posse
         // FRESCA (sessão criada ou reconfirmada há menos de
         // RECONFIRM_TTL_MS). Sessão antiga volta com
         // precisaReconfirmar e a página pede um código novo — a
@@ -2483,9 +2488,11 @@ module.exports.celularBateTolerante = celularBateTolerante;
 module.exports.correcaoNoveAMais = correcaoNoveAMais;
 module.exports.STAGE_TTL_S = STAGE_TTL_S;
 module.exports.RESULT_TTL_S = RESULT_TTL_S;
-// ACESSO FÁCIL (28 dez 2026): constantes da sessão de 30 dias e da
-// reconfirmação, expostas para a bateria de testes.
+// PRAZOS (30 dez 2026): constantes da sessão de 24 horas, do código
+// de confirmação de 10 minutos e da reconfirmação, expostas para a
+// bateria de testes.
 module.exports.SESSAO_TTL_S = SESSAO_TTL_S;
+module.exports.CONFIRM_TTL_S = CONFIRM_TTL_S;
 module.exports.RECONFIRM_TTL_MS = RECONFIRM_TTL_MS;
 module.exports.ORIGENS_VAGA = ORIGENS_VAGA;
 module.exports.resumoEstagiado = resumoEstagiado;

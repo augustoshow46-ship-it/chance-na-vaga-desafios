@@ -3,7 +3,8 @@
 // confirmação (WhatsApp = Fase 2, só explica; SMS = fluxo real;
 // mais tarde = não cancela nada); (2) código temporário com campo
 // de colar e textos honestos de prazo (sem "chega em até 1
-// minuto"); (3) sessão de 30 dias (antes 24h) com RECONFIRMAÇÃO
+// minuto"); (3) sessão de 24 horas (ordem do Augusto, 30 dez 2026 —
+// SUBSTITUI os 30 dias do Acesso Fácil) com RECONFIRMAÇÃO
 // obrigatória para excluir; (4) indicadores de validação no
 // resumoInicio do painel, só com números reais do campo
 // celularValidado ("falhas de entrega" fora — a Infobip não guarda
@@ -32,7 +33,7 @@ function check(nome, cond, extra = '') {
 }
 
 // ---------- 0) constantes do servidor ----------
-check('servidor: SESSAO_TTL_S = 30 dias', participante.SESSAO_TTL_S === 30 * 24 * 3600, String(participante.SESSAO_TTL_S));
+check('servidor: SESSAO_TTL_S = 24 horas', participante.SESSAO_TTL_S === 24 * 3600, String(participante.SESSAO_TTL_S));
 check('servidor: janela de reconfirmação = 10 min', participante.RECONFIRM_TTL_MS === 10 * 60 * 1000, String(participante.RECONFIRM_TTL_MS));
 
 // ---------- 1) a PÁGINA do candidato ----------
@@ -49,8 +50,9 @@ check('página: código temporário explicado como diferente do Único', pagina.
 check('página: tela final SEM promessa de "em até 1 minuto"', !pagina.includes('chega em até 1 minuto'));
 check('página: passo 2 do Acompanhar SEM promessa de "em até 1 minuto"', !pagina.includes('Ele chega em até 1 minuto'));
 check('página: prazo honesto "pode levar alguns minutos" presente', pagina.includes('pode levar alguns minutos'));
-check('página: sessão no aparelho = 30 dias', pagina.includes('const SESSAO_APARELHO_MS = 30 * 24 * 3600 * 1000'));
-check('página: textos visíveis de 24 horas saíram', !pagina.includes('vale por <strong>24 horas</strong>') && !pagina.includes('vale por 24 horas'));
+check('página: sessão no aparelho = 24 horas', pagina.includes('const SESSAO_APARELHO_MS = 24 * 3600 * 1000'));
+check('página: nenhum texto de sessão de 30 dias restou', !pagina.includes('30 dias'));
+check('página: textos visíveis de 24 horas presentes', pagina.includes('vale por <strong>24 horas</strong>'));
 check('página: bloco de reconfirmação da exclusão existe', pagina.includes('id="bloco-reconfirmar"') && pagina.includes('id="btn-reconf-confirmar"'));
 check('página: campo da reconfirmação aceita colar (one-time-code)', /id="reconf-codigo"[^>]*autocomplete="one-time-code"/.test(pagina));
 check('página: api() carrega precisaReconfirmar', pagina.includes('e.precisaReconfirmar = Boolean(data.precisaReconfirmar)'));
@@ -60,9 +62,9 @@ const painelHtml = readFileSync(new URL('../painel/index.html', import.meta.url)
 check('painel: cartão de validação no Início', painelHtml.includes('id="inicio-validacao-box"'));
 check('painel: três contadores (validados/pendentes/recebidos)', painelHtml.includes('id="val-validados"') && painelHtml.includes('id="val-pendentes"') && painelHtml.includes('id="val-recebidos"'));
 check('painel: barra de percentual', painelHtml.includes('id="val-barra"') && painelHtml.includes('desenharValidacao'));
-check('painel: VERSAO_PAINEL = 85.1', painelHtml.includes("var VERSAO_PAINEL = '85.1'"));
+check('painel: VERSAO_PAINEL = 86.0', painelHtml.includes("var VERSAO_PAINEL = '86.0'"));
 const versaoJson = JSON.parse(readFileSync(new URL('../painel/versao.json', import.meta.url), 'utf8'));
-check('painel: versao.json = 85.1', versaoJson.versao === '85.1', JSON.stringify(versaoJson));
+check('painel: versao.json = 86.0', versaoJson.versao === '86.0', JSON.stringify(versaoJson));
 
 // ---------- servidor + provedor falso ----------
 const enviados = new Map();
@@ -133,13 +135,13 @@ await painelApi('syncParticipants', { records: [reg(COD_V, 'Valida Teste', CEL_V
   item.value = JSON.stringify(recP);
 }
 
-// ---------- 4) validação de verdade: sessão de 30 dias ----------
+// ---------- 4) validação de verdade: sessão de 24 horas ----------
 const conf = await validar(CEL_V);
-check('confirmarCodigo: validadeMin = 43200 (30 dias)', conf.validadeMin === 30 * 24 * 60, String(conf.validadeMin));
+check('confirmarCodigo: validadeMin = 1440 (24 horas)', conf.validadeMin === 24 * 60, String(conf.validadeMin));
 {
   const item = globalThis.__panelLocalKv.get(`part:session:${conf.token}`);
-  const dias = (item.exp - Date.now()) / (24 * 3600 * 1000);
-  check('sessão no KV com TTL de ~30 dias', dias > 29 && dias < 31, String(dias));
+  const horas = (item.exp - Date.now()) / (3600 * 1000);
+  check('sessão no KV com TTL de ~24 horas', horas > 23 && horas < 25, String(horas));
 }
 r = await area('consultar', { token: conf.token, codigo: COD_V });
 check('consultar com a sessão vira o selo (celularValidado)', r.status === 200, JSON.stringify(r.data).slice(0, 160));
@@ -167,11 +169,11 @@ check('validacao: "falhas de entrega" NÃO foi inventado', !('falhasEntrega' in 
 const COD_R = '8105', CEL_R = '11988880005';
 await painelApi('syncParticipants', { records: [reg(COD_R, 'Reconfirma Teste', CEL_R)] }, process.env.PANEL_API_KEY);
 const confR = await validar(CEL_R);
-// envelhece a sessão: criada há 2 dias (o TTL do KV segue no futuro)
+// envelhece a sessão: criada há 12 horas (o TTL do KV segue no futuro)
 {
   const item = globalThis.__panelLocalKv.get(`part:session:${confR.token}`);
   const recS = JSON.parse(item.value);
-  recS.criadoEm = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
+  recS.criadoEm = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
   delete recS.reconfirmadoEm;
   item.value = JSON.stringify(recS);
 }

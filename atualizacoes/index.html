@@ -42,6 +42,14 @@
       <div class="item">
         <span class="bola" aria-hidden="true"></span>
         <div>
+          <span class="data">30/12/2026</span>
+          <p><strong>Sua entrada agora vale 24 horas:</strong> depois de confirmar o celular com o código que chega por SMS, você volta e entra direto por 24 horas — passou disso, é só pedir um código novo. O código do SMS continua valendo 10 minutos para digitar.</p>
+        </div>
+      </div>
+
+      <div class="item">
+        <span class="bola" aria-hidden="true"></span>
+        <div>
           <span class="data">29/12/2026</span>
           <p><strong>Leitura do currículo mais esperta + conferência na hora:</strong> se o currículo tiver dois números, a tela mostra os dois pra você escolher; a profissão também é lida do seu emprego mais recente; e, se o nome ou o WhatsApp digitados estiverem diferentes do currículo, a tela avisa na hora pra você conferir — corrigir é um toque só.</p>
         </div>
@@ -91,7 +99,7 @@
         <span class="bola" aria-hidden="true"></span>
         <div>
           <span class="data">29/12/2026</span>
-          <p><strong>Acesso Fácil:</strong> depois de enviar, dá pra confirmar o celular na hora ou deixar pra depois, sem perder o envio — e sua entrada vale 30 dias no aparelho.</p>
+          <p><strong>Acesso Fácil:</strong> depois de enviar, dá pra confirmar o celular na hora ou deixar pra depois, sem perder o envio — e sua entrada vale 24 horas no aparelho.</p>
         </div>
       </div>
 
@@ -140,7 +148,7 @@
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.10';
+  var VERSAO_CANDIDATO = '1.11';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';

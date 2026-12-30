@@ -434,7 +434,7 @@ const codR = await criarParticipante('cv-rui.pdf', pdfFake(CV_R), CEL_R, 'Rui Am
     const bruto = decodeURIComponent(m[1]);
     return Number(bruto.slice(bruto.lastIndexOf('.') + 1) || 0);
   });
-  check('R1c validade gravada no cookie ~30 dias (Acesso Fácil, 28 dez 2026 — antes ~24h)', expiraCookie > Date.now() + 29 * 24 * 3600 * 1000 && expiraCookie < Date.now() + 31 * 24 * 3600 * 1000, String(expiraCookie));
+  check('R1c validade gravada no cookie ~24 horas (ordem do Augusto, 30 dez 2026 — substitui os 30 dias do Acesso Fácil)', expiraCookie > Date.now() + 23 * 3600 * 1000 && expiraCookie < Date.now() + 25 * 3600 * 1000, String(expiraCookie));
   const smsAntes = smsVezes.get(CEL_R) || 0;
   check('R1d até aqui saiu exatamente 1 SMS (o da validação)', smsAntes === 1, String(smsAntes));
   // SIMULA a gaveta que o navegador de aplicativo descarta: apaga
@@ -467,7 +467,7 @@ const codR = await criarParticipante('cv-rui.pdf', pdfFake(CV_R), CEL_R, 'Rui Am
   const { page } = await paginaCrua(UA_IG);
   const txt = await page.$eval('#aviso-app', (e) => e.textContent);
   check('D1a UA do Instagram → aviso VISÍVEL no topo da Área', await visivel(page, '#aviso-app'));
-  check('D1b o aviso nomeia o Instagram e fala dos 30 dias', txt.includes('do Instagram') && txt.includes('30 dias'), txt.slice(0, 140));
+  check('D1b o aviso nomeia o Instagram e fala das 24 horas', txt.includes('do Instagram') && txt.includes('24 horas'), txt.slice(0, 140));
   check('D1c o aviso traz "Copiar o link" e a orientação dos três pontinhos', txt.includes('Copiar o link') && txt.includes('três pontinhos'), txt.slice(0, 140));
   check('D1d o endereço exibido é SEM www', txt.includes('desafios.chancenavaga.com.br/participante/') && !txt.includes('www.desafios'), txt.slice(0, 200));
   await page.close();
@@ -483,7 +483,7 @@ const codR = await criarParticipante('cv-rui.pdf', pdfFake(CV_R), CEL_R, 'Rui Am
   const { page } = await paginaCrua();
   check('D3 navegador comum → aviso escondido', !(await visivel(page, '#aviso-app')));
   const bloco = await page.$eval('#bloco-como-funciona', (e) => e.textContent);
-  check('D4a colchete "[ Como funciona a sua entrada ]": a validação dura 30 dias', bloco.includes('30 dias'), bloco.slice(0, 120));
+  check('D4a colchete "[ Como funciona a sua entrada ]": a validação dura 24 horas', bloco.includes('24 horas'), bloco.slice(0, 120));
   check('D4b ...sair e voltar NÃO pede código novo, até tocar em Sair', bloco.includes('sem código novo') && bloco.includes('Sair'), bloco.slice(0, 200));
   check('D4c ...o navegador de dentro dos aplicativos pode fechar a página sozinho', bloco.includes('aplicativos') && bloco.includes('fechar a página sozinho'), bloco.slice(0, 200));
   check('D4d ...o caminho bom é o link direto no navegador do celular ou no computador', bloco.includes('navegador do celular') && bloco.includes('computador'), bloco.slice(0, 200));
