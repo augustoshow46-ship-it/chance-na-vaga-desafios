@@ -2566,8 +2566,11 @@ function resumoImportadoComVistas(meta) {
   const r = resumoImportado(meta);
   if (!r) return null;
   const vistas = Array.isArray(meta.visualizacoes) ? meta.visualizacoes : [];
+  // userId vai junto (a tela ignora o campo): é ele que deixa a API do
+  // painel normalizar a grafia do nome de quem viu na exibição — ex.:
+  // o Augusto gravado "luis" nos registros antigos (30 dez 2026).
   r.visualizacoes = vistas.slice().reverse().map((v) => ({
-    nome: v.nome || '', nomeFantasia: v.nomeFantasia || '', ts: v.ts || '',
+    userId: v.userId || '', nome: v.nome || '', nomeFantasia: v.nomeFantasia || '', ts: v.ts || '',
   }));
   return r;
 }
