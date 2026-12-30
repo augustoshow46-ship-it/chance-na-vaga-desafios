@@ -120,6 +120,16 @@ async function kvCmd(args) {
       for (const m of args.slice(2)) if (it.members.delete(String(m))) n++;
       return n;
     }
+    // ETAPA 86: MGET no KV local (leitura em lote das metas — em
+    // produção quem responde é o Upstash, que já tem o comando).
+    if (cmd === 'MGET') {
+      return args.slice(1).map((k) => {
+        const it = localKv.get(k);
+        if (!it || it.__set) return null;
+        if (it.exp && Date.now() > it.exp) { localKv.delete(k); return null; }
+        return it.value;
+      });
+    }
     throw new Error(`KV local: comando não suportado ${cmd}`);
   }
   throw new Error('KV não configurado.');
@@ -133,6 +143,27 @@ async function kvSetJson(key, value, ttlS) {
   const args = ['SET', key, JSON.stringify(value)];
   if (ttlS) args.push('EX', String(ttlS));
   return kvCmd(args);
+}
+// ETAPA 86 — LEITURA EM LOTE (MGET): devolve um valor por chave, na
+// mesma ordem (null onde a chave não existe), em fatias de 400
+// chaves por comando. É o que tira as listagens da base grande do
+// regime "um GET sequencial por registro" (60 mil importados = 60
+// mil viagens) para "poucas viagens grandes".
+async function kvMGet(chaves) {
+  const saida = new Array(chaves.length).fill(null);
+  const LOTE = 400;
+  for (let i = 0; i < chaves.length; i += LOTE) {
+    const fatia = chaves.slice(i, i + LOTE);
+    if (!fatia.length) continue;
+    const r = await kvCmd(['MGET', ...fatia]);
+    if (Array.isArray(r)) for (let j = 0; j < fatia.length; j++) saida[i + j] = r[j] != null ? r[j] : null;
+  }
+  return saida;
+}
+function parseJsonBruto(raw, fallback) {
+  if (raw == null) return fallback;
+  if (typeof raw === 'object') return raw;
+  try { return JSON.parse(raw); } catch { return fallback; }
 }
 
 // ---------------------------------------------------------------- utilidades
@@ -1560,10 +1591,14 @@ async function apagarDaColecao(col, id) {
   return Boolean(meta);
 }
 async function listarMetasDaColecao(col) {
-  const ids = await kvCmd(['SMEMBERS', col.index]);
+  // ETAPA 86: mesmas metas e MESMA ordem de sempre (guardadoEm
+  // desc), mas lidas em LOTE (MGET) — antes era um GET sequencial
+  // por registro, e com 60 mil importados a lista não respondia.
+  const ids = (await kvCmd(['SMEMBERS', col.index])) || [];
+  const brutas = await kvMGet(ids.map((id) => col.meta(id)));
   const metas = [];
-  for (const id of ids) {
-    const meta = await lerMetaDaColecao(col, id);
+  for (const bruta of brutas) {
+    const meta = parseJsonBruto(bruta, null);
     if (meta) metas.push(meta);
   }
   metas.sort((a, b) => String(b.guardadoEm || '').localeCompare(String(a.guardadoEm || '')));
@@ -1815,6 +1850,184 @@ async function listarIdsImportadosPorCelular(celular) {
   const cel = String(celular || '').replace(/\D/g, '');
   if (!cel) return [];
   return kvCmd(['SMEMBERS', `panel:cvimp:bycel:${cel}`]);
+}
+
+// ------------------------------------------------ ETAPA 86 (29 dez 2026)
+// LISTA DE IMPORTADOS PAGINADA NO SERVIDOR. Com ~60 mil importados, a
+// ação antiga (listarMetasImportados + montar a lista inteira) fazia
+// 60 mil GETs sequenciais + um JSON gigante: em produção não
+// respondia (timeout de 240s na varredura geral de 29/12). Agora:
+// - os ITENS saem UMA PÁGINA por vez, caminhando pela SÉRIE IMP de
+//   trás pra frente (IMP maior = importado mais recente — a mesma
+//   ordem prática do guardadoEm desc), resolvendo código→id→meta
+//   em lotes MGET e PARANDO assim que a página enche: o custo é o
+//   da página, não o da base;
+// - os CONTADORES da pasta e os TOTAIS de filtro (status/UF) vêm de
+//   uma CONTAGEM em cache (chave panel:cvimp:contcache, 300 s): a
+//   contagem caminha a base em lotes MGET descartando cada lote —
+//   nunca monta a lista — e o resultado fica guardado pra todas as
+//   aberturas seguintes dentro da janela;
+// - com BUSCA por texto, o total exato só existe caminhando até o
+//   fim: a função devolve totalFiltrado=null + temMais (e, se a
+//   caminhada termina, o total exato que contou).
+const CONTCACHE_CHAVE = 'panel:cvimp:contcache';
+const CONTCACHE_MS = 300 * 1000;
+const codigoImpDaSeq = (n) => `IMP-${String(n).padStart(4, '0')}`;
+const seqDoCodigoImp = (codigo) => {
+  const m = /^IMP-(\d+)$/.exec(String(codigo || '').trim().toUpperCase());
+  return m ? Number(m[1]) : null;
+};
+function textoChaveImp(s) {
+  return normTexto(s).trim();
+}
+// O casamento de uma meta com os filtros da pasta — EXATAMENTE a
+// regra que a ação listCurriculosImportados sempre usou (UF exata,
+// status da triagem com 'foto' cobrindo foto+não-lido, e a busca por
+// texto livre sobre código/nome/arquivo/cidade/texto do currículo,
+// com o código IMP exato casando sempre). Devolve o resumo ou null.
+function resumoImpSeCasa(meta, { buscaChave = '', impBusca = null, uf = '', filtro = 'todos' } = {}) {
+  const r = resumoImportado(meta);
+  if (!r) return null;
+  if (uf && r.dados.uf !== uf) return null;
+  if (filtro && filtro !== 'todos') {
+    if (filtro === 'foto') { if (r.status !== 'foto' && r.status !== 'nao-lido') return null; }
+    else if (r.status !== filtro) return null;
+  }
+  if (buscaChave) {
+    const alvo = textoChaveImp([r.codigo, r.dados.nome, r.nomeArquivo, r.dados.cidade, meta.textoBusca || ''].join(' '));
+    const bateImp = impBusca !== null && r.codigo === impBusca;
+    if (!bateImp && !alvo.includes(buscaChave)) return null;
+  }
+  return r;
+}
+// Contagem completa da pasta (uma passada em lotes, sem montar
+// lista): totais gerais, por status, por UF, por UF×status e quantos
+// registros estão FORA da série IMP (semCodigo — legado que a
+// caminhada pela série não alcança; hoje é zero, porque toda
+// importação e readmissão nasce com INCR da série).
+async function contarImportados() {
+  const ids = (await kvCmd(['SMEMBERS', COLECAO_IMPORTADOS.index])) || [];
+  const porStatus = {};
+  const porUf = {};
+  const porUfStatus = {};
+  let semCodigo = 0;
+  const LOTE = 400;
+  for (let i = 0; i < ids.length; i += LOTE) {
+    const fatia = ids.slice(i, i + LOTE);
+    const brutas = await kvMGet(fatia.map((id) => COLECAO_IMPORTADOS.meta(id)));
+    for (const bruta of brutas) {
+      const meta = parseJsonBruto(bruta, null);
+      if (!meta) continue;
+      const st = (meta.triagem && meta.triagem.status) || '';
+      const ufM = String((meta.dados && meta.dados.uf) || '').toUpperCase();
+      porStatus[st] = (porStatus[st] || 0) + 1;
+      if (ufM) porUf[ufM] = (porUf[ufM] || 0) + 1;
+      if (ufM && st) { const k = `${ufM}|${st}`; porUfStatus[k] = (porUfStatus[k] || 0) + 1; }
+      if (seqDoCodigoImp(meta.codigo) === null) semCodigo++;
+    }
+  }
+  const metasContadas = Object.values(porStatus).reduce((a, b) => a + b, 0);
+  return {
+    em: Date.now(),
+    total: ids.length,
+    contadores: {
+      importados: metasContadas, varridos: 0, verdes: porStatus.verde || 0,
+      amarelos: porStatus.amarelo || 0, orientar: porStatus.orientar || 0,
+      fotos: porStatus.foto || 0, naoLidos: porStatus['nao-lido'] || 0,
+    },
+    porStatus, porUf, porUfStatus, semCodigo,
+  };
+}
+async function contagemImportadosCache() {
+  const cache = await kvGetJson(CONTCACHE_CHAVE, null);
+  if (cache && cache.em && Date.now() - cache.em < CONTCACHE_MS && cache.contadores) return cache;
+  const nova = await contarImportados();
+  nova.contadores.varridos = nova.contadores.verdes + nova.contadores.amarelos
+    + nova.contadores.orientar + nova.contadores.naoLidos;
+  await kvSetJson(CONTCACHE_CHAVE, nova);
+  return nova;
+}
+function totalFiltradoDaContagem(contagem, { uf = '', filtro = 'todos' } = {}) {
+  const doStatus = (st) => contagem.porStatus[st] || 0;
+  const doUfStatus = (u, st) => contagem.porUfStatus[`${u}|${st}`] || 0;
+  if (uf && filtro && filtro !== 'todos') {
+    if (filtro === 'foto') return doUfStatus(uf, 'foto') + doUfStatus(uf, 'nao-lido');
+    return doUfStatus(uf, filtro);
+  }
+  if (uf) return contagem.porUf[uf] || 0;
+  if (filtro && filtro !== 'todos') {
+    if (filtro === 'foto') return doStatus('foto') + doStatus('nao-lido');
+    return doStatus(filtro);
+  }
+  return contagem.total;
+}
+// A PÁGINA em si. pagina/porPagina já vêm saneados do painel.
+// Devolve { itens, totalFiltrado, temMais, pagina, totalPaginas,
+// contadores } — totalFiltrado/totalPaginas são null quando há busca
+// por texto e a caminhada parou cedo (temMais diz se há próxima).
+async function listarImportadosPagina({ buscaChave = '', impBusca = null, uf = '', filtro = 'todos', pagina = 1, porPagina = 10 } = {}) {
+  const contagem = await contagemImportadosCache();
+  const contadores = contagem.contadores;
+  const comBusca = Boolean(buscaChave);
+  let totalConhecido = comBusca ? null : totalFiltradoDaContagem(contagem, { uf, filtro });
+  let totalPaginas = totalConhecido !== null ? Math.max(1, Math.ceil(totalConhecido / porPagina)) : null;
+  let pg = pagina;
+  if (totalPaginas !== null && pg > totalPaginas) pg = totalPaginas;
+  if (pg < 1) pg = 1;
+  const inicio = (pg - 1) * porPagina;
+  const fim = inicio + porPagina;
+  const itens = [];
+  let achados = 0;
+  let temMais = false;
+  let esgotou = false;
+  const considerar = (meta) => {
+    const r = resumoImpSeCasa(meta, { buscaChave, impBusca, uf, filtro });
+    if (!r) return false; // false = continuar caminhando
+    achados++;
+    if (achados > inicio && itens.length < porPagina) itens.push(r);
+    if (achados > fim) { temMais = true; return true; } // achou 1 além da página: para
+    return false;
+  };
+  // Fase 1: a série IMP, do maior pro menor, em lotes de 300.
+  const seqTotal = Number(await kvCmd(['GET', 'panel:cvimp:seq'])) || 0;
+  const LOTE_SEQ = 300;
+  let parou = false;
+  for (let topo = seqTotal; topo >= 1 && !parou; topo -= LOTE_SEQ) {
+    const base = Math.max(1, topo - LOTE_SEQ + 1);
+    const seqs = [];
+    for (let s = topo; s >= base; s--) seqs.push(s);
+    const ids = await kvMGet(seqs.map((s) => `panel:cvimp:bycode:${codigoImpDaSeq(s)}`));
+    const metaChaves = [];
+    const ordem = [];
+    ids.forEach((id, i) => { if (id) { metaChaves.push(COLECAO_IMPORTADOS.meta(id)); ordem.push(i); } });
+    const brutas = metaChaves.length ? await kvMGet(metaChaves) : [];
+    const metasPorSeq = new Map();
+    brutas.forEach((bruta, j) => { const meta = parseJsonBruto(bruta, null); if (meta) metasPorSeq.set(ordem[j], meta); });
+    for (let i = 0; i < seqs.length; i++) {
+      const meta = metasPorSeq.get(i);
+      if (!meta) continue;
+      if (considerar(meta)) { parou = true; break; }
+    }
+  }
+  if (!parou) esgotou = true; // a série inteira foi caminhada
+  // Fase 2 (só se a série esgotou e a contagem sabe de registros
+  // fora dela): os sem-código entram no fim, na ordem antiga
+  // (guardadoEm desc) — caminho de legado, hoje com zero registros.
+  if (!parou && esgotou && contagem.semCodigo > 0) {
+    const todas = await listarMetasDaColecao(COLECAO_IMPORTADOS);
+    for (const meta of todas) {
+      if (seqDoCodigoImp(meta.codigo) !== null) continue;
+      if (considerar(meta)) { parou = true; break; }
+    }
+    if (!parou) esgotou = true; else esgotou = false;
+  }
+  if (esgotou && totalConhecido === null) {
+    // A caminhada foi até o fim: o total da busca é o que contou.
+    totalConhecido = achados;
+    totalPaginas = Math.max(1, Math.ceil(totalConhecido / porPagina));
+  }
+  if (totalConhecido !== null) temMais = pg < totalPaginas;
+  return { itens, totalFiltrado: totalConhecido, temMais, pagina: pg, totalPaginas, contadores };
 }
 
 // --- coleção QUARENTENA (trava de retorno de excluídos, item 23 do
@@ -2118,6 +2331,7 @@ module.exports = {
   atualizarScoreImportado,
   salvarCurriculoImportado, lerMetaCurriculoImportado, lerArquivoCurriculoImportado,
   apagarCurriculoImportado, listarMetasImportados, listarIdsImportadosPorCelular,
+  listarImportadosPagina, contagemImportadosCache, kvMGet,
   buscarImportadoPorCodigo,
   hashDoConteudo, buscarImportadoPorHash, garantirIndiceHashImportados,
   salvarQuarentena, lerMetaQuarentena, lerArquivoQuarentena,
