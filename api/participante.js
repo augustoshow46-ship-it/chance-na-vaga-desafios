@@ -626,6 +626,16 @@ async function registrarTentativaRetornoExcluido(body, celSessao) {
 // retorno do primeiro teste real dele: a triagem é nossa).
 function resumoEstagiado(meta) {
   if (!meta) return null;
+  // LEITURA HONESTA (mega checagem de 30 dez 2026): a página precisa
+  // saber SE a leitura aproveitou alguma coisa — e, principalmente,
+  // se o arquivo NÃO TEM TEXTO LEGÍVEL (foto ou PDF escaneado) — pra
+  // avisar o candidato com franqueza e pedir que ele digite os dados
+  // (sem travar nada: o envio segue e o registro já nasce marcado
+  // "não consegui ler — conferir" pra equipe, pela triagem). Antes, a
+  // página ficava muda: o campo nascia vazio e a pessoa achava que a
+  // ferramenta "não lê nada", descartava e tentava de novo.
+  const sug = meta.sugestoes || {};
+  const statusTriagem = meta.triagem && meta.triagem.status;
   return {
     nomeArquivo: meta.nomeArquivo || '', tipo: meta.tipo || '',
     tamanhoBytes: meta.tamanhoBytes || 0,
@@ -633,6 +643,10 @@ function resumoEstagiado(meta) {
     // calculadas na hora do anexo viajam no resumo — a página
     // preenche nome/WhatsApp/área SÓ com leitura confiante.
     sugestoes: meta.sugestoes || null,
+    leitura: {
+      semTexto: statusTriagem === 'nao-lido' || statusTriagem === 'foto',
+      aproveitou: Boolean(sug.nome || sug.celular || (Array.isArray(sug.celulares) && sug.celulares.length) || sug.profissao),
+    },
   };
 }
 
@@ -652,12 +666,18 @@ function sugestoesDoCurriculo(dados, textoBusca) {
   const d = dados || {};
   const out = {};
   let nome = String(d.nome || '').replace(/\s+/g, ' ').trim();
-  nome = nome.replace(/^(curr[ií]culo|curriculum\s+vitae|cv)\b[:\s-]*/i, '').trim();
+  nome = nome.replace(/^(curr[ií]culo|curriculum\s+vitae|cv)\b\s*(?:de|do|da)?[:\s-]*/i, '').trim();
   const partes = nome.split(/\s+/).filter((w) => (w.match(/\p{L}/gu) || []).length >= 2);
   if (nome && !/\d|@/.test(nome) && partes.length >= 2 && nome.length <= 120) {
-    out.nome = nome === nome.toLowerCase()
-      ? nome.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
-      : nome;
+    // Nome todo em minúsculas OU todo em MAIÚSCULAS (geradores e
+    // modelos de Canva adoram gritar o nome) vira Title Case na
+    // sugestão — a mega checagem de 30 dez 2026 mostrou que o nome
+    // em caixa alta nem chegava aqui; agora que chega, apresenta
+    // bonito. Nome em caixa mista fica como o candidato escreveu.
+    const titulo = (s) => s.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    if (nome === nome.toLowerCase()) out.nome = titulo(nome);
+    else if (nome === nome.toUpperCase() && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(nome)) out.nome = titulo(nome.toLowerCase());
+    else out.nome = nome;
   }
   const cels = Array.isArray(d.celulares)
     ? [...new Set(d.celulares.map((c) => soDigitos(c)).filter(Boolean))]
@@ -2577,6 +2597,7 @@ module.exports.CONFIRM_TTL_S = CONFIRM_TTL_S;
 module.exports.RECONFIRM_TTL_MS = RECONFIRM_TTL_MS;
 module.exports.ORIGENS_VAGA = ORIGENS_VAGA;
 module.exports.resumoEstagiado = resumoEstagiado;
+module.exports.sugestoesDoCurriculo = sugestoesDoCurriculo;
 // ETAPA 40 (só para a bateria de testes): acesso às peças do pendente.
 module.exports.PENDENTE_PRAZO_H = PENDENTE_PRAZO_H;
 module.exports.lerPendente = lerPendente;

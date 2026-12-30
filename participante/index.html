@@ -1741,7 +1741,20 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
   function mostrarResumoEstagiado(cv) {
     esconderAlertaDivergencia();
     if (!cv) { $('env-cv-resumo').innerHTML = ''; atualizarPrazoConvite(); return; }
-    $('env-cv-resumo').innerHTML = `<div class="ok">✅ <strong>Currículo anexado: ${esc(cv.nomeArquivo)}</strong><br />Agora complete os campos aqui embaixo — é rapidinho.<br /><button id="env-cv-trocar" class="cinza" type="button" style="margin-top:10px">Trocar ou descartar este currículo</button></div>`;
+    // LEITURA HONESTA (30 dez 2026): se o arquivo não tem texto
+    // legível (foto ou PDF escaneado) — ou se a leitura automática
+    // não aproveitou nada — a página DIZ isso com franqueza e pede
+    // pra digitar, em vez de ficar muda com os campos vazios (era o
+    // que fazia a pessoa achar que "não lê nada", descartar o anexo
+    // e tentar de novo). Nada trava: o envio funciona do mesmo
+    // jeito e a equipe confere o currículo.
+    let avisoLeitura = '';
+    if (cv.leitura && cv.leitura.semTexto) {
+      avisoLeitura = '<br />📄 <strong>Não consegui ler o texto deste arquivo</strong> — ele parece ser foto ou currículo escaneado. Não tem problema: <strong>digite seu nome, seu WhatsApp e sua área</strong> aqui embaixo. O envio funciona do mesmo jeito e nossa equipe confere o seu currículo. 💪';
+    } else if (cv.leitura && !cv.leitura.aproveitou) {
+      avisoLeitura = '<br />🤖 Não consegui aproveitar a leitura automática deste currículo. <strong>Digite seu nome, seu WhatsApp e sua área</strong> aqui embaixo — o envio funciona do mesmo jeito.';
+    }
+    $('env-cv-resumo').innerHTML = `<div class="ok">✅ <strong>Currículo anexado: ${esc(cv.nomeArquivo)}</strong><br />Agora complete os campos aqui embaixo — é rapidinho.${avisoLeitura}<br /><button id="env-cv-trocar" class="cinza" type="button" style="margin-top:10px">Trocar ou descartar este currículo</button></div>`;
     const btnTrocar = $('env-cv-trocar');
     if (btnTrocar) btnTrocar.addEventListener('click', descartarAnexoEstagiado);
     atualizarPrazoConvite();
@@ -3265,7 +3278,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.12';
+  var VERSAO_CANDIDATO = '1.13';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';

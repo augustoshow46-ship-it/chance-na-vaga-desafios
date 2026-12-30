@@ -845,7 +845,13 @@ const DDDS = new Set(('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 
 // número da pessoa contra TODOS eles; batendo com QUALQUER um, está
 // certo (ela escolhe um como número de acesso).
 function celularesValidosDeTexto(texto) {
-  const t = String(texto || '');
+  // Número QUEBRADO no fim da linha (coluna estreita de modelo de
+  // currículo: "(31) 98765-" numa linha e "1122" na seguinte) — a
+  // quebra com hífen é colada de volta ANTES das passadas, senão o
+  // número some (mega checagem de 30 dez 2026). A cola é estreita:
+  // dígito + hífen + quebra + dígito, que em texto corrido é sempre
+  // a continuação do mesmo número.
+  const t = String(texto || '').replace(/(\d)\s*-\s*\n\s*(\d)/g, '$1-$2');
   const achados = [];
   const incluir = (n) => {
     if (n.length === 11 && DDDS.has(n.slice(0, 2)) && n[2] === '9' && !/^(\d)\1+$/.test(n.slice(2)) && !achados.includes(n)) achados.push(n);
@@ -1213,7 +1219,7 @@ function avaliarIdadeDoArquivo(buf, tipo) {
   if (!buf || !buf.length || tipo === 'jpg' || tipo === 'png') return semData;
   let texto = '';
   try { texto = extrairTextoDoArquivo(buf, tipo); } catch { texto = ''; }
-  if (!texto || texto.replace(/\s/g, '').length < 30) return semData;
+  if (!textoLegivelBasico(texto)) return semData;
   return avaliarIdadeDoTexto(texto, normTexto(texto));
 }
 
@@ -1385,6 +1391,40 @@ function extrairTextoDoArquivo(buf, tipo) {
   return '';
 }
 
+// ------------------------------------------------- legibilidade do texto
+// O texto extraído é LEGÍVEL de verdade? PDF escaneado (só a imagem,
+// sem camada de texto) fazia o extrator legado devolver MILHARES de
+// caracteres de LIXO (os bytes do JPEG lidos como texto) — e o lixo
+// passava no critério antigo (só comprimento ≥ 30), então o arquivo
+// era tratado como "lido, mas ruim" em vez de "não consegui ler":
+// a triagem mentia, o texto-lixo ia pro índice de busca e nenhuma
+// orientação honesta chegava ao candidato (mega checagem de 30 dez
+// 2026, ordem do Augusto: candidatos reclamando que "não lê nada").
+// Régua calibrada na bateria de currículos realistas do mesmo dia:
+// textos reais têm fração de tokens com cara de palavra entre 0,45 e
+// 0,79; o lixo da imagem tem 0,00–0,06. Token "bom" = palavra de
+// verdade (tem letra), com a pontuação das BORDAS aparada antes de
+// julgar ("Celular:" e "(21)" contam) — a primeira versão da régua
+// (≥5 bons sem aparar) marcava o currículo MÍNIMO de uma página
+// (nome + telefone + objetivo ≈ 6 bons, fração ~0,75) como "não
+// lido"; pego no teste da própria missão e corrigido no mesmo dia.
+function textoLegivelBasico(texto) {
+  // Títulos com letras espaçadas (exportação do Canva: "L E T I C I A")
+  // viram palavras de novo antes de julgar — senão o CV inteiro era
+  // só tokens de 1 letra e a régua o marcava como lixo.
+  const t = String(texto || '').replace(/([a-zà-ÿ0-9](?: [a-zà-ÿ0-9]){2,})/gi, (m) => m.replace(/ /g, ''));
+  if (t.replace(/\s/g, '').length < 30) return false;
+  let total = 0, bons = 0;
+  for (const bruto of t.split(/\s+/)) {
+    const tok = bruto.replace(/^[^a-zà-ÿ0-9]+/i, '').replace(/[^a-zà-ÿ0-9]+$/i, '');
+    if (tok.length < 2) continue;
+    total++;
+    if (/^[a-zà-ÿ0-9][a-zà-ÿ0-9.\-/]*$/i.test(tok) && /[a-zà-ÿ]/i.test(tok)) bons++;
+  }
+  if (!total) return false;
+  return bons >= 4 && bons / total >= 0.34;
+}
+
 // ---------------------------------------------------------------- triagem
 const ROTULOS_STATUS = {
   verde: '🟢 Em ordem',
@@ -1408,7 +1448,7 @@ function triarCurriculo(buf, { nomeArquivo = '', nomeEsperado = '' } = {}) {
   }
   let texto = '';
   try { texto = extrairTextoDoArquivo(buf, tipo); } catch { texto = ''; }
-  if (!texto || texto.replace(/\s/g, '').length < 30) {
+  if (!textoLegivelBasico(texto)) {
     return { ok: true, ...base, triagem: { status: 'nao-lido', rotulo: ROTULOS_STATUS['nao-lido'], faltantes: [], sensiveis: [], campos: null, filiacao: false } };
   }
   const a = analisarTexto(texto, nomeEsperado);
@@ -1436,12 +1476,139 @@ function triarCurriculo(buf, { nomeArquivo = '', nomeEsperado = '' } = {}) {
 // análise de presença acima), para a busca futura na pasta de importados.
 // É extração de melhor esforço: o que não se acha fica '' — a triagem
 // (presença/formato) continua sendo a fonte do semáforo.
+// Palavras que são do ARQUIVO, não da pessoa: "foto-curriculo.jpg"
+// gerava o "nome" FALSO "Foto Curriculo" (que ainda era sugerido ao
+// candidato!) e "cv-carlos.pdf" gerava "cv carlos" (mega checagem de
+// 30 dez 2026). Elas saem da lista antes de montar o nome-resgate.
+const PALAVRAS_ARQUIVO = new Set(['curriculo', 'curriculum', 'vitae', 'cv', 'foto', 'imagem', 'arquivo', 'documento', 'doc', 'pdf', 'meu', 'minha', 'novo', 'nova', 'final', 'completo', 'atualizado', 'atualizada', 'scan', 'escaneado', 'anexo']);
 function nomeDoNomeArquivo(nomeArquivo) {
   const base = String(nomeArquivo || '').replace(/\.[a-z0-9]+$/i, '');
   const limpo = base.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const palavras = limpo.split(' ').filter((p) => /^[A-Za-zÀ-ÿ'.]{2,}$/.test(p));
-  return palavras.length >= 2 ? limpo : '';
+  const palavras = limpo.split(' ').filter((p) => /^[A-Za-zÀ-ÿ'.]{2,}$/.test(p) && !PALAVRAS_ARQUIVO.has(semAcento(p.toLowerCase())));
+  return palavras.length >= 2 ? palavras.join(' ') : '';
 }
+// ------------------------------------------------- nome do candidato
+// EXTRAÇÃO DO NOME REFORÇADA (mega checagem de 30 dez 2026, ordem do
+// Augusto: candidatos reclamando que "a ferramenta não lê nada" — na
+// bateria de 22 currículos realistas, o nome só saía em 12). A régua
+// antiga exigia o nome no COMECINHO do texto, em Title Case, e caía
+// nas classes reais dos modelos que o povo usa:
+//  - nome em MAIÚSCULAS ou minúsculas (geradores/Canva);
+//  - nome ROTULADO ("Nome: Fulana") — e o cabeçalho "Dados Pessoais"
+//    era devolvido COMO SE FOSSE o nome da pessoa;
+//  - nome fora do topo (contato primeiro, caixa de texto do Word
+//    que o extrator joga pro fim, tabela com CONTATO na 1ª célula);
+//  - nome FUNDIDO com a coluna vizinha ("CONTATO Mariana Duarte
+//    Silva") ou PARTIDO em duas linhas ("Paulo Henrique" / "Santos");
+//  - nome com LETRAS ESPAÇADAS de título de Canva ("L E T I C I A");
+//  - "Currículo de Fulano" (o "de" colava no nome).
+// A extração nova: (1) procura o rótulo "Nome:"; (2) varre as
+// primeiras linhas testando a linha inteira e JANELAS de palavras
+// (o que resolve a fusão de colunas), com validação estrita do que
+// é nome de pessoa; (3) anexa o sobrenome partido na linha seguinte
+// quando é seguro. Quem valida é pareceNomeDePessoa — a lista de
+// palavras-que-nunca-são-nome (seções, cargos, contatos) é o que
+// impede o falso positivo de transformar cabeçalho em nome.
+const PALAVRAS_NAO_NOME = new Set(('dados pessoais pessoal informacoes informacao contato contatos objetivo objetivos resumo perfil profissional experiencia experiencias formacao academica educacao escolaridade habilidades competencias historico qualificacoes cursos curso idiomas idioma referencias referencia endereco enderecos telefone telefones celular celulares email mail nacionalidade civil profissao cargo funcao area pretensao salarial disponibilidade curriculo curriculum vitae sobre apresentacao projetos certificacoes atividades complementares redes sociais ensino medio superior fundamental completo incompleta incompleto cursando brasileiro brasileira solteiro solteira casado casada viuvo viuva divorciado divorciada vendas atendimento recepcao limpeza estoque producao cozinha logistica seguranca portaria caixa loja restaurante auxiliar assistente operador operadora ajudante tecnico tecnica analista supervisor supervisora gerente coordenador coordenadora recepcionista vendedor vendedora motorista porteiro porteira vigilante estoquista balconista zelador zeladora copeira copeiro garcom garconete pedreiro pintor soldador eletricista encanador manicure barbeiro professor professora cuidador cuidadora entregador entregadora motoboy digitadora digitador camareira camareiro faxineira faxineiro cozinheiro cozinheira padeiro vigia secretaria secretario repositor repositora frentista costureira costureiro marceneiro serralheiro borracheiro lavador lavadora passadeira servente').split(' '));
+const PALAVRAS_FRASE = new Set(('ao aos com para por sem meu minha sou anos trabalho busco procuro atuando mora moro resido nascido nascida natural').split(' '));
+function palavraDeNome(w) {
+  if (/^(de|da|do|das|dos|e)$/i.test(w)) return 'conector';
+  if (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:-[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+|['’][A-ZÁÉÍÓÚÂÊÔÃÕÇa-záéíóúâêôãõç]+)?$/.test(w)) return 'title';
+  if (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}$/.test(w)) return 'caps';
+  if (/^[a-záéíóúâêôãõç]{2,}$/.test(w)) return 'lower';
+  if (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]\.$/.test(w)) return 'inicial';
+  return '';
+}
+function pareceNomeDePessoa(palavras, { permiteLower = false } = {}) {
+  if (!palavras || palavras.length < 2 || palavras.length > 6) return false;
+  let cheias = 0;
+  for (let i = 0; i < palavras.length; i++) {
+    const w = palavras[i];
+    const tipo = palavraDeNome(w);
+    if (!tipo) return false;
+    const chave = semAcento(w.toLowerCase());
+    if (tipo === 'conector') {
+      if (i === 0 || i === palavras.length - 1) return false;
+      continue;
+    }
+    if (PALAVRAS_NAO_NOME.has(chave) || PALAVRAS_FRASE.has(chave)) return false;
+    if (tipo === 'lower' && !permiteLower) return false;
+    cheias++;
+  }
+  return cheias >= 2;
+}
+// Linhas candidatas: colapsa o nome com letras espaçadas de título
+// ("L E T I C I A  M O R A E S" — um espaço entre letras, dois ou
+// mais entre palavras) e descarta o miolo vazio.
+function linhasParaNome(texto) {
+  return String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 40)
+    .map((l) => {
+      const toks = l.split(/\s+/);
+      if (toks.length >= 4 && toks.every((t) => t.length === 1)) {
+        return l.split(/\s{2,}/).map((g) => g.replace(/\s/g, '')).join(' ');
+      }
+      return l;
+    });
+}
+function extrairNomeDoTexto(original) {
+  const linhas = linhasParaNome(original);
+  // 1) RÓTULO "Nome:" / "Nome completo:" — o mais confiável.
+  for (const l of linhas.slice(0, 15)) {
+    const m = l.match(/^nome(?:\s+completo)?\s*[:\-]\s*(.+)$/i);
+    if (m) {
+      const cand = m[1].replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+      if (pareceNomeDePessoa(cand, { permiteLower: true })) return cand.join(' ');
+    }
+  }
+  // 2) VARREDURA das primeiras linhas (linha inteira, depois janelas).
+  const total = Math.min(linhas.length, 15);
+  for (let i = 0; i < total; i++) {
+    let l = linhas[i];
+    if (/^(curr[ií]culo|curriculum\s+vitae|cv)$/i.test(l)) continue; // título sozinho
+    // Linha ROTULADA que não é "Nome:" (Objetivo:, Telefone:,
+    // Experiência:...) não é fonte de nome — o que vem depois do
+    // rótulo é o conteúdo da seção, não a pessoa.
+    if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ ]{1,24}:\s/.test(l)) continue;
+    l = l.replace(/^(curr[ií]culo|curriculum\s+vitae|cv)\s+(de|do|da)\s+/i, '');
+    const palavras = l.split(/\s+/).filter(Boolean);
+    if (palavras.length < 2) continue;
+    // Linha de LOCAL ("São Paulo - SP", "Guarulhos SP"): termina em
+    // UF solta — nome de pessoa não termina assim.
+    if (UFS.includes(palavras[palavras.length - 1].toUpperCase()) && /^[A-Z]{2}$/.test(palavras[palavras.length - 1])) continue;
+    const permiteLower = i < 3;
+    const tentarAnexo = (candPalavras, comecoDaLinha) => {
+      let nome = candPalavras.join(' ');
+      // Sobrenome PARTIDO na linha seguinte (nome em duas linhas na
+      // coluna estreita): anexa UMA palavra quando o nome achado tem
+      // exatamente 2 palavras cheias e a linha seguinte é uma única
+      // palavra de nome próprio que não é seção nem profissão.
+      const cheias = candPalavras.filter((p) => palavraDeNome(p) !== 'conector').length;
+      if (comecoDaLinha && cheias === 2) {
+        const prox = (linhas[i + 1] || '').split(/\s+/).filter(Boolean);
+        if (prox.length === 1 && palavraDeNome(prox[0]) === 'title'
+          && !PALAVRAS_NAO_NOME.has(semAcento(prox[0].toLowerCase()))) {
+          nome += ` ${prox[0]}`;
+        }
+      }
+      return nome;
+    };
+    if (pareceNomeDePessoa(palavras, { permiteLower })) return tentarAnexo(palavras, true);
+    // Janelas contíguas: nome fundido com a coluna vizinha ou com
+    // palavra de seção sem dois-pontos ("CONTATO Mariana Duarte
+    // Silva", "Paulo Henrique OBJETIVO"). Prefere a janela mais
+    // longa e, nela, a que começa mais cedo na linha.
+    let achou = null;
+    for (let tam = Math.min(6, palavras.length); tam >= 2 && !achou; tam--) {
+      for (let ini = 0; ini + tam <= palavras.length; ini++) {
+        const jan = palavras.slice(ini, ini + tam);
+        if (pareceNomeDePessoa(jan, { permiteLower })) { achou = { jan, ini }; break; }
+      }
+    }
+    if (achou) return tentarAnexo(achou.jan, achou.ini === 0);
+  }
+  return '';
+}
+
 function extrairDados(texto, nomeArquivo) {
   const original = String(texto || '');
   const dados = { nome: '', celular: '', celularSemDdd: '', celulares: [], celularesSemDdd: [], email: '', cep: '', cidade: '', uf: '' };
@@ -1481,16 +1648,10 @@ function extrairDados(texto, nomeArquivo) {
     const mRot = original.match(/\b(cidade|localidade)[:\s]+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wáéíóúâêôãõç'.]+(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wáéíóúâêôãõç'.]+){0,3})/i);
     if (mRot) dados.cidade = mRot[2].trim();
   }
-  // Nome: a primeira sequência de palavras capitalizadas no começo do
-  // texto (o nome costuma abrir o currículo), pulando um eventual título
-  // "Currículo/Curriculum Vitae". Sem texto (foto), vale o nome do arquivo.
-  const inicio = original.replace(/^\s+/, '').replace(/^(curr[ií]culo|curriculum\s+vitae)\b[:\s-]*/i, '');
-  // Etapa 35: conectores (de/da/do/das/dos/e) valem em QUALQUER posição
-  // do nome ("Alexandre Alves do Vale", "Maria dos Santos") — a forma
-  // antiga truncava no segundo sobrenome. Os espaços são horizontais
-  // ([^\S\n]): o nome nunca atravessa a quebra de linha.
-  const mNome = inicio.slice(0, 300).match(/^([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:[^\S\n]+(?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+|de|da|do|das|dos|e)){1,5})/);
-  if (mNome) dados.nome = mNome[1].trim();
+  // Nome: extração reforçada (extrairNomeDoTexto acima — rótulo,
+  // varredura de linhas/janelas, maiúsculas/minúsculas, colunas,
+  // letras espaçadas). Sem nome no texto, vale o nome do arquivo.
+  dados.nome = extrairNomeDoTexto(original);
   if (!dados.nome) dados.nome = nomeDoNomeArquivo(nomeArquivo);
   return dados;
 }
@@ -1505,7 +1666,7 @@ function triarCurriculoCompleto(buf, { nomeArquivo = '', nomeEsperado = '' } = {
   if (t.tipo !== 'jpg' && t.tipo !== 'png') {
     try { texto = extrairTextoDoArquivo(buf, t.tipo); } catch { texto = ''; }
   }
-  const legivel = texto && texto.replace(/\s/g, '').length >= 30;
+  const legivel = textoLegivelBasico(texto);
   return {
     ...t,
     dados: extrairDados(legivel ? texto : '', nomeArquivo),
@@ -2361,6 +2522,7 @@ module.exports = {
   detectarTipo, contarPaginasPdf, paginasDocx,
   extrairTextoPdf, extrairTextoDocx, extrairTextoDoc,
   analisarTexto, triarCurriculo, extrairDados, triarCurriculoCompleto,
+  textoLegivelBasico, extrairNomeDoTexto,
   extrairValorNascimento,
   avaliarIdadeDoArquivo, avaliarIdadeDoTexto,
   celularValidoDeTexto, celularesValidosDeTexto,
