@@ -121,6 +121,19 @@ if (fs.existsSync(ANTES)) {
   const fins = ['</style>\n', '\n    </div>\n', '  </script>\n'];
   let resto = html;
   let localizou = true;
+  // ETAPA 85 (29 dez 2026): a telinha (modal) do Instalar do Painel
+  // entrou DEPOIS de todas — camada de CSS própria removível; o
+  // script icone-painel-js reescrito some inteiro no corte da
+  // Etapa 59, como sempre. A prova desfaz a 85 ANTES de todas.
+  if (localizou) {
+    const desfazer85 = [
+      [/<style id="instalar-painel-modal-css">[\s\S]*?<\/style>\n/, ''],
+    ];
+    for (const [de, para] of desfazer85) {
+      if (typeof de === 'string' ? !resto.includes(de) : !de.test(resto)) localizou = false;
+      resto = resto.replace(de, para);
+    }
+  }
   // ETAPA 77 (28 dez 2026): a CORREÇÃO DEFINITIVA DO INÍCIO moveu
   // identificação/instalar/diretoria para DENTRO da folha do Mais
   // (que mora na região da Etapa 62), enxutou o cabeçalho e ligou
@@ -520,7 +533,7 @@ if (fs.existsSync(ANTES)) {
       resto = resto.replace(de, para);
     }
   }
-  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73+74+75+76+77), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
+  ok(localizou && resto === antes, 'P35: removidos os acréscimos (Etapas 59+61+62+63+64+68+69+70+71+73+74+75+76+77+85), o painel volta BYTE A BYTE ao de antes (login/sessão intactos)');
 }
 
 // ---------- 6) script ----------
@@ -529,7 +542,8 @@ const js = html.slice(html.indexOf('<script id="icone-painel-js">'), html.indexO
 ok(js.includes('beforeinstallprompt'), 'P37: script escuta beforeinstallprompt');
 ok(js.includes('appinstalled'), 'P38: script trata appinstalled');
 ok(js.includes('display-mode: standalone'), 'P39: script some com o bloco em modo standalone');
-ok(js.includes("getElementById('cardInstalarPainel')") && js.includes("classList.remove('escondido')"), 'P40: sem prompt, o toque mostra a instrução na página');
+ok(js.includes("getElementById('cardInstalarPainel')") && js.includes("classList.remove('escondido')"), 'P40: último recurso preservado (mostra a instrução na página se até o modal falhar)');
+ok(js.includes("modalInstalarPainel") && js.includes('iam') === false && js.includes('ipm-ios'), 'P40b-E85: sem prompt, o toque abre a TELINHA (modal) do Instalar — caminho principal da Etapa 85');
 
 // ---------- 7) navegador: login não vê; logado vê; standalone some ----------
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -581,10 +595,11 @@ try {
     await page.click('#btnInstalarPainel');
     await esperar(400);
     const r3 = await page.evaluate(() => {
-      const c = document.getElementById('cardInstalarPainel');
-      return !c.classList.contains('escondido') && c.getBoundingClientRect().height > 0;
+      const m = document.getElementById('modalInstalarPainel');
+      return !!m && !m.hidden && m.getBoundingClientRect().height > 0
+        && (m.textContent.includes('Adicionar à Tela de Início') || m.textContent.includes('Instalar aplicativo'));
     });
-    ok(r3, 'P43: toque sem prompt nativo mostra a instrução na página');
+    ok(r3, 'P43-E85: toque sem prompt nativo abre a TELINHA do Instalar (modal visível, com o passo a passo)');
     await page.close();
   }
   { // standalone simulado: o bloco some
