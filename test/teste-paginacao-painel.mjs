@@ -52,7 +52,7 @@ check('E4: preferência no localStorage do aparelho', html.includes("'painel81.p
 check('E5: quadrados da validação são BOTÕES com data-valgrupo', ['validados', 'pendentes', 'recebidos'].every((g) => html.includes(`data-valgrupo="${g}"`)) && conta(html, 'class="val81-quadrado"') === 3);
 check('E6: caixa da lista da validação + voltar', html.includes('id="inicio-validacao-lista-box"') && html.includes('id="val-lista-voltar"') && html.includes('id="val-lista"'));
 check('E7: botão "Ver mais" da fila aposentado', !html.includes('id="fila-mais"'));
-check('E8: versão 89.0 na página', html.includes("var VERSAO_PAINEL = '89.0';"));
+check('E8: versão 90.0 na página', html.includes("var VERSAO_PAINEL = '90.0';"));
 check('E9: API conhece listarPorValidacao', fs.readFileSync(path.join(aqui, '..', 'api', 'panel.js'), 'utf8').includes("case 'listarPorValidacao'"));
 check('E10: todas as listas registradas no PAG81', ['fila', 'achados', 'lista', 'so', 'cv', 'imp', 'cep', 'pastas', 'quar', 'pend', 'alertas', 'ev', 'lote', 'validacao'].every((c) => html.includes(`PAG81.registrar('${c}'`) || html.includes(`registrar('${c}'`)));
 
@@ -137,7 +137,7 @@ function scriptMock() {
     window.__apiLog.push(a);
     const R = (obj) => ({ ok: true, status: 200, json: async () => obj, text: async () => JSON.stringify(obj) });
     if (a === 'login') return R({ ok: true, token: 'tok-teste', ident: { nome: 'Recrutador Teste', nomeFantasia: 'Empresa Teste', cnpj: '' }, label: 'Recrutador' });
-    if (a === 'me') return R({ ok: true, ident: { nome: 'Recrutador Teste', nomeFantasia: 'Empresa Teste', cnpj: '' }, label: 'Recrutador', role: 'recruiter', temSenhaDiretoria: false, diretoriaDesbloqueada: false, canImportCurriculos: false });
+    if (a === 'me') return R({ ok: true, ident: { nome: 'Recrutador Teste', nomeFantasia: 'Empresa Teste', cnpj: '' }, label: 'Recrutador', role: 'recruiter', temSenhaDiretoria: false, diretoriaDesbloqueada: false, canImportCurriculos: false, arquivoLiberado: true });
     if (a === 'resumoInicio') return R({ ok: true, contadores: { novos: 12, emAnalise: 1, entrevistas: 2, pendencias: 1 }, validacao: { recebidos: 14, validados: 5, pendentes: 7, semInfo: 2, percentual: 42 }, serieSemana: { dias: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'], recebidos: [4, 6, 3, 5, 2, 1, 0], avancaram: [1, 2, 0, 3, 1, 0, 0], semana: '22/12 a 28/12' }, filaTotal: 12, fila: filaMock });
     if (a === 'listarPorValidacao') {
       const itens = body.grupo === 'validados' ? validados : body.grupo === 'pendentes' ? pendentes : [...validados, ...pendentes, ...semInfo];
