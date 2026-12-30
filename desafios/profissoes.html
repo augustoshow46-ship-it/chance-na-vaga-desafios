@@ -1743,7 +1743,7 @@
 
     <script>
     /* ===== Contadores anônimos (sem dados do visitante) e código de participação ===== */
-    function anmPing(url){ try{ fetch(url, {mode:'no-cors', keepalive:true}); }catch(e){} }
+    function anmPing(url){ try{ var p = fetch(url, {mode:'no-cors', keepalive:true}); if (p && p.catch) p.catch(function(){}); }catch(e){} }
     function anmOrigem(){
       try{
         var o = new URLSearchParams(window.location.search).get('origem') || 'direto';
