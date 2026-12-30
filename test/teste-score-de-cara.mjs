@@ -123,8 +123,8 @@ check('P5: scoreExplicaHtml é stub vazio (nada de explicação de score no cart
 check('P6: gráfico VIVO — respiração por rAF + brilho do selo; sem a oscilação antiga',
   html.includes('function grafRespirar') && html.includes('function grafIniciarRespiracao') &&
   html.includes('@keyframes graf78brilho') && !html.includes('graf-oscila'));
-check('P7: versão 89.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '89.0'") && JSON.parse(versaoJson).versao === '89.0');
+check('P7: versão 91.0 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '91.0'") && JSON.parse(versaoJson).versao === '91.0');
 
 /* ============ O CANDIDATO NUNCA VÊ (arquivos dele, estático) ============ */
 for (const arq of ['participante/index.html', 'desafios/profissoes.html']) {

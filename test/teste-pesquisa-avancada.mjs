@@ -460,13 +460,13 @@ const CV_AREA = ['Area Obrigatoria Teste', 'E-mail: area@teste.com', 'WhatsApp: 
     !/pesquisaAvancada[\s\S]{0,200}scoreCandidato: scoreP/.test(apiJs));
   const iConsulta = html.indexOf('id="aba-consulta"');
   const iProx = html.indexOf('data-colchete-consulta="proximidade"');
-  const iAv = html.indexOf('data-colchete-consulta="avancada"');
+  const iAv = html.indexOf('<div class="cons-colchete col-ambar" data-colchete-consulta="avancada">'); // ETAPA 91: o seletor CSS da nova cara mora no <head> — a âncora é a div inteira
   const iPart = html.indexOf('<h2>Participantes</h2>');
   check('tela: colchete da Pesquisa avançada dentro da Consultar, depois do de proximidade e antes de Participantes',
     iConsulta > -1 && iProx > iConsulta && iAv > iProx && iPart > iAv,
     `consulta=${iConsulta} prox=${iProx} av=${iAv} part=${iPart}`);
   check('tela: colchete âmbar com o nome PESQUISA AVANÇADA e a classe do padrão (cons-colchete)',
-    html.includes('cons-colchete col-ambar') && html.includes('🔬 Pesquisa avançada'));
+    html.includes('cons-colchete col-ambar') && html.includes('🔎 PESQUISA AVANÇADA'));
   const ids = ['av-cargo', 'av-area', 'av-nome', 'av-celular', 'av-codigo', 'av-cidade', 'av-uf', 'av-status', 'av-validacao', 'av-de', 'av-ate', 'av-cep', 'av-raio', 'btn-avancada', 'btn-avancada-limpar', 'avancada-erro', 'avancada-resultado'];
   check('tela: todos os campos/botões/resultados da avançada existem UMA vez cada',
     ids.every((id) => (html.match(new RegExp(`id="${id}"`, 'g')) || []).length === 1),
@@ -549,9 +549,13 @@ const CV_AREA = ['Area Obrigatoria Teste', 'E-mail: area@teste.com', 'WhatsApp: 
     return out;
   });
   check('navegador 390px: colchete da Pesquisa avançada na Consultar, RECOLHIDO ao entrar, sem rolagem horizontal',
-    v.existe && v.recolhido && v.campoEscondido && v.titulo.includes('Pesquisa avançada') && v.semRolagem, JSON.stringify(v));
+    v.existe && v.recolhido && v.campoEscondido && v.titulo.includes('PESQUISA AVANÇADA') && v.semRolagem, JSON.stringify(v));
   await page.click('[data-colchete-consulta="avancada"] .cons-colchete-btn');
   await new Promise((res) => setTimeout(res, 300));
+  // ETAPA 91: os campos só aparecem com o critério ligado no chip
+  await page.click('[data-crit91="profissao"]');
+  await page.click('[data-crit91="cep"]');
+  await new Promise((res) => setTimeout(res, 150));
   await page.type('#av-cargo', 'recepcionista');
   await page.type('#av-cep', '01311-200');
   await page.type('#av-raio', '10');
@@ -570,7 +574,8 @@ const CV_AREA = ['Area Obrigatoria Teste', 'E-mail: area@teste.com', 'WhatsApp: 
     busca.resultado.slice(0, 300));
   check('navegador: o resultado NÃO mostra número de score em lugar nenhum',
     !/score-caixa|score-num|Nota do score/i.test(busca.resultado), busca.resultado.slice(0, 300));
-  await page.click('#btn-avancada-limpar');
+  // ETAPA 91: depois de pesquisar, o colchete recolhe — o Limpar visível é o de baixo dos resultados
+  await page.click('#btn-avancada-limpar2');
   await new Promise((res) => setTimeout(res, 200));
   const limpo = await page.evaluate(() => ({
     cargo: document.getElementById('av-cargo').value, cep: document.getElementById('av-cep').value,

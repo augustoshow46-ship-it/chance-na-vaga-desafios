@@ -118,7 +118,7 @@ try {
     let est = await page.evaluate(estadoColchetes);
     check('N1: ao entrar na Consultar, os TRÊS colchetes estão recolhidos (só as manchetes)', est.length === 3 && est.every((e) => !e.aberto && !e.corpoVisivel && e.aria === 'false'), JSON.stringify(est));
     const manchetes = await page.evaluate(() => [...document.querySelectorAll('.cons-colchete-btn')].map((b) => ({ texto: b.textContent.trim(), visivel: b.offsetParent !== null })));
-    check('N2: as três manchetes visíveis', manchetes.length === 3 && manchetes.every((m) => m.visivel) && manchetes[0].texto.includes('Pesquisar candidato') && manchetes[1].texto.includes('Pesquisar por proximidade') && manchetes[2].texto.includes('Pesquisa avançada'), JSON.stringify(manchetes));
+    check('N2: as três manchetes visíveis', manchetes.length === 3 && manchetes.every((m) => m.visivel) && manchetes[0].texto.includes('Pesquisar candidato') && manchetes[1].texto.includes('Pesquisar por proximidade') && manchetes[2].texto.includes('PESQUISA AVANÇADA'), JSON.stringify(manchetes));
     await page.screenshot({ path: path.join(CAP_DIR, 'teste-consultar-recolhida-390.png'), fullPage: true });
     // abre o 1º
     await page.evaluate(() => { document.querySelectorAll('.cons-colchete-btn')[0].click(); });

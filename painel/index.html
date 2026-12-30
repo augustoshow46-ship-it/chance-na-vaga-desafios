@@ -926,6 +926,89 @@
 #aba-anunciar-btn:hover{filter:brightness(1.07);}
 #contador-central{font-weight:800;}
 </style>
+
+  <style id="etapa91-css">
+  /* ===== ETAPA 91 — NOVA NAVEGAÇÃO (prévia aprovada em 30 dez 2026) =====
+     Menu lateral azul-marinho #102C67 com pininhos coloridos e a nova
+     cara da Pesquisa Avançada. Só apresentação: as abas de sempre
+     continuam existindo (escondidas) e o menu novo clica nelas. */
+  #tela-painel > .abas{ display:none !important; }
+  #btn-menu-lateral{ display:none !important; }
+  #nav-movel{ display:none !important; }
+  body.nav-movel-on #tela-painel{ padding-bottom:0 !important; }
+
+  /* ---- Lateral ---- */
+  #nav91{ background:#102C67; color:#EDF2FB; padding:14px 0 16px; }
+  #nav91 .nav91-brand{ padding:2px 18px 12px; font-weight:800; font-size:.95rem; letter-spacing:.02em; color:#fff; border-bottom:1px solid rgba(255,255,255,.16); margin-bottom:10px; }
+  #nav91 .nav91-brand small{ display:block; font-weight:600; color:#AFC3E8; font-size:.76rem; margin-top:2px; }
+  #nav91 .nav91-menu{ display:flex; flex-direction:column; gap:2px; }
+  #nav91 .nav91-item{ --c:#3B82F6; position:relative; display:flex; align-items:center; gap:11px; width:100%; text-align:left; background:transparent; border:0; cursor:pointer; color:#EDF2FB; font-size:.95rem; font-weight:600; padding:10px 14px 10px 18px; min-height:46px; font-family:inherit; }
+  #nav91 .nav91-item::before{ content:""; position:absolute; left:0; top:6px; bottom:6px; width:5px; border-radius:0 4px 4px 0; background:var(--c); }
+  #nav91 .nav91-item:hover{ background:rgba(255,255,255,.08); }
+  #nav91 .nav91-item.ativa{ background:rgba(255,255,255,.16); box-shadow:inset 0 0 0 1px rgba(255,255,255,.25); }
+  #nav91 .nav91-item.ativa .nav91-lbl{ color:#fff; font-weight:800; }
+  #nav91 .nav91-pin{ width:28px; height:28px; flex:0 0 28px; border-radius:50%; background:var(--c); display:flex; align-items:center; justify-content:center; font-size:14px; line-height:1; box-shadow:0 0 0 2px rgba(255,255,255,.22), 0 2px 5px rgba(0,0,0,.35); }
+  #nav91 .nav91-badge{ font-size:.68rem; font-weight:800; background:#5B6572; color:#fff; border-radius:999px; padding:3px 8px; white-space:nowrap; margin-left:auto; }
+  #nav91 .nav91-lock{ font-size:.85rem; margin-left:auto; }
+  #nav91 .nav91-chev{ margin-left:auto; color:#AFC3E8; font-size:.8rem; }
+  #nav91 .nav91-item.nav91-muted{ color:#B9C4D8; font-weight:600; }
+  #nav91 .nav91-ghead{ display:flex; align-items:center; gap:8px; width:100%; background:transparent; border:0; cursor:pointer; color:#9FB6E2; font-size:.74rem; font-weight:800; letter-spacing:.1em; padding:14px 16px 6px; min-height:40px; text-align:left; font-family:inherit; }
+  #nav91 .nav91-gnote{ letter-spacing:0; font-weight:600; font-size:.72rem; color:#7E97C4; }
+  #nav91 .nav91-gchev{ margin-left:auto; font-size:.75rem; color:#AFC3E8; transition:transform .18s ease; }
+  #nav91 .nav91-group.fechado .nav91-gchev{ transform:rotate(-90deg); }
+  #nav91 .nav91-items{ display:flex; flex-direction:column; gap:2px; }
+  #nav91 .nav91-group.fechado .nav91-items{ display:none; }
+  #nav91 .nav91-maiswrap{ margin-top:10px; border-top:1px solid rgba(255,255,255,.16); padding-top:8px; }
+  #nav91 .nav91-maisnote{ margin:10px 16px 0; font-size:.78rem; color:#8FA5CE; line-height:1.45; }
+  @media (min-width:1024px){
+    #nav91{ position:fixed; left:0; top:0; width:292px; height:100vh; overflow-y:auto; z-index:65; box-shadow:4px 0 18px rgba(16,44,103,.25); display:flex; flex-direction:column; }
+    #nav91 .nav91-menu{ flex:1; }
+    #nav91 .nav91-maiswrap{ margin-top:auto; }
+    body:has(#tela-painel:not(.escondido)) header, body:has(#tela-painel:not(.escondido)) main{ margin-left:292px; }
+    #nav91 .nav91-ghead{ cursor:default; }
+    #nav91 .nav91-gchev{ visibility:hidden; }
+  }
+  @media (max-width:1023px){
+    #nav91{ width:100%; margin-bottom:14px; border-radius:0 0 18px 18px; }
+  }
+
+  /* ---- Pesquisa Avançada: nova cara (Etapa 91 sobre a Etapa 88) ---- */
+  [data-colchete-consulta="avancada"]{ background:#FFF7E6; border:2px solid #E3A008; border-radius:16px; }
+  [data-colchete-consulta="avancada"] .cons-colchete-btn{ color:#7A5200; font-size:1.05rem; letter-spacing:.03em; }
+  [data-colchete-consulta="avancada"].av91-sumiu{ display:none !important; }
+  .av91-intro{ font-size:.88rem; color:#6B5510; margin-top:0; }
+  .av91-chips{ display:flex; flex-wrap:wrap; gap:9px; margin-bottom:6px; }
+  .av91-chip{ --c:#286BC3; display:inline-flex; align-items:center; gap:8px; cursor:pointer; border:2px solid var(--c); color:var(--c); background:#fff; font-weight:700; font-size:.9rem; border-radius:999px; padding:9px 15px 9px 10px; min-height:44px; font-family:inherit; }
+  .av91-cdot{ width:14px; height:14px; flex:0 0 14px; border-radius:50%; background:var(--c); box-shadow:inset 0 0 0 2px rgba(255,255,255,.45); }
+  .av91-ck{ font-size:.8rem; font-weight:900; visibility:hidden; }
+  .av91-chip.on{ background:var(--c); color:#fff; }
+  .av91-chip.on .av91-cdot{ background:#fff; box-shadow:none; }
+  .av91-chip.on .av91-ck{ visibility:visible; }
+  .av91-fields{ display:flex; flex-direction:column; gap:12px; margin-top:12px; }
+  .av91-field{ display:none; background:#fff; border:1px solid #EBD9A8; border-radius:12px; padding:12px 14px; }
+  .av91-field.on{ display:block; }
+  .av91-field label, .av91-flabel{ display:block; font-weight:700; font-size:.88rem; margin-bottom:7px; color:#1B2432; }
+  .av91-row2 label{ font-size:.82rem; margin-bottom:5px; }
+  .av91-fdot{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; background:var(--c,#286BC3); }
+  .av91-field input, .av91-field select{ width:100%; font-size:1rem; padding:10px 12px; min-height:46px; border:1.5px solid #B9C2D0; border-radius:9px; background:#fff; color:#1B2432; font-family:inherit; box-sizing:border-box; }
+  .av91-row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:480px){ .av91-row2{ grid-template-columns:1fr; } }
+  .av91-hint{ display:none; font-weight:700; color:#B42318; font-size:.9rem; margin-top:12px; }
+  .av91-hint.on{ display:block; }
+  .av91-actions{ display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+  .av91-btnsearch{ flex:1 1 200px; background:#102C67; color:#fff; border:0; border-radius:12px; font-weight:800; font-size:1rem; padding:14px 18px; min-height:52px; cursor:pointer; font-family:inherit; }
+  .av91-btnsearch:hover{ background:#0B2150; }
+  .av91-btnclear{ background:#fff; color:#1B2432; border:1.5px solid #9AA7BC; border-radius:12px; font-weight:700; font-size:.95rem; padding:13px 18px; min-height:52px; cursor:pointer; font-family:inherit; }
+  .av91-undernote{ font-size:.84rem; color:#5B6572; margin:10px 2px 4px; }
+  #av91-tagsbar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 12px; }
+  .av91-aflabel{ font-weight:700; font-size:.88rem; color:#5B6572; }
+  #av91-tags{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .av91-ftag{ --c:#286BC3; display:inline-flex; align-items:center; gap:8px; background:var(--c); color:#fff; border-radius:999px; padding:7px 8px 7px 14px; font-size:.86rem; font-weight:700; min-height:38px; }
+  .av91-fx{ width:26px; height:26px; flex:0 0 26px; border-radius:50%; background:rgba(255,255,255,.25); color:#fff; font-size:.95rem; font-weight:900; border:0; cursor:pointer; line-height:1; font-family:inherit; }
+  .av91-btnedit{ background:#fff; border:1.5px solid #102C67; color:#102C67; border-radius:10px; font-weight:700; padding:10px 16px; min-height:46px; cursor:pointer; font-family:inherit; }
+  #av91-limpar2wrap{ margin-top:12px; }
+  @media (prefers-reduced-motion: reduce){ #nav91 .nav91-gchev{ transition:none; } }
+  </style>
 </head>
 <body>
 <header>
@@ -995,6 +1078,60 @@
          a diretoria só aparece para quem tem a segunda senha e o
          instalar some quando o app já está instalado. -->
 
+    <!-- ETAPA 91 — MENU LATERAL NOVO (prévia aprovada pelo Augusto
+         em 30 dez 2026): azul-marinho #102C67, pininhos coloridos,
+         grupos em sanfona no celular e abertos no computador. Os itens
+         NÃO navegam por conta própria: eles clicam nos botões de aba
+         de sempre (button[data-aba]), que continuam no DOM logo
+         abaixo (escondidos) — nenhuma lógica de navegação mudou.
+         "Só participaram" ficou FORA do menu, como aprovado: os
+         registros e relatórios continuam existindo e a busca por
+         código continua achando essas pessoas. -->
+    <aside id="nav91" aria-label="Menu principal do painel">
+      <div class="nav91-brand">Painel do Recrutador<small>Chance na Vaga</small></div>
+      <nav class="nav91-menu">
+          <button type="button" class="nav91-item" style="--c:#3B82F6" data-nav91="inicio"><span class="nav91-pin">🔵</span><span class="nav91-lbl">Início</span></button>
+          <button type="button" class="nav91-item" style="--c:#29B6E8" data-nav91="consulta"><span class="nav91-pin">🔷</span><span class="nav91-lbl">Pesquisar currículos</span></button>
+          <button type="button" class="nav91-item" style="--c:#22C55E" data-nav91="curriculos"><span class="nav91-pin">🟢</span><span class="nav91-lbl">Currículos</span></button>
+          <button type="button" class="nav91-item" style="--c:#F2B705" data-nav91="pastas"><span class="nav91-pin">🟡</span><span class="nav91-lbl">Minhas pastas</span></button>
+      <div class="nav91-group" data-grupo91="acompanhamento">
+        <button type="button" class="nav91-ghead" aria-expanded="true">ACOMPANHAMENTO <span class="nav91-gchev">▾</span></button>
+        <div class="nav91-items">
+            <button type="button" class="nav91-item" style="--c:#EF4444" data-nav91="alertas"><span class="nav91-pin">🔴</span><span class="nav91-lbl">Candidatos em alerta</span><span class="nav91-badge" data-badge91="contador-alertas" style="display:none"></span></button>
+            <button type="button" class="nav91-item" style="--c:#F97316" data-nav91="pendentes"><span class="nav91-pin">🟠</span><span class="nav91-lbl">Aguardando o candidato</span><span class="nav91-badge" data-badge91="contador-pend" style="display:none"></span></button>
+        </div>
+      </div>
+      <div class="nav91-group fechado" data-grupo91="organizacao">
+        <button type="button" class="nav91-ghead" aria-expanded="false">ORGANIZAÇÃO <span class="nav91-gchev">▾</span></button>
+        <div class="nav91-items">
+            <button type="button" class="nav91-item nav91-muted" style="--c:#9AA3AF" data-nav91="importados"><span class="nav91-pin">🔧</span><span class="nav91-lbl">ACD — Arquivo de Currículos</span><span class="nav91-badge">em manutenção</span></button>
+            <button type="button" class="nav91-item" style="--c:#29B6E8" data-nav91="dialogo"><span class="nav91-pin">🔷</span><span class="nav91-lbl">O que eu fiz</span></button>
+        </div>
+      </div>
+      <div class="nav91-group fechado" data-grupo91="empresas">
+        <button type="button" class="nav91-ghead" aria-expanded="false">EMPRESAS E ANÚNCIOS <span class="nav91-gchev">▾</span></button>
+        <div class="nav91-items">
+            <button type="button" class="nav91-item" style="--c:#3B82F6" data-nav91="empresas"><span class="nav91-pin">🔵</span><span class="nav91-lbl">Empresas e vagas</span></button>
+            <button type="button" class="nav91-item" style="--c:#F2B705" data-nav91="anunciar"><span class="nav91-pin">🟡</span><span class="nav91-lbl">Anunciar vaga</span></button>
+            <button type="button" class="nav91-item" style="--c:#F97316" data-nav91="meuspedidos"><span class="nav91-pin">🟠</span><span class="nav91-lbl">Meus pedidos de anúncio</span></button>
+        </div>
+      </div>
+      <div class="nav91-group fechado" data-grupo91="gestao">
+        <button type="button" class="nav91-ghead" aria-expanded="false">GESTÃO <span class="nav91-gnote">visível conforme permissões</span> <span class="nav91-gchev">▾</span></button>
+        <div class="nav91-items">
+            <button type="button" class="nav91-item" style="--c:#29B6E8" data-nav91="admin"><span class="nav91-pin">🔷</span><span class="nav91-lbl">Admin</span></button>
+            <button type="button" class="nav91-item" style="--c:#F2B705" data-nav91="central"><span class="nav91-pin">🟡</span><span class="nav91-lbl">Pedidos de anúncio – gestão geral</span><span class="nav91-badge" data-badge91="contador-central" style="display:none"></span></button>
+            <button type="button" class="nav91-item" style="--c:#22C55E" data-nav91="lote"><span class="nav91-pin">🟢</span><span class="nav91-lbl">Convites em lote</span><span class="nav91-lock" aria-label="travado">🔒</span></button>
+            <button type="button" class="nav91-item" style="--c:#8E9BB5" data-nav91="quarentena"><span class="nav91-pin">🛡️</span><span class="nav91-lbl">Quarentena</span><span class="nav91-badge" data-badge91="contador-quar" style="display:none"></span></button>
+        </div>
+      </div>
+      <div class="nav91-maiswrap">
+        <button type="button" class="nav91-item" id="nav91-mais" style="--c:#C7D3EA"><span class="nav91-pin">☰</span><span class="nav91-lbl">Mais</span><span class="nav91-chev">▾</span></button>
+        <p class="nav91-maisnote">Repare: não há item “Só participaram” no menu — ele saiu de propósito, como aprovado. Os registros continuam guardados e a busca por código continua achando essas pessoas.</p>
+      </div>
+      </nav>
+    </aside>
+
     <div class="abas">
       <button data-aba="inicio" id="aba-inicio-btn" class="ativa">🏠 Início</button>
       <button data-aba="consulta">🔎 Consultar</button>
@@ -1005,7 +1142,7 @@
       <button data-aba="alertas" id="aba-alertas-btn" class="escondido">🔴 Candidatos em Alerta <span id="contador-alertas"></span></button>
       <button data-aba="quarentena" id="aba-quarentena-btn" class="escondido">🚧 Quarentena <span id="contador-quar"></span></button>
       <button data-aba="pendentes" id="aba-pendentes-btn">⏳ Aguardando o candidato <span id="contador-pend"></span></button>
-      <button data-aba="soparticiparam">🧑 Só participaram <span id="contador-so"></span></button>
+      <button data-aba="soparticiparam" class="escondido">🧑 Só participaram <span id="contador-so"></span></button>
       <button data-aba="pastas">🗂️ Minhas pastas</button>
       <button data-aba="dialogo">📝 O que eu fiz</button>
       <button data-aba="admin" id="aba-admin-btn" class="escondido">🛡️ Admin</button>
@@ -1233,7 +1370,6 @@
             <button class="inicio-colchete-btn" type="button" aria-expanded="false">📄 Currículos e triagem <span class="col-seta">▾</span></button>
             <div class="inicio-colchete-corpo">
               <button class="inicio-modulo" type="button" data-destino="curriculos">📄 Currículos</button>
-              <button class="inicio-modulo" type="button" data-destino="soparticiparam">🎯 Participações</button>
             </div>
           </div>
           <div class="inicio-colchete col-verde" data-colchete>
@@ -1496,43 +1632,73 @@
       <!-- ETAPA 88 — PESQUISA AVANÇADA COMBINADA (30 dez 2026) -->
       <div class="cartao">
         <div class="cons-colchete col-ambar" data-colchete-consulta="avancada">
-          <button class="cons-colchete-btn" type="button" aria-expanded="false">🔬 Pesquisa avançada <span class="col-seta">▾</span></button>
+          <button class="cons-colchete-btn" type="button" aria-expanded="false">🔎 PESQUISA AVANÇADA <span class="col-seta">▾</span></button>
           <div class="cons-colchete-corpo">
-        <p class="muted" style="margin-top:0">Combine <strong>todos os filtros juntos</strong>: a busca só traz quem passar em <strong>TODOS</strong> os campos que você preencher — nos currículos <strong>recepcionados</strong> e no <strong>Arquivo de Currículos</strong> ao mesmo tempo. Preencha só o que quiser e toque em <strong>Pesquisar</strong>. As buscas simples de sempre continuam nos cartões acima.</p>
-        <div class="linha pesquisa-linha">
-          <div class="campo-pesquisa">
-            <label for="av-cargo">💼 Profissão ou cargo</label>
-            <input id="av-cargo" autocomplete="off" placeholder="Ex.: vendedor, recepcionista…" />
-          </div>
-          <div class="campo-pesquisa">
-            <label for="av-area">🎯 Área de interesse do candidato</label>
-            <input id="av-area" autocomplete="off" placeholder="Ex.: vendas, atendimento…" />
-          </div>
-          <div class="campo-pesquisa">
-            <label for="av-nome">👤 Nome</label>
+        <!-- ETAPA 91 — nova cara da Pesquisa Avançada (prévia aprovada
+             pelo Augusto em 30 dez 2026): um colchete só, com os
+             critérios SELECIONÁVEIS por chips coloridos — só os campos
+             dos critérios ligados aparecem. Os campos são OS MESMOS da
+             Etapa 88 (mesmos ids, mesmas opções) e a busca é a mesma
+             ação pesquisaAvancada: só a apresentação mudou. Os filtros
+             cidade/UF, situação e validação da Etapa 88 ganharam chips
+             próprios, para nenhuma opção se perder. -->
+        <p class="av91-intro">Escolha um critério ou combine vários. Exemplo: Vendas + CEP da vaga + raio de 10 km + período de recebimento do currículo.</p>
+        <div class="av91-chips" role="group" aria-label="Critérios da pesquisa avançada">
+          <button type="button" class="av91-chip" style="--c:#286BC3" data-crit91="nome" aria-pressed="false"><span class="av91-cdot"></span>Nome<span class="av91-ck">✓</span></button>
+          <button type="button" class="av91-chip" style="--c:#087C43" data-crit91="telefone" aria-pressed="false"><span class="av91-cdot"></span>Telefone<span class="av91-ck">✓</span></button>
+          <button type="button" class="av91-chip" style="--c:#007E88" data-crit91="codigo" aria-pressed="false"><span class="av91-cdot"></span>Código único<span class="av91-ck">✓</span></button>
+          <button type="button" class="av91-chip" style="--c:#A56B06" data-crit91="profissao" aria-pressed="false"><span class="av91-cdot"></span>Profissão, cargo ou área de interesse<span class="av91-ck">✓</span></button>
+          <button type="button" class="av91-chip" style="--c:#D56B24" data-crit91="cep" aria-pressed="false"><span class="av91-cdot"></span>CEP e distância<span class="av91-ck">✓</span></button>
+          <button type="button" class="av91-chip" style="--c:#536A88" data-crit91="periodo" aria-pressed="false"><span class="av91-cdot"></span>Período<span class="av91-ck">✓</span></button>
+          <button type="button" class="av91-chip" style="--c:#4A6FA5" data-crit91="cidadeuf" aria-pressed="false"><span class="av91-cdot"></span>Cidade e estado<span class="av91-ck">✓</span></button>
+          <button type="button" class="av91-chip" style="--c:#606C38" data-crit91="situacao" aria-pressed="false"><span class="av91-cdot"></span>Situação do currículo<span class="av91-ck">✓</span></button>
+          <button type="button" class="av91-chip" style="--c:#005F73" data-crit91="validacao" aria-pressed="false"><span class="av91-cdot"></span>Validação do celular<span class="av91-ck">✓</span></button>
+        </div>
+        <div class="av91-fields">
+          <div class="av91-field" data-field91="nome">
+            <label for="av-nome"><span class="av91-fdot" style="--c:#286BC3"></span>Nome</label>
             <input id="av-nome" autocomplete="off" placeholder="Ex.: Maria Clara" />
           </div>
-          <div class="campo-pesquisa">
-            <label for="av-celular">📱 Celular (com DDD)</label>
+          <div class="av91-field" data-field91="telefone">
+            <label for="av-celular"><span class="av91-fdot" style="--c:#087C43"></span>Telefone</label>
             <input id="av-celular" inputmode="tel" autocomplete="off" placeholder="Ex.: (11) 98765-4321" />
           </div>
-          <div class="campo-pesquisa">
-            <label for="av-codigo">🔢 Código</label>
+          <div class="av91-field" data-field91="codigo">
+            <label for="av-codigo"><span class="av91-fdot" style="--c:#007E88"></span>Código único (8 dígitos)</label>
             <input id="av-codigo" inputmode="numeric" autocomplete="off" placeholder="Ex.: 5056 ou IMP-0049" />
           </div>
-          <div class="campo-pesquisa">
-            <label for="av-cidade">🏙️ Cidade</label>
-            <input id="av-cidade" autocomplete="off" placeholder="Ex.: São Paulo" />
+          <div class="av91-field" data-field91="profissao">
+            <span class="av91-flabel"><span class="av91-fdot" style="--c:#A56B06"></span>Profissão, cargo ou área de interesse</span>
+            <div class="av91-row2">
+              <div><label for="av-cargo">Profissão ou cargo</label><input id="av-cargo" autocomplete="off" placeholder="Ex.: vendedor, recepcionista…" /></div>
+              <div><label for="av-area">Área de interesse</label><input id="av-area" autocomplete="off" placeholder="Ex.: vendas, atendimento…" /></div>
+            </div>
           </div>
-          <div class="campo-pesquisa">
-            <label for="av-uf">🗺️ Estado (UF)</label>
-            <select id="av-uf">
-              <option value="">Todos</option>
-              <option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option>
-            </select>
+          <div class="av91-field" data-field91="cep">
+            <span class="av91-flabel"><span class="av91-fdot" style="--c:#D56B24"></span>CEP e distância (um critério só)</span>
+            <div class="av91-row2">
+              <div><label for="av-cep">CEP da vaga</label><input id="av-cep" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01311-200" /></div>
+              <div><label for="av-raio">Raio (km)</label><input id="av-raio" type="number" min="1" max="2000" step="1" placeholder="Vazio = qualquer" /></div>
+            </div>
+            <p class="muted" style="margin:8px 0 0">É o CEP de onde o candidato vai <strong>trabalhar</strong>: a busca filtra pela distância da casa dele, <strong>sem nunca mostrar o endereço exato</strong> de ninguém. Raio vazio = qualquer distância (ordenado dos mais perto pros mais longe). Quem não tem CEP medido entra pela <strong>cidade</strong> ou pelo <strong>estado</strong> da vaga, com o selo avisando; quem está medido fora do raio fica de fora — e a busca avisa quantos.</p>
           </div>
-          <div class="campo-pesquisa">
-            <label for="av-status">🚦 Situação do currículo</label>
+          <div class="av91-field" data-field91="periodo">
+            <span class="av91-flabel"><span class="av91-fdot" style="--c:#536A88"></span>Período de recebimento do currículo</span>
+            <div class="av91-row2">
+              <div><label for="av-de">De</label><input id="av-de" type="date" /></div>
+              <div><label for="av-ate">Até</label><input id="av-ate" type="date" /></div>
+            </div>
+            <p class="muted" style="margin:8px 0 0">Para quem enviou pela ferramenta, vale a <strong>data do envio</strong>; para os do Arquivo de Currículos, a <strong>data em que o currículo entrou no arquivo</strong>. Quem não tem data registrada fica de fora quando o período está preenchido — e a busca avisa quantos ficaram de fora.</p>
+          </div>
+          <div class="av91-field" data-field91="cidadeuf">
+            <span class="av91-flabel"><span class="av91-fdot" style="--c:#4A6FA5"></span>Cidade e estado</span>
+            <div class="av91-row2">
+              <div><label for="av-cidade">Cidade</label><input id="av-cidade" autocomplete="off" placeholder="Ex.: São Paulo" /></div>
+              <div><label for="av-uf">Estado (UF)</label><select id="av-uf"><option value="">Todos</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select></div>
+            </div>
+          </div>
+          <div class="av91-field" data-field91="situacao">
+            <label for="av-status"><span class="av91-fdot" style="--c:#606C38"></span>Situação do currículo</label>
             <select id="av-status">
               <option value="">Todas</option>
               <option value="verde">🟢 Em ordem</option>
@@ -1541,8 +1707,8 @@
               <option value="foto">📷 Fotos e não lidos</option>
             </select>
           </div>
-          <div class="campo-pesquisa">
-            <label for="av-validacao">✅ Validação do celular</label>
+          <div class="av91-field" data-field91="validacao">
+            <label for="av-validacao"><span class="av91-fdot" style="--c:#005F73"></span>Validação do celular</label>
             <select id="av-validacao">
               <option value="">Todas</option>
               <option value="validados">✅ Celular validado</option>
@@ -1550,38 +1716,24 @@
             </select>
           </div>
         </div>
-        <p style="margin:16px 0 6px"><strong>📅 Período do envio do currículo</strong></p>
-        <p class="muted" style="margin-top:0">Para quem enviou pela ferramenta, vale a <strong>data do envio</strong>; para os do Arquivo de Currículos, a <strong>data em que o currículo entrou no arquivo</strong>. Quem não tem data registrada fica de fora quando o período está preenchido — e a busca avisa quantos ficaram de fora.</p>
-        <div class="linha">
-          <div class="campo-pesquisa">
-            <label for="av-de">De</label>
-            <input id="av-de" type="date" />
-          </div>
-          <div class="campo-pesquisa">
-            <label for="av-ate">Até</label>
-            <input id="av-ate" type="date" />
-          </div>
-        </div>
-        <p style="margin:16px 0 6px"><strong>📍 Distância da vaga (opcional)</strong></p>
-        <p class="muted" style="margin-top:0">Preencha o <strong>CEP de onde o candidato vai trabalhar</strong> para filtrar pela distância da casa dele — a mesma régua da busca por proximidade, <strong>sem nunca mostrar o endereço exato</strong> de ninguém. Raio vazio = qualquer distância (ordenado dos mais perto pros mais longe). Quem não tem CEP medido entra pela <strong>cidade</strong> ou pelo <strong>estado</strong> da vaga, com o selo avisando; quem está medido fora do raio fica de fora — e a busca avisa quantos.</p>
-        <div class="linha">
-          <div class="campo-pesquisa">
-            <label for="av-cep">CEP da vaga</label>
-            <input id="av-cep" inputmode="numeric" autocomplete="off" placeholder="Ex.: 01311-200" />
-          </div>
-          <div class="campo-pesquisa">
-            <label for="av-raio">Distância máxima (km)</label>
-            <input id="av-raio" type="number" min="1" max="2000" step="1" placeholder="Vazio = qualquer" />
-          </div>
-        </div>
-        <div class="linha" style="margin-top:14px">
-          <button id="btn-avancada" class="dourado fixo" type="button">🔬 Pesquisar</button>
-          <button id="btn-avancada-limpar" class="cinza fixo" type="button">Limpar filtros</button>
+        <p id="av91-hint" class="av91-hint">Escolha pelo menos um critério para pesquisar. 👆</p>
+        <div class="av91-actions">
+          <button id="btn-avancada" class="av91-btnsearch" type="button">Pesquisar currículos</button>
+          <button id="btn-avancada-limpar" class="av91-btnclear" type="button">Limpar filtros</button>
         </div>
           </div>
+        </div>
+        <p id="av91-undernote" class="av91-undernote">Dá pra pesquisar com um critério só ou combinar vários. Quem não tem o dado não some da busca: aparece contado à parte.</p>
+        <div id="av91-tagsbar" class="escondido">
+          <span class="av91-aflabel">Filtros ativos:</span>
+          <div id="av91-tags"></div>
+          <button id="av91-editar" type="button" class="av91-btnedit">✏️ Editar filtros</button>
         </div>
         <div id="avancada-erro"></div>
         <div id="avancada-resultado"></div>
+        <div id="av91-limpar2wrap" class="escondido">
+          <button id="btn-avancada-limpar2" class="av91-btnclear" type="button">Limpar filtros</button>
+        </div>
       </div>
       <!-- /ETAPA 88 -->
       <div class="cartao">
@@ -7239,7 +7391,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '90.0';
+  var VERSAO_PAINEL = '91.0';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
@@ -7296,5 +7448,264 @@ $('an-conf-outra').addEventListener('click', () => {
     if (document.visibilityState === 'visible') verificar();
   });
 })();
-</script></body>
+</script>
+<script id="etapa91-js">
+/* ===== ETAPA 91 — cola de APRESENTAÇÃO da nova navegação =====
+   Nenhuma regra de negócio mora aqui: o menu lateral clica nos
+   botões de aba de sempre; a Pesquisa Avançada chama o MESMO botão
+   Pesquisar da Etapa 88 (que lê os mesmos campos e chama a mesma
+   ação pesquisaAvancada). Este script só mostra/esconde campos,
+   guarda valores de critérios desligados e desenha as etiquetas. */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function qsa(sel, raiz) { return Array.prototype.slice.call((raiz || document).querySelectorAll(sel)); }
+
+  /* ---------------- Menu lateral ---------------- */
+  var abasBox = document.querySelector('#tela-painel > .abas');
+  function abaBtn(nome) { return document.querySelector('button[data-aba="' + nome + '"]'); }
+  function sincronizarNav91() {
+    qsa('#nav91 [data-nav91]').forEach(function (item) {
+      var b = abaBtn(item.getAttribute('data-nav91'));
+      if (!b) return;
+      item.classList.toggle('ativa', b.classList.contains('ativa'));
+      item.classList.toggle('escondido', b.classList.contains('escondido'));
+    });
+    qsa('#nav91 [data-badge91]').forEach(function (bd) {
+      var src = $(bd.getAttribute('data-badge91'));
+      var txt = src ? src.textContent.trim() : '';
+      bd.textContent = txt;
+      bd.style.display = txt ? '' : 'none';
+    });
+  }
+  qsa('#nav91 [data-nav91]').forEach(function (item) {
+    item.addEventListener('click', function () {
+      var b = abaBtn(item.getAttribute('data-nav91'));
+      if (b) b.click();
+    });
+  });
+  var btnMais91 = $('nav91-mais');
+  if (btnMais91) btnMais91.addEventListener('click', function () {
+    var b = $('aba-mais-btn');
+    if (b) b.click();
+  });
+  if (abasBox && window.MutationObserver) {
+    new MutationObserver(function () { sincronizarNav91(); })
+      .observe(abasBox, { attributes: true, childList: true, subtree: true, characterData: true });
+  }
+  sincronizarNav91();
+
+  /* Sanfona dos grupos: no celular, um grupo aberto por vez (se
+     nenhum ficar aberto, o primeiro — ACOMPANHAMENTO — abre); no
+     computador, todos abertos e o cabeçalho não clica. */
+  var mq91 = window.matchMedia('(max-width:1023px)');
+  function grupos91() { return qsa('#nav91 .nav91-group'); }
+  function aplicarGrupos91() {
+    var gs = grupos91();
+    if (!mq91.matches) {
+      gs.forEach(function (g) {
+        g.classList.remove('fechado');
+        g.querySelector('.nav91-ghead').setAttribute('aria-expanded', 'true');
+      });
+      return;
+    }
+    var abertos = gs.filter(function (g) { return !g.classList.contains('fechado'); });
+    if (!abertos.length && gs.length) gs[0].classList.remove('fechado');
+    else if (abertos.length > 1) abertos.slice(1).forEach(function (g) { g.classList.add('fechado'); });
+    gs.forEach(function (g) {
+      g.querySelector('.nav91-ghead').setAttribute('aria-expanded', g.classList.contains('fechado') ? 'false' : 'true');
+    });
+  }
+  grupos91().forEach(function (g) {
+    g.querySelector('.nav91-ghead').addEventListener('click', function () {
+      if (!mq91.matches) return;
+      var vaiAbrir = g.classList.contains('fechado');
+      grupos91().forEach(function (x) { x.classList.add('fechado'); });
+      if (vaiAbrir) g.classList.remove('fechado');
+      aplicarGrupos91();
+    });
+  });
+  if (mq91.addEventListener) mq91.addEventListener('change', aplicarGrupos91);
+  else if (mq91.addListener) mq91.addListener(aplicarGrupos91);
+  aplicarGrupos91();
+
+  /* ---------------- Pesquisa Avançada: chips, campos e etiquetas ---------------- */
+  function v(id) { var e = $(id); return e ? e.value.trim() : ''; }
+  function selTexto(id) {
+    var e = $(id);
+    if (!e || !e.value) return '';
+    var op = e.options[e.selectedIndex];
+    return op ? op.textContent.replace(/^\S+\s+/, '').trim() : '';
+  }
+  function fmtData(iso) {
+    var p = String(iso || '').split('-');
+    return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(iso || '');
+  }
+  var CRIT91 = {
+    nome:      { rotulo: 'Nome', campos: ['av-nome'], valor: function () { return v('av-nome'); } },
+    telefone:  { rotulo: 'Telefone', campos: ['av-celular'], valor: function () { return v('av-celular'); } },
+    codigo:    { rotulo: 'Código único', campos: ['av-codigo'], valor: function () { return v('av-codigo'); } },
+    profissao: { rotulo: 'Profissão/cargo/área', campos: ['av-cargo', 'av-area'], valor: function () { return [v('av-cargo'), v('av-area')].filter(Boolean).join(' · '); } },
+    cep:       { rotulo: 'CEP e distância', campos: ['av-cep', 'av-raio'], valor: function () { var r = v('av-raio'); return [v('av-cep'), r ? r.replace('.', ',') + ' km' : ''].filter(Boolean).join(' · '); } },
+    periodo:   { rotulo: 'Período', campos: ['av-de', 'av-ate'], valor: function () { var d = v('av-de'), a = v('av-ate'); return [d ? 'de ' + fmtData(d) : '', a ? 'até ' + fmtData(a) : ''].filter(Boolean).join(' '); } },
+    cidadeuf:  { rotulo: 'Cidade/UF', campos: ['av-cidade', 'av-uf'], valor: function () { return [v('av-cidade'), v('av-uf')].filter(Boolean).join(' · '); } },
+    situacao:  { rotulo: 'Situação', campos: ['av-status'], valor: function () { return selTexto('av-status'); } },
+    validacao: { rotulo: 'Validação', campos: ['av-validacao'], valor: function () { return selTexto('av-validacao'); } }
+  };
+  var ORDEM91 = ['nome', 'telefone', 'codigo', 'profissao', 'cep', 'periodo', 'cidadeuf', 'situacao', 'validacao'];
+  var sel91 = {};
+  var stash91 = {};
+
+  function aplicarCampos91() {
+    ORDEM91.forEach(function (k) {
+      var on = !!sel91[k];
+      var chip = document.querySelector('.av91-chip[data-crit91="' + k + '"]');
+      if (chip) { chip.setAttribute('aria-pressed', on ? 'true' : 'false'); chip.classList.toggle('on', on); }
+      var f = document.querySelector('.av91-field[data-field91="' + k + '"]');
+      if (f) f.classList.toggle('on', on);
+    });
+  }
+  function desligar91(k) {
+    CRIT91[k].campos.forEach(function (id) {
+      var e = $(id);
+      if (e) { stash91[id] = e.value; e.value = ''; }
+    });
+    delete sel91[k];
+  }
+  function ligar91(k) {
+    sel91[k] = true;
+    CRIT91[k].campos.forEach(function (id) {
+      var e = $(id);
+      if (e && stash91[id] != null && e.value === '') e.value = stash91[id];
+    });
+  }
+  function mostrarHint91(m) {
+    var h = $('av91-hint');
+    if (h) h.classList.toggle('on', !!m);
+  }
+  qsa('.av91-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var k = chip.getAttribute('data-crit91');
+      if (sel91[k]) desligar91(k); else ligar91(k);
+      mostrarHint91(false);
+      aplicarCampos91();
+    });
+  });
+  /* Se um campo já tem valor (ex.: preenchido por outro caminho),
+     o critério dele se liga sozinho na hora de pesquisar. */
+  function sincronizarSelecao91() {
+    ORDEM91.forEach(function (k) {
+      if (!sel91[k] && CRIT91[k].valor()) sel91[k] = true;
+    });
+    aplicarCampos91();
+  }
+  function criteriosComValor91() {
+    return ORDEM91.filter(function (k) { return sel91[k] && CRIT91[k].valor(); });
+  }
+  function colcheteAv() { return document.querySelector('[data-colchete-consulta="avancada"]'); }
+  function pintarTags91() {
+    var box = $('av91-tags');
+    if (!box) return;
+    box.innerHTML = '';
+    criteriosComValor91().forEach(function (k) {
+      var c = CRIT91[k];
+      var chipEl = document.querySelector('.av91-chip[data-crit91="' + k + '"]');
+      var cor = chipEl ? chipEl.style.getPropertyValue('--c') : '';
+      var tag = document.createElement('span');
+      tag.className = 'av91-ftag';
+      if (cor) { tag.style.setProperty('--c', cor); tag.style.background = cor; }
+      var rot = document.createElement('span');
+      rot.textContent = c.rotulo + ': ' + c.valor();
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'av91-fx';
+      x.setAttribute('data-tira91', k);
+      x.setAttribute('aria-label', 'Remover filtro ' + c.rotulo);
+      x.textContent = '×';
+      tag.appendChild(rot);
+      tag.appendChild(x);
+      box.appendChild(tag);
+    });
+  }
+  function recolherAvancada91() {
+    var col = colcheteAv();
+    if (col) col.classList.add('av91-sumiu');
+    var un = $('av91-undernote'); if (un) un.style.display = 'none';
+    var tb = $('av91-tagsbar'); if (tb) tb.classList.remove('escondido');
+    var l2 = $('av91-limpar2wrap'); if (l2) l2.classList.remove('escondido');
+    var res = $('avancada-resultado'); if (res) res.style.display = '';
+    var err = $('avancada-erro'); if (err) err.style.display = '';
+  }
+  function reabrirAvancada91() {
+    var col = colcheteAv();
+    if (col) col.classList.remove('av91-sumiu');
+    var un = $('av91-undernote'); if (un) un.style.display = '';
+    var tb = $('av91-tagsbar'); if (tb) tb.classList.add('escondido');
+    var l2 = $('av91-limpar2wrap'); if (l2) l2.classList.add('escondido');
+  }
+  /* Guarda em fase de captura: sem NENHUM critério escolhido, a
+     prévia manda avisar em vez de pesquisar. */
+  var abaConsulta = $('aba-consulta');
+  if (abaConsulta) abaConsulta.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'btn-avancada') {
+      sincronizarSelecao91();
+      if (!Object.keys(sel91).length) {
+        e.stopPropagation();
+        e.preventDefault();
+        mostrarHint91(true);
+      }
+    }
+  }, true);
+  var btnAv = $('btn-avancada');
+  if (btnAv) btnAv.addEventListener('click', function () {
+    /* O handler da Etapa 88 (registrado antes) já disparou a busca
+       com os campos dos critérios ligados — os desligados estão
+       vazios pelo guarda de valores acima. */
+    mostrarHint91(false);
+    if (!criteriosComValor91().length) return;
+    pintarTags91();
+    recolherAvancada91();
+  });
+  var tagsBox = $('av91-tags');
+  if (tagsBox) tagsBox.addEventListener('click', function (e) {
+    var x = e.target && e.target.closest ? e.target.closest('[data-tira91]') : null;
+    if (!x) return;
+    desligar91(x.getAttribute('data-tira91'));
+    aplicarCampos91();
+    if (criteriosComValor91().length) {
+      pintarTags91();
+      if (btnAv) btnAv.click();
+    } else {
+      var bl = $('btn-avancada-limpar');
+      if (bl) bl.click();
+    }
+  });
+  var btnEditar = $('av91-editar');
+  if (btnEditar) btnEditar.addEventListener('click', function () {
+    reabrirAvancada91();
+    var res = $('avancada-resultado'); if (res) res.style.display = 'none';
+    var err = $('avancada-erro'); if (err) err.style.display = 'none';
+    if (window.abrirColcheteConsulta) window.abrirColcheteConsulta('avancada');
+  });
+  var btnLimpar = $('btn-avancada-limpar');
+  if (btnLimpar) btnLimpar.addEventListener('click', function () {
+    /* O handler da Etapa 88 (registrado antes) já limpou os campos
+       e os resultados; aqui cai a seleção dos chips e as etiquetas. */
+    sel91 = {};
+    stash91 = {};
+    mostrarHint91(false);
+    aplicarCampos91();
+    pintarTags91();
+    reabrirAvancada91();
+    var res = $('avancada-resultado'); if (res) res.style.display = '';
+    var err = $('avancada-erro'); if (err) err.style.display = '';
+  });
+  var btnLimpar2 = $('btn-avancada-limpar2');
+  if (btnLimpar2) btnLimpar2.addEventListener('click', function () {
+    if (btnLimpar) btnLimpar.click();
+  });
+  aplicarCampos91();
+})();
+</script>
+</body>
 </html>

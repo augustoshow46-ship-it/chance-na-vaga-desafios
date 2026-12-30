@@ -295,7 +295,16 @@ const PAGINAS = [
     // e a camada de estilo etapa82-css (grade 3+2 e cores fortes).
     // Estritamente aditivo: o toque é ligado por addEventListener
     // no script da etapa (nenhum handler inline novo).
-    'btn-cont-importados', 'cont-importados', 'etapa82-css'] },
+    'btn-cont-importados', 'cont-importados', 'etapa82-css',
+    // ETAPA 91 (30 dez 2026, prévia aprovada pelo Augusto às 11:02):
+    // a NOVA NAVEGAÇÃO soma a camada etapa91-css, o script
+    // etapa91-js, o menu lateral nav91 com o botão nav91-mais e a
+    // família av91-* da Pesquisa Avançada (etiquetas, Editar, aviso,
+    // segundo Limpar). Tudo por addEventListener/delegação —
+    // NENHUM handler on*= novo e NENHUM id da base removido: o menu
+    // clica nos botões de aba de sempre e a avançada usa os campos
+    // e a ação pesquisaAvancada da Etapa 88.
+    'etapa91-css', 'etapa91-js', 'nav91', 'nav91-mais', 'av91-tagsbar', 'av91-tags', 'av91-editar', 'btn-avancada-limpar2', 'av91-limpar2wrap', 'av91-hint', 'av91-undernote'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {

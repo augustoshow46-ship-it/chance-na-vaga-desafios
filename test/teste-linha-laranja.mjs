@@ -36,8 +36,8 @@ const panelJs = fs.readFileSync(path.join(RAIZ, 'api', 'panel.js'), 'utf8');
 const versaoJson = JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8'));
 
 /* ================= ESTÁTICO ================= */
-check('E1: versão 89.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '89.0'") && versaoJson.versao === '89.0');
+check('E1: versão 91.0 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '91.0'") && versaoJson.versao === '91.0');
 check('E2: linha laranja no SVG (stroke #E85D04, classe graf-linha-imp)',
   html.includes('graf-linha-imp" fill="none" stroke="#E85D04" stroke-width="2.5"'));
 check('E3: legenda com os TRÊS botões tocáveis (rec/av/imp, aria-pressed)',

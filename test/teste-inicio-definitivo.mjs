@@ -66,9 +66,9 @@ check('S5: ajuda (?) substitui os "Como funciona" do Início — 4 botões, 4 pa
   ['ajuda-grafico', 'ajuda-busca', 'ajuda-fila', 'ajuda-modulos'].every((id) => conta(html, `id="${id}"`) === 1) &&
   html.includes('A busca só localiza') && html.includes('Quem chegou primeiro é atendido primeiro') &&
   html.includes('Atualiza sozinho a cada minuto'));
-check('S6: ids novos da etapa uma vez cada; versão 89.0 na página e no versao.json',
+check('S6: ids novos da etapa uma vez cada; versão 91.0 na página e no versao.json',
   ['inicio-ola', 'inicio-ola-nome', 'inicio-ola-empresa', 'grafico-linhas', 'grafico-eixo', 'fila-pilula', 'inicio-empresas-box', 'inicio-maga-box', 'mais-conta', 'mais-instalar', 'aba-mais-btn', 'inicio-definitivo-css'].every((id) => conta(html, `id="${id}"`) === 1) &&
-  html.includes("var VERSAO_PAINEL = '89.0'") && JSON.parse(versaoJson).versao === '89.0');
+  html.includes("var VERSAO_PAINEL = '91.0'") && JSON.parse(versaoJson).versao === '91.0');
 check('S7: instalar some pelo #mais-instalar (standalone/appinstalled) e a diretoria segue com a manchete viva',
   html.includes("getElementById('mais-instalar')") && conta(html, 'casca77.hidden = true') === 2 &&
   html.includes('new MutationObserver(atualizarMancheteDir)'));
@@ -136,7 +136,18 @@ try {
     const ordemOk = info.ordem.every((v, i) => v > -1 && (i === 0 || v > info.ordem[i - 1]));
     check(`N${L.w}: sem rolagem horizontal`, info.semRolagemX, JSON.stringify(info));
     check(`N${L.w}: ordem visual da abertura (saudação < contadores < gráfico < busca < fila < empresas < maga)`, ordemOk, info.ordem.join(','));
-    check(`N${L.w}: gráfico INTEIRO na abertura (base do cartão dentro da 1ª dobra)`, info.grafBase <= info.alturaTela + 1 && info.grafTopo >= 0, `topo=${info.grafTopo} base=${info.grafBase} tela=${info.alturaTela}`);
+    // ETAPA 91 (prévia aprovada em 30 dez): no celular o menu lateral
+    // novo vai EMPILHADO acima do conteúdo — o gráfico não cabe mais
+    // na 1ª dobra junto com o menu. A checagem nova prova o que a
+    // prévia promete: o gráfico está INTEIRO (altura completa, sem
+    // corte) logo depois do menu + saudação + quadrados, e a ordem
+    // visual da abertura segue a de sempre. No computador (≥1024px)
+    // a dobra de sempre continua valendo (menu ao lado, não acima).
+    if (L.w >= 1024) {
+      check(`N${L.w}: gráfico INTEIRO na abertura (base do cartão dentro da 1ª dobra)`, info.grafBase <= info.alturaTela + 1 && info.grafTopo >= 0, `topo=${info.grafTopo} base=${info.grafBase} tela=${info.alturaTela}`);
+    } else {
+      check(`N${L.w}: gráfico INTEIRO logo após o menu empilhado (sem corte, altura completa)`, info.grafTopo > 0 && (info.grafBase - info.grafTopo) >= 250 && (info.grafBase - info.grafTopo) <= 340, `topo=${info.grafTopo} base=${info.grafBase} altura=${info.grafBase - info.grafTopo}`);
+    }
     check(`N${L.w}: contadores reais (4/14/0/0), saudação com nome e empresa, cabeçalho compacto`, JSON.stringify(info.cont) === JSON.stringify(['4', '14', '0', '0']) && info.ola === 'Olá, Augusto!' && info.olaEmp === 'L A Brasil' && info.cabAltura <= 48, JSON.stringify(info));
     if (L.w === 390) await page.screenshot({ path: path.join(CAP_DIR, 'teste-inicio-390.png') });
     if (L.w === 320) await page.screenshot({ path: path.join(CAP_DIR, 'teste-inicio-320.png') });
