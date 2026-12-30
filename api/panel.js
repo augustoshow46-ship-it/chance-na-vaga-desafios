@@ -3450,6 +3450,22 @@ module.exports = async (req, res) => {
         const CHAVE_BF = 'panel:impserie:bf';
         let bf = await kvGetJson(CHAVE_BF, null);
         if (bf && bf.fase === 'pronto') {
+          // ETAPA 83.1 — RECONTAGEM sob demanda ({recontar:true}): a
+          // varredura fecha com uma janela de segundos em que uma
+          // importação em andamento pode gravar registros depois da
+          // foto do índice e antes da ativação (nem varredura nem
+          // INCR os contam). A recontagem refaz a foto e RE-GRAVA os
+          // contadores (SET no fechamento, como na primeira vez) —
+          // com a base parada, o resultado é exato; a série segue
+          // ativa o tempo todo e os INCRs novos continuam valendo
+          // (a foto nova já inclui o que eles contaram, porque lê as
+          // metas, não os contadores).
+          if (body.recontar === true) {
+            const idsRec = (await kvCmd(['SMEMBERS', 'panel:cvimp:index'])) || [];
+            bf = { fase: 'varrendo', ids: idsRec, pos: 0, contagens: {}, recontagem: true };
+            await kvSetJson(CHAVE_BF, bf);
+            return send(200, { ok: true, fase: 'varrendo', pos: 0, total: idsRec.length, recontagem: true });
+          }
           return send(200, { ok: true, fase: 'pronto', total: (bf.ids || []).length, contagens: bf.contagens || {} });
         }
         if (!bf) {
