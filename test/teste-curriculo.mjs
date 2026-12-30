@@ -162,7 +162,7 @@ function check(nome, cond, extra = '') {
   const t2 = cv.triarCurriculo(pdfFake(TEXTO_SEM_CEP), { nomeEsperado: 'Maria Clara Souza' });
   check('unidade: PDF sem CEP → amarelo, faltando CEP', t2.ok && t2.triagem.status === 'amarelo' && t2.triagem.faltantesChaves.join() === 'cep', JSON.stringify(t2.triagem));
   const t3 = cv.triarCurriculo(pdfFake(TEXTO_SENSIVEL), { nomeEsperado: 'Maria Clara Souza' });
-  check('unidade: CPF + endereço → orientar com sensíveis', t3.ok && t3.triagem.status === 'orientar' && t3.triagem.sensiveis.includes('CPF') && t3.triagem.sensiveis.includes('endereço completo'), JSON.stringify(t3.triagem));
+  check('unidade: CPF + endereço → orientar com sensíveis', t3.ok && t3.triagem.status === 'orientar' && t3.triagem.sensiveis.includes('CPF') && t3.triagem.sensiveis.includes('endereço completo da casa — orientar a deixar só cidade/UF e CEP'), JSON.stringify(t3.triagem));
   const t4 = cv.triarCurriculo(pdfFake(['']), { nomeEsperado: 'Maria Clara Souza' });
   check('unidade: PDF sem texto → nao-lido (nunca "bagunçado")', t4.ok && t4.triagem.status === 'nao-lido', JSON.stringify(t4.triagem || t4));
   const t5 = cv.triarCurriculo(docxFake(TEXTO_COMPLETO, 2), { nomeEsperado: 'Maria Clara Souza' });
