@@ -6,15 +6,16 @@
 // ESTÁTICO (HTML servido):
 // - o menu lateral #nav91 existe, azul-marinho #102C67, com os 15
 //   itens do mapeamento aprovado, pininhos e cores da prévia;
-// - "Só participaram" FORA do menu: sem item na lateral, botão de aba
-//   escondido (some também da folha Mais) e atalho do Início fora —
-//   mas a SEÇÃO e os dados continuam no painel;
-// - as abas de sempre continuam no DOM (16 botões data-aba): o menu
+// - "Só participaram" FORA do menu: sem item na lateral e sem a
+//   nota explicativa no fim do menu (ETAPA 95: o rótulo e a seção
+//   saíram DE VEZ da interface — botão de aba e seção removidos;
+//   os dados continuam por baixo e a busca por código acha todos);
+// - as abas continuam no DOM (15 botões data-aba): o menu
 //   novo navega clicando nelas — nenhuma lógica mudou;
 // - Pesquisa Avançada: 9 chips (os 6 da proposta nas cores exatas +
 //   cidade/UF, situação e validação da Etapa 88, que não se perdem),
 //   campos com os ids de sempre, uma vez cada;
-// - versão da página == versao.json == 92.0.
+// - versão da página == versao.json == 93.0.
 // NAVEGADOR (API simulada, padrão da Etapa 88):
 // - computador 1280px: lateral fixa de 292px, grupos todos abertos,
 //   conteúdo empurrado 292px, sem rolagem horizontal; menu antigo,
@@ -23,9 +24,13 @@
 // - sincronia de permissões: itens de gestão/alertas/quarentena
 //   seguem o escondido dos botões de aba (admin × recrutador) e os
 //   contadores migram para os selos da lateral;
-// - celular (320/360/390/440px): lateral empilhada, sanfona com UM
-//   grupo aberto por vez (fechar todos reabre ACOMPANHAMENTO), sem
-//   rolagem horizontal;
+// - celular (320/360/390/440px): ETAPA 95 — a lateral NÃO empilha
+//   mais: nasce fora da tela como GAVETA (position fixed, corpo sem
+//   .nav91-aberta) e o conteúdo abre direto no Início; a sanfona
+//   segue com UM grupo aberto por vez dentro da gaveta aberta
+//   (fechar todos reabre ACOMPANHAMENTO), sem rolagem horizontal.
+   //   A prova completa da gaveta (abrir/fechar/navegar + matriz de
+//   aparelhos) mora no teste-menu-celular da Etapa 95;
 // - ☰ Mais da lateral abre a folha de sempre (conta/instalar/
 //   diretoria/sair);
 // - Pesquisa Avançada: chip liga/desliga campo; valor de critério
@@ -54,7 +59,7 @@ const vJson = JSON.parse(fs.readFileSync(new URL('../painel/versao.json', import
   const itens = [...nav.matchAll(/data-nav91="([a-z]+)"/g)].map((m) => m[1]);
   const esperados = ['inicio', 'consulta', 'curriculos', 'pastas', 'alertas', 'pendentes', 'importados', 'dialogo', 'empresas', 'anunciar', 'meuspedidos', 'admin', 'central', 'lote', 'quarentena'];
   check('estático: os 15 itens do mapeamento estão na lateral, na ordem aprovada', JSON.stringify(itens) === JSON.stringify(esperados), itens.join(','));
-  check('estático: "Só participaram" NÃO tem item na lateral', !nav.includes('soparticiparam') && !/Só participaram/.test(nav.replace('não há item “Só participaram” no menu', '')));
+  check('estático: "Só participaram" NÃO tem item na lateral nem nota no fim do menu (Etapa 95)', !nav.includes('soparticiparam') && !/Só participaram/.test(nav) && !nav.includes('nav91-maisnote'));
   check('estático: os grupos são ACOMPANHAMENTO, ORGANIZAÇÃO, EMPRESAS E ANÚNCIOS e GESTÃO', ['ACOMPANHAMENTO', 'ORGANIZAÇÃO', 'EMPRESAS E ANÚNCIOS', 'GESTÃO'].every((g) => nav.includes(g)));
   check('estático: ACD discreto na lateral (muted + selo "em manutenção", sem contador)', nav.includes('nav91-muted') && nav.includes('ACD — Arquivo de Currículos') && nav.includes('em manutenção'));
   check('estático: Convites em lote com cadeado na lateral', /data-nav91="lote"[\s\S]{0,300}🔒/.test(nav));
@@ -62,9 +67,9 @@ const vJson = JSON.parse(fs.readFileSync(new URL('../painel/versao.json', import
   check('estático: cores dos pininhos da prévia na lateral', ['#3B82F6', '#29B6E8', '#22C55E', '#F2B705', '#EF4444', '#F97316', '#9AA3AF', '#8E9BB5', '#C7D3EA'].every((c) => nav.includes('--c:' + c)));
   check('estático: CSS da lateral azul-marinho #102C67 e conteúdo empurrado 292px', html.includes('#nav91{ background:#102C67') && html.includes('margin-left:292px') && html.includes('width:292px'));
   check('estático: menu antigo, hambúrguer e barra inferior aposentados por CSS', html.includes('#tela-painel > .abas{ display:none !important; }') && html.includes('#btn-menu-lateral{ display:none !important; }') && html.includes('#nav-movel{ display:none !important; }'));
-  check('estático: as 16 abas de sempre continuam no DOM (a navegação clica nelas)', (html.match(/<button data-aba=/g) || []).length === 16);
-  check('estático: botão da aba Só participaram escondido (fora também da folha Mais)', html.includes('<button data-aba="soparticiparam" class="escondido">'));
-  check('estático: atalho "Participações" do Início removido, seção preservada', !html.includes('data-destino="soparticiparam"') && html.includes('id="aba-soparticiparam"'));
+  check('estático: as 15 abas continuam no DOM (a navegação clica nelas)', (html.match(/<button data-aba=/g) || []).length === 15);
+  check('estático: botão e seção "Só participaram" REMOVIDOS de vez (Etapa 95)', !html.includes('data-aba="soparticiparam"') && !html.includes('id="aba-soparticiparam"') && !html.includes('data-destino="soparticiparam"'));
+  check('estático: gaveta do celular existe (botão ☰ Menu, véu e ✕ — Etapa 95)', html.includes('id="btn-menu91"') && html.includes('id="nav91-fundo"') && html.includes('id="nav91-fechar"') && html.includes('id="etapa95-css"') && html.includes('id="etapa95-js"'));
   check('estático: nenhum score na lateral nem na nova cara da avançada', !/score/i.test(nav) && !/score/i.test(html.slice(html.indexOf('<div class="cons-colchete col-ambar" data-colchete-consulta="avancada">'), html.indexOf('<!-- /ETAPA 88 -->'))));
   const chips = [...html.matchAll(/data-crit91="([a-z]+)"/g)].map((m) => m[1]);
   check('estático: 9 chips de critérios (6 da proposta + cidade/UF, situação e validação)', JSON.stringify(chips) === JSON.stringify(['nome', 'telefone', 'codigo', 'profissao', 'cep', 'periodo', 'cidadeuf', 'situacao', 'validacao']), chips.join(','));
@@ -73,7 +78,7 @@ const vJson = JSON.parse(fs.readFileSync(new URL('../painel/versao.json', import
   check('estático: campos da avançada com os ids de sempre, uma vez cada', ids.every((id) => (html.match(new RegExp(`id="${id}"`, 'g')) || []).length === 1));
   check('estático: etiquetas, Editar filtros e o segundo Limpar existem', html.includes('id="av91-tags"') && html.includes('id="av91-editar"') && html.includes('id="btn-avancada-limpar2"'));
   check('estático: título do colchete é 🔎 PESQUISA AVANÇADA', html.includes('🔎 PESQUISA AVANÇADA'));
-  check('versão: página e versao.json em 92.0', vJson === '92.0' && html.includes("var VERSAO_PAINEL = '92.0';"), `versao.json=${vJson}`);
+  check('versão: página e versao.json em 93.0', vJson === '93.0' && html.includes("var VERSAO_PAINEL = '93.0';"), `versao.json=${vJson}`);
 }
 
 // ---------------- navegador (API simulada) ----------------
@@ -169,22 +174,40 @@ const espera = (ms) => new Promise((res) => setTimeout(res, ms));
   await page.click('#nav-mais-fechar');
   await espera(200);
 
-  // ----- celular: sanfona e larguras -----
+  // ----- celular: GAVETA (Etapa 95) e sanfona dentro dela -----
   for (const largura of [320, 360, 390, 440]) {
     await page.setViewport({ width: largura, height: 780 });
     await espera(250);
     const m = await page.evaluate(() => {
       const grupos = [...document.querySelectorAll('#nav91 .nav91-group')];
+      const nav = document.getElementById('nav91');
+      const r = nav.getBoundingClientRect();
       return {
         abertos: grupos.filter((g) => !g.classList.contains('fechado')).length,
         primeiroAberto: !grupos[0].classList.contains('fechado'),
-        empilhada: getComputedStyle(document.getElementById('nav91')).position === 'static',
+        gavetaFixa: getComputedStyle(nav).position === 'fixed',
+        foraDaTela: r.right <= 1,
+        corpoSemClasse: !document.body.classList.contains('nav91-aberta'),
+        btnMenuVisivel: getComputedStyle(document.getElementById('btn-menu91')).display !== 'none',
         semRolagem: document.documentElement.scrollWidth <= window.innerWidth,
       };
     });
-    check(`celular ${largura}px: lateral empilhada, UM grupo aberto (ACOMPANHAMENTO), sem rolagem horizontal`,
-      m.abertos === 1 && m.primeiroAberto && m.empilhada && m.semRolagem, JSON.stringify(m));
+    check(`celular ${largura}px: menu é GAVETA fechada fora da tela (não empilha), UM grupo aberto (ACOMPANHAMENTO), botão ☰ Menu visível, sem rolagem horizontal`,
+      m.abertos === 1 && m.primeiroAberto && m.gavetaFixa && m.foraDaTela && m.corpoSemClasse && m.btnMenuVisivel && m.semRolagem, JSON.stringify(m));
   }
+  // abre a gaveta pelo botão de verdade e confere a sanfona dentro dela
+  // (espera a gaveta ASSENTAR na tela: sob carga, a transição CSS de
+  // 260ms pode demorar a andar no navegador headless)
+  await page.click('#btn-menu91');
+  await page.waitForFunction(() => {
+    const r = document.getElementById('nav91').getBoundingClientRect();
+    return document.body.classList.contains('nav91-aberta') && r.left >= -1;
+  }, { timeout: 4000 }).catch(() => {});
+  const aberta = await page.evaluate(() => {
+    const r = document.getElementById('nav91').getBoundingClientRect();
+    return { aberta: document.body.classList.contains('nav91-aberta'), naTela: r.left >= -1 && r.right > 100 };
+  });
+  check('gaveta: o botão ☰ Menu abre o menu sobre o conteúdo', aberta.aberta && aberta.naTela, JSON.stringify(aberta));
   await page.click('[data-grupo91="organizacao"] .nav91-ghead');
   await espera(200);
   const sanf = await page.evaluate(() => [...document.querySelectorAll('#nav91 .nav91-group')].map((g) => g.classList.contains('fechado')));
@@ -193,6 +216,10 @@ const espera = (ms) => new Promise((res) => setTimeout(res, ms));
   await espera(200);
   const sanf2 = await page.evaluate(() => [...document.querySelectorAll('#nav91 .nav91-group')].map((g) => g.classList.contains('fechado')));
   check('sanfona: fechar o grupo aberto reabre ACOMPANHAMENTO (nunca fica tudo fechado)', JSON.stringify(sanf2) === JSON.stringify([false, true, true, true]), JSON.stringify(sanf2));
+  await page.click('#nav91-fechar');
+  await page.waitForFunction(() => !document.body.classList.contains('nav91-aberta'), { timeout: 4000 }).catch(() => {});
+  const fechou = await page.evaluate(() => !document.body.classList.contains('nav91-aberta'));
+  check('gaveta: o ✕ fecha o menu', fechou);
 
   // ----- Pesquisa Avançada: chips, etiquetas, recolhimento -----
   await page.evaluate(() => { document.querySelector('button[data-aba="consulta"]').click(); });

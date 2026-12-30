@@ -65,7 +65,6 @@ const COLCHETES = [
   ['imp-master', '❓ Como funciona', 'até 5.000 por operação'],
   ['quar-intro', '❓ Como funciona', 'excluído definitivamente'],
   ['pend-intro', '❓ Como funciona', 'dado pessoal em excesso'],
-  ['so-intro', '❓ Como funciona', 'base de contatos (leads)'],
   ['lote-intro', '❓ Como funciona', '3 critérios juntos'],
   ['admin-intro', '❓ Como funciona', 'A chave do disparo mora no'],
   ['an-exemplos', '❓ Como funciona', 'galeria completa'],
@@ -77,17 +76,17 @@ const COLCHETES = [
 ];
 
 /* ================= ESTÁTICO ================= */
-check('S1: os 17 colchetes74 existem (marcadores de abre/fecha, um de cada)', COLCHETES.every(([id]) =>
+check('S1: os 16 colchetes74 existem (marcadores de abre/fecha, um de cada) — o so-intro saiu com a seção na Etapa 95', COLCHETES.every(([id]) =>
   conta(html, `<!-- colchete74:${id} -->`) === 1 && conta(html, `<!-- /colchete74:${id} -->`) === 1 &&
   conta(html, `class="x-colchete" data-colchete74="${id}"`) === 1),
   COLCHETES.filter(([id]) => conta(html, `data-colchete74="${id}"`) < 1).map(([id]) => id).join(','));
-check('S2-E77: manchetes certas em todos (15x "❓ Como funciona" + perto + lote; instalar/diretoria sem manchete de colchete, no menu Mais)',
-  conta(html, '❓ Como funciona <span class="col-seta">▾</span>') === 15 &&
+check('S2-E77: manchetes certas em todos (14x "❓ Como funciona" + perto + lote; instalar/diretoria sem manchete de colchete, no menu Mais)',
+  conta(html, '❓ Como funciona <span class="col-seta">▾</span>') === 14 &&
   !html.includes('data-colchete74="instalar"') && !html.includes('data-colchete74="dir"') &&
   html.includes('📍🔎 Perto da vaga <span class="col-seta">▾</span>') &&
   html.includes('📣 Convite em lote — WhatsApp · NOVIDADE DE JANEIRO <span class="col-seta">▾</span>'));
 check('S3: nenhum colchete74 nasce aberto e todos os botões nascem com aria-expanded="false"',
-  !html.includes('x-colchete aberto') && conta(html, 'class="x-colchete-btn" type="button" aria-expanded="false"') === 17);
+  !html.includes('x-colchete aberto') && conta(html, 'class="x-colchete-btn" type="button" aria-expanded="false"') === 16);
 check('S17-E77: ordem definitiva do Início — saudação, contadores, GRÁFICO, busca, fila, Empresas, Maga, perto, lote, módulos',
   idx('id="inicio-ola"') > -1 &&
   idx('id="inicio-ola"') < idx('id="inicio-contadores"') &&
@@ -141,9 +140,9 @@ check('S12: abas sem mudança de colchete — Alertas (.alerta-fixo), Pastas e D
   !html.slice(idx('id="aba-pastas"'), idx('id="aba-admin"')).includes('colchete74'));
 
 /* ---- Adição do Augusto: BOTÃO VOLTAR EM TODAS AS ABAS ---- */
-const ABAS_VOLTAR = ['consulta', 'curriculos', 'importados', 'alertas', 'quarentena', 'pendentes', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'anunciar', 'meuspedidos', 'central', 'empresas', 'lote'];
-check('S13: 15 pílulas de voltar (uma por aba, rótulo único da Etapa 55, sem id novo)',
-  conta(html, '<button type="button" class="btn-voltar-aba" data-voltar74>⬆ Voltar ao painel principal</button>') === 15);
+const ABAS_VOLTAR = ['consulta', 'curriculos', 'importados', 'alertas', 'quarentena', 'pendentes', 'pastas', 'dialogo', 'admin', 'anunciar', 'meuspedidos', 'central', 'empresas', 'lote'];
+check('S13: 14 pílulas de voltar (uma por aba, rótulo único da Etapa 55, sem id novo)',
+  conta(html, '<button type="button" class="btn-voltar-aba" data-voltar74>⬆ Voltar ao painel principal</button>') === 14);
 check('S14: em cada aba, o voltar é o PRIMEIRO elemento (topo da aba)', ABAS_VOLTAR.every((a) =>
   html.includes(`<div id="aba-${a}" class="escondido">\n      <button type="button" class="btn-voltar-aba" data-voltar74>`)),
   ABAS_VOLTAR.filter((a) => !html.includes(`<div id="aba-${a}" class="escondido">\n      <button type="button" class="btn-voltar-aba" data-voltar74>`)).join(','));

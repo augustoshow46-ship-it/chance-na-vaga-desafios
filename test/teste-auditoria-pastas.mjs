@@ -72,7 +72,7 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}/painel/`;
 
-const ABAS = ['inicio', 'consulta', 'anunciar', 'meuspedidos', 'curriculos', 'importados', 'alertas', 'pendentes', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'central', 'empresas'];
+const ABAS = ['inicio', 'consulta', 'anunciar', 'meuspedidos', 'curriculos', 'importados', 'alertas', 'pendentes', 'pastas', 'dialogo', 'admin', 'central', 'empresas'];
 // quarentena fica fora da lista de toques: o botão nasce escondido
 // (só diretoria desbloqueada) — a abertura dela é coberta pela suíte
 // da Etapa 37; aqui conferimos que o botão existe.

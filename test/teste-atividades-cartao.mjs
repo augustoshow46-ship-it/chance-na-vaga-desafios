@@ -41,8 +41,8 @@ const RAIZ = path.join(aqui, '..');
 /* ---------- 0) fontes: versões, selos e o gancho do candidato ---------- */
 const painelHtml = fs.readFileSync(path.join(RAIZ, 'painel', 'index.html'), 'utf8');
 const versaoJson = JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8'));
-check('F1: painel 92.0 na página e no versao.json',
-  painelHtml.includes("var VERSAO_PAINEL = '92.0'") && versaoJson.versao === '92.0');
+check('F1: painel 93.0 na página e no versao.json',
+  painelHtml.includes("var VERSAO_PAINEL = '93.0'") && versaoJson.versao === '93.0');
 check('F2: selos de atividade no front (CSS verde forte + cinza, bloco no cartão)',
   painelHtml.includes('.selo-ativ.verde{background:#00913f') && painelHtml.includes('.selo-ativ.cinza')
   && painelHtml.includes('function atividadesHtml(') && painelHtml.includes('${atividadesHtml(p.atividades)}')

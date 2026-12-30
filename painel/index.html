@@ -959,7 +959,6 @@
   #nav91 .nav91-items{ display:flex; flex-direction:column; gap:2px; }
   #nav91 .nav91-group.fechado .nav91-items{ display:none; }
   #nav91 .nav91-maiswrap{ margin-top:10px; border-top:1px solid rgba(255,255,255,.16); padding-top:8px; }
-  #nav91 .nav91-maisnote{ margin:10px 16px 0; font-size:.78rem; color:#8FA5CE; line-height:1.45; }
   @media (min-width:1024px){
     #nav91{ position:fixed; left:0; top:0; width:292px; height:100vh; overflow-y:auto; z-index:65; box-shadow:4px 0 18px rgba(16,44,103,.25); display:flex; flex-direction:column; }
     #nav91 .nav91-menu{ flex:1; }
@@ -1008,6 +1007,74 @@
   .av91-btnedit{ background:#fff; border:1.5px solid #102C67; color:#102C67; border-radius:10px; font-weight:700; padding:10px 16px; min-height:46px; cursor:pointer; font-family:inherit; }
   #av91-limpar2wrap{ margin-top:12px; }
   @media (prefers-reduced-motion: reduce){ #nav91 .nav91-gchev{ transition:none; } }
+  </style>
+
+  <style id="etapa95-css">
+  /* ===== ETAPA 95 — MENU DO CELULAR EM GAVETA + FIM DO ANTIGO
+     RÓTULO DE QUEM PARTICIPOU SEM CURRÍCULO (ordem do Augusto,
+     30 dez 2026, 13:02–13:06) =====
+     No CELULAR a lateral da Etapa 91 empilhava EM CIMA do conteúdo e
+     empurrava o gráfico pra baixo da primeira dobra — defeito no
+     telefone do dono. Agora, no celular: o painel abre direto no
+     Início (saudação, quadrados e GRÁFICO na primeira tela, sem
+     rolar) e o menu vira GAVETA que abre SOBRE o conteúdo pelo botão
+     fixo "☰ Menu" (fecha ao escolher um item, no ✕ ou tocando fora).
+     No COMPUTADOR nada muda: a lateral fixa de 292px da Etapa 91
+     continua exatamente como aprovada. */
+  #btn-menu91{ display:none; }
+  #nav91-fundo{ display:none; }
+  #nav91 .nav91-fechar{ display:none; }
+  @media (min-width:1024px){
+    #btn-menu91{ display:none !important; }
+    #nav91-fundo{ display:none !important; }
+  }
+  @media (max-width:1023px){
+    /* Botão fixo de menu: só aparece com o painel aberto (nunca no
+       login/identificação) e NÃO ocupa espaço do conteúdo — flutua
+       no canto, então a abertura continua enxuta como na Etapa 77. */
+    body:has(#tela-painel:not(.escondido)) #btn-menu91{
+      display:inline-flex; align-items:center; gap:7px;
+      position:fixed; top:10px; right:10px; z-index:90;
+      background:#102C67; color:#fff; border:0; border-radius:999px;
+      font-family:inherit; font-size:.92rem; font-weight:800;
+      padding:11px 18px; min-height:46px; cursor:pointer;
+      box-shadow:0 4px 14px rgba(16,44,103,.35);
+    }
+    /* A lateral vira gaveta: fora da tela, à esquerda, e desliza
+       por cima do conteúdo quando o corpo ganha .nav91-aberta. */
+    #nav91{
+      position:fixed; left:0; top:0; z-index:120;
+      width:min(86vw,320px); height:100vh; height:100dvh;
+      margin:0; border-radius:0; overflow-y:auto;
+      transform:translateX(-106%); visibility:hidden;
+      transition:transform .26s ease, visibility 0s linear .26s;
+      box-shadow:none;
+    }
+    body.nav91-aberta #nav91{
+      transform:translateX(0); visibility:visible;
+      transition:transform .26s ease;
+      box-shadow:6px 0 24px rgba(9,20,45,.35);
+    }
+    #nav91 .nav91-brand{ display:flex; align-items:flex-start; gap:10px; }
+    #nav91 .nav91-brand-txt{ flex:1; }
+    #nav91 .nav91-fechar{
+      display:inline-flex; align-items:center; justify-content:center;
+      flex:0 0 40px; width:40px; height:40px; margin-top:-2px;
+      background:rgba(255,255,255,.12); color:#fff; border:0;
+      border-radius:50%; font-size:1.05rem; cursor:pointer; font-family:inherit;
+    }
+    /* Véu atrás da gaveta: tocar nele fecha o menu. */
+    #nav91-fundo{
+      display:block; position:fixed; inset:0; z-index:110;
+      background:rgba(9,20,45,.55);
+      opacity:0; pointer-events:none; transition:opacity .26s ease;
+    }
+    body.nav91-aberta #nav91-fundo{ opacity:1; pointer-events:auto; }
+    body.nav91-aberta{ overflow:hidden; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    #nav91, #nav91-fundo{ transition:none; }
+  }
   </style>
 </head>
 <body>
@@ -1084,11 +1151,12 @@
          NÃO navegam por conta própria: eles clicam nos botões de aba
          de sempre (button[data-aba]), que continuam no DOM logo
          abaixo (escondidos) — nenhuma lógica de navegação mudou.
-         "Só participaram" ficou FORA do menu, como aprovado: os
-         registros e relatórios continuam existindo e a busca por
-         código continua achando essas pessoas. -->
+         ETAPA 95: no celular esta lateral é a GAVETA do botão
+         "☰ Menu" (ver #btn-menu91 e o CSS etapa95-css); no computador
+         segue a lateral fixa de sempre. -->
+    <button id="btn-menu91" type="button" aria-controls="nav91" aria-expanded="false">☰ Menu</button>
     <aside id="nav91" aria-label="Menu principal do painel">
-      <div class="nav91-brand">Painel do Recrutador<small>Chance na Vaga</small></div>
+      <div class="nav91-brand"><span class="nav91-brand-txt">Painel do Recrutador<small>Chance na Vaga</small></span><button type="button" class="nav91-fechar" id="nav91-fechar" aria-label="Fechar o menu">✕</button></div>
       <nav class="nav91-menu">
           <button type="button" class="nav91-item" style="--c:#3B82F6" data-nav91="inicio"><span class="nav91-pin">🔵</span><span class="nav91-lbl">Início</span></button>
           <button type="button" class="nav91-item" style="--c:#29B6E8" data-nav91="consulta"><span class="nav91-pin">🔷</span><span class="nav91-lbl">Pesquisar currículos</span></button>
@@ -1127,10 +1195,10 @@
       </div>
       <div class="nav91-maiswrap">
         <button type="button" class="nav91-item" id="nav91-mais" style="--c:#C7D3EA"><span class="nav91-pin">☰</span><span class="nav91-lbl">Mais</span><span class="nav91-chev">▾</span></button>
-        <p class="nav91-maisnote">Repare: não há item “Só participaram” no menu — ele saiu de propósito, como aprovado. Os registros continuam guardados e a busca por código continua achando essas pessoas.</p>
       </div>
       </nav>
     </aside>
+    <div id="nav91-fundo" aria-hidden="true"></div>
 
     <div class="abas">
       <button data-aba="inicio" id="aba-inicio-btn" class="ativa">🏠 Início</button>
@@ -1142,7 +1210,6 @@
       <button data-aba="alertas" id="aba-alertas-btn" class="escondido">🔴 Candidatos em Alerta <span id="contador-alertas"></span></button>
       <button data-aba="quarentena" id="aba-quarentena-btn" class="escondido">🚧 Quarentena <span id="contador-quar"></span></button>
       <button data-aba="pendentes" id="aba-pendentes-btn">⏳ Aguardando o candidato <span id="contador-pend"></span></button>
-      <button data-aba="soparticiparam" class="escondido">🧑 Só participaram <span id="contador-so"></span></button>
       <button data-aba="pastas">🗂️ Minhas pastas</button>
       <button data-aba="dialogo">📝 O que eu fiz</button>
       <button data-aba="admin" id="aba-admin-btn" class="escondido">🛡️ Admin</button>
@@ -1738,7 +1805,7 @@
       <!-- /ETAPA 88 -->
       <div class="cartao">
         <h2>Participantes</h2>
-        <p class="muted">Primeiro os de dados completos; depois os registros antigos/parciais. Toque num código para ver o cartão completo. Quem só participou, sem enviar currículo, fica separado na aba <strong>“Só participaram”</strong>.</p>
+        <p class="muted">Primeiro os de dados completos; depois os registros antigos/parciais. Toque num código para ver o cartão completo. Quem participou sem enviar currículo fica fora destas listas de trabalho — a consulta pelo código continua achando todo mundo.</p>
         <div id="lista"></div>
       </div>
     </div>
@@ -1891,23 +1958,12 @@
       </div>
     </div>
 
-    <!-- SÓ PARTICIPARAM (SEM CURRÍCULO) -->
-    <div id="aba-soparticiparam" class="escondido">
-      <button type="button" class="btn-voltar-aba" data-voltar74>⬆ Voltar ao painel principal</button>
-      <div class="cartao">
-        <h2>🧑 Só participaram (sem currículo)</h2>
-        <!-- colchete74:so-intro -->
-<div class="x-colchete" data-colchete74="so-intro">
-<button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
-<div class="x-colchete-corpo">
-<p class="muted">Participaram do desafio, mas <strong>não enviaram currículo</strong> nem escolheram uma vaga ou o Banco de Oportunidades. Ficam <strong>separados</strong> das pastas de trabalho: é a base de contatos (leads) para uso futuro. Se a pessoa enviar o currículo pela Área do Participante, ela <strong>sai daqui sozinha</strong> e entra no fluxo normal. A consulta pelo código continua achando todo mundo.</p>
-</div>
-</div>
-<!-- /colchete74:so-intro -->
-        <div id="so-contador"></div>
-        <div id="so-lista"></div>
-      </div>
-    </div>
+    <!-- ETAPA 95: a antiga seção separada de quem participou sem
+         enviar currículo SAIU da interface por ordem do Augusto
+         (30 dez 2026): o rótulo some de vez do painel. Os DADOS
+         continuam intactos por baixo — a API segue devolvendo o
+         campo soParticiparam e a consulta pelo código acha todo
+         mundo, como sempre. -->
 
     <!-- PASTAS -->
     <div id="aba-pastas" class="escondido">
@@ -2604,15 +2660,18 @@ function cartaoParticipante(p, clicavel = true) {
       <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
       <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
       ${scoreResumoHtml(p.scoreCandidato)}
-    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.nomeDivergente ? '· <span class="tag alerta">⚠️ nome digitado difere do currículo</span>' : ''} ${p.reenvio ? `· <span class="tag reenvio">🔁 já tinha currículo — enviou de novo (${p.reenvio.total} envios)</span>` : ''} ${p.alertaIdade ? `· <span class="tag alerta">🎂 ${esc(p.alertaIdadeMotivo || 'verificar idade')}</span>` : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${Array.isArray(p.excessoTipos) && p.excessoTipos.length ? `· <span class="tag alerta">⚠️ dados em excesso no currículo: ${esc(p.excessoTipos.join(', '))}</span>` : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
+    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.nomeDivergente ? '· <span class="tag alerta">⚠️ nome digitado difere do currículo</span>' : ''} ${p.reenvio ? `· <span class="tag reenvio">🔁 já tinha currículo — enviou de novo (${p.reenvio.total} envios)</span>` : ''} ${p.alertaIdade ? `· <span class="tag alerta">🎂 ${esc(p.alertaIdadeMotivo || 'verificar idade')}</span>` : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${Array.isArray(p.excessoTipos) && p.excessoTipos.length ? `· <span class="tag alerta">⚠️ dados em excesso no currículo: ${esc(p.excessoTipos.join(', '))}</span>` : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
     </div>${scoreColunaHtml(p.scoreCandidato)}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
 }
 
-// ETAPA 81: as duas listas do listParticipants (a principal,
-// agrupada, e a de "Só participaram") paginam pelo controle da
-// etapa — o contexto fica guardado e repintar não busca de novo.
+// ETAPA 81: a lista principal do listParticipants pagina pelo
+// controle da etapa — o contexto fica guardado e repintar não
+// busca de novo. (ETAPA 95: a antiga lista separada de quem
+// participou sem currículo saiu da interface; o campo
+// soParticiparam da resposta continua guardado no contexto,
+// sem renderização própria.)
 let listaCtx = null;
 function pintarLista() {
   if (!listaCtx) return;
@@ -2630,31 +2689,15 @@ function pintarLista() {
     ? PAG81.montar('lista', entradas, legenda)
     : legenda + entradas.map((e) => (e.primeiro ? e.grupoCab : '') + e.html).join('');
 }
-function pintarSo() {
-  if (!listaCtx) return;
-  const sos = listaCtx.sos;
-  if (!sos.length) {
-    $('so-lista').innerHTML = '<p class="muted">Ninguém aqui por enquanto: quem só participa, sem enviar currículo, aparece nesta lista.</p>';
-    return;
-  }
-  const htmls = sos.map((p) => cartaoParticipante(p));
-  $('so-lista').innerHTML = window.PAG81 ? PAG81.montar('so', htmls) : htmls.join('');
-}
 async function carregarLista() {
   try {
     const r = await api('listParticipants');
     listaCtx = { completos: r.completos || [], outros: r.outros || [], sos: r.soParticiparam || [] };
-    if (window.PAG81) { PAG81.reiniciar('lista'); PAG81.reiniciar('so'); }
+    if (window.PAG81) { PAG81.reiniciar('lista'); }
     pintarLista();
-    // Visão separada "Só participaram (sem currículo)": fora das listas
-    // de trabalho acima; contador próprio na aba e no topo da visão.
-    const sos = listaCtx.sos;
-    $('contador-so').textContent = sos.length ? `(${sos.length})` : '';
-    $('so-contador').innerHTML = `<span class="contador">Só participaram: ${sos.length}</span>`;
-    pintarSo();
   } catch (e) { $('lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
 }
-if (window.PAG81) { PAG81.registrar('lista', pintarLista); PAG81.registrar('so', pintarSo); }
+if (window.PAG81) { PAG81.registrar('lista', pintarLista); }
 
 // O cartão completo (do participante e do importado) aparece na área
 // da consulta, no TOPO da página. Sem rolar até ele, quem clica em
@@ -2672,8 +2715,8 @@ function rolarParaResultado() {
 // ETAPA 61 — O CARTÃO TEM QUE APARECER (defeito diagnosticado em
 // 26 dez 2026, com reprodução em navegador a 320/360px): o cartão
 // completo é montado em #resultado, que mora dentro de #aba-consulta.
-// Quem toca em "Ver cartão completo" a partir de OUTRA aba (Só
-// participaram, Importados, Currículos, Pastas, Empresas...) tinha a
+// Quem toca em "Ver cartão completo" a partir de OUTRA aba
+// (Importados, Currículos, Pastas, Empresas...) tinha a
 // aba da consulta ESCONDIDA (display:none): o cartão montava
 // invisível, o scrollIntoView não fazia nada e a pessoa via "não
 // abre". abrirCartaoAlerta já contornava clicando na aba da consulta
@@ -2727,7 +2770,7 @@ async function consultar() {
     const cross = r.cross;
     const tags = [];
     tags.push('<span class="tag verde">Consultado por você</span>');
-    if (p.soParticipou) tags.push('<span class="tag">🧑 Só participou — sem currículo</span>');
+    if (p.soParticipou) tags.push('<span class="tag">🧑 Sem currículo</span>');
     if (p.celularValidado === false) tags.push('<span class="tag alerta">📵 Celular ainda não validado (valida no 1º acompanhar)</span>');
     if (p.nomeDivergente) tags.push('<span class="tag alerta">⚠️ Nome digitado difere do nome do currículo' + (p.nomeCurriculo ? ` (lá está: ${esc(p.nomeCurriculo)})` : '') + '</span>');
     if (p.reenvio) tags.push('<span class="tag reenvio">🔁 Já tinha currículo com a gente — enviou de novo (' + p.reenvio.total + ' envios no total' + (p.reenvio.anteriorEm ? '; o anterior era de ' + esc(new Date(p.reenvio.anteriorEm).toLocaleString('pt-BR')) : '') + ')</span>');
@@ -4881,7 +4924,7 @@ document.querySelectorAll('button[data-aba]').forEach((b) => {
   b.addEventListener('click', async () => {
     document.querySelectorAll('button[data-aba]').forEach((x) => x.classList.remove('ativa'));
     b.classList.add('ativa');
-    for (const a of ['consulta', 'curriculos', 'importados', 'soparticiparam', 'pastas', 'dialogo', 'admin', 'quarentena', 'anunciar', 'meuspedidos', 'central', 'alertas', 'pendentes', 'empresas']) $('aba-' + a).classList.add('escondido');
+    for (const a of ['consulta', 'curriculos', 'importados', 'pastas', 'dialogo', 'admin', 'quarentena', 'anunciar', 'meuspedidos', 'central', 'alertas', 'pendentes', 'empresas']) $('aba-' + a).classList.add('escondido');
     $('aba-' + b.dataset.aba).classList.remove('escondido');
     if (b.dataset.aba === 'anunciar') await carregarAnunciar();
     if (b.dataset.aba === 'pendentes') await carregarPendentes();
@@ -7394,7 +7437,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '92.0';
+  var VERSAO_PAINEL = '93.0';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
@@ -7708,6 +7751,54 @@ $('an-conf-outra').addEventListener('click', () => {
     if (btnLimpar) btnLimpar.click();
   });
   aplicarCampos91();
+})();
+</script>
+<script id="etapa95-js">
+/* ===== ETAPA 95 — GAVETA DO MENU NO CELULAR =====
+   Só comportamento de apresentação, nenhuma regra de negócio:
+   no celular (até 1023px) o botão "☰ Menu" abre a lateral da
+   Etapa 91 COMO GAVETA sobre o conteúdo (corpo ganha
+   .nav91-aberta; o CSS etapa95-css faz o resto). Fecha ao tocar
+   num item do menu, no ✕, no véu ao lado ou no Esc — e a tela
+   escolhida abre do topo. No computador este script não muda
+   nada: a lateral fixa continua como aprovada na Etapa 91. */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  var nav = $('nav91'), btn = $('btn-menu91'), fundo = $('nav91-fundo'), fecharBtn = $('nav91-fechar');
+  if (!nav || !btn) return;
+  var mq = window.matchMedia('(max-width:1023px)');
+  function abrirMenu() {
+    if (!mq.matches) return;
+    document.body.classList.add('nav91-aberta');
+    btn.setAttribute('aria-expanded', 'true');
+  }
+  function fecharMenu() {
+    document.body.classList.remove('nav91-aberta');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+  btn.addEventListener('click', function () {
+    if (document.body.classList.contains('nav91-aberta')) fecharMenu();
+    else abrirMenu();
+  });
+  if (fundo) fundo.addEventListener('click', fecharMenu);
+  if (fecharBtn) fecharBtn.addEventListener('click', fecharMenu);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharMenu(); });
+  /* Tocar num item (ou no ☰ Mais) fecha a gaveta; o handler da
+     Etapa 91, no mesmo toque, clica no botão de aba de sempre e a
+     tela certa abre — aqui só garantimos o fechamento e o topo. */
+  nav.addEventListener('click', function (e) {
+    var alvo = e.target && e.target.closest ? e.target.closest('[data-nav91], #nav91-mais') : null;
+    if (!alvo) return;
+    fecharMenu();
+    window.scrollTo(0, 0);
+  });
+  /* Se a tela girar/redimensionar pro computador com a gaveta
+     aberta, o estado fecha — a lateral fixa assume. */
+  function aoTrocarFaixa() { if (!mq.matches) fecharMenu(); }
+  if (mq.addEventListener) mq.addEventListener('change', aoTrocarFaixa);
+  else if (mq.addListener) mq.addListener(aoTrocarFaixa);
+  window.fecharNav91 = fecharMenu;
 })();
 </script>
 </body>
