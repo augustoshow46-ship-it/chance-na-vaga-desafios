@@ -1572,6 +1572,21 @@ async function listarMetasDaColecao(col) {
 
 // --- coleção RECEBIDOS (currículo enviado pelo candidato na ferramenta)
 async function salvarCurriculo(codigo, buf, meta) {
+  // ETAPA 85 — HISTÓRICO DE ENVIOS (pedido do Augusto em 29 dez
+  // 2026): se já existia currículo guardado deste código, o envio
+  // novo SUBSTITUI o arquivo (o fluxo de sempre, sem bloquear nada),
+  // mas a meta nova carrega o rastro pra equipe saber o que
+  // aconteceu: totalEnvios (quantas vezes a pessoa já enviou,
+  // contando esta) e historicoEnvios (quando/como eram os envios
+  // anteriores, últimos 5). O painel monta o selo "já tinha
+  // currículo — enviou de novo" a partir destes campos
+  // (reenvioDaMeta em api/panel.js).
+  const anterior = await lerMetaDaColecao(COLECAO_RECEBIDOS, codigo);
+  if (anterior) {
+    const hist = Array.isArray(anterior.historicoEnvios) ? anterior.historicoEnvios.slice(-4) : [];
+    hist.push({ em: anterior.enviadoEm || anterior.guardadoEm || '', nomeArquivo: anterior.nomeArquivo || '' });
+    meta = { ...meta, totalEnvios: (Number(anterior.totalEnvios) || 1) + 1, historicoEnvios: hist };
+  }
   return salvarNaColecao(COLECAO_RECEBIDOS, codigo, buf, meta);
 }
 async function lerMetaCurriculo(codigo) {
