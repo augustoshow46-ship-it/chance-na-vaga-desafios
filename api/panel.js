@@ -2234,11 +2234,21 @@ async function serieImportadosDaSemana(serieChaves) {
   return out;
 }
 async function registrarImportadoNaSerie() {
-  try {
-    const ativa = await kvCmd(['GET', 'panel:impserie:ativa']);
-    if (!ativa) return;
-    await kvCmd(['INCR', IMP_SERIE_PREFIXO + diaChaveSP(Date.now())]);
-  } catch { /* a série é estatística da abertura — nunca derruba a importação */ }
+  // ETAPA 83.1: até 3 tentativas com pausa curta — na medição da
+  // estreia, sob a rajada da importação em ondas, ~0,1% dos INCRs
+  // falhava em silêncio (erro de rede engolido) e o dia ficava
+  // subcontado; a tentativa repetida fecha essa fresta sem nunca
+  // derrubar a importação (que é o que importa).
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    try {
+      const ativa = await kvCmd(['GET', 'panel:impserie:ativa']);
+      if (!ativa) return;
+      await kvCmd(['INCR', IMP_SERIE_PREFIXO + diaChaveSP(Date.now())]);
+      return;
+    } catch {
+      if (tentativa < 2) await new Promise((r) => setTimeout(r, 150));
+    }
+  }
 }
 // Rótulo curto do recebimento, em São Paulo: '26/12 · 08:10'.
 function rotuloRecebido(ts) {
