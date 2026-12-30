@@ -425,7 +425,7 @@ function limparNomeEmpresa(bruto) {
   return s;
 }
 
-function extrairUltimasEmpresas(textoOriginal, mesAtualIdx) {
+function varrerEmpresas(textoOriginal, mesAtualIdx) {
   const MES_ATUAL = mesAtualIdx || mesAtualPadrao();
   const linhasTodas = String(textoOriginal || '').split(/\n/);
   let ini = -1;
@@ -454,9 +454,9 @@ function extrairUltimasEmpresas(textoOriginal, mesAtualIdx) {
     return Object.values(FAMILIAS).some((d) => d.kw.some((k) => n.includes(k)));
   };
   const achados = [];
-  const registrar = (bruto, fimP, ordem) => {
+  const registrar = (bruto, periodo, ordem) => {
     const nome = limparNomeEmpresa(bruto);
-    if (nome) achados.push({ nome, fim: fimP != null ? fimP : null, ordem });
+    if (nome) achados.push({ nome, ini: periodo ? periodo.ini : null, fim: periodo ? periodo.fim : null, ordem });
   };
   const RE_PERIODO_TRECHO = /\d{1,2}[\/.\-\s]\d{4}\s*(?:a|ate|-|–|—)\s*(?:\d{1,2}[\/.\-\s]?\d{4}|(?:atual|atualmente|presente|hoje|momento)(?![a-zà-ÿ]))|\d{4}\s*(?:a|ate|-|–|—)\s*(?:\d{4}|(?:atual|atualmente|presente|hoje|momento)(?![a-zà-ÿ]))|(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*[\/.\s-]*\d{4}\s*(?:a|ate|-|–|—)\s*(?:(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*[\/.\s-]*\d{4}|(?:atual|atualmente|presente|hoje|momento)(?![a-zà-ÿ]))|(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*[\/.\s-]*\d{4}/gi;
   // Fim do período a partir dos grupos do padrão P-B (o
@@ -471,21 +471,28 @@ function extrairUltimasEmpresas(textoOriginal, mesAtualIdx) {
     if (mm) return idx(+mm[1], 12);
     return null;
   };
+  // Início do período a partir do grupo inicial do padrão P-B.
+  const iniDeGrupo = (g) => {
+    const s = String(g || '').trim();
+    let mm = s.match(/^(\d{1,2})[\/.\-](\d{4})$/);
+    if (mm) return idx(+mm[2], +mm[1]);
+    mm = s.match(/^(\d{4})$/);
+    if (mm) return idx(+mm[1], 1);
+    return null;
+  };
 
   for (let i = 0; i < linhas.length; i++) {
     const linha = linhas[i];
     // P-A: "Empresa: X" — período nas linhas seguintes do bloco.
     const mA = linha.match(/^\s*(?:nome da )?empresa\s*[:\-–]\s*(.+)$/i);
     if (mA) {
-      let fimP = null;
-      const pSelf = periodoDaLinha(mA[1]);
-      if (pSelf) fimP = pSelf.fim;
-      for (let j = i + 1; !fimP && j < Math.min(i + 7, linhas.length); j++) {
+      let perA = periodoDaLinha(mA[1]);
+      for (let j = i + 1; !perA && j < Math.min(i + 7, linhas.length); j++) {
         if (/^\s*(?:nome da )?empresa\s*[:\-–]/i.test(linhas[j])) break;
         const p = periodoDaLinha(linhas[j]);
-        if (p) fimP = p.fim;
+        if (p) perA = p;
       }
-      registrar(mA[1], fimP, i);
+      registrar(mA[1], perA, i);
       continue;
     }
     // P-B: período no começo da linha, nome depois.
@@ -494,7 +501,7 @@ function extrairUltimasEmpresas(textoOriginal, mesAtualIdx) {
       const fimB = fimDeGrupo(mB[2]);
       if (fimB != null) {
         if (estrito && !/cargo\s*:/i.test(linhas.slice(i + 1, i + 3).join(' '))) continue;
-        registrar(mB[3], fimB, i);
+        registrar(mB[3], { ini: iniDeGrupo(mB[1]), fim: fimB }, i);
         continue;
       }
     }
@@ -508,9 +515,9 @@ function extrairUltimasEmpresas(textoOriginal, mesAtualIdx) {
         if (ehCargo(segs[0]) && !ehCargo(segs[1])) emp = segs.length >= 3 ? segs.slice(1).join(' – ') : segs[1];
         else if (!ehCargo(segs[0]) && ehCargo(segs[1])) emp = segs[0];
         else if (!ehCargo(segs[0]) && !ehCargo(segs[1]) && pLinha) emp = segs[0];
-        if (emp) { registrar(emp, pLinha ? pLinha.fim : null, i); continue; }
+        if (emp) { registrar(emp, pLinha, i); continue; }
       } else if (segs.length === 1 && pLinha && linha.length < 80) {
-        registrar(segs[0], pLinha.fim, i);
+        registrar(segs[0], pLinha, i);
         continue;
       }
     }
@@ -524,16 +531,34 @@ function extrairUltimasEmpresas(textoOriginal, mesAtualIdx) {
   const lista = [...vistos.values()];
   const comData = lista.filter((a) => a.fim != null).sort((x, y) => (y.fim - x.fim) || (x.ordem - y.ordem));
   const semData = lista.filter((a) => a.fim == null).sort((x, y) => x.ordem - y.ordem);
-  return [...comData, ...semData].slice(0, 3).map((a) => a.nome);
+  return [...comData, ...semData].slice(0, 3);
+}
+
+function extrairUltimasEmpresas(textoOriginal, mesAtualIdx) {
+  return varrerEmpresas(textoOriginal, mesAtualIdx).map((a) => a.nome);
+}
+
+// ETAPA 87: as MESMAS empresas da varredura acima, COM o período
+// quando o currículo traz (entrada/saída em MM/AAAA; saída 'atual'
+// quando o período chega ao mês corrente). Data que o currículo não
+// traz = null — NUNCA inventa data.
+function extrairEmpresasRecentes(textoOriginal, mesAtualIdx) {
+  const MES_ATUAL = mesAtualIdx || mesAtualPadrao();
+  const fmt = (i) => String((i % 12) + 1).padStart(2, '0') + '/' + Math.floor(i / 12);
+  return varrerEmpresas(textoOriginal, mesAtualIdx).map((a) => ({
+    nome: a.nome,
+    entrada: a.ini != null ? fmt(a.ini) : null,
+    saida: a.fim == null ? null : (a.fim >= MES_ATUAL ? 'atual' : fmt(a.fim)),
+  }));
 }
 
 // ---------------------------------------------------------------- motor
 function calcularScore(textoOriginal, area, vaga, opts = {}) {
   if (opts.triagemStatus === 'foto' || opts.triagemStatus === 'nao-lido' || !textoLegivel(textoOriginal)) {
-    return { score: null, motivo: 'sem leitura', explicacao: 'Sem leitura: o currículo não tem texto extraível (foto ou arquivo ilegível) — conferir à mão.', resumoCurto: '', ultimasEmpresas: [], areasIndicadas: [] };
+    return { score: null, motivo: 'sem leitura', explicacao: 'Sem leitura: o currículo não tem texto extraível (foto ou arquivo ilegível) — conferir à mão.', resumoCurto: '', ultimasEmpresas: [], empresasRecentes: [], areasIndicadas: [] };
   }
   const alvo = opts.alvoOverride || resolverAlvo(area, vaga);
-  if (!alvo) return { score: null, motivo: 'sem área', explicacao: 'Sem área de referência para comparar o currículo.', resumoCurto: '', ultimasEmpresas: [], areasIndicadas: [] };
+  if (!alvo) return { score: null, motivo: 'sem área', explicacao: 'Sem área de referência para comparar o currículo.', resumoCurto: '', ultimasEmpresas: [], empresasRecentes: [], areasIndicadas: [] };
 
   const MES_ATUAL = opts.mesAtualIdx || mesAtualPadrao();
   const INICIO_RECENTE = MES_ATUAL - 35; // janela "últimos 3 anos" (36 meses)
@@ -728,6 +753,7 @@ function calcularScore(textoOriginal, area, vaga, opts = {}) {
     explicacao: `Score ${total}: ${partes.join(' + ')}.`,
     resumoCurto,
     ultimasEmpresas: extrairUltimasEmpresas(textoOriginal, MES_ATUAL),
+    empresasRecentes: extrairEmpresasRecentes(textoOriginal, MES_ATUAL),
     areasIndicadas,
   };
 }
@@ -742,6 +768,7 @@ module.exports = {
   familiaDominante,
   textoLegivel,
   extrairUltimasEmpresas,
+  extrairEmpresasRecentes,
   AREA_EXIBICAO,
   extrairAreasIndicadas,
   calcularScore,

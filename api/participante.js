@@ -472,6 +472,34 @@ function dataHoraBR(d) {
   const m = partesData('br', d);
   return `${m.day}/${m.month}/${m.year} ${m.hour}:${m.minute}:${m.second}`;
 }
+// ETAPA 87: inverso do dataHoraBR — 'DD/MM/AAAA HH:MM:SS' → epoch ms
+// (0 se não casar). Usado para reconhecer a MESMA participação gravada
+// duas vezes em seguida (pela sessão identificada e pelo envio).
+function tsDeDataHoraBR(s) {
+  const m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return 0;
+  return new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)).getTime();
+}
+// ETAPA 87: a atividade de uma entrada do histórico — a Simulação de
+// Entrevista se reconhece pelo nome gravado ('Simulador de Entrevista');
+// todo o resto (inclusive o nome vazio dos registros antigos da base
+// central, que são do Desafio) é Desafio das Profissões.
+function ehSimulacao(desafio) {
+  return /simul/i.test(String(desafio || ''));
+}
+// ETAPA 87: a entrada gravada pela sessão identificada (ação
+// registrarParticipacaoIdentificada) e a do envio com o MESMO resultado
+// minutos depois são a MESMA participação — o histórico guarda uma só.
+function mesmaParticipacaoDaSessao(hist, entrada) {
+  return (hist || []).some((e) => {
+    if (!e || e.via !== 'sessao') return false;
+    if (ehSimulacao(e.desafio) !== ehSimulacao(entrada.desafio)) return false;
+    if (String(e.pontuacao) !== String(entrada.pontuacao)) return false;
+    if (String(e.acertos) !== String(entrada.acertos)) return false;
+    const ts = tsDeDataHoraBR(e.data_hora);
+    return ts > 0 && (Date.now() - ts) >= 0 && (Date.now() - ts) < 30 * 60 * 1000;
+  });
+}
 // Dia de hoje em America/Sao_Paulo ('AAAA-MM-DD').
 function diaSP(d) {
   const m = partesData('iso', d);
@@ -1003,7 +1031,8 @@ async function recepcionarCorrecaoPendente(pend, buf, r, caminhoInfo, celSessao)
       tentativasUso: usoTentativas || null,
     };
     const chaveEntrada = `${entrada.data_hora}|${entrada.desafio}|${entrada.pontuacao}`;
-    if (!hist.some((e) => `${e.data_hora}|${e.desafio}|${e.pontuacao}` === chaveEntrada)) {
+    if (!hist.some((e) => `${e.data_hora}|${e.desafio}|${e.pontuacao}` === chaveEntrada)
+      && !mesmaParticipacaoDaSessao(hist, entrada)) {
       hist.push(entrada);
       await kvSetJson(`panel:participations:${codigo}`, hist);
     }
@@ -1530,6 +1559,57 @@ module.exports = async (req, res) => {
       const token = crypto.randomBytes(32).toString('hex');
       await kvSetJson(`panel:resultado:${token}`, resultado, RESULT_TTL_S);
       return send(200, { ok: true, resultadoToken: token, validadeMin: RESULT_TTL_S / 60 });
+    }
+
+    if (action === 'registrarParticipacaoIdentificada') {
+      // ETAPA 87 (ordem do Augusto, 30 dez 2026): quem JÁ é participante
+      // identificado e validado (sessão da Área viva neste aparelho) e
+      // CONCLUI o Desafio das Profissões ou a Simulação de Entrevista
+      // fica com a participação marcada no histórico DELE
+      // (panel:participations:<codigo>) — é o que alimenta os selos de
+      // participação do cartão no painel. Quem NÃO tem sessão (brincar
+      // livre, anônimo) segue invisível, como sempre: nada é registrado
+      // e a resposta é o mesmo 200 silencioso. NADA é criado aqui: sem
+      // participante existente, sem sessão válida ou com lápide, a ação
+      // não grava nada. A credencial é o token da sessão (o mesmo que a
+      // Área usa); a página chama em segundo plano e ignora a resposta.
+      if (await limitePorIp(req, 'partident', 30, 3600)) {
+        return send(200, { ok: true, registrada: false });
+      }
+      const tokSess = String(body.token || '');
+      const sess = tokSess ? await kvGetJson(`part:session:${tokSess}`, null) : null;
+      if (!sess || !sess.celular) return send(200, { ok: true, registrada: false });
+      const celSessao = soDigitos(sess.celular);
+      const codigo = celSessao ? await kvCmd(['GET', `panel:bycel:${celSessao}`]) : null;
+      if (!codigo) return send(200, { ok: true, registrada: false });
+      const p = await getParticipant(String(codigo));
+      if (!p) return send(200, { ok: true, registrada: false });
+      const r = (body.resultado && typeof body.resultado === 'object') ? body.resultado : {};
+      const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+      const total = num(r.total_questoes != null ? r.total_questoes : r.total);
+      const acertos = num(r.acertos);
+      const pontuacao = num(r.pontuacao);
+      if (total == null || total < 1 || total > 100 || acertos == null || acertos < 0 || acertos > total || pontuacao == null || pontuacao < 0) {
+        return send(200, { ok: true, registrada: false });
+      }
+      const respondidas = num(r.questoes_respondidas != null ? r.questoes_respondidas : acertos);
+      const entrada = {
+        desafio: ehSimulacao(r.desafio) ? 'Simulador de Entrevista' : 'Desafio das Profissões',
+        area: String(r.area || '').trim().slice(0, 80), vaga: '',
+        data_hora: dataHoraBR(), pontuacao: String(Math.round(pontuacao)),
+        acertos: String(Math.round(acertos)),
+        questoes_respondidas: String(Math.round(respondidas == null ? acertos : respondidas)),
+        total_questoes: String(Math.round(total)),
+        nivel: String(r.nivel || '').slice(0, 160), detalhe: String(r.detalhe || '').slice(0, 6000),
+        tentativasUso: null, origem: 'identificado', via: 'sessao',
+      };
+      const hist = await kvGetJson(`panel:participations:${codigo}`, []);
+      const chaveEntrada = `${entrada.data_hora}|${entrada.desafio}|${entrada.pontuacao}`;
+      if (!hist.some((e) => `${e.data_hora}|${e.desafio}|${e.pontuacao}` === chaveEntrada)) {
+        hist.push(entrada);
+        await kvSetJson(`panel:participations:${codigo}`, hist);
+      }
+      return send(200, { ok: true, registrada: true });
     }
 
     if (action === 'estagiarCurriculo') {
@@ -2066,7 +2146,8 @@ module.exports = async (req, res) => {
           tentativasUso: usoTentativas || null,
         };
         const chaveEntrada = `${entrada.data_hora}|${entrada.desafio}|${entrada.pontuacao}`;
-        if (!hist.some((e) => `${e.data_hora}|${e.desafio}|${e.pontuacao}` === chaveEntrada)) {
+        if (!hist.some((e) => `${e.data_hora}|${e.desafio}|${e.pontuacao}` === chaveEntrada)
+          && !mesmaParticipacaoDaSessao(hist, entrada)) {
           hist.push(entrada);
           await kvSetJson(`panel:participations:${codigo}`, hist);
         }

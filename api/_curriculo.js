@@ -2030,6 +2030,45 @@ async function listarImportadosPagina({ buscaChave = '', impBusca = null, uf = '
   return { itens, totalFiltrado: totalConhecido, temMais, pagina: pg, totalPaginas, contadores };
 }
 
+// ------------------------------------------------ ETAPA 88 (30 dez 2026)
+// CAMINHADA GENÉRICA DOS IMPORTADOS, do mais recente pro mais antigo
+// (série IMP desc), em lotes MGET — a mesma mecânica da Etapa 86,
+// exposta pra quem precisa AVALIAR registro a registro sem montar a
+// lista inteira (a Pesquisa Avançada do painel): `visita(meta)` é
+// chamada uma vez por meta existente e pode devolver 'parar' para
+// interromper a caminhada na hora (a página encheu). maxExaminados é
+// o teto de segurança por chamada: atingido, a caminhada para e o
+// chamador fica sabendo (limiteAtingido) — nada de varredura sem fim.
+// Devolve { examinados, esgotou, limiteAtingido }.
+async function varrerImportadosRecentes({ loteSeq = 300, maxExaminados = Infinity, visita } = {}) {
+  let examinados = 0;
+  let esgotou = false;
+  let limiteAtingido = false;
+  let parou = false;
+  const seqTotal = Number(await kvCmd(['GET', 'panel:cvimp:seq'])) || 0;
+  for (let topo = seqTotal; topo >= 1 && !parou; topo -= loteSeq) {
+    const base = Math.max(1, topo - loteSeq + 1);
+    const seqs = [];
+    for (let s = topo; s >= base; s--) seqs.push(s);
+    const ids = await kvMGet(seqs.map((s) => `panel:cvimp:bycode:${codigoImpDaSeq(s)}`));
+    const metaChaves = [];
+    const ordem = [];
+    ids.forEach((id, i) => { if (id) { metaChaves.push(COLECAO_IMPORTADOS.meta(id)); ordem.push(i); } });
+    const brutas = metaChaves.length ? await kvMGet(metaChaves) : [];
+    const metasPorSeq = new Map();
+    brutas.forEach((bruta, j) => { const meta = parseJsonBruto(bruta, null); if (meta) metasPorSeq.set(ordem[j], meta); });
+    for (let i = 0; i < seqs.length; i++) {
+      const meta = metasPorSeq.get(i);
+      if (!meta) continue;
+      examinados++;
+      if (await visita(meta) === 'parar') { parou = true; break; }
+      if (examinados >= maxExaminados) { limiteAtingido = true; parou = true; break; }
+    }
+  }
+  if (!parou) esgotou = true;
+  return { examinados, esgotou, limiteAtingido };
+}
+
 // --- coleção QUARENTENA (trava de retorno de excluídos, item 23 do
 // painel): mesma mecânica de pedaços das outras coleções, chaves
 // próprias. O hash do conteúdo é indexado em panel:quar:byhash:<hash>
@@ -2172,7 +2211,7 @@ function resumoImportado(meta) {
     // null = ainda não calculado (a bolinha aparece quando o cartão
     // abrir ou o lote administrativo rodar). INTERNO do painel.
     scoreCandidato: (meta.score && typeof meta.score === 'object')
-      ? { score: meta.score.score != null ? meta.score.score : null, explicacao: meta.score.explicacao || '', areaRef: meta.score.areaRef || '', resumoCurto: meta.score.resumoCurto || '', ultimasEmpresas: Array.isArray(meta.score.ultimasEmpresas) ? meta.score.ultimasEmpresas : [], areasIndicadas: Array.isArray(meta.score.areasIndicadas) ? meta.score.areasIndicadas : [] }
+      ? { score: meta.score.score != null ? meta.score.score : null, explicacao: meta.score.explicacao || '', areaRef: meta.score.areaRef || '', resumoCurto: meta.score.resumoCurto || '', ultimasEmpresas: Array.isArray(meta.score.ultimasEmpresas) ? meta.score.ultimasEmpresas : [], empresasRecentes: Array.isArray(meta.score.empresasRecentes) ? meta.score.empresasRecentes : [], areasIndicadas: Array.isArray(meta.score.areasIndicadas) ? meta.score.areasIndicadas : [] }
       : null,
   };
 }
@@ -2331,7 +2370,7 @@ module.exports = {
   atualizarScoreImportado,
   salvarCurriculoImportado, lerMetaCurriculoImportado, lerArquivoCurriculoImportado,
   apagarCurriculoImportado, listarMetasImportados, listarIdsImportadosPorCelular,
-  listarImportadosPagina, contagemImportadosCache, kvMGet,
+  listarImportadosPagina, contagemImportadosCache, kvMGet, varrerImportadosRecentes,
   buscarImportadoPorCodigo,
   hashDoConteudo, buscarImportadoPorHash, garantirIndiceHashImportados,
   salvarQuarentena, lerMetaQuarentena, lerArquivoQuarentena,

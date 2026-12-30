@@ -1823,8 +1823,32 @@
        (2) "Só brincar" — nada é depositado, nada é registrado: a
        pessoa simplesmente não aparece para ninguém. */
     var ANM_ULTIMO_RESULTADO = null;
+    /* ETAPA 87: quem está IDENTIFICADO neste aparelho (sessão da Área
+       viva — token em localStorage 'part_token') e conclui uma partida
+       tem a participação marcada no histórico DELE, para os selos do
+       painel. Chamada silenciosa, em segundo plano: sem sessão, o
+       servidor não grava nada e brincar continua livre e invisível,
+       como sempre. Nenhum texto nem comportamento da página muda. */
+    function anmMarcarParticipacaoIdentificada(alvo, dados){
+      try {
+        var tk = window.localStorage.getItem('part_token') || '';
+        if (!tk || !dados) return;
+        fetch('/api/participante', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'registrarParticipacaoIdentificada', token: tk, resultado: {
+            desafio: alvo === "sim" ? "Simulador de Entrevista" : "Desafio das Profissões",
+            area: dados.area || "", pontuacao: dados.pontuacao, acertos: dados.acertos,
+            questoes_respondidas: dados.acertos, total_questoes: dados.total,
+            nivel: dados.nivel || "", detalhe: dados.detalhe || "",
+            dificuldade: alvo === "main" ? (typeof setup !== "undefined" && setup && setup.diff ? setup.diff : "") : ""
+          } })
+        }).catch(function(){});
+      } catch (e) {}
+    }
     function anmEntregarResultado(alvo, dados){
       ANM_ULTIMO_RESULTADO = { alvo: alvo, dados: dados, enviando: false };
+      anmMarcarParticipacaoIdentificada(alvo, dados);
       var resumo = $(alvo === "sim" ? "resumoResultadoSim" : "resumoResultadoMain");
       if(resumo){
         resumo.innerHTML = "Você concluiu: <strong>" + escapeHtml(dados.area) + "</strong> (" +
@@ -4925,7 +4949,7 @@
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.11';
+  var VERSAO_CANDIDATO = '1.12';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';

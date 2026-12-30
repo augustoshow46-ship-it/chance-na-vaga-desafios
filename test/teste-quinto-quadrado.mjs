@@ -46,8 +46,8 @@ check('S3: Início preenche o 5º número do resumoInicio e o toque abre a aba I
 check('S4: API — resumoInicio devolve contadores.importados pela cardinalidade do índice cvimp (aditivo)',
   apiJs.includes("const importadosIni = Number(await kvCmd(['SCARD', 'panel:cvimp:index'])) || 0;") &&
   apiJs.includes('pendencias: pendenciasIni, importados: importadosIni }'));
-check('S5: versão 85.1 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '85.1'") && JSON.parse(versaoJson).versao === '85.1');
+check('S5: versão 88.0 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '88.0'") && JSON.parse(versaoJson).versao === '88.0');
 check('S6: os 4 quadrados de sempre seguem na grade, na ordem de sempre',
   html.indexOf('id="btn-cont-novos"') < html.indexOf('id="btn-cont-analise"') &&
   html.indexOf('id="btn-cont-analise"') < html.indexOf('id="btn-cont-entrevistas"') &&

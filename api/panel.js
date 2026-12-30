@@ -1417,6 +1417,81 @@ function reenvioDaMeta(cvMeta) {
   const ult = hist.length ? hist[hist.length - 1] : null;
   return { total: Number(cvMeta.totalEnvios), anteriorEm: ult ? (ult.em || '') : '' };
 }
+// ETAPA 87 — PARTICIPAÇÃO NAS ATIVIDADES (ordem do Augusto, 30 dez
+// 2026): o cartão mostra, com selo de cor, se o candidato participou
+// ou não de CADA atividade — Desafio das Profissões e Simulação de
+// Entrevista — a partir do histórico REAL do código
+// (panel:participations:<codigo>). A Simulação se reconhece pelo nome
+// gravado ('Simulador de Entrevista'); todo o resto (inclusive o nome
+// vazio dos registros antigos da base central, que são do Desafio) é
+// Desafio das Profissões. Atividade sem nenhuma entrada = null — o
+// sentido é "sem participação REGISTRADA": quem só brincou sem se
+// identificar não grava nada (participar é livre), então ausência de
+// registro NÃO é prova de que a pessoa nunca participou.
+function resumirAtividades(hist) {
+  const grupos = { desafio: [], simulacao: [] };
+  for (const e of Array.isArray(hist) ? hist : []) {
+    if (!e) continue;
+    if (/simul/i.test(String(e.desafio || ''))) grupos.simulacao.push(e);
+    else grupos.desafio.push(e);
+  }
+  const resumir = (lista) => {
+    if (!lista.length) return null;
+    const ult = lista[lista.length - 1];
+    return {
+      participou: true,
+      vezes: lista.length,
+      ultimaEm: ult.data_hora || '',
+      pontuacao: ult.pontuacao || '',
+      acertos: ult.acertos || '',
+      totalQuestoes: ult.total_questoes || '',
+      nivel: ult.nivel || '',
+      area: ult.area || '',
+    };
+  };
+  return { desafio: resumir(grupos.desafio), simulacao: resumir(grupos.simulacao) };
+}
+// ------------------------------------------------ ETAPA 87: BLOCO DE
+// ÁREA DO CARTÃO — a área PRETENDIDA lado a lado com a experiência
+// REAL dos últimos ~3 anos (Áreas Indicadas do motor v3), as últimas
+// empresas COM período quando o currículo traz, e a ANOTAÇÃO DE
+// DESENCONTRO quando a pretendida não bate com a experiência.
+// Desencontro NÃO é anotado quando: não há pretendida, não há
+// experiência indicada (ex.: primeiro emprego — nada pra comparar),
+// a indicada é a própria família da pretendida, o nome bate/contém,
+// ou a indicada é área RELACIONADA da pretendida (caminho próximo
+// não é desencontro). Tudo vem do motor — nada é inventado aqui.
+function anotacaoDesencontro(areaPretendida, areasIndicadas) {
+  const pret = String(areaPretendida || '').trim();
+  if (!pret || !Array.isArray(areasIndicadas) || !areasIndicadas.length) return null;
+  const alvo = scoreMotor.resolverAlvo(pret, '');
+  const exibPret = alvo && alvo.familia ? (scoreMotor.AREA_EXIBICAO[alvo.familia] || '') : '';
+  const np = scoreMotor.norm(pret);
+  const bate = (txt) => {
+    const n = scoreMotor.norm(txt || '');
+    if (!n) return false;
+    if (n === np || n.includes(np) || np.includes(n)) return true;
+    return !!exibPret && scoreMotor.norm(exibPret) === n;
+  };
+  for (const ai of areasIndicadas) {
+    if (bate(ai && ai.area)) return null;
+    for (const rel of (ai && ai.relacionadas) || []) if (bate(rel)) return null;
+  }
+  const reais = areasIndicadas.map((a) => a && a.area).filter(Boolean).join(' e ');
+  return `Desencontro: busca ${pret}, mas a experiência recente do currículo é em ${reais}.`;
+}
+function montarAreaInfo(areaPretendida, scoreInfo) {
+  const si = scoreInfo || {};
+  const areasIndicadas = Array.isArray(si.areasIndicadas) ? si.areasIndicadas : [];
+  return {
+    pretendida: String(areaPretendida || ''),
+    areasIndicadas,
+    empresasRecentes: Array.isArray(si.empresasRecentes) ? si.empresasRecentes : [],
+    ultimasEmpresas: Array.isArray(si.ultimasEmpresas) ? si.ultimasEmpresas : [],
+    resumo: si.resumoCurto || '',
+    desencontro: anotacaoDesencontro(areaPretendida, areasIndicadas),
+  };
+}
 // ------------------------------------------------ SCORE DO CANDIDATO
 // (Missão 2 do Augusto, aprovada em 27 dez 2026 — desenho e
 // calibração em hidden_files/score-prototipo-27dez/RELATORIO.md).
@@ -1452,6 +1527,9 @@ function scoreInfoDeCalculo(r) {
     // quem não conhece ignora; sem leitura = resumo '' e lista [].
     resumoCurto: r.resumoCurto || '',
     ultimasEmpresas: Array.isArray(r.ultimasEmpresas) ? r.ultimasEmpresas : [],
+    // ETAPA 87: empresas COM período (entrada/saída) pro bloco de
+    // área do cartão — mesma varredura das ultimasEmpresas.
+    empresasRecentes: Array.isArray(r.empresasRecentes) ? r.empresasRecentes : [],
     // ETAPA 79: áreas indicadas do motor v3 — onde o candidato mais
     // atuou nos últimos ~3 anos ([{area, relacionadas}]). Aditivo;
     // sem evidência recente = lista vazia e nada aparece no cartão.
@@ -1469,6 +1547,10 @@ function scoreInfoGuardado(g) {
     areaRef: g.areaRef || '',
     resumoCurto: g.resumoCurto || '',
     ultimasEmpresas: Array.isArray(g.ultimasEmpresas) ? g.ultimasEmpresas : [],
+    // ETAPA 87: null = registro gravado ANTES do campo existir
+    // (cache/meta antigos) — obterScore* completa sob demanda a
+    // partir do texto, sem recalcular o score.
+    empresasRecentes: Array.isArray(g.empresasRecentes) ? g.empresasRecentes : null,
     areasIndicadas: Array.isArray(g.areasIndicadas) ? g.areasIndicadas : [],
   };
 }
@@ -1482,7 +1564,17 @@ async function obterScoreParticipante(codigo, p, cvMeta, opts = {}) {
   const chave = `panel:score:${codigo}`;
   const cache = await kvGetJson(chave, null);
   if (cache && cache.v === scoreMotor.VERSAO_MOTOR && cache.marca === marca) {
-    return scoreInfoGuardado(cache);
+    const info = scoreInfoGuardado(cache);
+    // ETAPA 87: cache anterior ao campo empresasRecentes (null) —
+    // completa a partir do texto e regrava, sem recalcular o score.
+    if (info && info.empresasRecentes === null) {
+      try {
+        const { texto } = await curriculo.textoCompletoCurriculo(codigo);
+        info.empresasRecentes = scoreMotor.extrairEmpresasRecentes(texto || '', mesAtualIdxPainel());
+        await kvSetJson(chave, { ...cache, empresasRecentes: info.empresasRecentes });
+      } catch { info.empresasRecentes = []; }
+    }
+    return info;
   }
   if (!opts.calcular) return null;
   const { texto } = await curriculo.textoCompletoCurriculo(codigo);
@@ -1513,7 +1605,17 @@ async function anexarScoresBusca(itens) {
 async function obterScoreImportado(meta, opts = {}) {
   if (!meta) return null;
   if (meta.score && typeof meta.score === 'object' && meta.score.v === scoreMotor.VERSAO_MOTOR && !opts.forcar) {
-    return scoreInfoGuardado(meta.score);
+    const info = scoreInfoGuardado(meta.score);
+    // ETAPA 87: meta anterior ao campo empresasRecentes (null) —
+    // completa a partir do texto e regrava na meta, sem recalcular.
+    if (info && info.empresasRecentes === null) {
+      try {
+        const { texto } = await curriculo.textoCompletoCurriculoImportado(meta.id);
+        info.empresasRecentes = scoreMotor.extrairEmpresasRecentes(texto || '', mesAtualIdxPainel());
+        await curriculo.atualizarScoreImportado(meta.id, { v: scoreMotor.VERSAO_MOTOR, ...info, calculadoEm: meta.score.calculadoEm || now() });
+      } catch { info.empresasRecentes = []; }
+    }
+    return info;
   }
   if (!opts.calcular) return null;
   const { texto } = await curriculo.textoCompletoCurriculoImportado(meta.id);
@@ -4075,6 +4177,348 @@ module.exports = async (req, res) => {
           totalCargo, totalCandidatos: totalCargo,
         });
       }
+      case 'pesquisaAvancada': {
+        // ETAPA 88 — PESQUISA AVANÇADA COMBINADA (ordem do Augusto em
+        // 30 dez 2026, ~10:07): TODOS os filtros juntos, com E (AND),
+        // sobre participantes E importados, dentro do colchete
+        // "🔬 Pesquisa avançada" da aba Consultar. As buscas simples
+        // de sempre NÃO mudam — esta é uma camada a mais.
+        // FILTROS (todos opcionais; pelo menos UM preenchido):
+        // - cargo: a régua da buscarPorCargo/buscarCepCargo (área e
+        //   vaga do participante + área de interesse/vaga do envio e
+        //   texto do currículo; no importado, o texto do currículo);
+        // - area (área de interesse): no participante, a área
+        //   declarada + área da vaga/interesse do envio + áreas
+        //   indicadas do score (só cache) + texto do currículo; no
+        //   importado, as áreas indicadas do score (quando há) + o
+        //   texto do currículo (é onde a área pretendida dele mora);
+        // - cep+raioKm: a régua da "Perto da vaga" (buscarCepCargo)
+        //   como FILTRO — medido dentro do raio entra; sem medida mas
+        //   da mesma cidade/UF da vaga entra com o selo de sempre;
+        //   medido fora do raio e sem localização que cruze ficam DE
+        //   FORA, mas CONTADOS na resposta (foraDoRaio/
+        //   foraLocalizacao) — ninguém some em silêncio. Raio vazio =
+        //   qualquer distância (semLimite), ordenado pela distância;
+        // - de/ate (período): participantes pela data do ENVIO do
+        //   currículo (sem currículo, a data do registro); importados
+        //   pela data da IMPORTAÇÃO. Dia civil de São Paulo, de/até
+        //   inclusivos. Registro SEM data fica de fora e é contado
+        //   (semData); fora do período é contado (foraPeriodo);
+        // - nome, celular (exato), codigo (do participante ou da
+        //   série IMP), uf, cidade: as réguas das buscas simples;
+        // - status: o status da triagem (verde/amarelo/orientar/
+        //   foto, com 'foto' cobrindo foto+não-lido, como na Etapa
+        //   86) das DUAS coleções;
+        // - validacao: 'validados' (celularValidado === true) ou
+        //   'nao-validados' (!== true) — só existe participante com
+        //   validação: com este filtro ligado, importado NÃO entra.
+        // ORDEM: sem CEP, mais recentes primeiro (envio/importação),
+        // participantes e importados misturados pela data; com CEP,
+        // distância crescente → mesma cidade → mesmo estado (e, no
+        // grupo, data desc). PAGINAÇÃO NO SERVIDOR (padrão da Etapa
+        // 86): sem CEP, a caminhada dos importados (série IMP desc,
+        // lotes MGET) PARA assim que a página enche (+1 pro temMais)
+        // — o total exato só existe se a caminhada esgotar, senão
+        // totalFiltrado=null + temMais; com CEP, ordenar por distância
+        // pede a varredura completa (lotes MGET, como a buscarPorCep
+        // já faz todo dia) e o total é exato. Teto de segurança de
+        // examinados por chamada (limiteAtingido na resposta).
+        // A SEPARAÇÃO POR EMPRESA vale igual (podeVerParticipante) e
+        // buscar NÃO registra consulta de ninguém.
+        const F = body || {};
+        const termoCargo = textoChave(F.cargo || '');
+        const termoArea = textoChave(F.area || '');
+        const termoNome = textoChave(F.nome || '');
+        const termoCidade = textoChave(F.cidade || '');
+        if (F.cargo && termoCargo.length < 3) return send(400, { error: 'Digite o cargo ou a profissão com pelo menos 3 letras — ou apague o campo.' });
+        if (F.area && termoArea.length < 3) return send(400, { error: 'Digite a área de interesse com pelo menos 3 letras — ou apague o campo.' });
+        if (F.nome && termoNome.length < 3) return send(400, { error: 'Digite o nome com pelo menos 3 letras — ou apague o campo.' });
+        if (F.cidade && termoCidade.length < 3) return send(400, { error: 'Digite a cidade com pelo menos 3 letras — ou apague o campo.' });
+        const celFiltro = F.celular ? soDigitos(F.celular) : '';
+        if (F.celular && celFiltro.length !== 10 && celFiltro.length !== 11) {
+          return send(400, { error: 'Digite o celular com DDD (10 ou 11 números) — ou apague o campo.' });
+        }
+        const codBruto = String(F.codigo || '').trim();
+        const codImpFiltro = codBruto ? codigoImpDeEntrada(codBruto) : null;
+        const codNumFiltro = /^\d+$/.test(codBruto) ? codBruto : null;
+        if (codBruto && !codImpFiltro && !codNumFiltro) {
+          return send(400, { error: 'Digite o código do participante (só números) ou o código do importado (ex.: IMP-0049).' });
+        }
+        const ufFiltro = String(F.uf || '').trim().toUpperCase();
+        if (ufFiltro && !/^[A-Z]{2}$/.test(ufFiltro)) return send(400, { error: 'Escolha o estado (UF) da lista — ou deixe em "Todos".' });
+        const statusFiltro = ['verde', 'amarelo', 'orientar', 'foto'].includes(String(F.status || '')) ? String(F.status) : '';
+        const validFiltro = ['validados', 'nao-validados'].includes(String(F.validacao || '')) ? String(F.validacao) : '';
+        const dataOk = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T12:00:00Z`));
+        const deFiltro = String(F.de || '').trim();
+        const ateFiltro = String(F.ate || '').trim();
+        if (deFiltro && !dataOk(deFiltro)) return send(400, { error: 'Data inicial do período inválida.' });
+        if (ateFiltro && !dataOk(ateFiltro)) return send(400, { error: 'Data final do período inválida.' });
+        if (deFiltro && ateFiltro && deFiltro > ateFiltro) return send(400, { error: 'A data inicial do período é maior que a final — confira as duas.' });
+        const cepBruto = String(F.cep || '').trim();
+        let cepVaga = null;
+        let centro = null;
+        if (cepBruto) {
+          cepVaga = normalizarCep(cepBruto);
+          if (!cepVaga) return send(400, { error: 'Digite o CEP da vaga com 8 números (ex.: 01311-200) — ou apague o CEP para buscar sem distância.' });
+          centro = await coordenadasDoCep(cepVaga);
+          if (!centro) return send(400, { error: 'Não consegui localizar esse CEP da vaga. Confira os números e tente de novo.' });
+        }
+        let raioKm = null;
+        if (F.raioKm !== undefined && F.raioKm !== null && String(F.raioKm).trim() !== '') {
+          raioKm = Number(F.raioKm);
+          if (!Number.isFinite(raioKm) || raioKm < 1 || raioKm > 2000) {
+            return send(400, { error: 'A distância máxima é qualquer valor de 1 a 2.000 km — ou deixe o campo vazio para qualquer distância.' });
+          }
+        }
+        if (!cepVaga) raioKm = null;
+        const semLimite = cepVaga !== null && raioKm === null;
+        const algumFiltro = Boolean(termoCargo || termoArea || termoNome || celFiltro || codBruto || ufFiltro
+          || termoCidade || statusFiltro || validFiltro || deFiltro || ateFiltro || cepVaga);
+        if (!algumFiltro) return send(400, { error: 'Preencha pelo menos um filtro da Pesquisa avançada para buscar.' });
+        let porPagina = Math.floor(Number(F.porPagina) || 10);
+        if (!Number.isFinite(porPagina) || porPagina < 1) porPagina = 10;
+        if (porPagina > 50) porPagina = 50;
+        let pagina = Math.floor(Number(F.pagina) || 1);
+        if (!Number.isFinite(pagina) || pagina < 1) pagina = 1;
+        const inicio = (pagina - 1) * porPagina;
+        const fim = inicio + porPagina;
+        // Dia civil de São Paulo de um ISO (o período é por dia civil
+        // de quem usa a ferramenta) e da data_hora BR do registro.
+        const diaSPDeIso = (iso) => {
+          const t = Date.parse(iso || '');
+          if (!Number.isFinite(t)) return '';
+          try {
+            return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+          } catch { return ''; }
+        };
+        const partesDataHoraBR = (s) => {
+          const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(s || '').trim());
+          if (!m) return null;
+          return { dia: `${m[3]}-${m[2]}-${m[1]}`, ts: Date.parse(`${m[3]}-${m[2]}-${m[1]}T${m[4] || '00'}:${m[5] || '00'}:${m[6] || '00'}-03:00`) };
+        };
+        const cont = { examinadosImp: 0, foraDoRaio: 0, foraLocalizacao: 0, semData: 0, foraPeriodo: 0, limiteAtingido: false };
+        const passaStatus = (st) => {
+          if (!statusFiltro) return true;
+          if (statusFiltro === 'foto') return st === 'foto' || st === 'nao-lido';
+          return st === statusFiltro;
+        };
+        const passaPeriodo = (dia) => {
+          if (!deFiltro && !ateFiltro) return true;
+          if (!dia) { cont.semData++; return false; }
+          if ((deFiltro && dia < deFiltro) || (ateFiltro && dia > ateFiltro)) { cont.foraPeriodo++; return false; }
+          return true;
+        };
+        const stAv = await loadState();
+        const pastasDe = (codigo) => FOLDERS.filter((f) => (stAv.folders[f] || []).includes(codigo));
+        // ---------- participantes ----------
+        const metasRecPorCodigo = new Map();
+        for (const m of await curriculo.listarMetasCurriculos()) metasRecPorCodigo.set(String(m.codigo), m);
+        const matchesP = [];
+        const codigosP = await kvCmd(['SMEMBERS', 'panel:participants:index']);
+        for (const codigo of codigosP || []) {
+          if (await isTombstoned(codigo)) continue;
+          const p = await getParticipant(codigo);
+          if (!p) continue;
+          if (!(await podeVerParticipante(user, p))) continue;
+          if (validFiltro === 'validados' && p.celularValidado !== true) continue;
+          if (validFiltro === 'nao-validados' && p.celularValidado === true) continue;
+          if (codBruto && !(codNumFiltro && formasDoCodigo(codNumFiltro).includes(String(p.codigo)))) continue;
+          if (celFiltro && soDigitos(p.celular) !== celFiltro) continue;
+          if (termoNome && !nomeCombina(p.nome, termoNome)) continue;
+          let meta = metasRecPorCodigo.get(String(p.codigo)) || null;
+          let dados = meta ? (meta.dados || null) : null;
+          if (meta && !dados) {
+            const arq = await curriculo.lerArquivoCurriculo(meta.codigo);
+            if (arq) {
+              const completo = curriculo.triarCurriculoCompleto(arq.buffer, { nomeArquivo: meta.nomeArquivo || '' });
+              dados = completo.dados || {};
+              await curriculo.atualizarDadosCurriculo(meta.codigo, dados);
+              meta = { ...meta, dados };
+            } else dados = {};
+          }
+          const r = meta ? curriculo.resumoPublico(meta) : null;
+          if (statusFiltro && !passaStatus(r ? r.status : '')) continue;
+          if (ufFiltro && String((dados && dados.uf) || '').toUpperCase() !== ufFiltro) continue;
+          if (termoCidade && !textoCombina(textoChave((dados && dados.cidade) || ''), termoCidade)) continue;
+          if (termoCargo) {
+            const textoExtra = [r ? r.areaInteresse || '' : '', r ? r.vagaTexto || '' : '', r ? r.areaVaga || '' : '', meta ? meta.textoBusca || '' : ''].join(' ');
+            if (!cargoCombina(p, termoCargo) && !cargoCombinaTexto(textoExtra, termoCargo)) continue;
+          }
+          const scoreP = await obterScoreParticipante(p.codigo, p, meta, { calcular: false });
+          if (termoArea) {
+            const alvoArea = [p.area || '', r ? r.areaVaga || '' : '', r ? r.areaInteresse || '' : '',
+              scoreP ? (scoreP.areasIndicadas || []).join(' ') : '', scoreP ? scoreP.areaRef || '' : '',
+              meta ? meta.textoBusca || '' : ''].join(' ');
+            if (!cargoCombinaTexto(alvoArea, termoArea)) continue;
+          }
+          const isoEnvio = meta ? (meta.enviadoEm || meta.guardadoEm || '') : '';
+          const dh = partesDataHoraBR(p.data_hora);
+          const dia = isoEnvio ? diaSPDeIso(isoEnvio) : (dh ? dh.dia : '');
+          if (!passaPeriodo(dia)) continue;
+          matchesP.push({
+            origem: 'recepcionado', codigo: p.codigo,
+            nome: p.nome || '', celular: p.celular || '',
+            cep: (dados && dados.cep) || '', cidade: (dados && dados.cidade) || '', uf: (dados && dados.uf) || '',
+            status: r ? r.status : '', rotulo: r ? r.rotulo : '', faltantes: r ? r.faltantes : [], sensiveis: r ? r.sensiveis : [],
+            caminho: r ? r.caminho : '', vagaTexto: r ? r.vagaTexto : '', areaInteresse: r ? r.areaInteresse : '',
+            area: p.area || '', vaga: p.vaga || '',
+            nomeArquivo: r ? r.nomeArquivo : '', tipo: r ? r.tipo : '', enviadoEm: r ? r.enviadoEm : '',
+            dataRef: dia, tsOrd: isoEnvio ? (Date.parse(isoEnvio) || 0) : (dh ? dh.ts || 0 : 0),
+            myFolders: pastasDe(p.codigo),
+            // SEM scoreCandidato de propósito (decisão do Augusto em
+            // 30 dez 2026, 10:19: o score sai do painel — a Pesquisa
+            // avançada não filtra, não ordena e NÃO exibe nota).
+          });
+        }
+        matchesP.sort((a, b) => (b.tsOrd - a.tsOrd) || String(b.codigo).localeCompare(String(a.codigo)));
+        // ---------- importados ----------
+        const avaliarImportado = (meta) => {
+          const r = curriculo.resumoImportado(meta);
+          if (!r) return null;
+          if (validFiltro) return null; // validação é só de participante
+          if (codBruto) {
+            const seqMeta = seqDoCodigoImpPainel(r.codigo);
+            const bateImp = codImpFiltro && r.codigo === codImpFiltro;
+            const bateNum = codNumFiltro && seqMeta !== null && seqMeta === Number(codNumFiltro);
+            if (!bateImp && !bateNum) return null;
+          }
+          if (celFiltro && soDigitos(r.dados.celular) !== celFiltro) return null;
+          if (termoNome && !nomeCombina(r.dados.nome, termoNome)) return null;
+          if (statusFiltro && !passaStatus(r.status)) return null;
+          if (ufFiltro && String(r.dados.uf || '').toUpperCase() !== ufFiltro) return null;
+          if (termoCidade && !textoCombina(textoChave(r.dados.cidade || ''), termoCidade)) return null;
+          if (termoCargo && !cargoCombinaTexto(meta.textoBusca, termoCargo)) return null;
+          if (termoArea) {
+            const sc = r.scoreCandidato;
+            const alvoArea = [sc ? (sc.areasIndicadas || []).join(' ') : '', sc ? sc.areaRef || '' : '', meta.textoBusca || ''].join(' ');
+            if (!cargoCombinaTexto(alvoArea, termoArea)) return null;
+          }
+          const dia = diaSPDeIso(r.importadoEm);
+          if (!passaPeriodo(dia)) return null;
+          return {
+            origem: 'importado', id: r.id, codigo: r.codigo,
+            nome: r.dados.nome || '', celular: r.dados.celular || '',
+            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
+            status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
+            nomeArquivo: r.nomeArquivo, tipo: r.tipo, importadoEm: r.importadoEm, importadoPor: r.importadoPor,
+            dataRef: dia, tsOrd: Date.parse(r.importadoEm || '') || 0,
+            areasIndicadas: r.scoreCandidato ? (r.scoreCandidato.areasIndicadas || []) : [],
+            myFoldersImp: pastasDe(r.codigo),
+          };
+        };
+        function seqDoCodigoImpPainel(codigo) {
+          const m = /^IMP-(\d+)$/.exec(String(codigo || '').trim().toUpperCase());
+          return m ? Number(m[1]) : null;
+        }
+        const LIMITE_EXAMINADOS = 150000;
+        let itensPagina = [];
+        let totalFiltrado = null;
+        let temMais = false;
+        if (!centro) {
+          // SEM CEP: ordem por data desc, com parada cedo — a fila
+          // mescla participantes (já ordenados) com a caminhada dos
+          // importados (série desc) e para com página+1 na mão.
+          const fila = [];
+          let pIdx = 0;
+          const varredura = await curriculo.varrerImportadosRecentes({
+            maxExaminados: LIMITE_EXAMINADOS,
+            visita: (meta) => {
+              const item = avaliarImportado(meta);
+              if (!item) return undefined;
+              while (pIdx < matchesP.length && matchesP[pIdx].tsOrd >= item.tsOrd) { fila.push(matchesP[pIdx]); pIdx++; }
+              fila.push(item);
+              if (fila.length > fim) return 'parar';
+              return undefined;
+            },
+          });
+          cont.examinadosImp = varredura.examinados;
+          cont.limiteAtingido = varredura.limiteAtingido;
+          if (varredura.esgotou) {
+            while (pIdx < matchesP.length) { fila.push(matchesP[pIdx]); pIdx++; }
+            totalFiltrado = fila.length;
+          }
+          temMais = fila.length > fim;
+          itensPagina = fila.slice(inicio, fim);
+        } else {
+          // COM CEP: ordenar por distância pede todos os que casam.
+          const todos = [...matchesP];
+          const varredura = await curriculo.varrerImportadosRecentes({
+            maxExaminados: LIMITE_EXAMINADOS,
+            visita: (meta) => {
+              const item = avaliarImportado(meta);
+              if (item) todos.push(item);
+              return undefined;
+            },
+          });
+          cont.examinadosImp = varredura.examinados;
+          cont.limiteAtingido = varredura.limiteAtingido;
+          // Legado fora da série IMP (hoje zero): entra pela lista
+          // completa, como na Fase 2 da Etapa 86.
+          if (varredura.esgotou) {
+            const contagem = await curriculo.contagemImportadosCache();
+            if (contagem.semCodigo > 0) {
+              for (const meta of await curriculo.listarMetasImportados()) {
+                if (seqDoCodigoImpPainel(meta.codigo) !== null) continue;
+                const item = avaliarImportado(meta);
+                if (item) todos.push(item);
+              }
+            }
+          }
+          // Distância: resolve os CEPs só de quem casou nos demais
+          // filtros, em levas de 4 (a mesma régua das outras buscas).
+          const cacheBusca = new Map([[cepVaga, centro]]);
+          const unicos = [...new Set(todos.map((i) => normalizarCep(i.cep)).filter(Boolean))];
+          const faltam = unicos.filter((c) => !cacheBusca.has(c));
+          for (let i = 0; i < faltam.length; i += 4) {
+            const leva = faltam.slice(i, i + 4);
+            await Promise.all(leva.map(async (c) => cacheBusca.set(c, await coordenadasDoCep(c))));
+          }
+          const cidadeVagaChave = textoChave(centro.cidade || '');
+          const ufVaga = String(centro.uf || '').toUpperCase();
+          const grupos = [[], [], []];
+          for (const item of todos) {
+            const cep8 = normalizarCep(item.cep);
+            let medido = false;
+            if (cep8) {
+              const c = cacheBusca.get(cep8) || null;
+              if (c) {
+                medido = true;
+                const d = distanciaKm(centro, c);
+                if (semLimite || d <= raioKm) grupos[0].push({ ...item, lat: c.lat, lng: c.lng, distanciaKm: Math.round(d * 10) / 10 });
+                else cont.foraDoRaio++;
+              }
+            }
+            if (medido) continue;
+            const naoLocalizado = Boolean(cep8);
+            if (cidadeVagaChave && textoChave(item.cidade || '') === cidadeVagaChave) {
+              grupos[1].push({ ...item, viaFallback: 'cidade', cepNaoLocalizado: naoLocalizado });
+            } else if (ufVaga && String(item.uf || '').toUpperCase() === ufVaga) {
+              grupos[2].push({ ...item, viaFallback: 'estado', cepNaoLocalizado: naoLocalizado });
+            } else cont.foraLocalizacao++;
+          }
+          grupos[0].sort((a, b) => (a.distanciaKm - b.distanciaKm) || (b.tsOrd - a.tsOrd));
+          grupos[1].sort((a, b) => b.tsOrd - a.tsOrd);
+          grupos[2].sort((a, b) => b.tsOrd - a.tsOrd);
+          const ordenados = [...grupos[0], ...grupos[1], ...grupos[2]];
+          if (!cont.limiteAtingido) totalFiltrado = ordenados.length;
+          temMais = ordenados.length > fim;
+          itensPagina = ordenados.slice(inicio, fim);
+        }
+        const totalPaginas = totalFiltrado !== null ? Math.max(1, Math.ceil(totalFiltrado / porPagina)) : null;
+        return send(200, {
+          ok: true, avancada: true,
+          filtros: {
+            cargo: String(F.cargo || '').trim(), area: String(F.area || '').trim(),
+            nome: String(F.nome || '').trim(), celular: celFiltro, codigo: codBruto,
+            uf: ufFiltro, cidade: String(F.cidade || '').trim(), status: statusFiltro,
+            validacao: validFiltro, de: deFiltro, ate: ateFiltro,
+          },
+          cepVaga: cepVaga ? formatarCep(cepVaga) : '', raioKm, semLimite, semCep: !centro,
+          vagaCidade: centro ? (centro.cidade || '') : '', vagaUf: centro ? (centro.uf || '') : '',
+          itens: itensPagina, totalFiltrado, temMais, pagina, totalPaginas,
+          contadores: cont,
+        });
+      }
       case 'buscarParaLote': {
         // ETAPA 71 — SELEÇÃO DO CONVITE EM LOTE (ordem do Augusto em
         // 27 dez 2026, ~11:56): os 3 critérios JUNTOS — (a) cargo/
@@ -4721,6 +5165,8 @@ module.exports = async (req, res) => {
           // calcula (e grava na meta) na 1ª vez; depois vem da meta.
           const scImpConsulta = await obterScoreImportado(impMetaConsulta, { calcular: true });
           if (scImpConsulta) importadoConsulta.scoreCandidato = scImpConsulta;
+          // ETAPA 87: bloco de área do cartão do importado.
+          importadoConsulta.areaInfo = montarAreaInfo(importadoConsulta.areaInteresse || importadoConsulta.areaVaga || '', scImpConsulta);
           const stImp = await loadState();
           importadoConsulta.myFoldersImp = FOLDERS.filter((f) => (stImp.folders[f] || []).includes(importadoConsulta.codigo));
         }
@@ -4811,6 +5257,10 @@ module.exports = async (req, res) => {
             caminho: caminhoDoParticipante(p, cvMeta),
             // ETAPA 85: selo de reenvio no cartão (já tinha currículo).
             reenvio: reenvioDaMeta(cvMeta),
+            // ETAPA 87: participação por atividade (Desafio das
+            // Profissões × Simulação de Entrevista) resumida do
+            // histórico real do código — os selos de cor do cartão.
+            atividades: resumirAtividades(await kvGetJson(`panel:participations:${codigo}`, [])),
           },
           // Opt-in de avisos do participante (botão 🔔 da Área/tela
           // final): o recrutador VÊ no cartão quem ativou.
@@ -4820,6 +5270,10 @@ module.exports = async (req, res) => {
           // SCORE DO CANDIDATO (Missão 2): a bolinha do cartão lê
           // daqui. INTERNO do painel — nunca vai pra Área.
           scoreCandidato,
+          // ETAPA 87: bloco de área do cartão (pretendida ×
+          // experiência real × empresas com período × desencontro).
+          // INTERNO do painel, como o score.
+          areaInfo: montarAreaInfo(p.area, scoreCandidato),
           // Item 14: importado com a mesma sequência de dígitos da
           // consulta (ou null) — a tela mostra os dois cartões.
           curriculoImportado: importadoConsulta,
@@ -5013,6 +5467,8 @@ module.exports = async (req, res) => {
         // calcula (e grava na meta) na 1ª vez; depois vem da meta.
         const scImpCartao = await obterScoreImportado(metaImp, { calcular: true });
         if (scImpCartao) resumoImp.scoreCandidato = scImpCartao;
+        // ETAPA 87: bloco de área do cartão do importado.
+        resumoImp.areaInfo = montarAreaInfo(resumoImp.areaInteresse || resumoImp.areaVaga || '', scImpCartao);
         const st = await loadState();
         resumoImp.myFoldersImp = FOLDERS.filter((f) => (st.folders[f] || []).includes(resumoImp.codigo));
         // Item 25: abrir o cartão do importado também cruza com a
