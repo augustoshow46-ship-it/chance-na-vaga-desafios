@@ -121,26 +121,22 @@ ok(html.includes('id="v4Ajuda" hidden'), 'A6 a área da Ajuda nasce fechada');
 ok(contar(html, 'id="alertaBox"') === 1 && contar(html, 'id="cardOutrosCaminhos"') === 1 && contar(html, 'id="foldSobre"') === 1,
   'A7 nenhum bloco geral foi duplicado nem perdido');
 
-// Etapa 57 (26 dez 2026, Radar diário): o Radar passou de 8 para 11
-// vagas (entraram Jandira, Taboão da Serra e Guarulhos; CATE e Guarda
-// desceram dos destaques para a lista, sem sair). Contagens e links
-// novos enumerados abaixo.
-ok(contar(html, 'class="od-btn-detalhes"') === 11, 'R1 onze botões "Ver detalhes" (um por vaga)', String(contar(html, 'class="od-btn-detalhes"')));
-for (const det of ['od-det-cate', 'od-det-guarda', 'od-det-suzano', 'od-det-coren', 'od-det-osasco', 'od-det-polpenal', 'od-det-defam', 'od-det-defpb', 'od-det-jandira', 'od-det-taboao', 'od-det-guarulhos']) {
+// Etapa 57 (26 dez 2026, Radar diário) criou este bloco R; a BLITZ
+// de 30 dez 2026 trocou o conteúdo do dia: saiu o acúmulo de 11
+// vagas (incl. o Cate com seleção de 28-29/12 já encerrada) e
+// entraram as 3 do Alerta de Oportunidades de 30/12 — Cate +1.200
+// (último dia), PM-SP Aluno-Soldado 2.000 e Ypê 562 — com a data
+// escrita no cartão. Contagens e links do dia enumerados abaixo.
+ok(contar(html, 'class="od-btn-detalhes"') === 3, 'R1 três botões "Ver detalhes" (um por vaga)', String(contar(html, 'class="od-btn-detalhes"')));
+for (const det of ['od-det-cate', 'od-det-pmsp', 'od-det-ype']) {
   ok(html.includes(`<div class="od-detalhe" id="${det}" hidden>`), `R2 detalhe expansível presente e fechado: ${det}`);
 }
-ok(contar(html, 'class="od-chips"') === 11, 'R3 onze listas de chips (resumo de cada vaga)');
+ok(contar(html, 'class="od-chips"') === 3, 'R3 três listas de chips (resumo de cada vaga)');
+ok(html.includes('Oportunidades do Dia — quarta-feira, 30 de dezembro de 2026'), 'R3b cartão do Radar com a DATA ESCRITA do dia');
 for (const [href, vezes] of [
-  ['https://www.vunesp.com.br/PJAN2601', 1],
-  ['https://www.avancasp.org.br', 1],
-  ['https://www.ibamsp-concursos.org.br/informacoes/219/', 1],
-  ['https://www.prefeitura.sp.gov.br/w/cate-oferece-mais-de-1.000-vagas-de-emprego-na-capital-durante-a-semana-do-natal', 1],
-  ['https://www.vunesp.com.br/PCAM2602', 1],
-  ['https://suzanomaisemprego.com.br', 1],
-  ['https://quadrix.org.br/informacoes/3075/', 1],
-  ['https://www.vunesp.com.br/PMOS2605', 1],
-  ['https://www.cebraspe.org.br/concursos/SEAP_PE_26', 1],
-  ['https://www.concursosfcc.com.br', 2],
+  ['https://www.cate.prefeitura.sp.gov.br', 1],
+  ['https://www.vunesp.com.br', 1],
+  ['https://www.carreirasype.gupy.io', 1],
 ]) {
   ok(contar(html, href) === vezes, `R4 link oficial intacto (${vezes}x): ${href}`, String(contar(html, href)));
 }
@@ -224,10 +220,12 @@ const visiveis = (page) => page.evaluate(() =>
     [...document.querySelectorAll('#v2-c-radar .od-detalhe')].filter((d) => !d.hidden).length);
   ok(det2 === 1, 'N12 trocar de cartão e voltar NÃO fecha o detalhe já expandido');
 
-  // filtro do Radar
+  // filtro do Radar (BLITZ 30/12: o termo acompanha o conteúdo do
+  // dia — "amparo" só existe na vaga da Ypê, que mora na listagem
+  // recolhível, como a enfermagem do Coren morava antes)
   await page.evaluate(() => {
     const inp = document.getElementById('v3RadarFiltro');
-    inp.value = 'enfermagem';
+    inp.value = 'amparo';
     inp.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await esperar(250);
@@ -235,13 +233,13 @@ const visiveis = (page) => page.evaluate(() =>
     const arts = [...document.querySelectorAll('#oportunidadesHoje article.od-vaga')];
     const vis = arts.filter((a) => a.style.display !== 'none');
     return {
-      visTexto: vis.map((a) => a.textContent.slice(0, 30)),
+      visTexto: vis.map((a) => a.textContent),
       msgEscondida: document.getElementById('v3RadarMsg').hidden,
       maisAberto: document.getElementById('v3RadarMais').open,
     };
   });
-  ok(filtro1.visTexto.length >= 1 && filtro1.visTexto.some((t) => /COREN|ENFERMAGEM/i.test(t)) && filtro1.msgEscondida && filtro1.maisAberto,
-    'N13 filtro do Radar acha a vaga de enfermagem (e abre a listagem recolhível)', JSON.stringify(filtro1));
+  ok(filtro1.visTexto.length >= 1 && filtro1.visTexto.some((t) => /YPÊ|AMPARO/i.test(t)) && filtro1.msgEscondida && filtro1.maisAberto,
+    'N13 filtro do Radar acha a vaga da Ypê (e abre a listagem recolhível)', JSON.stringify({ n: filtro1.visTexto.length, msgEscondida: filtro1.msgEscondida, maisAberto: filtro1.maisAberto }));
   await page.evaluate(() => {
     const inp = document.getElementById('v3RadarFiltro');
     inp.value = 'zzzz-nada';
@@ -405,7 +403,7 @@ const visiveis = (page) => page.evaluate(() =>
   await esperar(250);
   const toque = await page.evaluate(() => document.getElementById('v3VagaCargo').getBoundingClientRect().height);
   ok(toque >= 44, 'N31 campos da busca de vagas com toque ≥44px', String(toque));
-  await page.type('#v3VagaCargo', 'enfermagem');
+  await page.type('#v3VagaCargo', 'soldado');
   await page.click('#v3BuscaVagas button[type="submit"]');
   await esperar(400);
   const buscaVagas = await page.evaluate(() => {
@@ -413,11 +411,11 @@ const visiveis = (page) => page.evaluate(() =>
     const vis = arts.filter((a) => a.style.display !== 'none');
     return {
       soRadar: [...document.querySelectorAll('.v2-conteudo')].filter((d) => !d.hidden).map((d) => d.id),
-      visEnfermagem: vis.some((a) => /COREN|ENFERMAGEM/i.test(a.textContent)),
+      visSoldado: vis.some((a) => /SOLDADO|POLÍCIA MILITAR/i.test(a.textContent)),
       escondeuOutras: vis.length < arts.length,
     };
   });
-  ok(JSON.stringify(buscaVagas.soRadar) === '["v2-c-radar"]' && buscaVagas.visEnfermagem && buscaVagas.escondeuOutras,
+  ok(JSON.stringify(buscaVagas.soRadar) === '["v2-c-radar"]' && buscaVagas.visSoldado && buscaVagas.escondeuOutras,
     'N32 a busca do cartão Vagas abre o Radar já filtrado', JSON.stringify(buscaVagas));
   ok(errors.length === 0, 'N33 zero erros de JS a 390px', errors.join(' | '));
   await page.close();
