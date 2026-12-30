@@ -31,8 +31,8 @@ const aqui = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.join(aqui, '..');
 const html = fs.readFileSync(path.join(RAIZ, 'painel', 'index.html'), 'utf8');
 const versaoJson = JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8'));
-check('E1: versão 84.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '84.0'") && versaoJson.versao === '84.0');
+check('E1: versão 85.1 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '85.1'") && versaoJson.versao === '85.1');
 check('E2: selo de reenvio na tela (tag reenvio + texto do alerta)',
   html.includes('tag reenvio') && html.includes('já tinha currículo — enviou de novo') && html.includes('Já tinha currículo com a gente'));
 
