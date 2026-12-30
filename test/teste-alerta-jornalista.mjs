@@ -3,7 +3,7 @@
 //  1) o envio NÃO sai sem nome completo e sem ÁREA — nos dois
 //     destinos (a prova de servidor mora no teste-fluxo-novo-envio,
 //     seções 6/7/7b; aqui ficam as travas de PÁGINA);
-//  2) área em TEXTO LIVRE: os dois seletores têm o botão "usar o que
+//  2) área em TEXTO LIVRE: o seletor tem o botão "usar o que
 //     eu digitei" — fora da lista também vale;
 //  3) a lista de áreas é RICA (685) e cobre o que eles nomearam
 //     (aeronáutica, telemarketing, engenharia, garçom/gastronomia…);
@@ -32,15 +32,15 @@ function check(nome, cond, extra = '') {
 }
 
 // 1+2) seletores e área livre
-check('página do envio: a VAGA ganhou seletor de área próprio (busca + lista)',
-  participante.includes('id="env-area-vaga-busca"') && participante.includes('id="env-area-vaga"'));
-check('página do envio: botão de ÁREA LIVRE nos dois seletores (banco e vaga)',
-  participante.includes('id="env-area-livre"') && participante.includes('id="env-area-vaga-livre"'));
-check('página do envio: montarSeletorArea liga os dois seletores com área livre',
+check('página do envio: seletor de área ÚNICO (ENVIO EXPRESS, 29 dez — o da vaga foi fundido no único)',
+  participante.includes('id="env-area-busca"') && participante.includes('id="env-area"') && !participante.includes('id="env-area-vaga"'));
+check('página do envio: botão de ÁREA LIVRE no seletor único',
+  participante.includes('id="env-area-livre"') && !participante.includes('id="env-area-vaga-livre"'));
+check('página do envio: montarSeletorArea liga o seletor único com área livre',
   participante.includes("montarSeletorArea('env-area-busca', 'env-area', 'env-area-livre'") &&
-  participante.includes("montarSeletorArea('env-area-vaga-busca', 'env-area-vaga', 'env-area-vaga-livre'"));
+  !participante.includes("montarSeletorArea('env-area-vaga-busca'"));
 check('página do envio: concluir viaja com a área da vaga (destinos.vaga.area)',
-  participante.includes('destinos.vaga = { texto, origem:') && participante.includes('area: areaVaga'));
+  participante.includes('destinos.vaga = { texto, origem:') && participante.includes('area: areaUnica')); // ENVIO EXPRESS: a área única viaja nos dois destinos
 check('página do envio: mensagens das travas ("Falta escolher a sua área" / "nome completo, igual ao do currículo")',
   participante.includes('Falta escolher a sua área') && participante.includes('Precisamos do seu nome completo, igual ao do currículo'));
 check('servidor: mensagens das travas idem (área da vaga + nome completo)',
