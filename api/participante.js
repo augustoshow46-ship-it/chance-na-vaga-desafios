@@ -1817,6 +1817,31 @@ module.exports = async (req, res) => {
         return send(400, { error: 'Precisamos do seu nome completo, igual ao do currículo — com nome e sobrenome — para concluir o envio.' });
       }
 
+      // BLOQUEIO DE MENOR DE 18 (ETAPA 84 — Augusto, 29 dez 2026,
+      // 20:37): "na hora que vai se inscrever para a vaga também.
+      // Se é menor, não é para aceitar. A vaga não tem
+      // disponibilidade para menores." A data de nascimento lida
+      // do currículo ESTAGIADO decide AQUI, antes de qualquer
+      // gravação: menoridade COMPROVADA → o envio NÃO nasce (sem
+      // registro, sem Código Único, sem SMS e sem consumir os
+      // tokens do Desafio) e o anexo temporário é apagado. É a
+      // ÚNICA recusa nova do fluxo — todo o resto segue o "recebe
+      // tudo, alerta depois" da Central Digital. FRONTEIRA (só o
+      // ano de quem faz 18 neste ano civil, sem mês/dia): NÃO
+      // prova menoridade — o envio conclui e o registro nasce com
+      // o alerta âmbar de idade (p.alertaIdade, montado logo
+      // abaixo, junto da divergência de nome). Sem data nenhuma
+      // no currículo: fluxo normal, sem alerta.
+      const idadeCv = curriculo.avaliarIdadeDoArquivo(staged.buffer, staged.meta.tipo);
+      if (idadeCv.decisao === 'menor') {
+        try { await apagarEstagiado(stagedToken); } catch { /* a resposta não muda */ }
+        return send(403, {
+          error: 'Obrigado por querer participar! As vagas e o Banco de Oportunidades são para maiores de 18 anos. Pela data de nascimento do seu currículo, você ainda não tem 18 anos — por isso, este cadastro não pôde ser concluído. Quando você completar 18 anos, volte aqui: vai ser muito bem-vindo(a)!',
+          menorDeIdade: true,
+        });
+      }
+      const alertaIdadeFronteira = idadeCv.decisao === 'fronteira' ? idadeCv : null;
+
       // Participação existente DESTE celular: SÓ pelo índice por
       // celular (panel:bycel) — CORREÇÃO DE CAPACIDADE (28 dez 2026,
       // auditoria do anúncio): a VARREDURA do índice geral que morava
@@ -2006,6 +2031,15 @@ module.exports = async (req, res) => {
         p.nomeDivergente = true;
         p.nomeCurriculo = nomeCvDiv;
       } else if (p.nomeDivergente) { delete p.nomeDivergente; delete p.nomeCurriculo; }
+      // ALERTA DE IDADE — FRONTEIRA (ETAPA 84): nascimento só com
+      // o ano de quem faz 18 neste ano civil (sem mês/dia) não
+      // prova menoridade nem maioridade: o envio concluiu e o
+      // painel marca o cartão em âmbar ("verificar idade"). Um
+      // envio novo com data completa limpa o alerta sozinho.
+      if (alertaIdadeFronteira) {
+        p.alertaIdade = true;
+        p.alertaIdadeMotivo = alertaIdadeFronteira.motivo || 'verificar idade — nascimento só com o ano';
+      } else if (p.alertaIdade) { delete p.alertaIdade; delete p.alertaIdadeMotivo; }
       await kvSetJson(`panel:participant:${codigo}`, p);
       await kvCmd(['SADD', 'panel:participants:index', codigo]);
       await kvCmd(['SET', `panel:bycel:${celSessao}`, codigo]);
