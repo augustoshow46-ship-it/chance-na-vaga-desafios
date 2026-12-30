@@ -149,13 +149,15 @@ async function estagiar(nomeArquivo, buf) {
 }
 
 // ---------- 1) PRIMEIRO ENVIO SEM SMS nenhum ----------
-// A conferência JÁ NO ENVIO (correção das 08:36): se o número de
-// dentro do currículo é OUTRO (leitura certa), o concluir barra com
-// 409 e nada nasce — a pessoa corrige ali mesmo, no envio.
+// ETAPA 40 (23 dez 2026, ordem do Augusto): a conferência de celular
+// NÃO mora mais no envio — número diferente do que está no CV NÃO
+// barra (nem 409, nem pendente: telefone NÃO é dado pessoal em
+// excesso). O envio conclui normalmente e a divergência é tratada
+// na VOLTA (o bloco 3 cobre o caminho pela Área).
 const staged409 = await estagiar('cv.pdf', pdfFake(TEXTO_CV_NUMERO_ANTIGO));
 r = await area('concluirEnvio', { stagedToken: staged409, celular: CEL_A, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn', area: 'Vendas' } } });
-check('conferência no ENVIO: número diferente do CV → 409 e não conclui',
-  r.status === 409 && r.data.divergenciaCelular === true, JSON.stringify(r.data));
+check('ETAPA 40: número diferente do CV no envio → conclui 200 (sem 409, sem pendente)',
+  r.status === 200 && /^\d+$/.test(String(r.data.codigo || '')) && !r.data.divergenciaCelular && !r.data.pendente, JSON.stringify(r.data));
 const stagedA = await estagiar('cv.pdf', pdfFake(TEXTO_CV_CORRIGIDO));
 r = await area('concluirEnvio', { stagedToken: stagedA, celular: CEL_A, nome: 'Juliana Amostra Teste', destinos: { vaga: { texto: 'Vendedora', origem: 'LinkedIn', area: 'Vendas' } } });
 check('envio SEM sessão conclui (200) só com o celular digitado',
@@ -197,9 +199,9 @@ check('painel: selo caiu (celularValidado=true) após o acompanhar',
   r.status === 200 && r.data.participant.celularValidado === true, JSON.stringify(r.data.participant || {}));
 // A divergência descoberta NA VOLTA: a pessoa manda pela Área um
 // currículo antigo (com o número velho dentro) — a conferência roda
-// no consultar e vira o alerta calmo. (No envio novo, a conferência
-// barra antes, com o 409 acima; este caminho cobre reenvios pela
-// Área e o que entrou por fora.)
+// no consultar e vira o alerta calmo. (Desde a Etapa 40, o envio
+// novo também não barra por telefone: a divergência mora na volta,
+// neste caminho e no conferirAntesDoCodigo.)
 r = await area('enviarCurriculo', { token: tokA, codigo: codigoA, caminho: 'vaga', vagaTexto: 'Vendedora', nomeArquivo: 'cv-antigo.pdf', arquivoBase64: b64(pdfFake(TEXTO_CV_NUMERO_ANTIGO)) });
 check('reenvio do currículo ANTIGO pela Área → 200 com o alerta recalculado (divergente)',
   r.status === 200 && Boolean(r.data.alertaCelular) && r.data.alertaCelular.divergente === true, JSON.stringify(r.data));
