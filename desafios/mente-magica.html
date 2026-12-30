@@ -613,7 +613,7 @@
       var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       /* Contadores anônimos (sem dados do visitante): visitas e truques concluídos, com a origem do link. */
-      function anmPing(url){ try{ fetch(url, {mode:'no-cors', keepalive:true}); }catch(e){} }
+      function anmPing(url){ try{ var p = fetch(url, {mode:'no-cors', keepalive:true}); if (p && p.catch) p.catch(function(){}); }catch(e){} }
       var ANM_ORIGEM = (function(){ try { var o = new URLSearchParams(window.location.search).get('origem') || 'direto'; o = ('' + o).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20); return o || 'direto'; } catch (e) { return 'direto'; } })();
       anmPing('https://abacus.jasoncameron.dev/hit/anm-desafios-la/mente-visitas');
       anmPing('https://abacus.jasoncameron.dev/hit/anm-desafios-la/mente-visitas-' + ANM_ORIGEM);
