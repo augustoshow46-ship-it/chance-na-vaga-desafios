@@ -16,7 +16,8 @@
 //   6. O script do botão trata beforeinstallprompt, appinstalled e o
 //      modo standalone (botão some quando já instalado).
 //   7. No navegador (390px): o botão aparece na tela inicial; sem
-//      prompt nativo, o toque abre a Ajuda com o bloquinho visível.
+//      prompt nativo, o toque abre a TELINHA (modal) do Instalar
+//      (Etapa 85 — antes abria a Ajuda; a Ajuda virou último recurso).
 // Rode: node test/teste-icone-app.mjs
 import puppeteer from '/home/hatch/workspace/tools/browser-shots/node_modules/puppeteer/lib/puppeteer/puppeteer.js';
 import fs from 'node:fs';
@@ -112,7 +113,9 @@ const js = html.slice(html.indexOf('<script id="icone-app-js">'), html.indexOf('
 ok(js.includes('beforeinstallprompt'), 'I34: script escuta beforeinstallprompt');
 ok(js.includes('appinstalled'), 'I35: script trata appinstalled');
 ok(js.includes('display-mode: standalone'), 'I36: script some com o botão em modo standalone');
-ok(js.includes("getElementById('v4BtnAjuda')") && js.includes("getElementById('cardInstalarApp')"), 'I37: sem prompt, o toque abre a Ajuda no bloquinho');
+ok(js.includes("getElementById('v4BtnAjuda')") && js.includes("getElementById('cardInstalarApp')"), 'I37: último recurso preservado (se até o modal falhar, abre a Ajuda no bloquinho)');
+ok(js.includes("modalInstalarApp") && js.includes('iam-ios') && js.includes('Adicionar à Tela de Início'), 'I37b-E85: sem prompt, o toque abre a TELINHA (modal) do Instalar — caminho principal da Etapa 85');
+ok(html.includes('<style id="instalar-modal-css">') && html.includes('.iam-fundo'), 'I37c-E85: CSS próprio da telinha do Instalar');
 
 // ---------- 7) navegador: botão visível e fallback ----------
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -133,11 +136,17 @@ try {
   await page.click('#btnInstalarApp');
   await esperar(600);
   const fallback = await page.evaluate(() => {
-    const ajuda = document.getElementById('v4Ajuda');
-    const blocoEl = document.getElementById('cardInstalarApp');
-    return { ajudaAberta: !!ajuda && !ajuda.hidden, blocoExiste: !!blocoEl };
+    const m = document.getElementById('modalInstalarApp');
+    return { modalAberto: !!m && !m.hidden && m.getBoundingClientRect().height > 0,
+             temPassos: !!m && (m.textContent.includes('Adicionar à Tela de Início') || m.textContent.includes('Instalar aplicativo')) };
   });
-  ok(fallback.ajudaAberta && fallback.blocoExiste, 'I39: toque sem prompt nativo abre a Ajuda com o bloquinho');
+  ok(fallback.modalAberto && fallback.temPassos, 'I39-E85: toque sem prompt nativo abre a TELINHA do Instalar (modal visível, com o passo a passo)');
+  await page.evaluate(() => {
+    const m = document.getElementById('modalInstalarApp');
+    const b = m && m.querySelector('.iam-entendi');
+    if (b) b.click();
+  });
+  await esperar(300);
   const semRolagem = await page.evaluate(() => document.documentElement.scrollWidth <= 390 + 1);
   ok(semRolagem, 'I40: página sem rolagem lateral em 390px');
 
@@ -167,18 +176,12 @@ try {
   await page.click('#btnInstalarApp');
   await esperar(1200);
   const visivelComJanela = await page.evaluate(() => {
-    const el = document.getElementById('cardInstalarApp');
-    if (!el) return false;
-    let no = el;
-    while (no && no !== document.body) {
-      if (no.hidden) return false;
-      const cs = getComputedStyle(no);
-      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
-      no = no.parentElement;
-    }
-    return el.getBoundingClientRect().height > 0;
+    const m = document.getElementById('modalInstalarApp');
+    if (!m || m.hidden) return false;
+    const cs = getComputedStyle(m);
+    return cs.display !== 'none' && m.getBoundingClientRect().height > 0;
   });
-  ok(visivelComJanela, 'I42: com a janela aberta, o toque no Instalar mostra o bloquinho (defeito de 29 dez corrigido)');
+  ok(visivelComJanela, 'I42-E85: com a janela aberta, o toque no Instalar abre a TELINHA por cima de tudo (defeito de 29 dez corrigido de vez)');
 } finally {
   await browser.close();
 }
