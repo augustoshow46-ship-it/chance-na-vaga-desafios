@@ -19,6 +19,11 @@
 // e animada (setaDesce), posicionados DEPOIS da faixa de envio ou no fim
 // da página. Na participante, a mesma régua onde coube: a nota do Passo 1
 // e o parágrafo do convite-com viraram colchetes fechados de verdade.
+// ENVIO EXPRESS (29 dez 2026, ordem do Augusto): a tela de envio virou
+// formulário ÚNICO — o convite do Desafio SAIU do caminho (virou cartão
+// PÓS-envio, com a frase das 6 participações) e os textões de dicas
+// viraram a linha curta do "recepciona do jeito que estiver". As
+// checagens A3–A7/A15–A17 guardam ESSE arranjo novo.
 // Rode: node test/teste-enxugar.mjs
 import puppeteer from '/home/hatch/workspace/tools/browser-shots/node_modules/puppeteer/lib/puppeteer/puppeteer.js';
 import fs from 'node:fs';
@@ -57,8 +62,9 @@ async function novaPagina(url) {
     return {
       semBotaoTopo: !document.querySelector('.btn-topo-andamento'),
       semBotaoAndamentoCartao: !document.querySelector('#cardInicio a.btn.andamento'),
-      passos: document.querySelectorAll('nav.jornada a.passo').length,
-      faixaPequeno: txt(document.querySelector('.faixa-curriculo .faixa-txt small')),
+      semJornada: !document.querySelector('nav.jornada'),
+      semFaixa: !document.querySelector('.faixa-curriculo'),
+      semFlutuante: !document.getElementById('btnStickyStart'),
       hintMain: txt(document.querySelector('#escolhaEnvioMain .hint:last-of-type')),
       hintSim: txt(document.querySelector('#escolhaEnvioSim .hint:last-of-type')),
       beneficiosFechado: (() => { const f = document.getElementById('foldBeneficios'); return !!f && f.classList.contains('hidden'); })(),
@@ -66,11 +72,12 @@ async function novaPagina(url) {
       avisoCurto: txt(document.querySelector('.aviso-registro')).length,
       destaqueTopo: txt(document.querySelector('.hero')),
       simDestaque: txt(document.querySelector('#cardInicio .sim-destaque')),
-      passo2rotulo: txt(document.querySelector('nav.jornada a.passo.p2 .passo-txt')),
+      rotuloAcompanhar: txt(document.querySelector('#v2-c-candidaturas a.v2-btn-acao')),
+      ordemV3: (() => { const exp = document.getElementById('v2Expansao'); const depois = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)); return depois(exp, document.getElementById('alertaBox')) && document.getElementById('v2-c-como-funciona').contains(document.getElementById('foldComoFunciona')) && document.getElementById('v2-c-profissoes').contains(document.getElementById('foldFuturo')); })(),
       foldHeroFechado: (() => { const f = document.getElementById('foldComoFunciona'); return !!f && f.classList.contains('hidden'); })(),
       foldHeroTxt: txt(document.getElementById('foldComoFunciona')),
       heroLimpo: (() => { const h = txt(document.querySelector('.hero')); return !h.includes('Empresas parceiras') && !h.includes('Só quer treinar') && !h.includes('gestora de indicação'); })(),
-      ordemPosFaixa: (() => { const fx = document.querySelector('.faixa-curriculo'); const depois = (el) => !!(fx && el && (fx.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)); return depois(document.getElementById('foldComoFunciona')) && depois(document.getElementById('foldFuturo')) && depois(document.getElementById('alertaBox')); })(),
+      ordemPosFaixa: (() => { const fx = document.querySelector('.faixa-curriculo'); const depois = (el) => !!(fx && el && (fx.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)); return depois(document.getElementById('foldComoFunciona')) && depois(document.getElementById('foldFuturo')) && depois(document.getElementById('alertaBox')); })(), // (legado — a régua vigente é a ordemV3, da Etapa 51)
       particFechado: (() => { const f = document.getElementById('foldPartic'); return !!f && f.classList.contains('hidden') && txt(f).includes('ganha 6 participações'); })(),
       dicaForaDoCartao: !document.querySelector('#cardInicio > p.hint'),
       outrosFechado: (() => { const f = document.getElementById('foldOutros'); return !!f && f.classList.contains('hidden') && txt(f).includes('SERVIÇO PAGO'); })(),
@@ -80,9 +87,9 @@ async function novaPagina(url) {
   });
   ok(info.semBotaoTopo, 'P1 botão gigante "Acompanhe seu andamento" saiu (ação vive no atalho 2)');
   ok(info.semBotaoAndamentoCartao, 'P2 botão "Já participei — acompanhar" saiu do cartão do desafio');
-  ok(info.passos === 4, 'P3 faixa de atalhos segue com exatamente 4 passos', String(info.passos));
-  ok(!info.faixaPequeno.includes('confirma seu celular') && info.faixaPequeno.includes('Código Único'),
-    'P4 faixa do currículo curta e no fluxo novo (sem SMS no envio)', info.faixaPequeno);
+  ok(info.semJornada && info.semFlutuante, 'P3 ETAPA 51 (25 dez, ordem do Augusto): a faixa de atalhos repetida e o botão flutuante SAÍRAM — as ações vivem nos 8 cartões do painel');
+  ok(info.semFaixa,
+    'P4 ETAPA 51: a faixa de envio duplicada saiu — o envio vive no botão verde do topo (e o Código Único nasce na hora do envio, na tela de envio)');
   ok(!info.hintMain.includes('confirma seu celular com o código') && info.hintMain.includes('nasce na hora do envio'),
     'P5 dica do envio (resultado) curta e corrigida', info.hintMain);
   ok(!info.hintSim.includes('confirma seu celular com o código') && info.hintSim.includes('nasce na hora do envio'),
@@ -120,12 +127,12 @@ async function novaPagina(url) {
     'P11 AJUSTE FINAL 22 dez: destaque do topo = enviar o currículo + acompanhar o andamento no celular, sem custo, Banco e mercado', info.destaqueTopo.slice(0, 160));
   ok(info.foldHeroFechado && info.foldHeroTxt.includes('Empresas parceiras de todo o país poderão ver o seu perfil e entrar em contato') && info.foldHeroTxt.includes('gestora de indicação e recomendação profissional') && info.heroLimpo,
     'P12 TELA ÚNICA 22 dez: motivação + institucional FECHADOS no colchete "Como funciona" (fora da cara do topo)');
-  ok(info.ordemPosFaixa, 'P15 TELA ÚNICA: colchetes do topo, do futuro e do ALERTA moram DEPOIS da faixa de envio');
+  ok(info.ordemV3, 'P15 ETAPA 51: colchetes redistribuídos pros cartões certos (Como funciona e Profissões) e o ALERTA logo depois da expansão do painel');
   ok(info.particFechado && info.dicaForaDoCartao, 'P16 TELA ÚNICA: dica das 6 participações FECHADA no colchete do cartão (nada aberto competindo com o Começar)');
   ok(info.outrosFechado && info.sobreFechado, 'P17 TELA ÚNICA: "Outros caminhos" e o rodapé institucional nascem FECHADOS nos colchetes');
   ok(info.setaAnimada, 'P18 TELA ÚNICA: setinha dos colchetes visível e animada (setaDesce)');
-  ok(info.passo2rotulo === 'Acompanhar minha candidatura',
-    'P13 AJUSTE FINAL 22 dez: atalho 2 renomeado para "Acompanhar minha candidatura"', info.passo2rotulo);
+  ok(info.rotuloAcompanhar === 'Acompanhar minha candidatura',
+    'P13 AJUSTE FINAL 22 dez + ETAPA 51: o atalho "Acompanhar minha candidatura" vive no cartão Minhas candidaturas do painel', info.rotuloAcompanhar);
   ok(info.simDestaque.includes('Simulação de entrevista') && info.simDestaque.includes('gera pontuação'),
     'P14 AJUSTE FINAL 22 dez: cartão do desafio abre com o destaque "Simulação de entrevista — treino de conhecimento que gera pontuação"', info.simDestaque);
   await page.close();
@@ -140,53 +147,29 @@ async function novaPagina(url) {
     return {
       semColcheteAvisos: !document.getElementById('abre-avisos') && !document.getElementById('bloco-avisos') && !document.getElementById('avisos'),
       botoesNotif: !!document.getElementById('btn-notif-enviado') && !!document.getElementById('btn-notif-area'),
-      beneficiosFechado: (() => { const f = document.getElementById('bloco-convite-beneficios'); return !!f && f.classList.contains('escondido'); })(),
-      beneficiosItens: document.querySelectorAll('#bloco-convite-beneficios li').length,
-      dicaForaDoColchete: (() => {
-        const f = document.getElementById('bloco-convite-beneficios');
-        const tudo = txt(sem);
-        return tudo.includes('Nossa dica: faça seu teste') && !(f && txt(f).includes('Nossa dica'));
-      })(),
-      presenteForaDoColchete: txt(sem).includes('6 participações neste envio') && txt(sem).includes('2 no Fácil, 2 no Médio e 2 no Desafiador'),
+      semConvitePreEnvio: !document.getElementById('env-convite-com') && !document.getElementById('env-convite-sem'),
+      posDesafio: (() => { const c = document.getElementById('env-pos-desafio'); const t = txt(c); return !!c && t.includes('6 participações neste envio') && t.includes('2 no Fácil, 2 no Médio e 2 no Desafiador'); })(),
+      posDesafioBotao: (() => { const c = document.getElementById('env-pos-desafio'); return !!c && !!c.querySelector('a[href="/desafios/profissoes.html"]'); })(),
+      semTextoesDoEnvio: !document.getElementById('bloco-dicas-curriculo') && !document.getElementById('bloco-partic-convite') && !document.getElementById('bloco-convite-beneficios'),
+      linhaRecepciona: txt(document.getElementById('env-express')).includes('vai ser recepcionado do jeito que estiver'),
       semBlocoRepetidoPasso3: !txt(document.getElementById('passo-3')).includes('Quer enviar o seu currículo por aqui'),
       cartaoCurriculoExiste: !!document.getElementById('cartao-curriculo'),
-      dicasFechado: (() => { const f = document.getElementById('bloco-dicas-curriculo'); return !!f && f.classList.contains('escondido') && txt(f).includes('sem CPF, RG ou dados de banco'); })(),
-      particConviteFechado: (() => { const f = document.getElementById('bloco-partic-convite'); return !!f && f.classList.contains('escondido') && txt(f).includes('6 participações neste envio'); })(),
     };
   });
   ok(info.semColcheteAvisos, 'A1 colchete antigo de avisos saiu (a preferência vive só no botão 🔔)');
   ok(info.botoesNotif, 'A2 botões 🔔 seguem nas duas telas (enviado e área)');
-  ok(info.beneficiosFechado && info.beneficiosItens === 4,
-    'A3 benefícios do convite nascem FECHADOS no colchete (4 itens dentro)', JSON.stringify(info));
-  ok(info.dicaForaDoColchete, 'A4 caixa-dica dele segue VISÍVEL, fora do colchete');
-  ok(info.presenteForaDoColchete, 'A5 caixa das 6 participações (2 por nível) segue VISÍVEL, fora do colchete');
+  ok(info.semConvitePreEnvio,
+    'A3 ENVIO EXPRESS (29 dez): o convite do Desafio SAIU do caminho do envio (nada de convite antes de enviar)', JSON.stringify(info));
+  ok(info.posDesafio, 'A4 ENVIO EXPRESS: a frase das 6 participações (2 por nível) vive no cartão do Desafio PÓS-envio');
+  ok(info.posDesafioBotao, 'A5 ENVIO EXPRESS: o cartão pós-envio tem a ação "Fazer o Desafio"');
   ok(info.semBlocoRepetidoPasso3 && info.cartaoCurriculoExiste,
     'A6 bloco repetido de enviar saiu do Passo 3; o cartão de currículo da área segue lá');
-
-  const clique = await page.evaluate(() => {
-    const b = document.getElementById('abre-convite-beneficios');
-    const f = document.getElementById('bloco-convite-beneficios');
-    if (!b || !f) return { ok: false };
-    b.click();
-    const abriu = !f.classList.contains('escondido') && b.getAttribute('aria-expanded') === 'true';
-    b.click();
-    const fechou = f.classList.contains('escondido') && b.getAttribute('aria-expanded') === 'false';
-    return { ok: abriu && fechou, abriu, fechou };
-  });
-  ok(clique.ok, 'A7 colchete dos benefícios do convite ABRE e FECHA no clique', JSON.stringify(clique));
-  ok(info.dicasFechado, 'A15 TELA ÚNICA: dicas do currículo certo do Passo 1 FECHADAS no colchete');
-  ok(info.particConviteFechado, 'A16 TELA ÚNICA: parágrafo das participações do convite-com FECHADO no colchete');
-  const cliqueDicas = await page.evaluate(() => {
-    const b = document.getElementById('abre-dicas-curriculo');
-    const f = document.getElementById('bloco-dicas-curriculo');
-    if (!b || !f) return { ok: false };
-    b.click();
-    const abriu = !f.classList.contains('escondido') && b.getAttribute('aria-expanded') === 'true';
-    b.click();
-    const fechou = f.classList.contains('escondido') && b.getAttribute('aria-expanded') === 'false';
-    return { ok: abriu && fechou, abriu, fechou };
-  });
-  ok(cliqueDicas.ok, 'A17 TELA ÚNICA: colchete das dicas do Passo 1 ABRE e FECHA no clique', JSON.stringify(cliqueDicas));
+  ok(info.semTextoesDoEnvio && info.linhaRecepciona,
+    'A7 ENVIO EXPRESS: textões de dicas/convite fora do formulário — no anexo, só a linha curta do "recepciona do jeito que estiver"');
+  ok(info.semTextoesDoEnvio, 'A15 ENVIO EXPRESS: sem colchete de textão de dicas no formulário (a dieta tirou a bíblia do caminho)');
+  ok(info.posDesafio, 'A16 ENVIO EXPRESS: participações comunicadas no PÓS-envio, não no meio do caminho');
+  const selUnico = await page.evaluate(() => !!document.getElementById('env-area') && !!document.getElementById('env-area-busca') && !document.getElementById('env-area-vaga'));
+  ok(selUnico, 'A17 ENVIO EXPRESS: seletor de área ÚNICO no formulário (o seletor da vaga saiu)');
   ok(errors.length === 0, 'A8 zero erros de JS na página do participante', errors.join(' | '));
   await page.close();
 }
