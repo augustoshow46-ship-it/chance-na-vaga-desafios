@@ -476,6 +476,22 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     </div>
   </section>
 
+  <!-- BLOQUEIO DE MENOR DE 18 (Etapa 84 — Augusto, 29 dez 2026):
+       resposta definitiva e gentil quando a data de nascimento do
+       currículo mostra menos de 18 anos. NÃO é erro técnico: nada
+       foi registrado, nenhum código nasceu, nenhum SMS saiu. O
+       botão devolve à tela de envio, pra pessoa anexar o currículo
+       certo se anexou o de outra pessoa por engano. -->
+  <section id="tela-menor" class="escondido">
+    <div class="cartao" style="text-align:center">
+      <h2>🎂 Obrigado por querer participar!</h2>
+      <p style="line-height:1.55">As <strong>vagas</strong> e o <strong>Banco de Oportunidades</strong> são para <strong>maiores de 18 anos</strong>. Pela <strong>data de nascimento do seu currículo</strong>, você ainda não tem 18 anos — por isso, <strong>este cadastro não pôde ser concluído</strong>.</p>
+      <p style="line-height:1.55">Nada foi registrado e nenhum código foi gerado. Quando você completar <strong>18 anos</strong>, volte aqui: vai ser muito bem-vindo(a)! 💙</p>
+      <p style="line-height:1.55" class="muted">Anexou o currículo de outra pessoa por engano? Volte e anexe o <strong>seu próprio</strong> currículo.</p>
+      <p style="margin-top:14px"><button id="btn-menor-voltar" class="cinza" type="button" style="font-size:17px;padding:14px 18px">↩️ Voltar e anexar outro currículo</button></p>
+    </div>
+  </section>
+
   <!-- ENVIO BARRADO PELA VARREDURA — PENDENTE DE CORREÇÃO (Etapa 40) -->
   <section id="tela-pendente" class="escondido">
     <div class="cartao" style="text-align:center;border:3px solid #d33">
@@ -1016,6 +1032,10 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       // o número corrigido (sem o 9) pra tela oferecer em um toque.
       e.noveAMais = Boolean(data.noveAMais);
       e.celularSugerido = data.celularSugerido || '';
+      // BLOQUEIO DE MENOR DE 18 (Etapa 84): a resposta do servidor
+      // marca menorDeIdade — a tela própria e gentil assume, sem
+      // cara de erro técnico.
+      e.menorDeIdade = Boolean(data.menorDeIdade);
       throw e;
     }
     return data;
@@ -1987,6 +2007,13 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     // INVERSÃO DA ROTA (22 dez 2026): o envio NÃO pede código por
     // SMS — a validação por SMS mora no acompanhar.
     $('env-btn-concluir').addEventListener('click', concluirEnvioNovo);
+    // BLOQUEIO DE MENOR DE 18 (Etapa 84): voltar da tela gentil
+    // pra tela de envio, pra anexar o currículo certo.
+    $('btn-menor-voltar').addEventListener('click', () => {
+      $('tela-menor').classList.add('escondido');
+      $('tela-envio').classList.remove('escondido');
+      $('env-express').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     const ajudaMaga = $('env-ajuda-maga');
     if (ajudaMaga) ajudaMaga.addEventListener('click', () => {
       // Faixa de voz do desenho (rodapé da tela limpa): a caixa da
@@ -2397,6 +2424,15 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         // erro guarda o aviso curto (é ela que a guia de voz lê).
         erro($('env-erro-concluir'), '⚠️ ATENÇÃO: o celular cadastrado não é o mesmo que está no seu currículo. Confira o alerta vermelho, logo aqui embaixo.');
         mostrarAlertaDivergencia(e);
+      } else if (e.menorDeIdade) {
+        // BLOQUEIO DE MENOR DE 18 (Etapa 84): a tela gentil do
+        // menor assume — o anexo já foi apagado no servidor e o
+        // estado local limpa igual ao de um envio concluído.
+        ssDel('anm_staged_token'); ssDel('anm_resultados');
+        envio.stagedToken = '';
+        $('tela-envio').classList.add('escondido');
+        $('tela-menor').classList.remove('escondido');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (e.precisaConfirmar && sessao.token) { sessaoExpirou(); }
       else {
         erro($('env-erro-concluir'), e.message);
@@ -3229,7 +3265,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.7';
+  var VERSAO_CANDIDATO = '1.8';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
