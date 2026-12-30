@@ -41,7 +41,7 @@ const idx = (t) => html.indexOf(t);
 check('S1: os 2 colchetes da Consultar existem, um de cada tipo', conta(html, 'data-colchete-consulta="candidato"') === 1 && conta(html, 'data-colchete-consulta="proximidade"') === 1);
 check('S2: manchetes exatas do pedido', html.includes('🔎 Pesquisar candidato <span class="col-seta">▾</span>') && html.includes('📍 Pesquisar por proximidade <span class="col-seta">▾</span>'));
 check('S3: segundo colchete com o topo verde vivo do padrão', html.includes('class="cons-colchete col-verde" data-colchete-consulta="proximidade"'));
-check('S4: nenhum colchete da Consultar nasce aberto no HTML', html.includes('<div class="cons-colchete" data-colchete-consulta="candidato">') && html.includes('<div class="cons-colchete col-verde" data-colchete-consulta="proximidade">') && conta(html, 'class="cons-colchete-btn" type="button" aria-expanded="false"') === 2);
+check('S4: nenhum colchete da Consultar nasce aberto no HTML (Etapa 88: agora são TRÊS — entrou o da Pesquisa avançada)', html.includes('<div class="cons-colchete" data-colchete-consulta="candidato">') && html.includes('<div class="cons-colchete col-verde" data-colchete-consulta="proximidade">') && html.includes('<div class="cons-colchete col-ambar" data-colchete-consulta="avancada">') && conta(html, 'class="cons-colchete-btn" type="button" aria-expanded="false"') === 3);
 check('S5: CSS dos colchetes com as cores do padrão e reduced-motion', idx('<style id="consulta-colchetes-css">') > -1 && html.includes('.cons-colchete{') && html.includes('border-top:6px solid #2E7CF6') && html.includes('.cons-colchete.col-verde{ border-top-color:#22B573') && html.slice(idx('<style id="consulta-colchetes-css">'), idx('<style id="consulta-colchetes-css">') + 2000).includes('prefers-reduced-motion'));
 
 // Campos e botões do bloco 1 DENTRO do corpo do colchete 1:
@@ -116,9 +116,9 @@ try {
     await page.evaluate(() => { document.querySelector('button[data-aba="consulta"]').click(); });
     await esperar(400);
     let est = await page.evaluate(estadoColchetes);
-    check('N1: ao entrar na Consultar, os dois colchetes estão recolhidos (só as manchetes)', est.length === 2 && est.every((e) => !e.aberto && !e.corpoVisivel && e.aria === 'false'), JSON.stringify(est));
+    check('N1: ao entrar na Consultar, os TRÊS colchetes estão recolhidos (só as manchetes)', est.length === 3 && est.every((e) => !e.aberto && !e.corpoVisivel && e.aria === 'false'), JSON.stringify(est));
     const manchetes = await page.evaluate(() => [...document.querySelectorAll('.cons-colchete-btn')].map((b) => ({ texto: b.textContent.trim(), visivel: b.offsetParent !== null })));
-    check('N2: as duas manchetes visíveis', manchetes.length === 2 && manchetes.every((m) => m.visivel) && manchetes[0].texto.includes('Pesquisar candidato') && manchetes[1].texto.includes('Pesquisar por proximidade'), JSON.stringify(manchetes));
+    check('N2: as três manchetes visíveis', manchetes.length === 3 && manchetes.every((m) => m.visivel) && manchetes[0].texto.includes('Pesquisar candidato') && manchetes[1].texto.includes('Pesquisar por proximidade') && manchetes[2].texto.includes('Pesquisa avançada'), JSON.stringify(manchetes));
     await page.screenshot({ path: path.join(CAP_DIR, 'teste-consultar-recolhida-390.png'), fullPage: true });
     // abre o 1º
     await page.evaluate(() => { document.querySelectorAll('.cons-colchete-btn')[0].click(); });
@@ -170,7 +170,7 @@ try {
     await page.evaluate(() => { document.querySelector('button[data-aba="consulta"]').click(); });
     await esperar(400);
     est = await page.evaluate(estadoColchetes);
-    check('N10: trocar de aba e voltar recolhe os dois colchetes', est.every((e) => !e.aberto && !e.corpoVisivel), JSON.stringify(est));
+    check('N10: trocar de aba e voltar recolhe os colchetes', est.every((e) => !e.aberto && !e.corpoVisivel), JSON.stringify(est));
     const semX = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     check('N11: sem rolagem horizontal a 390px', semX);
     await page.close();
@@ -180,7 +180,7 @@ try {
     await page.evaluate(() => { document.querySelector('button[data-aba="consulta"]').click(); });
     await esperar(400);
     let est = await page.evaluate(estadoColchetes);
-    check('N12: no desktop, a Consultar também abre com os dois recolhidos', est.every((e) => !e.aberto), JSON.stringify(est));
+    check('N12: no desktop, a Consultar também abre com todos recolhidos', est.every((e) => !e.aberto), JSON.stringify(est));
     await page.evaluate(() => { document.querySelectorAll('.cons-colchete-btn')[0].click(); });
     await esperar(250);
     est = await page.evaluate(estadoColchetes);
