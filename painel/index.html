@@ -2792,7 +2792,7 @@ async function consultar() {
     // acende o alerta vermelho do candidato na hora do envio).
     if (Array.isArray(p.excessoTipos) && p.excessoTipos.length) tags.push('<span class="tag alerta">⚠️ Dados em excesso no currículo: ' + esc(p.excessoTipos.join(', ')) + '</span>');
     if (r.avisosCelular) tags.push(`<span class="tag verde">🔔 Avisos ativados pelo participante${r.avisosPush ? ' (com aviso no aparelho)' : ''}</span>`);
-    for (const c of cross.consultedByOthers) tags.push(`<span class="tag alerta">Já consultado por ${esc(c.nome)} · ${esc(c.nomeFantasia)}</span>`);
+    for (const c of cross.consultedByOthers) tags.push(`<span class="tag alerta">Já consultado por ${esc(c.nome)}</span>`); // ETAPA 101: linha de consulta sem nome da empresa (só a pessoa)
     for (const i of cross.invites) tags.push(`<span class="tag alerta">Convidado p/ entrevista por ${esc(i.nome)} · ${esc(i.nomeFantasia)}</span>`);
     if (cross.invitedByMe) tags.push('<span class="tag verde">Você já convidou p/ entrevista</span>');
     for (const d of cross.entrevistaDesfechos || []) {
@@ -3893,11 +3893,16 @@ $('cep-raio').addEventListener('input', () => {
 // "👁️ Quem viu": a lista de aberturas do cartão (mais recente
 // primeiro), gravada SOZINHA pelo servidor a cada abertura — abriu,
 // contou. Mostra até 10 e resume o restante.
+// ETAPA 101 (30 dez 2026, ordem do Augusto ao ver a própria foto da
+// tela): a LINHA DE EXIBIÇÃO do quem-viu NÃO mostra nome de empresa
+// — só a PESSOA (primeiro nome) e a data/hora: "👁️ Luis · 30/12/2026,
+// 18:49". O REGISTRO interno segue gravado com a empresa completa
+// (controle/extrato intactos); o que muda é só o que a linha mostra.
 const ROTULOS_PASTAS = {consultados:'Consultados',aprovados:'Aprovados',reprovados:'Reprovados',entrevista:'Chamar para entrevista',entrevistados:'Entrevistados',banco:'Banco de Oportunidades'};
 function quemViuHtml(lista) {
   const itens = Array.isArray(lista) ? lista : [];
   if (!itens.length) return '';
-  const mostra = itens.slice(0, 10).map((v) => `<div class="item" style="background:#f7f9fc;border:1px solid #e3e9f2;border-radius:10px;padding:6px 10px;margin:4px 0;font-size:15px">👁️ <strong>${esc(v.nome || '')}</strong>${v.nomeFantasia ? ` · ${esc(v.nomeFantasia)}` : ''} <span class="muted">· ${esc(new Date(v.ts).toLocaleString('pt-BR'))}</span></div>`).join('');
+  const mostra = itens.slice(0, 10).map((v) => `<div class="item" style="background:#f7f9fc;border:1px solid #e3e9f2;border-radius:10px;padding:6px 10px;margin:4px 0;font-size:15px">👁️ <strong>${esc(v.nome || '')}</strong> <span class="muted">· ${esc(new Date(v.ts).toLocaleString('pt-BR'))}</span></div>`).join('');
   const resto = itens.length > 10 ? `<p class="muted" style="margin:4px 0 0">… e mais ${itens.length - 10} abertura(s) registrada(s).</p>` : '';
   return `<div class="grupo-obs"><strong>👁️ Quem viu este cartão</strong><p class="muted" style="margin:4px 0">Toda abertura do cartão fica registrada aqui sozinha — quem só viu, sem fazer nada, deixa o candidato livre para os outros.</p>${mostra}${resto}</div>`;
 }
@@ -7488,7 +7493,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '94.4';
+  var VERSAO_PAINEL = '94.5';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';

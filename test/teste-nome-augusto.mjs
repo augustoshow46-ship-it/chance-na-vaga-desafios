@@ -40,8 +40,8 @@ const RAIZ = path.join(aqui, '..');
 /* ---------- 0) fontes ---------- */
 const painelHtml = fs.readFileSync(path.join(RAIZ, 'painel', 'index.html'), 'utf8');
 const versaoJson = JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8'));
-check('F1: painel 94.4 na página e no versao.json',
-  painelHtml.includes("var VERSAO_PAINEL = '94.4'") && versaoJson.versao === '94.4');
+check('F1: painel 94.5 na página e no versao.json',
+  painelHtml.includes("var VERSAO_PAINEL = '94.5'") && versaoJson.versao === '94.5');
 const fontePanel = fs.readFileSync(path.join(RAIZ, 'api', 'panel.js'), 'utf8');
 check('F2: normalização presente no servidor (cache do dono + varredura da resposta + mapas)',
   fontePanel.includes('function normalizarNomeDonoNaResposta(')
