@@ -123,8 +123,8 @@ check('P1: cartão — áreas indicadas vivem no BLOCO DE ÁREA (areaBoxHtml, Et
   html.includes("function scoreExplicaHtml(sc, ai) { return ''; }"));
 check('P2: a LISTA não mudou — scoreColunaHtml/scoreResumoHtml NÃO conhecem areasIndicadas',
   !html.slice(html.indexOf('function scoreColunaHtml'), html.indexOf('function scoreExplicaHtml')).includes('areasIndicadas'));
-check('P3: versão 93.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '93.0'") && JSON.parse(versaoJson).versao === '93.0');
+check('P3: versão 94.0 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '94.0'") && JSON.parse(versaoJson).versao === '94.0');
 
 /* ============ O CANDIDATO NUNCA VÊ (arquivos dele, estático) ============ */
 for (const arq of ['participante/index.html', 'desafios/profissoes.html']) {

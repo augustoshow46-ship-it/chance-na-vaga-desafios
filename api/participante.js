@@ -968,6 +968,25 @@ async function varrerPendentesExpirados() {
 }
 
 // RECEPCIONAR A CORREÇÃO (Etapa 40): o participante pendente voltou
+// LOCAL DO CURRÍCULO NO REGISTRO (ETAPA 96 — sugestão do Fábio,
+// assessor de imprensa, 30 dez 2026): CEP, bairro, cidade e UF lidos
+// do texto do currículo viram campos do REGISTRO do participante (o
+// "formulário" dele) — é o que alimenta o cartão do painel e serve
+// de reserva pras buscas por CEP+raio/cidade/UF. Régua: SÓ preenche
+// campo VAZIO — o que já está no registro (veio de um envio anterior
+// ou de uma correção) MANDA e nunca é sobrescrito pela leitura nova;
+// sem o dado no currículo, o campo fica vazio (nada é inventado).
+// Logradouro + número NÃO entram: são excesso (Etapa 94), não local.
+function preencherLocalDoRegistro(p, dados) {
+  const d = dados || {};
+  for (const campo of ['cep', 'bairro', 'cidade', 'uf']) {
+    const atual = String((p && p[campo]) || '').trim();
+    const lido = String(d[campo] || '').trim();
+    if (!atual && lido) p[campo] = lido;
+  }
+  return p;
+}
+
 // pela Área com um currículo LIMPO — agora sim ele é recepcionado:
 // nasce (ou se completa) o registro de participante, o arquivo
 // corrigido vira o currículo oficial, o arquivo pendente é apagado
@@ -1043,6 +1062,9 @@ async function recepcionarCorrecaoPendente(pend, buf, r, caminhoInfo, celSessao)
   }
   if (destBanco) p.area = areaBanco;
   else if (destVaga) p.area = areaVaga;
+  // ETAPA 96: local lido do currículo corrigido entra no registro
+  // (só campo vazio — o que já estava gravado manda).
+  preencherLocalDoRegistro(p, r && r.dados);
   await kvSetJson(`panel:participant:${codigo}`, p);
   await kvCmd(['SADD', 'panel:participants:index', codigo]);
   await kvCmd(['SET', `panel:bycel:${celSessao}`, codigo]);
@@ -2159,6 +2181,11 @@ module.exports = async (req, res) => {
         p.alertaIdade = true;
         p.alertaIdadeMotivo = alertaIdadeFronteira.motivo || 'verificar idade — nascimento só com o ano';
       } else if (p.alertaIdade) { delete p.alertaIdade; delete p.alertaIdadeMotivo; }
+      // ETAPA 96: o LOCAL lido do currículo estagiado (CEP, bairro,
+      // cidade, UF) entra no registro — só campo vazio: reenvio sem
+      // local não apaga o que já estava, e o que já estava (o
+      // "formulário" dele) nunca é sobrescrito pela leitura nova.
+      preencherLocalDoRegistro(p, staged.meta.dados);
       await kvSetJson(`panel:participant:${codigo}`, p);
       await kvCmd(['SADD', 'panel:participants:index', codigo]);
       await kvCmd(['SET', `panel:bycel:${celSessao}`, codigo]);
@@ -2528,6 +2555,9 @@ module.exports = async (req, res) => {
         const motivosNovos = curriculo.motivosExcessoPessoais(r.triagem);
         if (motivosNovos.length) p.excessoDados = { motivos: motivosNovos, tipos: curriculo.tiposExcessoCandidato(r.triagem), desde: now(), dispensadoEm: '' };
         else if (p.excessoDados) delete p.excessoDados;
+        // ETAPA 96: troca de currículo pela Área também completa o
+        // local do registro (só campo vazio — o gravado manda).
+        preencherLocalDoRegistro(p, r.dados);
         await kvSetJson(`panel:participant:${codigo}`, p);
         // Reenvio — inclusive o CORRIGIDO, pelo aviso da conferência:
         // o arquivo novo SUBSTITUI o guardado e a conferência roda de

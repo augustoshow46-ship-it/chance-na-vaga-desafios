@@ -41,8 +41,8 @@ const RAIZ = path.join(aqui, '..');
 /* ---------- 0) fontes: versões, selos e o gancho do candidato ---------- */
 const painelHtml = fs.readFileSync(path.join(RAIZ, 'painel', 'index.html'), 'utf8');
 const versaoJson = JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8'));
-check('F1: painel 93.0 na página e no versao.json',
-  painelHtml.includes("var VERSAO_PAINEL = '93.0'") && versaoJson.versao === '93.0');
+check('F1: painel 94.0 na página e no versao.json',
+  painelHtml.includes("var VERSAO_PAINEL = '94.0'") && versaoJson.versao === '94.0');
 check('F2: selos de atividade no front (CSS verde forte + cinza, bloco no cartão)',
   painelHtml.includes('.selo-ativ.verde{background:#00913f') && painelHtml.includes('.selo-ativ.cinza')
   && painelHtml.includes('function atividadesHtml(') && painelHtml.includes('${atividadesHtml(p.atividades)}')
@@ -74,11 +74,11 @@ check('F2f: bloco de área renderiza pretendida × experiência × empresa COM d
   && boxHtml.includes('area-desencontro') && boxHtml.includes('Desencontro:'), boxHtml);
 check('F2g: bloco de área some quando não há nada pra mostrar', areaFn(null) === '' && areaFn({ pretendida: '', areasIndicadas: [], empresasRecentes: [], ultimasEmpresas: [], desencontro: null }) === '');
 const versaoCand = JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8'));
-check('F3: candidato 1.15 no versao-candidato.json', versaoCand.versao === '1.15', JSON.stringify(versaoCand));
+check('F3: candidato 1.17 no versao-candidato.json', versaoCand.versao === '1.17', JSON.stringify(versaoCand));
 const profHtml = fs.readFileSync(path.join(RAIZ, 'desafios', 'profissoes.html'), 'utf8');
 check('F4: página do Desafio com o gancho do identificado (part_token + ação nova, silencioso)',
   profHtml.includes('registrarParticipacaoIdentificada') && profHtml.includes("localStorage.getItem('part_token')")
-  && profHtml.includes("var VERSAO_CANDIDATO = '1.15';"));
+  && profHtml.includes("var VERSAO_CANDIDATO = '1.17';"));
 const fontePanel = fs.readFileSync(path.join(RAIZ, 'api', 'panel.js'), 'utf8');
 check('F5: servidor do painel resume as atividades do histórico real',
   fontePanel.includes('function resumirAtividades(') && fontePanel.includes('atividades: resumirAtividades('));

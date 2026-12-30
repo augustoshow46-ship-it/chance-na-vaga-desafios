@@ -15,7 +15,7 @@
 // - Pesquisa Avançada: 9 chips (os 6 da proposta nas cores exatas +
 //   cidade/UF, situação e validação da Etapa 88, que não se perdem),
 //   campos com os ids de sempre, uma vez cada;
-// - versão da página == versao.json == 93.0.
+// - versão da página == versao.json == 94.0.
 // NAVEGADOR (API simulada, padrão da Etapa 88):
 // - computador 1280px: lateral fixa de 292px, grupos todos abertos,
 //   conteúdo empurrado 292px, sem rolagem horizontal; menu antigo,
@@ -78,7 +78,7 @@ const vJson = JSON.parse(fs.readFileSync(new URL('../painel/versao.json', import
   check('estático: campos da avançada com os ids de sempre, uma vez cada', ids.every((id) => (html.match(new RegExp(`id="${id}"`, 'g')) || []).length === 1));
   check('estático: etiquetas, Editar filtros e o segundo Limpar existem', html.includes('id="av91-tags"') && html.includes('id="av91-editar"') && html.includes('id="btn-avancada-limpar2"'));
   check('estático: título do colchete é 🔎 PESQUISA AVANÇADA', html.includes('🔎 PESQUISA AVANÇADA'));
-  check('versão: página e versao.json em 93.0', vJson === '93.0' && html.includes("var VERSAO_PAINEL = '93.0';"), `versao.json=${vJson}`);
+  check('versão: página e versao.json em 94.0', vJson === '94.0' && html.includes("var VERSAO_PAINEL = '94.0';"), `versao.json=${vJson}`);
 }
 
 // ---------------- navegador (API simulada) ----------------

@@ -1817,6 +1817,74 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     aplicarSugestoes(cv.sugestoes);
   }
 
+  // PROVENIÊNCIA DOS CAMPOS DO ENVIO (Augusto, 30 dez 2026, 14:28 —
+  // CORREÇÃO GRAVÍSSIMA, demonstrada por ele em vídeo no MacBook):
+  // cada campo sabe a ORIGEM do valor que carrega: 'leitura' (veio
+  // do currículo anexado) × 'digitado' (a pessoa digitou/editou,
+  // inclusive por ditado de voz). A régua histórica "só preenche
+  // campo vazio, nunca apaga o digitado" NÃO distinguia as duas
+  // coisas: o autofill "sujava" o campo, a leitura seguinte não
+  // substituía e o descarte não limpava — descartava o currículo
+  // de uma pessoa e o nome/WhatsApp DELA ficavam na tela, prontos
+  // pra sair no envio de OUTRA. A régua sagrada continua, com o
+  // sentido certo: o que a LEITURA pôs, a leitura pode tirar e
+  // trocar; o que a pessoa DIGITOU, ninguém mexe.
+  const origemEnv = { nome: null, celular: null, area: null };
+  let escrevendoDaLeitura = false;
+  function escreverDaLeitura(el, valor) {
+    escrevendoDaLeitura = true;
+    try {
+      el.value = valor;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    } finally { escrevendoDaLeitura = false; }
+  }
+  function marcarDigitado(campo) { if (!escrevendoDaLeitura) origemEnv[campo] = 'digitado'; }
+  // Descarte ou anexo novo: limpa SÓ os campos cujo valor veio da
+  // leitura — o próximo currículo manda nos dados dele. Campo
+  // digitado/editado pela pessoa fica intocado.
+  function limparCamposDaLeitura() {
+    if (origemEnv.nome === 'leitura') { $('env-nome').value = ''; origemEnv.nome = null; }
+    if (origemEnv.celular === 'leitura') {
+      $('env-celular').value = ''; origemEnv.celular = null;
+      const op = $('env-cel-opcoes');
+      if (op) { op.classList.add('escondido'); op.innerHTML = ''; }
+    }
+    if (origemEnv.area === 'leitura') {
+      const sel = $('env-area'); if (sel) sel.value = '';
+      const busca = $('env-area-busca'); if (busca) busca.value = '';
+      origemEnv.area = null;
+    }
+  }
+  // ENVIO CONCLUÍDO = TELA ZERADA POR COMPLETO: nada daquela
+  // pessoa fica para o próximo neste aparelho — nem o que ela
+  // digitou (o envio DELA acabou; o próximo começa do zero):
+  // campos, arquivo, sugestões e os alertas da leitura anterior
+  // (excesso, escaneado, divergências) somem juntos.
+  function zerarTelaEnvio() {
+    $('env-nome').value = '';
+    $('env-celular').value = '';
+    const sel = $('env-area'); if (sel) sel.value = '';
+    const busca = $('env-area-busca'); if (busca) busca.value = '';
+    const vagaTxt = $('env-vaga'); if (vagaTxt) vagaTxt.value = '';
+    origemEnv.nome = null; origemEnv.celular = null; origemEnv.area = null;
+    envLidoCv = null; envDivMostrada = '';
+    envio.stagedToken = '';
+    $('env-cv-resumo').innerHTML = '';
+    montarAlertaExcesso('env-excesso-box', 'env', null);
+    const boxSug = $('env-sugestoes');
+    if (boxSug) { boxSug.classList.add('escondido'); boxSug.innerHTML = ''; }
+    const op = $('env-cel-opcoes');
+    if (op) { op.classList.add('escondido'); op.innerHTML = ''; }
+    ['env-div-nome', 'env-div-tel'].forEach((id) => { const b = $(id); if (b) { b.classList.add('escondido'); b.innerHTML = ''; } });
+    esconderNoveAMais();
+    esconderAlertaDivergencia();
+    const dv = $('env-dest-vaga'); if (dv) dv.checked = false;
+    const db = $('env-dest-banco'); if (db) db.checked = false;
+    pintarDestinos();
+    atualizarPrazoConvite();
+  }
+
   // ENVIO EXPRESS (29 dez 2026): pré-preenchimento a partir do que
   // o servidor leu do currículo anexado (campo sugestoes, calculado
   // na hora do anexo com régua conservadora). Só preenche campo
@@ -1829,11 +1897,13 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     if (sug.lido) envLidoCv = sug.lido;
     const aplicados = [];
     if (sug.nome && !$('env-nome').value.trim()) {
-      $('env-nome').value = sug.nome;
+      escreverDaLeitura($('env-nome'), sug.nome);
+      origemEnv.nome = 'leitura';
       aplicados.push('seu <strong>nome</strong>');
     }
     if (sug.celular && !$('env-celular').value.trim()) {
-      $('env-celular').value = formatarCelularBR(sug.celular);
+      escreverDaLeitura($('env-celular'), formatarCelularBR(sug.celular));
+      origemEnv.celular = 'leitura';
       aplicados.push('seu <strong>WhatsApp</strong>');
     }
     if (Array.isArray(sug.celulares) && sug.celulares.length > 1 && !$('env-celular').value.trim()) {
@@ -1847,8 +1917,10 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
           + '<p class="muted pequeno" style="margin:4px 0 0">Se o seu WhatsApp é outro número, é só digitar no campo aqui embaixo.</p>';
         op.classList.remove('escondido');
         op.querySelectorAll('.env-cel-opcao').forEach((b) => b.addEventListener('click', () => {
-          $('env-celular').value = formatarCelularBR(b.getAttribute('data-num'));
-          $('env-celular').dispatchEvent(new Event('input', { bubbles: true }));
+          // O número escolhido veio DO CURRÍCULO: a origem segue
+          // sendo a leitura (descartou/trocou o anexo, ele sai).
+          escreverDaLeitura($('env-celular'), formatarCelularBR(b.getAttribute('data-num')));
+          origemEnv.celular = 'leitura';
           op.classList.add('escondido'); op.innerHTML = '';
           if (!aplicados.some((a) => a.includes('WhatsApp'))) {
             aplicados.push('seu <strong>WhatsApp</strong>');
@@ -1866,9 +1938,10 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       if (sel && !sel.value) {
         const op = Array.from(sel.options).find((o) => o.value === sug.profissao);
         if (op) {
-          sel.value = op.value;
+          escreverDaLeitura(sel, op.value);
           const busca = $('env-area-busca');
-          if (busca && !busca.value) busca.value = op.value;
+          if (busca && (!busca.value || origemEnv.area === 'leitura')) busca.value = op.value;
+          origemEnv.area = 'leitura';
           aplicados.push('sua <strong>área</strong>');
         }
       }
@@ -1918,7 +1991,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     if (dn) {
       boxN.innerHTML = `<p style="margin:0 0 8px"><strong>⚠️ O nome digitado está diferente do seu currículo:</strong> lá está <strong>${esc(dn)}</strong>. Confira, por favor.</p><p style="margin:0"><button type="button" class="verde" id="env-div-nome-usar" style="font-size:16px;padding:11px 16px">Usar o nome do currículo</button></p><p class="muted pequeno" style="margin:8px 0 0">Se o nome digitado é o certo, é só seguir — o envio não trava por isso.</p>`;
       boxN.classList.remove('escondido');
-      $('env-div-nome-usar').addEventListener('click', () => { $('env-nome').value = dn; boxN.classList.add('escondido'); $('env-nome').focus(); });
+      $('env-div-nome-usar').addEventListener('click', () => { escreverDaLeitura($('env-nome'), dn); origemEnv.nome = 'leitura'; boxN.classList.add('escondido'); $('env-nome').focus(); });
       alguma = true;
     } else boxN.classList.add('escondido');
     const dt = divergenciaTel();
@@ -1928,7 +2001,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         + dt.map((n) => `<button type="button" class="cinza env-div-tel-op" data-num="${n}" style="display:block;width:100%;margin:6px 0;padding:13px;font-size:17px">Usar o ${esc(formatarCelularBR(n))}</button>`).join('')
         + '<p class="muted pequeno" style="margin:4px 0 0">Se o número digitado é o seu WhatsApp atual, é só seguir — o envio não trava por isso.</p>';
       boxT.classList.remove('escondido');
-      boxT.querySelectorAll('.env-div-tel-op').forEach((b) => b.addEventListener('click', () => { $('env-celular').value = formatarCelularBR(b.getAttribute('data-num')); $('env-celular').dispatchEvent(new Event('input', { bubbles: true })); boxT.classList.add('escondido'); }));
+      boxT.querySelectorAll('.env-div-tel-op').forEach((b) => b.addEventListener('click', () => { escreverDaLeitura($('env-celular'), formatarCelularBR(b.getAttribute('data-num'))); origemEnv.celular = 'leitura'; boxT.classList.add('escondido'); }));
       alguma = true;
     } else boxT.classList.add('escondido');
     // Registra PARA QUAIS valores o alerta já foi exibido: enviar
@@ -1942,6 +2015,10 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     if (tok) { try { await api('descartarEstagiado', { stagedToken: tok }); } catch (e) { /* some local de todo jeito */ } }
     envio.stagedToken = '';
     ssDel('anm_staged_token');
+    // PROVENIÊNCIA: descartou o currículo, os dados que a LEITURA
+    // dele tinha posto nos campos SAEM junto — a tela não guarda
+    // nada daquela pessoa (o que ela digitou à mão fica).
+    limparCamposDaLeitura();
     $('env-cv-resumo').innerHTML = '';
     const boxExc = $('env-excesso-box');
     if (boxExc) boxExc.innerHTML = '';
@@ -1977,6 +2054,12 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       envio.stagedToken = r.stagedToken;
       ssSet('anm_staged_token', r.stagedToken);
       okMsg($('env-cv-msg'), '');
+      // ANEXO NOVO = LEITURA NOVA: os dados que a leitura ANTERIOR
+      // tinha posto saem ANTES de aplicar as sugestões deste
+      // currículo, e a conferência de divergência esquece o
+      // currículo velho (senão comparava a pessoa com o CV errado).
+      limparCamposDaLeitura();
+      envLidoCv = null;
       mostrarResumoEstagiado(r.curriculo);
       $('env-cv-resumo').scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (e) { erro($('env-cv-msg'), e.message); }
@@ -2044,6 +2127,14 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     $('env-dest-banco').addEventListener('change', pintarDestinos);
     pintarDestinos();
     $('env-celular').addEventListener('input', esconderAlertaDivergencia);
+    // PROVENIÊNCIA: digitar (ou ditar por voz, que dispara os
+    // mesmos eventos) marca o campo como DA PESSOA — a leitura
+    // nunca mais mexe nele. As escritas da leitura passam pela
+    // escreverDaLeitura, que segura esta marcação.
+    $('env-nome').addEventListener('input', () => marcarDigitado('nome'));
+    $('env-celular').addEventListener('input', () => marcarDigitado('celular'));
+    $('env-area').addEventListener('change', () => marcarDigitado('area'));
+    $('env-area-busca').addEventListener('input', () => marcarDigitado('area'));
     // PREVENÇÃO DO "9 A MAIS" (25 dez 2026): a caixa de atenção
     // aparece NA HORA em que o padrão inválido é digitado e o botão
     // corrige em um toque. O concluir confere de novo e o servidor
@@ -2431,6 +2522,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         btn.disabled = false;
         btn.textContent = textoBtn;
         $('env-status-concluir').innerHTML = '';
+        // O pendente também é um envio CONCLUÍDO: a tela de envio
+        // zera por completo atrás do aviso (nada da pessoa fica).
+        zerarTelaEnvio();
         mostrarTelaPendente(r);
         return;
       }
@@ -2482,6 +2576,11 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       pintarNotificacoes(false);
       $('tela-envio').classList.add('escondido');
       $('tela-enviado').classList.remove('escondido');
+      // ENVIO CONCLUÍDO = TELA DE ENVIO ZERADA (depois de todas as
+      // leituras dos campos desta conclusão): se a pessoa voltar
+      // pra enviar outro currículo, começa do zero — nada dela
+      // fica na tela para o próximo.
+      zerarTelaEnvio();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
       $('env-status-concluir').innerHTML = '';
@@ -2505,6 +2604,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         // estado local limpa igual ao de um envio concluído.
         ssDel('anm_staged_token'); ssDel('anm_resultados');
         envio.stagedToken = '';
+        // Barrado por menoridade: os dados digitados/lidos NÃO
+        // ficam na tela — a tela de envio zera por completo.
+        zerarTelaEnvio();
         $('tela-envio').classList.add('escondido');
         $('tela-menor').classList.remove('escondido');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3340,7 +3442,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.15';
+  var VERSAO_CANDIDATO = '1.17';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';

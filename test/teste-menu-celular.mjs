@@ -12,7 +12,7 @@
 // - ZERO ocorrência do rótulo na página (botão de aba, seção,
 //   nota do menu e selos dos cartões fora; o campo de dados
 //   soParticiparam e os selos de participação da Etapa 87 ficam);
-// - versão da página == versao.json == 93.0.
+// - versão da página == versao.json == 94.0.
 // MATRIZ (cada combinação: login → abertura → gaveta → navega →
 // fecha de todos os jeitos):
 // - iPhone/Safari 360×640, 375×667 (SE), 390×844, 430×932 (Pro Max);
@@ -64,7 +64,7 @@ const vJson = JSON.parse(fs.readFileSync(new URL('../painel/versao.json', import
     html.includes('soParticiparam') && html.includes('selo-ativ') && html.includes('sem participação registrada'));
   check('estático: desktop da Etapa 91 intocado (lateral fixa 292px no CSS)',
     html.includes('width:292px') && html.includes('margin-left:292px'));
-  check('versão: página e versao.json em 93.0', vJson === '93.0' && html.includes("var VERSAO_PAINEL = '93.0';"), `versao.json=${vJson}`);
+  check('versão: página e versao.json em 94.0', vJson === '94.0' && html.includes("var VERSAO_PAINEL = '94.0';"), `versao.json=${vJson}`);
 }
 
 // ---------------- navegador (API simulada) ----------------

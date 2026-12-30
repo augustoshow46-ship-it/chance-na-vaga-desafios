@@ -43,6 +43,14 @@
         <span class="bola" aria-hidden="true"></span>
         <div>
           <span class="data">30/12/2026</span>
+          <p><strong>Trocar de currículo agora limpa a tela de verdade:</strong> quando você descarta o currículo anexado ou anexa outro, os dados que a leitura tinha preenchido (nome, WhatsApp e área) saem da tela junto — cada currículo novo começa limpo, só com os dados dele. O que você digitou com as suas mãos nunca é apagado pela leitura. E, quando um envio é concluído, a tela de envio zera por completo: nada daquela pessoa fica para o próximo envio neste aparelho.</p>
+        </div>
+      </div>
+
+      <div class="item">
+        <span class="bola" aria-hidden="true"></span>
+        <div>
+          <span class="data">30/12/2026</span>
           <p><strong>Aviso de dados em excesso no currículo:</strong> se o seu currículo trouxer CPF, RG ou o endereço completo da sua casa, a ferramenta agora avisa na hora, num aviso vermelho logo depois da leitura: o currículo é recebido e vale do mesmo jeito — é só uma orientação. O currículo certo traz só nome completo, ano de nascimento, WhatsApp, e-mail, CEP, cidade e estado. Se você enviar um currículo atualizado sem esses dados, ele substitui o anterior automaticamente.</p>
         </div>
       </div>
@@ -172,7 +180,7 @@
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.15';
+  var VERSAO_CANDIDATO = '1.17';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';

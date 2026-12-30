@@ -917,6 +917,45 @@ function cpfValido(digitos) {
   return dig(n.slice(0, 9)) === Number(n[9]) && dig(n.slice(0, 10)) === Number(n[10]);
 }
 const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
+// ETAPA 96 (30 dez 2026): nome do estado → sigla. Currículo também
+// escreve o estado POR EXTENSO ("São Paulo - São Paulo", "Estado:
+// Rio de Janeiro") — a extração de UF aceita a sigla OU o nome.
+const ESTADOS_NOMES = {
+  'acre': 'AC', 'alagoas': 'AL', 'amapa': 'AP', 'amazonas': 'AM', 'bahia': 'BA',
+  'ceara': 'CE', 'distrito federal': 'DF', 'espirito santo': 'ES', 'goias': 'GO',
+  'maranhao': 'MA', 'mato grosso': 'MT', 'mato grosso do sul': 'MS',
+  'minas gerais': 'MG', 'para': 'PA', 'paraiba': 'PB', 'parana': 'PR',
+  'pernambuco': 'PE', 'piaui': 'PI', 'rio de janeiro': 'RJ',
+  'rio grande do norte': 'RN', 'rio grande do sul': 'RS', 'rondonia': 'RO',
+  'roraima': 'RR', 'santa catarina': 'SC', 'sao paulo': 'SP', 'sergipe': 'SE',
+  'tocantins': 'TO',
+};
+const normSemAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+function ufDeEstadoNome(s) {
+  const n = normSemAcento(s);
+  if (UFS.includes(String(s || '').toUpperCase())) return String(s).toUpperCase();
+  return ESTADOS_NOMES[n] || '';
+}
+// Alternância (siglas + nomes por extenso, maiores primeiro) para os
+// padrões "Cidade - UF" / "Cidade - Nome do Estado".
+const ESTADOS_PROPRIOS = ['Rio Grande do Sul', 'Rio Grande do Norte', 'Mato Grosso do Sul',
+  'Distrito Federal', 'Espírito Santo', 'Santa Catarina', 'Rio de Janeiro',
+  'Minas Gerais', 'Mato Grosso', 'São Paulo', 'Pernambuco', 'Tocantins',
+  'Maranhão', 'Paraíba', 'Rondônia', 'Amazonas', 'Sergipe', 'Alagoas',
+  'Roraima', 'Amapá', 'Paraná', 'Piauí', 'Ceará', 'Goiás', 'Pará', 'Bahia', 'Acre'];
+const UF_OU_ESTADO_RE = [...UFS, ...ESTADOS_PROPRIOS].sort((a, b) => b.length - a.length).join('|');
+// Cópia do texto com os nomes de estado SEM acento grafados do jeito
+// certo ("Sao Paulo" → "São Paulo") — só para os padrões de local
+// casarem também nesses currículos. ('Para' fica fora de propósito:
+// sem acento é preposição comum, não dá pra distinguir do estado.)
+const ACENTOS_ESTADO = { 'sao paulo': 'São Paulo', 'ceara': 'Ceará', 'amapa': 'Amapá', 'paraiba': 'Paraíba', 'parana': 'Paraná', 'piaui': 'Piauí', 'rondonia': 'Rondônia', 'goias': 'Goiás', 'maranhao': 'Maranhão', 'espirito santo': 'Espírito Santo' };
+function textoComEstadosAcentuados(texto) {
+  let t = String(texto || '');
+  for (const [sem, com] of Object.entries(ACENTOS_ESTADO)) {
+    t = t.replace(new RegExp(`\\b${sem.replace(/ /g, '\\s+')}\\b`, 'gi'), com);
+  }
+  return t;
+}
 const CAMPOS_ROTULOS = {
   nome: 'nome completo', email: 'e-mail', whatsapp: 'WhatsApp/celular',
   nascimento: 'data ou ano de nascimento (recomendado: ano de nascimento)', cep: 'CEP', cidade: 'cidade', uf: 'estado (UF)',
@@ -1630,9 +1669,89 @@ function extrairNomeDoTexto(original) {
   return '';
 }
 
+// ETAPA 96: limpeza/validação de um candidato a BAIRRO. Bairro é
+// dado ACEITO (nunca é excesso — critério de 23 dez 2026), mas o que
+// se guarda é SÓ o nome do bairro: logradouro e número da casa são
+// EXCESSO (Etapa 94) e nunca entram aqui. Rejeita: vazio, segmento
+// que começa com logradouro (rua/avenida/...), CEP ou sequência
+// longa de dígitos (número da casa/telefone/documento), rótulos e
+// lixo de layout.
+const BAIRRO_REJEITA_INICIO = /^(rua|r\.|avenida|av\.|travessa|alameda|estrada|rodovia|pra[çc]a|largo|beco|endere[çc]o|logradouro|cep|cidade|estado|bairro|quadra|qd\.?|lote|lt\.?|n[ºo.]?|apto?\.?|bloco|complemento)\b/i;
+function limparBairro(cand) {
+  let b = String(cand || '').replace(/\s+/g, ' ').trim();
+  b = b.replace(/^[-–—:;•·]+/, '').replace(/[-–—:;•·]+$/, '').trim();
+  if (b.length < 2 || b.length > 45) return '';
+  if (BAIRRO_REJEITA_INICIO.test(b)) return '';
+  if (/\d{5}-?\d{3}/.test(b)) return '';            // CEP não é bairro
+  if (/\d{4,}/.test(b)) return '';                  // número longo (casa/telefone) não é bairro
+  if (/[@:|/\\]/.test(b)) return '';
+  const palavras = b.split(' ').filter(Boolean);
+  if (palavras.length > 6) return '';
+  if (!/[A-Za-zÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç]/.test(b)) return '';
+  return b;
+}
+// Bairro do texto do currículo: (1) ROTULADO ("Bairro: X" /
+// "Bairro X,") ou (2) o segmento colado na cidade no endereço
+// ("... - Bela Vista, São Paulo - SP" / "Centro, São Paulo - SP").
+// Os padrões de segmento só valem no BLOCO DO ENDEREÇO (começo do
+// texto ou linha com "endereço"/CEP) — fora dele, "Trabalhei em
+// loja, São Paulo - SP" não vira bairro. Tudo passa pela limpeza
+// acima; sem o dado no texto, devolve ''.
+function extrairBairroDoTexto(original, cidade, uf) {
+  const mRot = original.match(/\bbairro\s*[:\-–]?\s*([^\n,;]{2,45})/i);
+  if (mRot) { const b = limparBairro(mRot[1]); if (b) return b; }
+  if (!cidade) return '';
+  const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const cidRe = escRe(cidade);
+  const ufRe = uf ? `\\s*[-–/|]\\s*${escRe(uf)}` : '';
+  const zonas = [];
+  const cabeca = original.slice(0, 900);
+  if (cabeca) zonas.push(cabeca);
+  for (const linha of original.split('\n')) {
+    if (/(endere[çc]o|cep)/i.test(linha)) zonas.push(linha);
+  }
+  const padroes = [
+    // "..., 123 - Centro, São Paulo - SP" e a variante com a cidade
+    // na linha seguinte ("..., 123 - Centro\nSão Paulo - SP"): o
+    // separador entre o bairro e a cidade pode ser vírgula ou a
+    // quebra de linha — o traço antes do bairro é a marca do
+    // endereço, então o risco de falso positivo é baixo.
+    new RegExp(`[-–]\\s*([^,\\n;]{2,45}?)\\s*[,\\n]\\s*${cidRe}\\b${ufRe}`, 'i'),
+    new RegExp(`(?:^|\\n)\\s*([^,\\n;]{2,45}?)\\s*,\\s*${cidRe}\\b${ufRe}`, 'i'),
+  ];
+  // O padrão de INÍCIO de linha é o mais ambíguo ("Trabalhei em
+  // loja, São Paulo - SP" é prosa, não endereço): segmento de no
+  // máximo 3 palavras e nunca começando com verbo/frase comum.
+  const INICIO_PROSA = /^(trabalhei|trabalho|atuei|atua[çc][ãa]o|experi[êe]ncia|objetivo|procuro|busco|sou|tenho|estou|resumo|forma[çc][ãa]o|curso|cursando|graduado|formado)\b/i;
+  for (const zona of zonas) {
+    const mTraco = zona.match(padroes[0]);
+    if (mTraco) { const b = limparBairro(mTraco[1]); if (b) return b; }
+    const mIni = zona.match(padroes[1]);
+    if (mIni) {
+      const cand = String(mIni[1] || '').trim();
+      if (cand.split(/\s+/).length <= 3 && !INICIO_PROSA.test(cand)) {
+        const b = limparBairro(cand);
+        if (b) return b;
+      }
+    }
+  }
+  // (3) Linha do logradouro com a cidade/UF em OUTRA linha
+  // ("Rua das Flores, 123 - Centro" e o "São Paulo - SP" vem duas
+  // linhas depois, com o CEP no meio): o bairro é o segmento final
+  // depois do traço, numa linha que tem cara de endereço (começa
+  // com logradouro ou com "Endereço:"). Nome de estado/UF sozinho
+  // no segmento não é bairro.
+  for (const linha of original.split('\n')) {
+    if (!/^\s*(endere[çc]o|logradouro|rua|r\.|avenida|av\.|travessa|alameda|estrada|rodovia|pra[çc]a|largo|beco)\b/i.test(linha)) continue;
+    const mFim = linha.match(/[-–]\s*([^,\n;]{2,45}?)\s*$/);
+    if (mFim && !ufDeEstadoNome(mFim[1])) { const b = limparBairro(mFim[1]); if (b) return b; }
+  }
+  return '';
+}
+
 function extrairDados(texto, nomeArquivo) {
   const original = String(texto || '');
-  const dados = { nome: '', celular: '', celularSemDdd: '', celulares: [], celularesSemDdd: [], email: '', cep: '', cidade: '', uf: '' };
+  const dados = { nome: '', celular: '', celularSemDdd: '', celulares: [], celularesSemDdd: [], email: '', cep: '', cidade: '', uf: '', bairro: '' };
   // TODOS os números do currículo (pode ter 2–3): o primeiro segue
   // sendo "o" celular principal (triagem/painel como sempre), e a
   // lista completa alimenta a conferência (envio e volta).
@@ -1658,17 +1777,41 @@ function extrairDados(texto, nomeArquivo) {
     const mCepRot = original.match(/\bcep[:\s]*(\d{5})-?(\d{3})\b/i);
     if (mCepRot) dados.cep = `${mCepRot[1]}-${mCepRot[2]}`;
   }
-  const ufAlt = UFS.join('|');
-  const mCidadeUf = original.match(new RegExp(`([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\\wáéíóúâêôãõç'.]*(?:\\s+(?:de|da|do|das|dos)\\s+|\\s+)?[A-ZÁÉÍÓÚÂÊÔÃÕÇ]?[\\wáéíóúâêôãõç'.]*)\\s*[-–/|]\\s*(${ufAlt})\\b`));
-  if (mCidadeUf) { dados.cidade = mCidadeUf[1].trim(); dados.uf = mCidadeUf[2].toUpperCase(); }
+  // LOCAL (ETAPA 96): cidade/UF pelo padrão "Cidade - UF", com a UF
+  // como SIGLA ou NOME DO ESTADO ("São Paulo - São Paulo" vale);
+  // a busca roda no texto e na cópia com os estados acentuados
+  // ("Sao Paulo" → "São Paulo"). "Cidade:" rotulada e "Estado:"
+  // (sigla ou nome) completam o que faltar — sem o dado no texto,
+  // os campos ficam vazios (nada é inventado).
+  const textoLocal = textoComEstadosAcentuados(original);
+  // O grupo da cidade NÃO cruza quebra de linha ([ \t], não \s):
+  // senão o sobrenome da linha de cima vira "cidade" quando o
+  // estado vem por extenso ("Clara Nunes\nCampinas - São Paulo").
+  const reCidadeUf = new RegExp(`([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\\wáéíóúâêôãõç'.]*(?:[ \\t]+(?:de|da|do|das|dos)[ \\t]+|[ \\t]+)?[A-ZÁÉÍÓÚÂÊÔÃÕÇ]?[\\wáéíóúâêôãõç'.]*)\\s*[-–/|]\\s*(${UF_OU_ESTADO_RE})\\b`);
+  for (const fonte of [original, textoLocal]) {
+    const mCidadeUf = fonte.match(reCidadeUf);
+    if (mCidadeUf) {
+      dados.cidade = mCidadeUf[1].trim();
+      dados.uf = ufDeEstadoNome(mCidadeUf[2]);
+      break;
+    }
+  }
   if (!dados.uf) {
-    const mUf = original.match(new RegExp(`\\b(estado|uf)[:\\s]+(${ufAlt})\\b`, 'i'));
-    if (mUf) dados.uf = mUf[2].toUpperCase();
+    const mUf = textoLocal.match(new RegExp(`\\b(estado|uf)[:\\s]+(${UF_OU_ESTADO_RE})\\b`, 'i'));
+    if (mUf) dados.uf = ufDeEstadoNome(mUf[2]);
   }
   if (!dados.cidade) {
-    const mRot = original.match(/\b(cidade|localidade)[:\s]+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wáéíóúâêôãõç'.]+(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wáéíóúâêôãõç'.]+){0,3})/i);
+    // Os espaços ENTRE as palavras da cidade são horizontais
+    // ([ \t]): com \s, o rótulo da linha seguinte ("Estado:")
+    // vazava pra dentro da cidade ("São Paulo\nEstado").
+    const mRot = original.match(/\b(cidade|localidade)[:\s]+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wáéíóúâêôãõç'.]+(?:[ \t]+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wáéíóúâêôãõç'.]+){0,3})/i);
     if (mRot) dados.cidade = mRot[2].trim();
   }
+  // BAIRRO (ETAPA 96): rotulado ou colado na cidade no endereço —
+  // só o NOME do bairro entra (logradouro + número é EXCESSO,
+  // Etapa 94, e nunca é guardado aqui).
+  dados.bairro = extrairBairroDoTexto(original, dados.cidade, dados.uf)
+    || extrairBairroDoTexto(textoLocal, dados.cidade, dados.uf);
   // Nome: extração reforçada (extrairNomeDoTexto acima — rótulo,
   // varredura de linhas/janelas, maiúsculas/minúsculas, colunas,
   // letras espaçadas). Sem nome no texto, vale o nome do arquivo.
@@ -2387,7 +2530,7 @@ function resumoImportado(meta) {
     sensiveis: meta.triagem ? (meta.triagem.sensiveis || []) : [],
     dados: {
       nome: d.nome || '', celular: d.celular || '', email: d.email || '',
-      cep: d.cep || '', cidade: d.cidade || '', uf: d.uf || '',
+      cep: d.cep || '', cidade: d.cidade || '', uf: d.uf || '', bairro: d.bairro || '',
     },
     // SCORE DO CANDIDATO (Missão 2): gravado na meta pelo painel;
     // null = ainda não calculado (a bolinha aparece quando o cartão

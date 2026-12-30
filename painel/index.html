@@ -2654,6 +2654,18 @@ function conferenciaHtml(conf) {
   return `<div class="muted" style="margin-top:6px">☎️ Conferência do celular: leitura incerta (foto ou texto não lido por completo) — nenhum aviso foi dado ao candidato. Conferir à mão se precisar.</div>`;
 }
 
+// ETAPA 96: linha compacta do LOCAL do candidato (bairro · cidade -
+// UF · CEP), do ladinho dos demais dados do cartão — só com o que
+// existe (sem o dado, a linha some; nada é inventado).
+function localLinhaHtml(x) {
+  if (!x) return '';
+  const seg = [];
+  if (x.bairro) seg.push(esc(x.bairro));
+  if (x.cidade || x.uf) seg.push(`${esc(x.cidade || '')}${x.uf ? ` - ${esc(x.uf)}` : ''}`);
+  let h = seg.join(' · ');
+  if (x.cep) h += `${h ? ' · ' : ''}CEP ${esc(x.cep)}`;
+  return h ? `<div>📍 ${h}</div>` : '';
+}
 function cartaoParticipante(p, clicavel = true) {
   return `<div class="participante">
     <div class="score-linha"><div class="score-info">
@@ -3325,6 +3337,7 @@ function montarCartaoLeve(ctx) {
         ${BARRA_FECHAR_CARTAO}
         <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
         <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')}${bolinhaScoreHtml(ctx.score, { botao: true })} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
+        ${localLinhaHtml(p)}
         ${scoreExplicaHtml(ctx.score, ctx.areaInfo)}
         <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · Respondidas: ${esc(p.questoes_respondidas || '—')}/${esc(p.total_questoes || '—')} · Acertos: ${esc(p.acertos || '—')} · ${esc(p.data_hora || '')} · Origem: ${esc(p.origem || '—')}</div>
         ${atividadesHtml(p.atividades)}
@@ -3367,7 +3380,7 @@ function montarCartaoImportadoLeve(m) {
   const historicoImp = quemViuHtml(m.visualizacoes) || '<p class="muted">Ninguém abriu este cartão ainda.</p>';
   return `<div class="participante">
     <h3>${esc(d.nome || m.nomeArquivo || 'Currículo do Arquivo de Currículos')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 ARQUIVO DE CURRÍCULOS</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo || '')}</span></h3>
-    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
+    <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf || d.bairro ? `📍 ${d.bairro ? `${esc(d.bairro)} · ` : ''}${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
     ${m.scoreCandidato ? `<div>🎯 ${esc(m.scoreCandidato.areaRef || 'área do currículo')}${bolinhaScoreHtml(m.scoreCandidato, { botao: true })}</div>
     ${scoreExplicaHtml(m.scoreCandidato, m.areaInfo)}` : ''}
     ${areaBoxHtml(m.areaInfo)}
@@ -3657,7 +3670,7 @@ function cepItemHtml(m) {
     ? '<span class="tag alerta">🏙️ Achado pela cidade — sem CEP: distância não medida</span>'
     : m.viaFallback === 'estado'
       ? '<span class="tag alerta">🗺️ Achado pelo estado — sem CEP: distância não medida</span>' : '';
-  const localTxt = `${m.cidade || m.uf ? `📍 ${esc(m.cidade || '')}${m.uf ? ` - ${esc(m.uf)}` : ''} · ` : ''}${m.cep ? `CEP ${esc(m.cep)}${m.cepNaoLocalizado ? ' (não localizado)' : ''}` : 'sem CEP no currículo'}`;
+  const localTxt = `${m.cidade || m.uf || m.bairro ? `📍 ${m.bairro ? `${esc(m.bairro)} · ` : ''}${esc(m.cidade || '')}${m.uf ? ` - ${esc(m.uf)}` : ''} · ` : ''}${m.cep ? `CEP ${esc(m.cep)}${m.cepNaoLocalizado ? ' (não localizado)' : ''}` : 'sem CEP no currículo'}`;
   const whats = numeroEhCelular(m.celular) ? `<a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${digitosCel(m.celular)}">💬 WhatsApp</a>` : '';
   return `<div class="participante" id="cep-item-${chave}">
     <div class="score-linha"><div class="score-info">
@@ -3955,7 +3968,7 @@ function impItemHtml(m) {
     <div class="score-linha"><div class="score-info">
       <h3>${esc(d.nome || m.nomeArquivo || 'Currículo do Arquivo de Currículos')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 ARQUIVO DE CURRÍCULOS</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.alertaGrupo ? ' <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''}</h3>
       <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}</div>
-      <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
+      <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf || d.bairro ? `📍 ${d.bairro ? `${esc(d.bairro)} · ` : ''}${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
       ${scoreResumoHtml(m.scoreCandidato)}
     </div>${scoreColunaHtml(m.scoreCandidato)}</div>
     ${m.faltantes && m.faltantes.length ? `<div class="muted">Falta: ${m.faltantes.map(esc).join(', ')}</div>` : ''}
@@ -4130,7 +4143,7 @@ function avancadaItemHtml(m) {
     ? '<span class="tag alerta">🏙️ Achado pela cidade — sem CEP: distância não medida</span>'
     : m.viaFallback === 'estado'
       ? '<span class="tag alerta">🗺️ Achado pelo estado — sem CEP: distância não medida</span>' : '';
-  const localTxt = `${m.cidade || m.uf ? `📍 ${esc(m.cidade || '')}${m.uf ? ` - ${esc(m.uf)}` : ''} · ` : ''}${m.cep ? `CEP ${esc(m.cep)}${m.cepNaoLocalizado ? ' (não localizado)' : ''}` : 'sem CEP no currículo'}`;
+  const localTxt = `${m.cidade || m.uf || m.bairro ? `📍 ${m.bairro ? `${esc(m.bairro)} · ` : ''}${esc(m.cidade || '')}${m.uf ? ` - ${esc(m.uf)}` : ''} · ` : ''}${m.cep ? `CEP ${esc(m.cep)}${m.cepNaoLocalizado ? ' (não localizado)' : ''}` : 'sem CEP no currículo'}`;
   const whats = numeroEhCelular(m.celular) ? `<a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${digitosCel(m.celular)}">💬 WhatsApp</a>` : '';
   const dataTxt = m.dataRef ? (() => { const p = String(m.dataRef).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : m.dataRef; })() : '';
   const dataLinha = dataTxt ? `<div class="muted">${ehImp ? '📅 Entrou no Arquivo de Currículos em' : '📅 Currículo enviado em'} ${esc(dataTxt)}</div>` : '';
@@ -7437,7 +7450,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '93.0';
+  var VERSAO_PAINEL = '94.0';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';

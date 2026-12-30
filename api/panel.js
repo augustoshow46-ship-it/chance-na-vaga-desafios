@@ -1426,6 +1426,10 @@ function cardResumo(p) {
     // mostra o selo âmbar "verificar idade".
     alertaIdade: p.alertaIdade === true,
     alertaIdadeMotivo: p.alertaIdadeMotivo || '',
+    // ETAPA 96: local do REGISTRO (CEP/bairro/cidade/UF lidos do
+    // currículo); a lista completa do que falta pela meta, como o
+    // selo do excesso — registro antigo não fica sem local.
+    cep: p.cep || '', bairro: p.bairro || '', cidade: p.cidade || '', uf: p.uf || '',
   };
 }
 // ETAPA 85 — SELO DE REENVIO (pedido do Augusto em 29 dez 2026):
@@ -3950,7 +3954,9 @@ module.exports = async (req, res) => {
           itens.push({
             origem: 'recepcionado', codigo: meta.codigo,
             nome: p ? (p.nome || '') : (dados.nome || ''), celular: p ? (p.celular || '') : '',
-            cep: dados.cep || '', cidade: dados.cidade || '', uf: dados.uf || '',
+            // ETAPA 96: o local do REGISTRO manda (é o "formulário"
+            // do participante); a leitura da meta completa o vazio.
+            cep: (p && p.cep) || dados.cep || '', cidade: (p && p.cidade) || dados.cidade || '', uf: (p && p.uf) || dados.uf || '', bairro: (p && p.bairro) || dados.bairro || '',
             status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
             caminho: r.caminho, vagaTexto: r.vagaTexto, areaInteresse: r.areaInteresse,
             nomeArquivo: r.nomeArquivo, tipo: r.tipo, enviadoEm: r.enviadoEm,
@@ -3969,7 +3975,7 @@ module.exports = async (req, res) => {
           itens.push({
             origem: 'importado', id: r.id, codigo: r.codigo,
             nome: r.dados.nome || '', celular: r.dados.celular || '',
-            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
+            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '', bairro: r.dados.bairro || '',
             status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
             nomeArquivo: r.nomeArquivo, tipo: r.tipo, importadoEm: r.importadoEm, importadoPor: r.importadoPor,
             // SCORE DO CANDIDATO (Missão 2): o importado traz a
@@ -4129,7 +4135,8 @@ module.exports = async (req, res) => {
           itens.push({
             origem: 'recepcionado', codigo: meta.codigo,
             nome: p ? (p.nome || '') : (dados.nome || ''), celular: p ? (p.celular || '') : '',
-            cep: dados.cep || '', cidade: dados.cidade || '', uf: dados.uf || '',
+            // ETAPA 96: local do REGISTRO primeiro; meta completa.
+            cep: (p && p.cep) || dados.cep || '', cidade: (p && p.cidade) || dados.cidade || '', uf: (p && p.uf) || dados.uf || '', bairro: (p && p.bairro) || dados.bairro || '',
             status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
             caminho: r.caminho, vagaTexto: r.vagaTexto, areaInteresse: r.areaInteresse,
             nomeArquivo: r.nomeArquivo, tipo: r.tipo, enviadoEm: r.enviadoEm,
@@ -4147,7 +4154,7 @@ module.exports = async (req, res) => {
           itens.push({
             origem: 'importado', id: r.id, codigo: r.codigo,
             nome: r.dados.nome || '', celular: r.dados.celular || '',
-            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
+            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '', bairro: r.dados.bairro || '',
             status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
             nomeArquivo: r.nomeArquivo, tipo: r.tipo, importadoEm: r.importadoEm, importadoPor: r.importadoPor,
             scoreCandidato: r.scoreCandidato || null,
@@ -4380,8 +4387,13 @@ module.exports = async (req, res) => {
           }
           const r = meta ? curriculo.resumoPublico(meta) : null;
           if (statusFiltro && !passaStatus(r ? r.status : '')) continue;
-          if (ufFiltro && String((dados && dados.uf) || '').toUpperCase() !== ufFiltro) continue;
-          if (termoCidade && !textoCombina(textoChave((dados && dados.cidade) || ''), termoCidade)) continue;
+          // ETAPA 96: os filtros de local leem o REGISTRO primeiro
+          // (o "formulário" do participante); a leitura da meta do
+          // currículo completa o que o registro ainda não tem.
+          const ufEf = String(p.uf || (dados && dados.uf) || '').toUpperCase();
+          const cidadeEf = p.cidade || (dados && dados.cidade) || '';
+          if (ufFiltro && ufEf !== ufFiltro) continue;
+          if (termoCidade && !textoCombina(textoChave(cidadeEf), termoCidade)) continue;
           if (termoCargo) {
             const textoExtra = [r ? r.areaInteresse || '' : '', r ? r.vagaTexto || '' : '', r ? r.areaVaga || '' : '', meta ? meta.textoBusca || '' : ''].join(' ');
             if (!cargoCombina(p, termoCargo) && !cargoCombinaTexto(textoExtra, termoCargo)) continue;
@@ -4400,7 +4412,8 @@ module.exports = async (req, res) => {
           matchesP.push({
             origem: 'recepcionado', codigo: p.codigo,
             nome: p.nome || '', celular: p.celular || '',
-            cep: (dados && dados.cep) || '', cidade: (dados && dados.cidade) || '', uf: (dados && dados.uf) || '',
+            // ETAPA 96: local efetivo = registro primeiro, meta depois.
+            cep: p.cep || (dados && dados.cep) || '', cidade: cidadeEf, uf: ufEf, bairro: p.bairro || (dados && dados.bairro) || '',
             status: r ? r.status : '', rotulo: r ? r.rotulo : '', faltantes: r ? r.faltantes : [], sensiveis: r ? r.sensiveis : [],
             caminho: r ? r.caminho : '', vagaTexto: r ? r.vagaTexto : '', areaInteresse: r ? r.areaInteresse : '',
             area: p.area || '', vaga: p.vaga || '',
@@ -4440,7 +4453,7 @@ module.exports = async (req, res) => {
           return {
             origem: 'importado', id: r.id, codigo: r.codigo,
             nome: r.dados.nome || '', celular: r.dados.celular || '',
-            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
+            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '', bairro: r.dados.bairro || '',
             status: r.status, rotulo: r.rotulo, faltantes: r.faltantes, sensiveis: r.sensiveis,
             nomeArquivo: r.nomeArquivo, tipo: r.tipo, importadoEm: r.importadoEm, importadoPor: r.importadoPor,
             dataRef: dia, tsOrd: Date.parse(r.importadoEm || '') || 0,
@@ -4662,7 +4675,8 @@ module.exports = async (req, res) => {
           brutos.push({
             origem: 'recepcionado', codigo: meta.codigo,
             nome: p ? (p.nome || '') : (dados.nome || ''), celular: p ? (p.celular || '') : (dados.celular || ''),
-            cep: dados.cep || '', cidade: dados.cidade || '', uf: dados.uf || '',
+            // ETAPA 96: local do REGISTRO primeiro; meta completa.
+            cep: (p && p.cep) || dados.cep || '', cidade: (p && p.cidade) || dados.cidade || '', uf: (p && p.uf) || dados.uf || '', bairro: (p && p.bairro) || dados.bairro || '',
             cargoRef: r.areaInteresse || r.vagaTexto || (p ? (p.area || '') : ''),
             scoreCandidato: p ? await obterScoreParticipante(meta.codigo, p, meta, { calcular: false }) : null,
             idadeInfo: idadeDoTextoBusca(textoBuscaMeta),
@@ -4676,7 +4690,7 @@ module.exports = async (req, res) => {
           brutos.push({
             origem: 'importado', codigo: r.codigo,
             nome: r.dados.nome || '', celular: r.dados.celular || '',
-            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '',
+            cep: r.dados.cep || '', cidade: r.dados.cidade || '', uf: r.dados.uf || '', bairro: r.dados.bairro || '',
             cargoRef: '',
             scoreCandidato: r.scoreCandidato || null,
             idadeInfo: idadeDoTextoBusca(meta.textoBusca),
@@ -4982,6 +4996,13 @@ module.exports = async (req, res) => {
               card.curriculoRotulo = cvMetaLista.triagem.rotulo || '';
               // ETAPA 94: tipos do excesso (CPF/RG/endereço) pro selo.
               card.excessoTipos = curriculo.tiposExcessoCandidato(cvMetaLista.triagem);
+            }
+            // ETAPA 96: local que o registro ainda não tem vem da
+            // leitura guardada na meta (sem migração).
+            if (cvMetaLista && cvMetaLista.dados) {
+              for (const campo of ['cep', 'bairro', 'cidade', 'uf']) {
+                if (!card[campo] && cvMetaLista.dados[campo]) card[campo] = cvMetaLista.dados[campo];
+              }
             }
             card.reenvio = reenvioDaMeta(cvMetaLista);
             // Separação "só participou" (item 11): derivada dos dados a
@@ -5320,6 +5341,13 @@ module.exports = async (req, res) => {
             // do candidato; o cartão mostra o selo discriminado.
             // Registro antigo também ganha o selo (nada é migrado).
             excessoTipos: curriculo.tiposExcessoCandidato(cvMeta && cvMeta.triagem),
+            // ETAPA 96: local EFETIVO do cartão — o do REGISTRO
+            // manda; registro antigo (sem os campos) completa com a
+            // leitura guardada na meta do currículo, sem migração.
+            cep: p.cep || (cvMeta && cvMeta.dados && cvMeta.dados.cep) || '',
+            bairro: p.bairro || (cvMeta && cvMeta.dados && cvMeta.dados.bairro) || '',
+            cidade: p.cidade || (cvMeta && cvMeta.dados && cvMeta.dados.cidade) || '',
+            uf: p.uf || (cvMeta && cvMeta.dados && cvMeta.dados.uf) || '',
           },
           // Opt-in de avisos do participante (botão 🔔 da Área/tela
           // final): o recrutador VÊ no cartão quem ativou.
