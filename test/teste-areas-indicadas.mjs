@@ -118,12 +118,13 @@ check('T5: tetos — até 2 áreas, até 2 relacionadas por área, relacionada n
     a.relacionadas.length <= 2 && !r.areasIndicadas.some((b) => b.area === a.relacionadas[0]))));
 
 /* ================= PÁGINA (estático) ================= */
-check('P1: cartão — linha "🎯 Áreas indicadas" dentro de scoreExplicaHtml, lendo sc.areasIndicadas',
-  html.includes('🎯 Áreas indicadas:') && html.includes('sc.areasIndicadas') && html.includes('class="score-areas"'));
+check('P1: cartão — áreas indicadas vivem no BLOCO DE ÁREA (areaBoxHtml, Etapa 87), lendo ai.areasIndicadas; o bloco de score saiu (Etapa 89)',
+  html.includes('function areaBoxHtml') && html.includes('ai.areasIndicadas') && html.includes('Experiência recente') &&
+  html.includes("function scoreExplicaHtml(sc, ai) { return ''; }"));
 check('P2: a LISTA não mudou — scoreColunaHtml/scoreResumoHtml NÃO conhecem areasIndicadas',
   !html.slice(html.indexOf('function scoreColunaHtml'), html.indexOf('function scoreExplicaHtml')).includes('areasIndicadas'));
-check('P3: versão 88.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '88.0'") && JSON.parse(versaoJson).versao === '88.0');
+check('P3: versão 89.0 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '89.0'") && JSON.parse(versaoJson).versao === '89.0');
 
 /* ============ O CANDIDATO NUNCA VÊ (arquivos dele, estático) ============ */
 for (const arq of ['participante/index.html', 'desafios/profissoes.html']) {
@@ -160,15 +161,17 @@ try {
   await page.click('#btn-entrar');
   await esperar(1600);
   const res = await page.evaluate(() => {
-    const com = scoreExplicaHtml({ score: 52, explicacao: 'Score 52: experiência direta.', ultimasEmpresas: ['Toyota'], areasIndicadas: [{ area: 'Vendas', relacionadas: ['Atendimento e Call Center', 'Cobrança e Negociação'] }] });
-    const sem = scoreExplicaHtml({ score: 52, explicacao: 'Score 52: experiência direta.', ultimasEmpresas: ['Toyota'], areasIndicadas: [] });
+    // Etapa 87/89: quem mostra as áreas é o BLOCO DE ÁREA
+    // (areaBoxHtml, a partir de areaInfo); scoreExplicaHtml é stub.
+    const com = areaBoxHtml({ pretendida: 'Recepcionista', areasIndicadas: [{ area: 'Vendas', relacionadas: ['Atendimento e Call Center', 'Cobrança e Negociação'] }], empresasRecentes: [], ultimasEmpresas: [], desencontro: '' });
+    const sem = areaBoxHtml({ pretendida: '', areasIndicadas: [], empresasRecentes: [], ultimasEmpresas: [], desencontro: '' });
     return { com, sem, semRolagemX: document.documentElement.scrollWidth <= window.innerWidth + 1 };
   });
-  check('N1: cartão COM áreas — a linha aparece formatada (área + relacionadas entre parênteses)',
-    res.com.includes('🎯 Áreas indicadas: Vendas (Atendimento e Call Center, Cobrança e Negociação)'),
+  check('N1: cartão COM áreas — o bloco de área mostra a experiência recente (Vendas)',
+    res.com.includes('🧰 Experiência recente') && res.com.includes('Vendas'),
     res.com.slice(0, 220));
-  check('N2: cartão SEM áreas — a linha NÃO aparece (sem evidência, nada se mostra)',
-    !res.sem.includes('Áreas indicadas'), res.sem.slice(0, 220));
+  check('N2: cartão SEM áreas e sem nada — o bloco de área some (sem evidência, nada se mostra)',
+    res.sem === '', res.sem.slice(0, 220));
   check('N3: sem rolagem horizontal a 390px', res.semRolagemX);
   await page.close();
 } finally {

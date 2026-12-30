@@ -318,6 +318,15 @@
     #inicio-contadores .inicio-contador .rot{ font-size:12.5px; white-space:nowrap; }
   }
 </style>
+<style id="acd-css">
+  /* ACD — QUADRADO DISCRETO (30 dez 2026, ordem do Augusto): o 5º
+     quadrado perde o destaque laranja, a sombra e o contador: só a
+     sigla ACD pequena e CENTRALIZADA, com "em manutenção" pequeno
+     junto. Quadrado neutro, de fundo cinza claro. */
+  #inicio-contadores .inicio-contador.importados{ background:#F4F6F8; border-color:#D9E1E8; box-shadow:none; padding:9px 10px 8px; text-align:center; }
+  #inicio-contadores .inicio-contador.importados .acd-sigla{ display:block; font-size:17px; font-weight:800; letter-spacing:2px; line-height:1.15; color:#64798A; }
+  #inicio-contadores .inicio-contador.importados .acd-manut{ display:block; font-size:11px; font-weight:600; color:#8CA0B0; margin-top:3px; }
+</style>
 <style id="consulta-colchetes-css">
 /* ETAPA 73 — COLCHETES NA ABA CONSULTAR (28 dez 2026): os dois
    blocos de busca viram colchetes no MESMO padrão visual dos
@@ -992,7 +1001,7 @@
       <button data-aba="anunciar" id="aba-anunciar-btn">📣 Anunciar Vaga</button>
       <button data-aba="meuspedidos" id="aba-meuspedidos-btn">📁 Meus pedidos de anúncio</button>
       <button data-aba="curriculos">📄 Currículos</button>
-      <button data-aba="importados">📥 Importados <span id="contador-imp"></span></button>
+      <button data-aba="importados">📥 Arquivo de Currículos</button>
       <button data-aba="alertas" id="aba-alertas-btn" class="escondido">🔴 Candidatos em Alerta <span id="contador-alertas"></span></button>
       <button data-aba="quarentena" id="aba-quarentena-btn" class="escondido">🚧 Quarentena <span id="contador-quar"></span></button>
       <button data-aba="pendentes" id="aba-pendentes-btn">⏳ Aguardando o candidato <span id="contador-pend"></span></button>
@@ -1038,9 +1047,12 @@
         <button class="inicio-contador analise" id="btn-cont-analise" type="button"><span class="cont-icone" aria-hidden="true">📋</span><span class="num" id="cont-analise">–</span><span class="rot">Em análise</span></button>
         <button class="inicio-contador entrevistas" id="btn-cont-entrevistas" type="button"><span class="cont-icone" aria-hidden="true">📅</span><span class="num" id="cont-entrevistas">–</span><span class="rot">Entrevistas</span></button>
         <button class="inicio-contador pendencias" id="btn-cont-pendencias" type="button"><span class="cont-icone" aria-hidden="true">🕐</span><span class="num" id="cont-pendencias">–</span><span class="rot">Pendências</span></button>
-        <!-- ETAPA 82: 5º quadrado IMPORTADOS (total ao vivo da aba
-             Importados; o toque abre a aba de sempre). -->
-        <button class="inicio-contador importados" id="btn-cont-importados" type="button"><span class="cont-icone" aria-hidden="true">📥</span><span class="num" id="cont-importados">–</span><span class="rot">Importados</span><span class="cont-seta" aria-hidden="true">›</span></button>
+        <!-- ACD (30 dez 2026): o 5º quadrado virou a entrada DISCRETA
+             do Arquivo de Currículos — só a sigla ACD pequena e
+             centralizada + "em manutenção", SEM contador (ordem do
+             Augusto: nada dos 60 mil na cara da equipe). O toque abre
+             a aba, que nasce TRAVADA no servidor. -->
+        <button class="inicio-contador importados" id="btn-cont-importados" type="button" aria-label="ACD — Arquivo de Currículos, em manutenção"><span class="acd-sigla">ACD</span><span class="acd-manut">🔧 em manutenção</span></button>
       </div>
       <!-- ETAPA 77 — GRÁFICO DE LINHAS: a série da semana (campo
            serieSemana da ação resumoInicio), logo abaixo dos
@@ -1061,13 +1073,13 @@
           <button type="button" class="ajuda77-btn" data-ajuda="ajuda-grafico" aria-expanded="false" aria-label="Ajuda: como funciona o gráfico">?</button>
         </div>
         <div class="ajuda77-painel escondido" id="ajuda-grafico">
-          <p class="muted" style="margin:0">Os currículos <strong>recebidos</strong> em cada dia desta semana (<span id="grafico-semana"></span>) e, deles, quantos já <strong>avançaram</strong> — alguém abriu o cartão, ou a pessoa foi chamada para entrevista, reservada ou contratada. A linha <strong>laranja</strong> mostra os currículos <strong>importados</strong> de bases externas em cada dia; como uma leva pode trazer milhares de uma vez, cada linha anda no seu próprio ritmo, pra uma não esmagar as outras. Toque num dia do gráfico pra ver os três números daquele dia, e toque numa cor da legenda pra ligar ou desligar aquela linha. Atualiza sozinho a cada minuto enquanto esta tela está aberta.</p>
+          <p class="muted" style="margin:0">Os currículos <strong>recebidos</strong> em cada dia desta semana (<span id="grafico-semana"></span>) e, deles, quantos já <strong>avançaram</strong> — alguém abriu o cartão, ou a pessoa foi chamada para entrevista, reservada ou contratada. A linha <strong>laranja</strong> mostra os currículos do <strong>Arquivo de Currículos</strong> em cada dia (a base que reúne os currículos vindos de outras bases); como uma leva pode trazer milhares de uma vez, cada linha anda no seu próprio ritmo, pra uma não esmagar as outras. Toque num dia do gráfico pra ver os três números daquele dia, e toque numa cor da legenda pra ligar ou desligar aquela linha. Atualiza sozinho a cada minuto enquanto esta tela está aberta.</p>
         </div>
         <div class="graf-wrap">
           <div id="grafico-linhas" role="img" aria-label="Gráfico de linhas de segunda a domingo: recebidos em azul e avançaram em verde, nesta semana"></div>
           <div class="graf-eixo" id="grafico-eixo" aria-hidden="true"></div>
         </div>
-        <div class="graf-legenda"><button type="button" class="graf-leg-btn" id="graf-leg-rec" aria-pressed="true"><span class="graf-q graf-q-azul"></span> Recebidos</button><button type="button" class="graf-leg-btn" id="graf-leg-av" aria-pressed="true"><span class="graf-q graf-q-verde"></span> Avançaram</button><button type="button" class="graf-leg-btn" id="graf-leg-imp" aria-pressed="true"><span class="graf-q graf-q-laranja"></span> Importados</button></div>
+        <div class="graf-legenda"><button type="button" class="graf-leg-btn" id="graf-leg-rec" aria-pressed="true"><span class="graf-q graf-q-azul"></span> Recebidos</button><button type="button" class="graf-leg-btn" id="graf-leg-av" aria-pressed="true"><span class="graf-q graf-q-verde"></span> Avançaram</button><button type="button" class="graf-leg-btn" id="graf-leg-imp" aria-pressed="true"><span class="graf-q graf-q-laranja"></span> Arquivo de Currículos</button></div>
         <p class="graf-detalhe" id="grafico-detalhe" aria-live="polite"></p>
         <p class="graf-atualizado" id="grafico-atualizado"></p>
       </div>
@@ -1168,7 +1180,7 @@
 <div class="x-colchete" data-colchete74="inicio-perto">
 <button class="x-colchete-btn" type="button" aria-expanded="false">📍🔎 Perto da vaga <span class="col-seta">▾</span></button>
 <div class="x-colchete-corpo">
-<p class="muted" style="margin-top:0">A busca completa, logo de início: digite o <strong>cargo</strong>, o <strong>CEP da vaga</strong> e a <strong>distância máxima</strong> — eu junto os três e mostro quem tem aquele cargo e mora perto. Procura nos currículos <strong>recepcionados</strong> e <strong>importados</strong> ao mesmo tempo. Sem CEP, busco só pelo cargo; sem distância, vale qualquer distância.</p>
+<p class="muted" style="margin-top:0">A busca completa, logo de início: digite o <strong>cargo</strong>, o <strong>CEP da vaga</strong> e a <strong>distância máxima</strong> — eu junto os três e mostro quem tem aquele cargo e mora perto. Procura nos currículos <strong>recepcionados</strong> e no <strong>Arquivo de Currículos</strong> ao mesmo tempo. Sem CEP, busco só pelo cargo; sem distância, vale qualquer distância.</p>
         <label for="perto-cargo">💼 Cargo ou profissão</label>
         <input id="perto-cargo" autocomplete="off" placeholder="Ex.: agente de cobrança, recepcionista…" />
         <label for="perto-cep">📍 CEP da vaga (onde a pessoa vai trabalhar)</label>
@@ -1325,7 +1337,7 @@
 <div class="x-colchete" data-colchete74="lote-intro">
 <button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
 <div class="x-colchete-corpo">
-<p class="muted" style="margin-top:0">Selecione os candidatos pelos <strong>3 critérios juntos</strong> — <strong>cargo</strong>, <strong>distância da vaga</strong> e <strong>faixa etária</strong> —, monte a mensagem de convite para a entrevista e salve o lote. Vale para os currículos <strong>recepcionados</strong> e <strong>importados</strong>. A seleção só localiza: <strong>nada é enviado</strong> nesta tela.</p>
+<p class="muted" style="margin-top:0">Selecione os candidatos pelos <strong>3 critérios juntos</strong> — <strong>cargo</strong>, <strong>distância da vaga</strong> e <strong>faixa etária</strong> —, monte a mensagem de convite para a entrevista e salve o lote. Vale para os currículos <strong>recepcionados</strong> e os do <strong>Arquivo de Currículos</strong>. A seleção só localiza: <strong>nada é enviado</strong> nesta tela.</p>
 </div>
 </div>
 <!-- /colchete74:lote-intro -->
@@ -1417,7 +1429,7 @@
           </div>
           <div class="campo-pesquisa">
             <label for="codigo">🔢 Pelo código</label>
-            <input id="codigo" inputmode="numeric" placeholder="Ex.: 5056 ou 49 (importado)" />
+            <input id="codigo" inputmode="numeric" placeholder="Ex.: 5056 ou 49 (Arquivo de Currículos)" />
           </div>
           <div class="campo-pesquisa">
             <label for="busca-cargo">💼 Cargo ou profissão</label>
@@ -1443,7 +1455,7 @@
         <div class="cons-colchete col-verde" data-colchete-consulta="proximidade">
           <button class="cons-colchete-btn" type="button" aria-expanded="false">📍 Pesquisar por proximidade <span class="col-seta">▾</span></button>
           <div class="cons-colchete-corpo">
-        <p class="muted">Procura nos currículos <strong>recepcionados</strong> e <strong>importados</strong> ao mesmo tempo, pela distância entre a vaga e a casa do candidato. Quem não tem CEP no currículo <strong>não some</strong>: aparece achado pela <strong>cidade</strong> ou pelo <strong>estado</strong> da vaga, com o selo avisando que a distância não foi medida.</p>
+        <p class="muted">Procura nos currículos <strong>recepcionados</strong> e no <strong>Arquivo de Currículos</strong> ao mesmo tempo, pela distância entre a vaga e a casa do candidato. Quem não tem CEP no currículo <strong>não some</strong>: aparece achado pela <strong>cidade</strong> ou pelo <strong>estado</strong> da vaga, com o selo avisando que a distância não foi medida.</p>
         <p class="muted">🔒 <strong>Pesquisa interna da empresa — o candidato não vê esta busca.</strong> No mapa, a vaga aparece pela <strong>rua e pelo bairro</strong> do CEP (nunca o endereço exato da empresa), e cada candidato é o ponto do <strong>CEP dele</strong> — a rua/região, nunca a casa de ninguém.</p>
         <p style="margin-bottom:6px"><strong>Passo 1 — CEP da vaga</strong></p>
         <p class="muted" style="margin-top:0">Digite o CEP do endereço onde o candidato vai <strong>TRABALHAR</strong>.</p>
@@ -1486,7 +1498,7 @@
         <div class="cons-colchete col-ambar" data-colchete-consulta="avancada">
           <button class="cons-colchete-btn" type="button" aria-expanded="false">🔬 Pesquisa avançada <span class="col-seta">▾</span></button>
           <div class="cons-colchete-corpo">
-        <p class="muted" style="margin-top:0">Combine <strong>todos os filtros juntos</strong>: a busca só traz quem passar em <strong>TODOS</strong> os campos que você preencher — nos currículos <strong>recepcionados</strong> e <strong>importados</strong> ao mesmo tempo. Preencha só o que quiser e toque em <strong>Pesquisar</strong>. As buscas simples de sempre continuam nos cartões acima.</p>
+        <p class="muted" style="margin-top:0">Combine <strong>todos os filtros juntos</strong>: a busca só traz quem passar em <strong>TODOS</strong> os campos que você preencher — nos currículos <strong>recepcionados</strong> e no <strong>Arquivo de Currículos</strong> ao mesmo tempo. Preencha só o que quiser e toque em <strong>Pesquisar</strong>. As buscas simples de sempre continuam nos cartões acima.</p>
         <div class="linha pesquisa-linha">
           <div class="campo-pesquisa">
             <label for="av-cargo">💼 Profissão ou cargo</label>
@@ -1539,7 +1551,7 @@
           </div>
         </div>
         <p style="margin:16px 0 6px"><strong>📅 Período do envio do currículo</strong></p>
-        <p class="muted" style="margin-top:0">Para quem enviou pela ferramenta, vale a <strong>data do envio</strong>; para os importados, a <strong>data da importação</strong>. Quem não tem data registrada fica de fora quando o período está preenchido — e a busca avisa quantos ficaram de fora.</p>
+        <p class="muted" style="margin-top:0">Para quem enviou pela ferramenta, vale a <strong>data do envio</strong>; para os do Arquivo de Currículos, a <strong>data em que o currículo entrou no arquivo</strong>. Quem não tem data registrada fica de fora quando o período está preenchido — e a busca avisa quantos ficaram de fora.</p>
         <div class="linha">
           <div class="campo-pesquisa">
             <label for="av-de">De</label>
@@ -1606,16 +1618,21 @@
       </div>
     </div>
 
-    <!-- CURRÍCULOS IMPORTADOS (OUTRAS BASES) -->
+    <!-- ARQUIVO DE CURRÍCULOS (OUTRAS BASES) — TRAVA ACD -->
     <div id="aba-importados" class="escondido">
       <button type="button" class="btn-voltar-aba" data-voltar74>⬆ Voltar ao painel principal</button>
-      <div class="cartao">
-        <h2>📥 Currículos Importados</h2>
+      <div id="imp-manutencao" class="cartao escondido" style="text-align:center;padding:30px 18px">
+        <div style="font-size:36px" aria-hidden="true">🔧</div>
+        <h2 style="margin:10px 0 6px">Arquivo de Currículos em manutenção</h2>
+        <p class="muted" style="margin:0">Esta área está em manutenção no momento. O restante do painel segue funcionando normalmente.</p>
+      </div>
+      <div class="cartao" id="imp-conteudo">
+        <h2>📥 Arquivo de Currículos</h2>
         <!-- colchete74:imp-intro -->
 <div class="x-colchete" data-colchete74="imp-intro">
 <button class="x-colchete-btn" type="button" aria-expanded="false">❓ Como funciona <span class="col-seta">▾</span></button>
 <div class="x-colchete-corpo">
-<p class="muted">Currículos que vieram de <strong>outras bases</strong> (não entraram pela ferramenta): passam pela <strong>mesma triagem automática</strong> dos recepcionados e ficam <strong>separados</strong> deles. Cada currículo mostra <strong>quem importou e quando</strong>. Quem foi importado <strong>não é participante</strong>: recebe um código da <strong>série IMP</strong> (ex.: IMP-0001), diferente dos códigos de participação, e não aparece na Área do Participante.</p>
+<p class="muted">Currículos que vieram de <strong>outras bases</strong> (não entraram pela ferramenta): passam pela <strong>mesma triagem automática</strong> dos recepcionados e ficam <strong>separados</strong> deles. Cada currículo mostra <strong>quem importou e quando</strong>. Quem está neste arquivo <strong>não é participante</strong>: recebe um código da <strong>série IMP</strong> (ex.: IMP-0001), diferente dos códigos de participação, e não aparece na Área do Participante.</p>
 </div>
 </div>
 <!-- /colchete74:imp-intro -->
@@ -1645,7 +1662,7 @@
           </div>
         </div>
         <div id="imp-area-comum" class="escondido">
-          <p class="muted">🔒 Importar é do <strong>nível diretoria</strong>: quem tem a <strong>segunda senha de 8 dígitos</strong> desbloqueia no topo do painel. Você pode pesquisar, consultar e baixar os currículos importados normalmente.</p>
+          <p class="muted">🔒 Importar é do <strong>nível diretoria</strong>: quem tem a <strong>segunda senha de 8 dígitos</strong> desbloqueia no topo do painel. Você pode pesquisar, consultar e baixar os currículos do Arquivo de Currículos normalmente.</p>
         </div>
 
         <div id="imp-contadores" style="margin-top:12px"></div>
@@ -2321,6 +2338,13 @@ async function abrirPainel() {
   // aqui é só a vitrine).
   $('imp-area-master').classList.toggle('escondido', !me.canImportCurriculos);
   $('imp-area-comum').classList.toggle('escondido', !!me.canImportCurriculos);
+  // TRAVA DO ARQUIVO (30 dez 2026): a vitrine da aba segue o
+  // arquivoLiberado que o SERVIDOR calculou para esta sessão (a trava
+  // de verdade é o 403 das ações da coleção). Desbloqueou e a aba está
+  // aberta? Carrega a lista na hora.
+  window._arqLiberado = !!me.arquivoLiberado;
+  aplicarTravaArquivo();
+  if (me.arquivoLiberado && !$('aba-importados').classList.contains('escondido')) carregarImportados().catch(() => {});
   // Quarentena de excluídos: a aba só existe para a diretoria
   // DESBLOQUEADA (a trava de verdade é o 403 da API; aqui é a vitrine).
   $('aba-quarentena-btn').classList.toggle('escondido', !me.diretoriaDesbloqueada);
@@ -2528,14 +2552,14 @@ async function consultar() {
   erro($('consulta-erro'), '');
   $('resultado').innerHTML = '';
   const bruto = $('codigo').value.trim();
-  if (!bruto) { erro($('consulta-erro'), 'Digite o código do participante ou o número do currículo importado.'); return; }
+  if (!bruto) { erro($('consulta-erro'), 'Digite o código do participante ou o número do currículo do Arquivo de Currículos.'); return; }
   // Currículo importado: vale "IMP-0049" ou SÓ os números ("0049",
   // "49") — sem precisar digitar o prefixo. A consulta segue só com os
   // dígitos e a API resolve o participante E o importado daquela
   // sequência; existindo os dois, os dois cartões aparecem.
   const soImp = /^imp-(\d+)$/i.exec(bruto);
   const codigo = soImp ? soImp[1] : bruto;
-  if (!codigoSoNumeros(codigo)) { erro($('consulta-erro'), 'Código inválido: o código é formado só por números — digite o código do participante ou o número do importado (ex.: 49 ou IMP-0049).'); return; }
+  if (!codigoSoNumeros(codigo)) { erro($('consulta-erro'), 'Código inválido: o código é formado só por números — digite o código do participante ou o número do currículo do Arquivo de Currículos (ex.: 49 ou IMP-0049).'); return; }
   $('codigo').value = codigo;
   try {
     const r = await api('lookupParticipant', { codigo });
@@ -2543,7 +2567,7 @@ async function consultar() {
     const impConsulta = r.curriculoImportado || null;
     if (!p && impConsulta) {
       // Só existe o importado com esse número: mostra o cartão dele.
-      $('resultado').innerHTML = BARRA_FECHAR_CARTAO + '<h3>📥 Currículo importado encontrado</h3>' + impItemHtml(impConsulta);
+      $('resultado').innerHTML = BARRA_FECHAR_CARTAO + '<h3>📥 Currículo encontrado no Arquivo de Currículos</h3>' + impItemHtml(impConsulta);
       window._codigoAtual = '';
       rolarParaResultado();
       return;
@@ -2789,7 +2813,7 @@ async function consultar() {
       areaInfo: r.areaInfo || null,
       minhasPastas: r.myFolders || [], minhaNota: r.myNote || '',
       recados: r.candidateNotes || [],
-    }) + (impConsulta ? `<h3 style="margin-top:16px">📥 Currículo importado com o mesmo número (${esc(impConsulta.codigo)})</h3>${impItemHtml(impConsulta)}` : '');
+    }) + (impConsulta ? `<h3 style="margin-top:16px">📥 Currículo com o mesmo número no Arquivo de Currículos (${esc(impConsulta.codigo)})</h3>${impItemHtml(impConsulta)}` : '');
     window._codigoAtual = codigo;
     if (cross.hiring) carregarDocumentos(codigo);
     rolarParaResultado();
@@ -2839,8 +2863,8 @@ function pintarAchados() {
   }
   for (const m of imps) {
     if (m && m.id) impRegistro[String(m.id)] = m;
-    itens.push(`<div class="cartao" style="margin:8px 0"><div class="score-linha"><div class="score-info"><h3>${esc((m.dados && m.dados.nome) || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span></h3>
-      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(m.dados && m.dados.celular))}${waIconeHtml(m.dados && m.dados.celular)} · 📥 currículo importado</p>${scoreResumoHtml(m.scoreCandidato)}${comCargo ? `
+    itens.push(`<div class="cartao" style="margin:8px 0"><div class="score-linha"><div class="score-info"><h3>${esc((m.dados && m.dados.nome) || 'Currículo do Arquivo de Currículos')} <span class="muted">· ${esc(m.codigo || '')}</span></h3>
+      <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(m.dados && m.dados.celular))}${waIconeHtml(m.dados && m.dados.celular)} · 📥 currículo do Arquivo de Currículos</p>${scoreResumoHtml(m.scoreCandidato)}${comCargo ? `
       <p class="muted" style="margin:4px 0">💼 cargo/profissão achado no texto do currículo</p>` : ''}</div>${scoreColunaHtml(m.scoreCandidato)}</div>
       <p style="margin:8px 0 0"><button class="cinza" onclick="verCartaoImportado('${esc(String(m.id))}','${esc(String(m.codigo || ''))}')">Ver cartão completo</button></p></div>`);
   }
@@ -3144,7 +3168,7 @@ function montarCartaoImportadoLeve(m) {
     <pre id="texto-impcard-${esc(String(m.id))}" class="cv-texto escondido"></pre>`;
   const historicoImp = quemViuHtml(m.visualizacoes) || '<p class="muted">Ninguém abriu este cartão ainda.</p>';
   return `<div class="participante">
-    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo || '')}</span></h3>
+    <h3>${esc(d.nome || m.nomeArquivo || 'Currículo do Arquivo de Currículos')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 ARQUIVO DE CURRÍCULOS</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo || '')}</span></h3>
     <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
     ${m.scoreCandidato ? `<div>🎯 ${esc(m.scoreCandidato.areaRef || 'área do currículo')}${bolinhaScoreHtml(m.scoreCandidato, { botao: true })}</div>
     ${scoreExplicaHtml(m.scoreCandidato, m.areaInfo)}` : ''}
@@ -3152,7 +3176,7 @@ function montarCartaoImportadoLeve(m) {
     ${m.faltantes && m.faltantes.length ? `<div>Para ficar completo, falta: <strong>${m.faltantes.map(esc).join(', ')}</strong>.</div>` : ''}
     ${m.sensiveis && m.sensiveis.length ? `<div>⚠️ Contém dado que não devia estar no currículo: <strong>${m.sensiveis.map(esc).join(', ')}</strong> — orientar o candidato a tirar.</div>` : ''}
     ${wppNumero && numeroEhCelular(d.celular) ? `<p><a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${wppNumero}?text=${wppTexto}">Convidar pelo WhatsApp</a></p>` : ''}
-    ${blocoCartao('📄 Arquivo importado', arquivoBloco)}
+    ${blocoCartao('📄 Arquivo do currículo', arquivoBloco)}
     ${blocoCartao('🔴 Alerta do grupo', alertaImpCartaoHtml(m))}
     ${blocoCartao('🗂️ Pastas', pastasImpHtml(m))}
     ${blocoCartao('🕘 Histórico — quem viu', historicoImp)}
@@ -3309,7 +3333,7 @@ async function excluirCv(codigo) {
   catch (e) { alert(e.message); }
 }
 async function excluirCvImp(id) {
-  if (!confirm('Excluir DEFINITIVAMENTE este currículo importado? Não tem volta.')) return;
+  if (!confirm('Excluir DEFINITIVAMENTE este currículo do Arquivo de Currículos? Não tem volta.')) return;
   try { await api('excluirCurriculoImportado', { id }); await carregarImportados(); }
   catch (e) { alert(e.message); }
 }
@@ -3429,7 +3453,7 @@ function cepItemHtml(m) {
     ? linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id)
     : linksArquivoCv('verCurriculo', 'downloadCurriculo', 'codigo', m.codigo);
   const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
-  const seloOrigem = ehImp ? `<span class="tag importado">📥 Importado ${esc(m.codigo || '')}</span>` : `<span class="tag">📄 Recepcionado · código ${esc(m.codigo)}</span>`;
+  const seloOrigem = ehImp ? `<span class="tag importado">📥 Arquivo de Currículos ${esc(m.codigo || '')}</span>` : `<span class="tag">📄 Recepcionado · código ${esc(m.codigo)}</span>`;
   const dist = m.distanciaKm != null ? `<span class="tag verde">📍 a ${String(m.distanciaKm).replace('.', ',')} km da vaga</span>` : '';
   const seloFallback = m.viaFallback === 'cidade'
     ? '<span class="tag alerta">🏙️ Achado pela cidade — sem CEP: distância não medida</span>'
@@ -3636,7 +3660,7 @@ function pastasImpHtml(m) {
     const dentro = minhas.includes(f);
     return `<button class="${dentro ? 'dourado' : 'cinza'}" onclick="alternarPastaImp(this,'${esc(String(m.id))}','${f}')">${dentro ? '✓ ' : ''}${ROTULOS_PASTAS[f]}</button>`;
   }).join(' ');
-  return `<div class="pasta" style="margin-top:8px"><strong>🗂️ Mandar pra uma pasta:</strong><p style="margin:6px 0 0">${btns}</p><p class="muted" style="margin:6px 0 0">Currículo <strong>importado</strong>: a pasta guarda o registro IMP dele, só para você — o candidato importado não é avisado de nada.</p></div>`;
+  return `<div class="pasta" style="margin-top:8px"><strong>🗂️ Mandar pra uma pasta:</strong><p style="margin:6px 0 0">${btns}</p><p class="muted" style="margin:6px 0 0">Currículo do <strong>Arquivo de Currículos</strong>: a pasta guarda o registro IMP dele, só para você — quem está no arquivo não é avisado de nada.</p></div>`;
 }
 async function alternarPastaImp(btn, id, folder) {
   try {
@@ -3731,7 +3755,7 @@ function impItemHtml(m) {
   if (m && m.id) impRegistro[String(m.id)] = m;
   return `<div class="participante">
     <div class="score-linha"><div class="score-info">
-      <h3>${esc(d.nome || m.nomeArquivo || 'Currículo importado')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 IMPORTADO</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.alertaGrupo ? ' <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''}</h3>
+      <h3>${esc(d.nome || m.nomeArquivo || 'Currículo do Arquivo de Currículos')} <span class="muted">· ${esc(m.codigo || '')}</span> <span class="tag importado">📥 ARQUIVO DE CURRÍCULOS</span> <span class="tag ${classeTag}">📄 ${esc(m.rotulo)}</span>${m.alertaGrupo ? ' <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''}</h3>
       <div class="muted">${esc(m.nomeArquivo)} · ${esc(String(m.tipo || '').toUpperCase())}${m.paginas ? ` · ${m.paginas} página(s)` : ''}</div>
       <div>${d.celular ? `📱 ${esc(mascaraCel(d.celular))}${waIconeHtml(d.celular)} · ` : ''}${d.email ? `✉️ ${esc(d.email)} · ` : ''}${d.cidade || d.uf ? `📍 ${esc(d.cidade || '')}${d.uf ? ` - ${esc(d.uf)}` : ''} · ` : ''}${d.cep ? `CEP ${esc(d.cep)}` : ''}</div>
       ${scoreResumoHtml(m.scoreCandidato)}
@@ -3806,7 +3830,7 @@ async function verCartaoImportado(id, codigo) {
       if (digitos) { const r = await api('lookupParticipant', { codigo: digitos }); m = r.curriculoImportado || null; }
     } catch (e) { /* cai no aviso abaixo */ }
   }
-  if (!m) { erro($('consulta-erro'), 'Não achei esse currículo importado. Atualize a página e tente de novo.'); return; }
+  if (!m) { erro($('consulta-erro'), 'Não achei esse currículo no Arquivo de Currículos. Atualize a página e tente de novo.'); return; }
   // CONSULTA AUTOMÁTICA (leva de 22 dez 2026): abrir o cartão completo
   // REGISTRA a vista no servidor (quem abriu + quando) e devolve o
   // cartão com o "👁️ Quem viu" e as minhas pastas atualizados. Se a
@@ -3818,7 +3842,7 @@ async function verCartaoImportado(id, codigo) {
     if (r && r.groupAlertImportado) m.groupAlert = r.groupAlertImportado;
   } catch (e) { /* cartão abre mesmo assim */ }
   erro($('consulta-erro'), '');
-  $('resultado').innerHTML = BARRA_FECHAR_CARTAO + '<h3>📥 Cartão completo do currículo importado</h3>' + cartaoImportadoCompleto(m);
+  $('resultado').innerHTML = BARRA_FECHAR_CARTAO + '<h3>📥 Cartão completo — Arquivo de Currículos</h3>' + cartaoImportadoCompleto(m);
   window._codigoAtual = '';
   rolarParaResultado();
 }
@@ -3833,14 +3857,14 @@ let impPaginaSeq = 0;
 function pintarImpContadores(c) {
   if (!c) return;
   $('imp-contadores').innerHTML =
-    `<span class="contador">Importados: ${c.importados}</span>` +
+    `<span class="contador">Arquivo de Currículos: ${c.importados}</span>` +
     `<span class="contador">Varridos: ${c.varridos}</span>` +
     `<span class="contador">🟢 Em ordem: ${c.verdes}</span>` +
     `<span class="contador">🟡 Corrigir: ${c.amarelos}</span>` +
     `<span class="contador">🟠 Orientar: ${c.orientar}</span>` +
     `<span class="contador">📷 Fotos: ${c.fotos}</span>` +
     `<span class="contador">❔ Não lidos: ${c.naoLidos}</span>`;
-  $('contador-imp').textContent = c.importados ? `(${c.importados})` : '';
+  const ciImp = $('contador-imp'); if (ciImp) ciImp.textContent = c.importados ? `(${c.importados})` : '';
 }
 function renderImpLista() {
   // MODO LEGADO (resposta sem paginação do servidor): filtra e
@@ -3850,7 +3874,7 @@ function renderImpLista() {
     if (impFiltroAtual === 'foto') return m.status === 'foto' || m.status === 'nao-lido';
     return m.status === impFiltroAtual;
   });
-  if (!itens.length) { $('imp-lista').innerHTML = '<p class="muted">Nenhum currículo importado neste filtro ainda.</p>'; return; }
+  if (!itens.length) { $('imp-lista').innerHTML = '<p class="muted">Nenhum currículo do Arquivo de Currículos neste filtro ainda.</p>'; return; }
   const htmls = itens.map(impItemHtml);
   $('imp-lista').innerHTML = window.PAG81 ? PAG81.montar('imp', htmls, scoreLegendaHtml()) : scoreLegendaHtml() + htmls.join('');
 }
@@ -3858,7 +3882,7 @@ async function pintarImpPagina() {
   const seq = ++impPaginaSeq;
   const pg = (window.PAG81 && PAG81._paginas.imp) || 1;
   const pp = window.PAG81 ? PAG81.porPagina() : 10;
-  $('imp-lista').innerHTML = '<p class="muted">Carregando importados…</p>';
+  $('imp-lista').innerHTML = '<p class="muted">Carregando o Arquivo de Currículos…</p>';
   try {
     const r = await api('listCurriculosImportados', {
       busca: impBuscaAtual.busca, uf: impBuscaAtual.uf,
@@ -3876,7 +3900,7 @@ async function pintarImpPagina() {
     pintarImpContadores(r.contadores);
     impItensCache = r.itens || [];
     if (!impItensCache.length) {
-      $('imp-lista').innerHTML = '<p class="muted">Nenhum currículo importado neste filtro ainda.</p>';
+      $('imp-lista').innerHTML = '<p class="muted">Nenhum currículo do Arquivo de Currículos neste filtro ainda.</p>';
       return;
     }
     const htmls = impItensCache.map(impItemHtml);
@@ -3902,7 +3926,7 @@ function avancadaItemHtml(m) {
     ? linksArquivoCv('verCurriculoImportado', 'downloadCurriculoImportado', 'id', m.id)
     : linksArquivoCv('verCurriculo', 'downloadCurriculo', 'codigo', m.codigo);
   const classeTag = m.status === 'verde' ? 'verde' : m.status === 'orientar' ? 'orientar' : (m.status === 'foto' || m.status === 'nao-lido') ? 'foto' : 'alerta';
-  const seloOrigem = ehImp ? `<span class="tag importado">📥 Importado ${esc(m.codigo || '')}</span>` : `<span class="tag">📄 Recepcionado · código ${esc(m.codigo)}</span>`;
+  const seloOrigem = ehImp ? `<span class="tag importado">📥 Arquivo de Currículos ${esc(m.codigo || '')}</span>` : `<span class="tag">📄 Recepcionado · código ${esc(m.codigo)}</span>`;
   const dist = m.distanciaKm != null ? `<span class="tag verde">📍 a ${String(m.distanciaKm).replace('.', ',')} km da vaga</span>` : '';
   const seloFallback = m.viaFallback === 'cidade'
     ? '<span class="tag alerta">🏙️ Achado pela cidade — sem CEP: distância não medida</span>'
@@ -3911,7 +3935,7 @@ function avancadaItemHtml(m) {
   const localTxt = `${m.cidade || m.uf ? `📍 ${esc(m.cidade || '')}${m.uf ? ` - ${esc(m.uf)}` : ''} · ` : ''}${m.cep ? `CEP ${esc(m.cep)}${m.cepNaoLocalizado ? ' (não localizado)' : ''}` : 'sem CEP no currículo'}`;
   const whats = numeroEhCelular(m.celular) ? `<a class="wpp" target="_blank" rel="noopener" href="https://wa.me/55${digitosCel(m.celular)}">💬 WhatsApp</a>` : '';
   const dataTxt = m.dataRef ? (() => { const p = String(m.dataRef).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : m.dataRef; })() : '';
-  const dataLinha = dataTxt ? `<div class="muted">${ehImp ? '📅 Importado em' : '📅 Currículo enviado em'} ${esc(dataTxt)}</div>` : '';
+  const dataLinha = dataTxt ? `<div class="muted">${ehImp ? '📅 Entrou no Arquivo de Currículos em' : '📅 Currículo enviado em'} ${esc(dataTxt)}</div>` : '';
   const areaLinha = ehImp
     ? (m.areasIndicadas && m.areasIndicadas.length ? `<div class="muted">🎯 Áreas indicadas pela leitura: ${m.areasIndicadas.map(esc).join(' · ')}</div>` : '')
     : ((m.areaInteresse || m.area) ? `<div class="muted">🎯 Área de interesse: ${esc(m.areaInteresse || m.area)}${m.vagaTexto ? ` · Vaga: ${esc(m.vagaTexto)}` : ''}</div>` : '');
@@ -3946,10 +3970,13 @@ function avancadaResumoHtml(r) {
   if (!r.semCep) {
     partes.push(`<p class="muted" style="margin:0 0 6px">📍 Vaga: ${esc(r.vagaCidade || '')}${r.vagaUf ? ` - ${esc(r.vagaUf)}` : ''} · CEP ${esc(r.cepVaga || '')} · ${r.semLimite ? 'qualquer distância' : `até ${String(r.raioKm).replace('.', ',')} km`}</p>`);
   }
+  if (r.arquivoBloqueado) {
+    partes.push('<p class="muted" style="margin:0 0 6px">📥 O <strong>Arquivo de Currículos</strong> está <strong>em manutenção</strong> — esta busca cobriu só os currículos recepcionados pela ferramenta.</p>');
+  }
   const notas = [];
   if (c.foraDoRaio) notas.push(`📍 ${c.foraDoRaio} medidos ficaram fora da distância`);
   if (c.foraLocalizacao) notas.push(`📍 ${c.foraLocalizacao} sem localização que cruzasse com a vaga ficaram de fora`);
-  if (c.semData) notas.push(`📅 ${c.semData} sem data de envio/importação ficaram de fora do período`);
+  if (c.semData) notas.push(`📅 ${c.semData} sem data de envio/arquivo ficaram de fora do período`);
   if (c.foraPeriodo) notas.push(`📅 ${c.foraPeriodo} fora do período ficaram de fora`);
   if (c.limiteAtingido) notas.push('⚠️ a busca parou no limite de segurança — refine os filtros para ver o restante');
   if (notas.length) partes.push(`<p class="muted" style="margin:0 0 6px">${notas.map(esc).join(' · ')}</p>`);
@@ -3961,7 +3988,7 @@ async function pesquisarAvancada(pagina, filtrosNovos) {
   if (!avancadaFiltros) return;
   const pp = window.PAG81 ? PAG81.porPagina() : 10;
   $('avancada-erro').innerHTML = '';
-  $('avancada-resultado').innerHTML = '<p class="muted">🔬 Pesquisando em toda a base (recepcionados + importados)…</p>';
+  $('avancada-resultado').innerHTML = '<p class="muted">🔬 Pesquisando em toda a base (recepcionados + Arquivo de Currículos)…</p>';
   try {
     const r = await api('pesquisaAvancada', { ...avancadaFiltros, pagina, porPagina: pp });
     if (seq !== avancadaSeq) return; // chegou resposta velha: ignora
@@ -4004,7 +4031,18 @@ $('btn-avancada-limpar').addEventListener('click', () => {
 });
 if (window.PAG81) PAG81.registrar('avancada', () => { if (avancadaFiltros) pesquisarAvancada(PAG81._paginas.avancada || 1); });
 // ---------- /ETAPA 88 ----------
+// TRAVA DO ARQUIVO (30 dez 2026): vitrine da aba — sem o Arquivo
+// liberado para esta sessão, a aba mostra SÓ o aviso de manutenção
+// (sem pedir senha e sem chamar a API). Com ele liberado, o aviso
+// some e a aba abre normal.
+function aplicarTravaArquivo() {
+  const lib = !!window._arqLiberado;
+  const m = $('imp-manutencao'); if (m) m.classList.toggle('escondido', lib);
+  const c = $('imp-conteudo'); if (c) c.classList.toggle('escondido', !lib);
+}
 async function carregarImportados() {
+  aplicarTravaArquivo();
+  if (!window._arqLiberado) return;
   impBuscaAtual = { busca: $('imp-busca').value, uf: $('imp-uf').value };
   if (window.PAG81) PAG81.reiniciar('imp');
   if (impModoServidor) { await pintarImpPagina(); return; }
@@ -4288,7 +4326,7 @@ function alertaItemHtml(a) {
   }
   if (a.podeRemover) botoes.push(`<button class="perigo" onclick="removerAlertaLista('${esc(a.codigo)}')">Tirar do alerta</button>`);
   return `<div class="participante">
-    <h3>${esc(a.nome || '(nome não resolvido)')} <span class="muted">· ${esc(a.codigo)}</span> <span class="tag grupo">🔴 EM ALERTA</span>${a.tipo === 'importado' ? ' <span class="tag importado">📥 IMPORTADO</span>' : ''}</h3>
+    <h3>${esc(a.nome || '(nome não resolvido)')} <span class="muted">· ${esc(a.codigo)}</span> <span class="tag grupo">🔴 EM ALERTA</span>${a.tipo === 'importado' ? ' <span class="tag importado">📥 ARQUIVO DE CURRÍCULOS</span>' : ''}</h3>
     <div><strong>${esc(a.motivoLabel)}</strong>${a.texto ? ` — ${esc(a.texto)}` : ''}</div>
     <div class="muted">${a.celular ? `📱 ${esc(mascaraCel(a.celular))} · ` : ''}Registrado por ${quem} · ${esc(new Date(a.ts).toLocaleString('pt-BR'))} · Vale para todas as unidades do grupo</div>
     ${botoes.length ? `<p style="margin:8px 0 0">${botoes.join(' ')}</p>` : '<p class="muted">Só quem registrou, o Augusto (admin) ou a diretoria pode tirar deste alerta.</p>'}
@@ -4297,7 +4335,7 @@ function alertaItemHtml(a) {
 function alertaImpItemHtml(e) {
   const botoes = [];
   if (e.codigo) botoes.push(`<button class="cinza" onclick="abrirCartaoAlerta('${esc(e.codigo)}')">Abrir cartão</button>`);
-  if (e.impId) botoes.push(`<button class="cinza" onclick="abrirCartaoImpAlerta('${esc(String(e.impId))}','${esc(e.codigoImp || '')}')">Abrir cartão do importado</button>`);
+  if (e.impId) botoes.push(`<button class="cinza" onclick="abrirCartaoImpAlerta('${esc(String(e.impId))}','${esc(e.codigoImp || '')}')">Abrir cartão do Arquivo de Currículos</button>`);
   return `<div class="participante">
     <h3>${esc(e.nomeLista || '(sem nome)')} <span class="tag importado">⚠️ LISTA DO GRUPO</span></h3>
     <div class="muted">${e.celular ? `📱 ${esc(mascaraCel(e.celular))} · ` : ''}Origem: lista importada da empresa${e.importadoPor ? ` · importada por ${esc(e.importadoPor.nome || '')}` : ''}${e.ts ? ` · ${esc(new Date(e.ts).toLocaleString('pt-BR'))}` : ''}</div>
@@ -4354,7 +4392,7 @@ let quarItens = [];
 function quarItemHtml(m) {
     const origem = m.origemQuarentena === 'envio' ? 'Tentativa de envio novo pelo candidato' : 'Importação de currículos';
     const veio = m.exclusao.codigoImp
-      ? `veio da exclusão do currículo importado ${esc(m.exclusao.codigoImp)}${m.exclusao.ts ? ` (excluído em ${esc(quarData(m.exclusao.ts))})` : ''}`
+      ? `veio da exclusão do currículo do Arquivo de Currículos ${esc(m.exclusao.codigoImp)}${m.exclusao.ts ? ` (excluído em ${esc(quarData(m.exclusao.ts))})` : ''}`
       : (m.exclusao.codigo ? `veio da exclusão do participante de código ${esc(m.exclusao.codigo)}${m.exclusao.ts ? ` (excluído em ${esc(quarData(m.exclusao.ts))})` : ''}` : 'veio de uma exclusão definitiva');
     const tent = m.origemQuarentena === 'envio' && m.tentativas > 1 ? `<div>🔁 Tentativas de voltar: <strong>${esc(m.tentativas)}</strong></div>` : '';
     return `<div class="pasta">
@@ -6359,7 +6397,7 @@ $('an-conf-outra').addEventListener('click', () => {
       box.setAttribute('data-rec', s.rec.join(','));
       box.setAttribute('data-av', s.av.join(','));
       box.setAttribute('data-imp', s.imp.join(','));
-      box.setAttribute('aria-label', 'Gráfico de linhas de segunda a domingo: ' + s.dias.map(function (d, k) { return d + ' ' + s.rec[k] + ' recebidos, ' + s.av[k] + ' avançaram, ' + s.imp[k] + ' importados'; }).join('; '));
+      box.setAttribute('aria-label', 'Gráfico de linhas de segunda a domingo: ' + s.dias.map(function (d, k) { return d + ' ' + s.rec[k] + ' recebidos, ' + s.av[k] + ' avançaram, ' + s.imp[k] + ' do Arquivo de Currículos'; }).join('; '));
       var g = GRAF_GEO;
       var alvoRec = grafPontos(s.rec, max), alvoAv = grafPontos(s.av, max), alvoImp = grafPontos(s.imp, maxImp);
       var baseRec = alvoRec.map(function (p) { return { x: p.x, y: g.base }; });
@@ -6478,7 +6516,7 @@ $('an-conf-outra').addEventListener('click', () => {
       var partes = [];
       if (vis.rec) partes.push('Recebidos ' + s.rec[i].toLocaleString('pt-BR'));
       if (vis.av) partes.push('Avançaram ' + s.av[i].toLocaleString('pt-BR'));
-      if (vis.imp) partes.push('Importados ' + s.imp[i].toLocaleString('pt-BR'));
+      if (vis.imp) partes.push('Arquivo de Currículos ' + s.imp[i].toLocaleString('pt-BR'));
       det.textContent = (i === hojeIdx ? 'Hoje' : s.dias[i]) + ' · ' + partes.join(' · ');
     }
     [['graf-leg-rec', 'rec'], ['graf-leg-av', 'av'], ['graf-leg-imp', 'imp']].forEach(function (par) {
@@ -6628,7 +6666,7 @@ $('an-conf-outra').addEventListener('click', () => {
     const partes = [];
     const cargoTxt = esc(r.cargo || '');
     if (r.semCep) {
-      partes.push(`<div class="ok" style="font-size:18px">💼 Achei <strong>${r.totalCargo} candidato(s)</strong> com o cargo ou profissão <strong>“${cargoTxt}”</strong> nas duas bases (recepcionados e importados).</div>`);
+      partes.push(`<div class="ok" style="font-size:18px">💼 Achei <strong>${r.totalCargo} candidato(s)</strong> com o cargo ou profissão <strong>“${cargoTxt}”</strong> nas duas bases (recepcionados e Arquivo de Currículos).</div>`);
       partes.push('<p class="muted">Sem o CEP da vaga, a lista vem <strong>por nome</strong>, sem medir distância. Para saber quem mora <strong>perto da vaga</strong>, preencha o CEP e a distância e busque de novo.</p>');
     } else {
       const regiao = [r.vagaRua, r.vagaBairro].filter(Boolean).join(', ');
@@ -7201,7 +7239,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '89.0';
+  var VERSAO_PAINEL = '90.0';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';

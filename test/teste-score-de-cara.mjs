@@ -98,25 +98,33 @@ check('M7: no máximo 3 últimas empresas, da mais recente pra mais antiga',
   rMuitas && rMuitas.ultimasEmpresas.length === 3 && rMuitas.ultimasEmpresas[0] === 'Papelaria Ômega',
   JSON.stringify(rMuitas && rMuitas.ultimasEmpresas));
 
-/* ================= PÁGINA (estático) ================= */
-check('P1: helpers do Score de Cara existem (coluna, resumo, legenda)',
-  html.includes('function scoreColunaHtml') && html.includes('function scoreResumoHtml') && html.includes('function scoreLegendaHtml'));
-check('P2: desenho aprovado — bolinha GRANDE de 40px, rótulo SCORE, faixa por extenso e indicativo',
-  html.includes('.bolinha-score.grande{width:40px;height:40px') && html.includes('>SCORE</span>') &&
-  html.includes('faixa verde') && html.includes('faixa dourada') && html.includes('faixa rosa') &&
-  html.includes('sem leitura') && html.includes('indicativo de contratação'));
-check('P3: legenda de cores em 1 linha com as 4 faixas',
-  html.includes('70–100 forte') && html.includes('40–69 médio') && html.includes('0–39 fraco') && html.includes('scoreLegendaHtml()'));
-check('P4: cartão — "Maiores detalhes do perfil" + linha de últimas empresas no bloco do score',
-  html.includes('Maiores detalhes do perfil') && html.includes('🏢 Últimas empresas:') && html.includes('sc.ultimasEmpresas'));
-check('P5: sem leitura na coluna NÃO mostra indicativo nem resumo (regra no helper)',
-  html.includes("sem ? '' : '<span class=\"score-col-ind\">indicativo de contratação</span>'") &&
-  html.includes("if (!sc || sc.score == null || !sc.resumoCurto) return '';"));
+/* ================= PÁGINA (estático) =================
+   ETAPA 89 (30 dez 2026): o Augusto mandou tirar TODA a exibição
+   do score ("não quero mais nota nenhuma de score"). Os checks de
+   exibição da Etapa 78 viraram checks de AUSÊNCIA: os helpers
+   existem como stubs vazios, nenhum texto/classe de score consta
+   da página, e as últimas empresas vivem no BLOCO DE ÁREA
+   (areaBoxHtml), que não é score e continua no cartão. */
+check('P1: helpers de exibição do score existem como stubs vazios (Etapa 89)',
+  html.includes("function scoreColunaHtml(sc, classeExtra) { return ''; }") &&
+  html.includes("function scoreResumoHtml(sc) { return ''; }") &&
+  html.includes("function scoreLegendaHtml() { return ''; }") &&
+  html.includes("function bolinhaScoreHtml(sc, opts) { return ''; }"));
+check('P2: NENHUM vestígio visual do score — sem bolinha, sem rótulo SCORE, sem faixas, sem indicativo',
+  !html.includes('.bolinha-score') && !html.includes('>SCORE</span>') &&
+  !html.includes('faixa verde') && !html.includes('faixa dourada') && !html.includes('faixa rosa') &&
+  !html.includes('indicativo de contratação') && !html.includes('score-col-ind'));
+check('P3: legenda de cores do score FORA da página',
+  !html.includes('70–100 forte') && !html.includes('40–69 médio') && !html.includes('0–39 fraco') && !html.includes('score-legenda'));
+check('P4: bloco de explicação do score FORA; últimas empresas seguem no BLOCO DE ÁREA (areaBoxHtml)',
+  !html.includes('Maiores detalhes do perfil') && html.includes('function areaBoxHtml') && html.includes('🏢 Últimas empresas:'));
+check('P5: scoreExplicaHtml é stub vazio (nada de explicação de score no cartão)',
+  html.includes("function scoreExplicaHtml(sc, ai) { return ''; }"));
 check('P6: gráfico VIVO — respiração por rAF + brilho do selo; sem a oscilação antiga',
   html.includes('function grafRespirar') && html.includes('function grafIniciarRespiracao') &&
   html.includes('@keyframes graf78brilho') && !html.includes('graf-oscila'));
-check('P7: versão 88.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '88.0'") && JSON.parse(versaoJson).versao === '88.0');
+check('P7: versão 89.0 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '89.0'") && JSON.parse(versaoJson).versao === '89.0');
 
 /* ============ O CANDIDATO NUNCA VÊ (arquivos dele, estático) ============ */
 for (const arq of ['participante/index.html', 'desafios/profissoes.html']) {
@@ -184,26 +192,26 @@ try {
       semRolagemX: document.documentElement.scrollWidth <= window.innerWidth + 1,
     };
   });
-  check('N1: fila — legenda de cores no topo da lista e sem rolagem horizontal', fila.legenda && fila.semRolagemX, JSON.stringify(fila));
-  check('N2: score 74 — bolinha GRANDE (40px), rótulo SCORE, "faixa verde", indicativo e resumo na linha',
-    fila.forte && fila.forte.bolinha === '74' && fila.forte.largura === 40 && fila.forte.rotulo === 'SCORE' &&
-    fila.forte.faixa === 'faixa verde' && fila.forte.indicativo && fila.forte.resumo.includes('administrativo recentes'),
+  check('N1: fila (Etapa 89) — SEM legenda de cores e sem rolagem horizontal', !fila.legenda && fila.semRolagemX, JSON.stringify(fila));
+  check('N2: Etapa 89 — mesmo com score 74 vindo da API, a linha NÃO mostra bolinha, rótulo, faixa, indicativo nem resumo',
+    fila.forte && fila.forte.bolinha === null && fila.forte.rotulo === '' && fila.forte.faixa === '' &&
+    !fila.forte.indicativo && fila.forte.resumo === '',
     JSON.stringify(fila.forte));
-  check('N3: score 38 — "faixa rosa" com indicativo e resumo',
-    fila.fraca && fila.fraca.bolinha === '38' && fila.fraca.faixa === 'faixa rosa' && fila.fraca.indicativo && fila.fraca.resumo.length > 0,
+  check('N3: Etapa 89 — score 38 na API também NÃO aparece na linha',
+    fila.fraca && fila.fraca.bolinha === null && fila.fraca.faixa === '' && !fila.fraca.indicativo && fila.fraca.resumo === '',
     JSON.stringify(fila.fraca));
-  check('N4: sem leitura — bolinha "—", "sem leitura", SEM indicativo e SEM resumo',
-    fila.sem && fila.sem.bolinha === '—' && fila.sem.faixa === 'sem leitura' && !fila.sem.indicativo && fila.sem.resumo === '',
+  check('N4: Etapa 89 — sem leitura: nada de bolinha "—" nem texto de faixa',
+    fila.sem && fila.sem.bolinha === null && fila.sem.faixa === '' && !fila.sem.indicativo && fila.sem.resumo === '',
     JSON.stringify(fila.sem));
   const detalhe = await page.evaluate(() => {
     const com = scoreExplicaHtml({ score: 74, explicacao: 'Score 74: experiência direta.', ultimasEmpresas: ['Empresa A', 'Empresa B'] });
     const sem = scoreExplicaHtml({ score: 50, explicacao: 'Score 50.', ultimasEmpresas: [] });
-    return { com, sem };
+    return { com, sem, temAreaBox: typeof areaBoxHtml === 'function', temAtividades: typeof atividadesHtml === 'function' };
   });
-  check('N5: bloco do cartão — título "Maiores detalhes do perfil" e empresas unidas por " · "',
-    detalhe.com.includes('Maiores detalhes do perfil') && detalhe.com.includes('🏢 Últimas empresas: Empresa A · Empresa B'),
-    detalhe.com.slice(0, 160));
-  check('N6: sem certeza do extrator, a linha de empresas NÃO aparece no cartão', !detalhe.sem.includes('Últimas empresas'), detalhe.sem.slice(0, 160));
+  check('N5: Etapa 89 — scoreExplicaHtml devolve vazio (sem bloco de score no cartão)',
+    detalhe.com === '' && detalhe.sem === '', JSON.stringify(detalhe).slice(0, 160));
+  check('N6: Etapa 89 — BLOCO DE ÁREA e PARTICIPAÇÃO seguem vivos no cartão (não são score)',
+    detalhe.temAreaBox && detalhe.temAtividades, JSON.stringify(detalhe));
   // Gráfico vivo: o caminho da linha MUDA com o tempo (respiração),
   // mas os valores exibidos seguem exatamente os reais.
   const g1 = await page.evaluate(() => ({

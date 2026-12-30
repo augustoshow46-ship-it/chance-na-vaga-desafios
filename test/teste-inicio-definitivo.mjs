@@ -66,9 +66,9 @@ check('S5: ajuda (?) substitui os "Como funciona" do Início — 4 botões, 4 pa
   ['ajuda-grafico', 'ajuda-busca', 'ajuda-fila', 'ajuda-modulos'].every((id) => conta(html, `id="${id}"`) === 1) &&
   html.includes('A busca só localiza') && html.includes('Quem chegou primeiro é atendido primeiro') &&
   html.includes('Atualiza sozinho a cada minuto'));
-check('S6: ids novos da etapa uma vez cada; versão 88.0 na página e no versao.json',
+check('S6: ids novos da etapa uma vez cada; versão 89.0 na página e no versao.json',
   ['inicio-ola', 'inicio-ola-nome', 'inicio-ola-empresa', 'grafico-linhas', 'grafico-eixo', 'fila-pilula', 'inicio-empresas-box', 'inicio-maga-box', 'mais-conta', 'mais-instalar', 'aba-mais-btn', 'inicio-definitivo-css'].every((id) => conta(html, `id="${id}"`) === 1) &&
-  html.includes("var VERSAO_PAINEL = '88.0'") && JSON.parse(versaoJson).versao === '88.0');
+  html.includes("var VERSAO_PAINEL = '89.0'") && JSON.parse(versaoJson).versao === '89.0');
 check('S7: instalar some pelo #mais-instalar (standalone/appinstalled) e a diretoria segue com a manchete viva',
   html.includes("getElementById('mais-instalar')") && conta(html, 'casca77.hidden = true') === 2 &&
   html.includes('new MutationObserver(atualizarMancheteDir)'));
@@ -156,13 +156,13 @@ try {
         eixo, atualizado: document.getElementById('grafico-atualizado').textContent,
         pilula: document.getElementById('fila-pilula').textContent,
         pilulaVisivel: !document.getElementById('fila-pilula').classList.contains('escondido'),
-        score74: (() => { const b = document.querySelector('.fila-item .fila-score .bolinha-score'); return b ? { texto: b.textContent, mini: b.classList.contains('mini'), largura: Math.round(b.getBoundingClientRect().width) } : null; })(),
-        semScore: document.querySelectorAll('.fila-item').length === 3 && document.querySelectorAll('.fila-item .fila-score').length === 2,
+        score74: (() => { const b = document.querySelector('.fila-item .bolinha-score'); return b ? { texto: b.textContent, mini: b.classList.contains('mini'), largura: Math.round(b.getBoundingClientRect().width) } : null; })(),
+        semScore: document.querySelectorAll('.fila-item').length === 3 && document.querySelectorAll('.fila-item .bolinha-score').length === 0,
       };
     });
     check('N390a: gráfico de linhas com os dados REAIS da série (rec 3,5,2,6,4,1,0 · av 1,2,0,3,2,0,0), 21 pontos e preenchimento', g.rec === '3,5,2,6,4,1,0' && g.av === '1,2,0,3,2,0,0' && g.pontos === 21 && g.temSvg && g.temArea && (g.linhaRec || '').length > 100, JSON.stringify(g));
     check('N390b: eixo com os 7 dias e o dia de hoje marcado como "Hoje"; "Atualizado às" presente', g.eixo.length === 7 && g.eixo.includes('Hoje') && /Atualizado às \d{2}:\d{2}/.test(g.atualizado), JSON.stringify(g.eixo));
-    check('N390c: fila — pílula "3 novos" visível e score em DESTAQUE (bolinha cheia 30px, sem mini; sem score = sem bolinha)', g.pilula === '3 novos' && g.pilulaVisivel && g.score74 && g.score74.texto === '74' && !g.score74.mini && g.score74.largura >= 30 && g.semScore, JSON.stringify(g));
+    check('N390c: fila — pílula "3 novos" visível e NENHUMA bolinha de score (Etapa 89: score fora do painel, mesmo vindo da API)', g.pilula === '3 novos' && g.pilulaVisivel && g.score74 === null && g.semScore, JSON.stringify(g));
     // ajudas: nascem fechadas; o toque abre e fecha
     const aj0 = await page.evaluate(() => document.getElementById('ajuda-grafico').classList.contains('escondido'));
     await page.evaluate(() => { document.querySelector('[data-ajuda="ajuda-grafico"]').click(); });
