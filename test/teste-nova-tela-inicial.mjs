@@ -62,7 +62,7 @@ ok(html.includes('<style id="tela-inicial-v3-css">'), 'V3a camada de estilo da V
 ok(html.includes('<script id="nova-tela-inicial-js">'), 'V3b script da tela inicial presente');
 ok(html.includes('<script id="tela-inicial-v3-js">'), 'V3c script da V3 presente');
 ok(html.includes('CHANCE <span>NA VAGA</span>') && html.includes('Sua próxima oportunidade começa aqui!'), 'V4 topo com a identidade e a frase');
-ok(html.includes('<a class="ni-btn-envio" href="/participante/?ir=enviar"><span class="v2-envio-l1">🟩 ENVIE SEU CURRÍCULO — 100% GRATUITO</span><span class="v2-envio-l2">👆 Clique aqui para enviar</span></a>'), 'V5 botão de envio com o texto da prévia V2 pro destino do Passo 1');
+ok(html.includes('<a class="ni-btn-envio" href="/participante/?ir=enviar&v=1.0"><span class="v2-envio-l1">🟩 ENVIE SEU CURRÍCULO — 100% GRATUITO</span><span class="v2-envio-l2">👆 Clique aqui para enviar</span></a>'), 'V5 botão de envio com o texto da prévia V2 pro destino do Passo 1 (href com &v=1.0: quebra de cache da correção do caminho, 29 dez 2026)');
 ok(html.includes('@keyframes v2Pulsar') && html.includes('animation:v2Pulsar 1.6s ease-in-out 5'), 'V6 pulsação suave temporária (5 ciclos) definida');
 ok(/prefers-reduced-motion: reduce\)\{\s*\.ni-btn-envio\{ animation:none; \}/.test(html), 'V7 pulsação desligada com reduced-motion');
 ok(html.includes('não depende do Desafio'), 'V8 nota de que o envio NÃO depende do Desafio');
