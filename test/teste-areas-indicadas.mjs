@@ -122,8 +122,8 @@ check('P1: cartão — linha "🎯 Áreas indicadas" dentro de scoreExplicaHtml,
   html.includes('🎯 Áreas indicadas:') && html.includes('sc.areasIndicadas') && html.includes('class="score-areas"'));
 check('P2: a LISTA não mudou — scoreColunaHtml/scoreResumoHtml NÃO conhecem areasIndicadas',
   !html.slice(html.indexOf('function scoreColunaHtml'), html.indexOf('function scoreExplicaHtml')).includes('areasIndicadas'));
-check('P3: versão 84.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '84.0'") && JSON.parse(versaoJson).versao === '84.0');
+check('P3: versão 85.1 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '85.1'") && JSON.parse(versaoJson).versao === '85.1');
 
 /* ============ O CANDIDATO NUNCA VÊ (arquivos dele, estático) ============ */
 for (const arq of ['participante/index.html', 'desafios/profissoes.html']) {
