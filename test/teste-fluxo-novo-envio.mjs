@@ -121,7 +121,10 @@ function cnpjTeste(base12) {
 await painel('saveIdentification', { token: tokDanilo, nome: 'Danilo Teste', cargo: 'Recrutador', nomeFantasia: 'Empresa Teste', cnpj: cnpjTeste('112223330001'), centroCusto: 'Matriz', emailRecuperacao: 'recuperacao@teste.com', celularRecuperacao: '11987650000' });
 
 const CEL1 = '11911112222';
-const CEL2 = '21933334444';
+// (25 dez 2026, Etapa "9 a mais": CEL2 era 21933334444 — formato que
+// a PREVENÇÃO nova barra de propósito (fixo com 9 a mais). Trocado
+// por 21963334444, celular inequívoco; os cenários não mudam.)
+const CEL2 = '21963334444';
 const CEL3 = '31955556666';
 const CEL4 = '41977778888';
 
@@ -138,10 +141,14 @@ check('estagiar: PDF de 6 páginas → 400 (limite de 4)', r.status === 400 && /
 }
 const CAMPOS_VARREDURA = ['status', 'rotulo', 'faltantes', 'sensiveis', 'nomeExtraido', 'celularExtraido', 'paginas'];
 r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('11911112222'))) });
-check('estagiar: PDF completo → token + resumo público NEUTRO (sem NENHUM campo da varredura)',
+check('estagiar: PDF completo → token + resumo sem NENHUM campo da varredura (ENVIO EXPRESS: sugestões à parte, só nome/celular/profissao)',
   r.status === 200 && /^[0-9a-f]{64}$/.test(r.data.stagedToken || '') && r.data.curriculo && r.data.curriculo.nomeArquivo === 'cv.pdf'
-  && CAMPOS_VARREDURA.every((k) => !(k in r.data.curriculo)) && !/Juliana/.test(JSON.stringify(r.data.curriculo)),
+  && CAMPOS_VARREDURA.every((k) => !(k in r.data.curriculo))
+  && (!r.data.curriculo.sugestoes || Object.keys(r.data.curriculo.sugestoes).every((k) => ['nome', 'celular', 'celulares', 'profissao', 'lido'].includes(k))),
   JSON.stringify(r.data));
+check('estagiar: ENVIO EXPRESS — a sugestão confiante do celular do CV vem no resumo (pré-preenchimento)',
+  !!(r.data.curriculo.sugestoes && r.data.curriculo.sugestoes.celular === '11911112222' && r.data.curriculo.sugestoes.nome === 'Juliana Amostra Teste'),
+  JSON.stringify(r.data.curriculo));
 const staged1 = r.data.stagedToken;
 r = await area('estagiadoResumo', { stagedToken: staged1 });
 check('estagiadoResumo com o token → resumo NEUTRO do anexo (sem varredura)',
@@ -219,7 +226,7 @@ check('token de resultado reutilizado NÃO anexa de novo (e o envio passa)',
 
 // ---------- 5) mesmo celular = mesmo código; banco sem área = 400; os DOIS destinos ----------
 const tokSess2 = await confirmar(CEL2);
-r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('21933334444'))) });
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('21963334444'))) });
 const staged2 = r.data.stagedToken;
 r = await area('concluirEnvio', { token: tokSess2, stagedToken: staged2, nome: 'Juliana Amostra Teste', destinos: { banco: {} } });
 check('banco SEM área → 400 (envio não completa)', r.status === 400, `status=${r.status}`);
@@ -234,7 +241,7 @@ check('sem teste: acompanhar acha o registro e NENHUM resultado/pontuação foi 
   r.status === 200 && Boolean(r.data.curriculo) && r.data.participacoes.every((p) => !p.pontuacao),
   JSON.stringify(r.data.participacoes || r.data));
 // segundo envio do mesmo celular -> mesmo código
-r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('21933334444'))) });
+r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('21963334444'))) });
 const staged2b = r.data.stagedToken;
 r = await area('concluirEnvio', { token: tokSess2, stagedToken: staged2b, nome: 'Juliana Amostra Teste', destinos: { banco: { area: 'Vendas' } } });
 check('mesmo celular = mesmo código único', r.status === 200 && String(r.data.codigo) === codigo2, JSON.stringify(r.data));
@@ -356,10 +363,15 @@ check('celular com exclusão definitiva NÃO ressuscita pelo envio → 403', r.s
 {
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../participante/index.html', import.meta.url), 'utf8');
-  const iNova = html.indexOf('<option>chancenavaga.com.br</option>');
-  const iLinkedIn = html.indexOf('<option>LinkedIn</option>');
-  check('página: opção chancenavaga.com.br existe e vem ANTES do LinkedIn (topo da lista)',
-    iNova > 0 && iLinkedIn > iNova, `nova=${iNova} linkedin=${iLinkedIn}`);
+  // ENVIO EXPRESS (29 dez 2026): o select "Onde você viu essa
+  // vaga?" SAIU da página — a origem chega pelo PARÂMETRO do link
+  // (?origem=) e o origemDoEnvio() resolve: nome conhecido da lista
+  // (chancenavaga.com.br no topo), slug limpo ou "direto".
+  const corpoOrigem = html.slice(html.indexOf('function origemDoEnvio()'), html.indexOf('function origemDoEnvio()') + 900);
+  const iNova = corpoOrigem.indexOf('chancenavaga.com.br');
+  const iLinkedIn = corpoOrigem.indexOf('LinkedIn');
+  check('página: ENVIO EXPRESS — origem pelo parâmetro: chancenavaga.com.br ANTES do LinkedIn na lista do origemDoEnvio (e sem o select antigo)',
+    html.includes('function origemDoEnvio()') && iNova > 0 && iLinkedIn > iNova && !html.includes('id="env-origem"'), `nova=${iNova} linkedin=${iLinkedIn}`);
 }
 const tokSess6 = await confirmar('61988887777');
 r = await area('estagiarCurriculo', { nomeArquivo: 'cv.pdf', arquivoBase64: b64(pdfFake(textoCvNumero('61988887777'))) });
