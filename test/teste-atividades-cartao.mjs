@@ -41,8 +41,8 @@ const RAIZ = path.join(aqui, '..');
 /* ---------- 0) fontes: versões, selos e o gancho do candidato ---------- */
 const painelHtml = fs.readFileSync(path.join(RAIZ, 'painel', 'index.html'), 'utf8');
 const versaoJson = JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8'));
-check('F1: painel 94.2 na página e no versao.json',
-  painelHtml.includes("var VERSAO_PAINEL = '94.2'") && versaoJson.versao === '94.2');
+check('F1: painel 94.4 na página e no versao.json',
+  painelHtml.includes("var VERSAO_PAINEL = '94.4'") && versaoJson.versao === '94.4');
 check('F2: selos de atividade no front (CSS verde forte + cinza, bloco no cartão)',
   painelHtml.includes('.selo-ativ.verde{background:#00913f') && painelHtml.includes('.selo-ativ.cinza')
   && painelHtml.includes('function atividadesHtml(') && painelHtml.includes('${atividadesHtml(p.atividades)}')
@@ -52,7 +52,7 @@ check('F2b: selo BINÁRIO — a função do selo não conhece pontuação nem ve
   !srcAtiv.includes('pontuacao') && !srcAtiv.includes('vezes') && !srcAtiv.includes('ultimaEm'));
 check('F2c: bloco de área no front (função, CSS âmbar do desencontro, nos DOIS cartões)',
   painelHtml.includes('function areaBoxHtml(') && painelHtml.includes('.area-desencontro')
-  && painelHtml.includes('${areaBoxHtml(ctx.areaInfo)}') && painelHtml.includes('${areaBoxHtml(m.areaInfo)}')
+  && painelHtml.includes('${areaBoxHtml(ctx.areaInfo, { vaga: vagaEnvio99 })}') && painelHtml.includes('${areaBoxHtml(m.areaInfo)}')
   && painelHtml.includes('scoreExplicaHtml(ctx.score, ctx.areaInfo)'));
 const fontePanel87 = fs.readFileSync(path.join(RAIZ, 'api', 'panel.js'), 'utf8');
 check('F2d: servidor monta o areaInfo (pretendida × indicadas × empresas com período × desencontro)',
@@ -69,7 +69,7 @@ check('F2e: selo renderizado é binário — participou verde × cinza, SEM pont
   && !seloHtml.includes('2184') && !seloHtml.includes('pts') && !seloHtml.includes('participações'), seloHtml);
 const boxHtml = areaFn({ pretendida: 'Auxiliar Administrativo', areasIndicadas: [{ area: 'Vendas', relacionadas: [] }], empresasRecentes: [{ nome: 'Loja Exemplo', entrada: '03/2024', saida: '11/2026' }, { nome: 'Sem Data SA', entrada: null, saida: null }], ultimasEmpresas: [], desencontro: 'Desencontro: busca Auxiliar Administrativo, mas a experiência recente do currículo é em Vendas.' });
 check('F2f: bloco de área renderiza pretendida × experiência × empresa COM datas × desencontro; empresa sem data vai sem período',
-  boxHtml.includes('Área pretendida: <strong>Auxiliar Administrativo</strong>') && boxHtml.includes('Experiência recente: <strong>Vendas</strong>')
+  boxHtml.includes('Área de interesse (do currículo): <strong>Auxiliar Administrativo</strong>') && boxHtml.includes('Área profissional (do currículo): <strong>Vendas</strong>')
   && boxHtml.includes('Loja Exemplo (03/2024 – 11/2026)') && boxHtml.includes('Sem Data SA') && !boxHtml.includes('Sem Data SA (')
   && boxHtml.includes('area-desencontro') && boxHtml.includes('Desencontro:'), boxHtml);
 check('F2g: bloco de área some quando não há nada pra mostrar', areaFn(null) === '' && areaFn({ pretendida: '', areasIndicadas: [], empresasRecentes: [], ultimasEmpresas: [], desencontro: null }) === '');

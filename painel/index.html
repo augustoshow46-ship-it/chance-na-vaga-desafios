@@ -539,6 +539,7 @@
   .area-box{margin:8px 0;padding:8px 10px;background:#f7fbf4;border:1.5px solid #cfe3c2;border-radius:12px;font-size:14px;line-height:1.5}
   .area-titulo{display:block;font-size:11.5px;font-weight:800;letter-spacing:.6px;color:#4a6741;margin-bottom:2px}
   .area-desencontro{margin-top:5px;padding:5px 9px;background:#fff3d6;border:1.5px solid #e3a008;border-radius:9px;color:#6b4e00;font-weight:700}
+  .area-escolhida{margin:3px 0;padding:5px 9px;background:#e9f7ef;border:1.5px solid #00913f;border-radius:9px;color:#065f2e;font-weight:700}
   .tag.foto{background:#e3e9f2;color:#33506e}
   .cv-bloco{border-radius:12px;padding:12px 14px;margin:10px 0;border:2px solid var(--borda)}
   .cv-bloco.verde{background:#e8f8ef;border-color:#a9dfc0}
@@ -2426,9 +2427,9 @@ function normalizarCelularDigitado(v) {
 function destinoCvHtml(cv){
   const cs = (cv && Array.isArray(cv.caminhos) && cv.caminhos.length) ? cv.caminhos : (cv && cv.caminho ? [cv.caminho] : []);
   const partes = [];
-  if (cs.includes('vaga')) partes.push(`Vaga: ${esc(cv.vagaTexto || '')}${cv.origemVaga ? ` (viu em: ${esc(cv.origemVaga)})` : ''}${cv.areaVaga ? ` — área: ${esc(cv.areaVaga)}` : ''}`);
-  if (cs.includes('banco')) partes.push(`<strong>Banco de Oportunidades</strong>${cv.areaInteresse ? ` — área: ${esc(cv.areaInteresse)}` : ''}`);
-  if (!partes.length && cv && cv.vagaTexto) partes.push(`Vaga: ${esc(cv.vagaTexto)}`);
+  if (cs.includes('vaga')) partes.push(`🎯 Vaga escolhida no envio: ${esc(cv.vagaTexto || '')}${cv.origemVaga ? ` (viu em: ${esc(cv.origemVaga)})` : ''}${cv.areaVaga ? ` — área escolhida no envio: ${esc(cv.areaVaga)}` : ''}`);
+  if (cs.includes('banco')) partes.push(`<strong>Banco de Oportunidades</strong>${cv.areaInteresse ? ` — área escolhida no envio: ${esc(cv.areaInteresse)}` : ''}`);
+  if (!partes.length && cv && cv.vagaTexto) partes.push(`🎯 Vaga escolhida no envio: ${esc(cv.vagaTexto)}`);
   return partes.length ? ' · ' + partes.join(' · ') : '';
 }
 
@@ -2670,7 +2671,7 @@ function cartaoParticipante(p, clicavel = true) {
   return `<div class="participante">
     <div class="score-linha"><div class="score-info">
       <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
-      <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
+      <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)}${escolhaEnvioHtml(p) ? ` · ${escolhaEnvioHtml(p)}` : ''}</div>
       ${scoreResumoHtml(p.scoreCandidato)}
     <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.nomeDivergente ? '· <span class="tag alerta">⚠️ nome digitado difere do currículo</span>' : ''} ${p.reenvio ? `· <span class="tag reenvio">🔁 já tinha currículo — enviou de novo (${p.reenvio.total} envios)</span>` : ''} ${p.alertaIdade ? `· <span class="tag alerta">🎂 ${esc(p.alertaIdadeMotivo || 'verificar idade')}</span>` : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${Array.isArray(p.excessoTipos) && p.excessoTipos.length ? `· <span class="tag alerta">⚠️ dados em excesso no currículo: ${esc(p.excessoTipos.join(', '))}</span>` : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
     </div>${scoreColunaHtml(p.scoreCandidato)}</div>
@@ -3068,7 +3069,7 @@ function pintarAchados() {
   for (const p of parts) {
     itens.push(`<div class="cartao" style="margin:8px 0"><div class="score-linha"><div class="score-info"><h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
       <p class="muted" style="margin:4px 0">📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · participante do Desafio</p>${scoreResumoHtml(p.scoreCandidato)}${comCargo ? `
-      <p class="muted" style="margin:4px 0">🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</p>` : ''}</div>${scoreColunaHtml(p.scoreCandidato)}</div>
+      <p class="muted" style="margin:4px 0">${escolhaEnvioHtml(p) || '🎯 ÁREA ESCOLHIDA NO ENVIO: —'}</p>` : ''}</div>${scoreColunaHtml(p.scoreCandidato)}</div>
       <p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p></div>`);
   }
   for (const m of imps) {
@@ -3267,6 +3268,31 @@ function atividadesHtml(at) {
     : `<span class="selo-ativ cinza">${icone} ${rotulo}: sem participação registrada</span>`;
   return `<div class="ativ-box"><span class="ativ-titulo">PARTICIPAÇÃO NAS ATIVIDADES</span>${selo('🎯', 'Desafio das Profissões', a.desafio)}${selo('🎤', 'Simulação de entrevista', a.simulacao)}</div>`;
 }
+// ETAPA 99: distinguir, em TODO o painel, o que o candidato
+// ESCOLHEU no ato do envio do que veio do CURRÍCULO dele (pedido
+// do Augusto, 30 dez 2026, 18:34 — os recrutadores novos viam
+// "Vendas" e "Agente de Negociações" lado a lado e não sabiam
+// qual era a escolha do envio). A escolha do envio ganha o
+// marcador 🎯 com o rótulo por extenso e destaque verde
+// (.area-escolhida); o que é do currículo ganha o rótulo discreto
+// "Área profissional (do currículo):". A VAGA escolhida só existe
+// quando o envio foi pra uma vaga de verdade: o marcador interno
+// vaga='Banco de Oportunidades' NÃO é vaga (foi envio pro Banco,
+// e aí vale só a ÁREA escolhida). Nada muda por baixo — é só a
+// apresentação dos mesmos campos de sempre (p.area/p.vaga do
+// registro e o vínculo vagaTexto/caminhos da meta do currículo).
+function vagaEscolhidaEnvio(p, cv) {
+  if (cv && Array.isArray(cv.caminhos) && cv.caminhos.includes('vaga') && cv.vagaTexto) return String(cv.vagaTexto);
+  const v = String((p && p.vaga) || '').trim();
+  return (v && v !== 'Banco de Oportunidades') ? v : '';
+}
+function escolhaEnvioHtml(p, cv) {
+  const partes = [];
+  if (p && p.area) partes.push(`🎯 ÁREA ESCOLHIDA NO ENVIO: <strong>${esc(p.area)}</strong>`);
+  const v = vagaEscolhidaEnvio(p, cv);
+  if (v) partes.push(`🎯 VAGA ESCOLHIDA NO ENVIO: <strong>${esc(v)}</strong>`);
+  return partes.join(' · ');
+}
 // ETAPA 87 (refino): BLOCO DE ÁREA visível no topo do cartão — a
 // área PRETENDIDA lado a lado com a experiência REAL dos últimos
 // ~3 anos (Áreas Indicadas do motor), as últimas empresas COM
@@ -3275,7 +3301,13 @@ function atividadesHtml(at) {
 // quando a pretendida não bate com a experiência. Dado vem de
 // areaInfo (lookupParticipant, api/panel.js). Sem nada pra mostrar,
 // o bloco some.
-function areaBoxHtml(ai) {
+// ETAPA 99: o 2º parâmetro (escolha) marca que o cartão é de um
+// participante da ferramenta — aí a pretendida É a área escolhida
+// no envio e ganha o destaque 🎯, junto da vaga escolhida quando
+// houve. Sem o parâmetro (cartão do Arquivo de Currículos), a
+// pretendida veio da leitura do próprio currículo e o rótulo diz
+// isso; a experiência vira "Área profissional (do currículo):".
+function areaBoxHtml(ai, escolha) {
   if (!ai || typeof ai !== 'object') return '';
   const areas = (Array.isArray(ai.areasIndicadas) ? ai.areasIndicadas : []).map((a) => a && a.area).filter(Boolean);
   const empRec = Array.isArray(ai.empresasRecentes) ? ai.empresasRecentes.filter((e) => e && e.nome) : [];
@@ -3288,10 +3320,14 @@ function areaBoxHtml(ai) {
         return `${esc(e.nome)}${per}`;
       }).join(' · ')
     : (Array.isArray(ai.ultimasEmpresas) ? ai.ultimasEmpresas : []).map((e) => esc(e)).join(' · ');
-  if (!ai.pretendida && !areas.length && !empTxt && !ai.desencontro) return '';
+  const vagaEsc = escolha && escolha.vaga ? String(escolha.vaga) : '';
+  if (!ai.pretendida && !vagaEsc && !areas.length && !empTxt && !ai.desencontro) return '';
   let h = '<div class="area-box"><span class="area-titulo">ÁREA E EXPERIÊNCIA</span>';
-  if (ai.pretendida) h += `<div>🎯 Área pretendida: <strong>${esc(ai.pretendida)}</strong></div>`;
-  if (areas.length) h += `<div>🧰 Experiência recente: <strong>${areas.map((a) => esc(a)).join(' · ')}</strong></div>`;
+  if (ai.pretendida) h += escolha
+    ? `<div class="area-escolhida">🎯 ÁREA ESCOLHIDA NO ENVIO: <strong>${esc(ai.pretendida)}</strong></div>`
+    : `<div>Área de interesse (do currículo): <strong>${esc(ai.pretendida)}</strong></div>`;
+  if (vagaEsc) h += `<div class="area-escolhida">🎯 VAGA ESCOLHIDA NO ENVIO: <strong>${esc(vagaEsc)}</strong></div>`;
+  if (areas.length) h += `<div>🧰 Área profissional (do currículo): <strong>${areas.map((a) => esc(a)).join(' · ')}</strong></div>`;
   if (empTxt) h += `<div>🏢 Últimas empresas: ${empTxt}</div>`;
   if (ai.desencontro) h += `<div class="area-desencontro">⚠️ ${esc(ai.desencontro)}</div>`;
   return h + '</div>';
@@ -3301,6 +3337,8 @@ function montarCartaoLeve(ctx) {
   const p = ctx.p;
   window._recadosCartao = ctx.recados || [];
   const destinoTopo = ctx.curriculo ? destinoCvHtml(ctx.curriculo) : '';
+  const escolhaTopo99 = escolhaEnvioHtml(p, ctx.curriculo);
+  const vagaEnvio99 = vagaEscolhidaEnvio(p, ctx.curriculo);
   const pastasChips = (ctx.minhasPastas || []).length
     ? `<p class="muted" style="margin:2px 0 0">🗂️ Nas suas pastas: ${ctx.minhasPastas.map((f) => `<strong>${esc(ROTULOS_PASTAS[f] || f)}</strong>`).join(' · ')}</p>`
     : '<p class="muted" style="margin:2px 0 0">🗂️ Em nenhuma pasta sua ainda — mover de pasta fica no bloco 🎯 Ações.</p>';
@@ -3336,12 +3374,12 @@ function montarCartaoLeve(ctx) {
   return `<div class="participante">
         ${BARRA_FECHAR_CARTAO}
         <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
-        <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')}${bolinhaScoreHtml(ctx.score, { botao: true })} · 💼 Vaga pretendida: <strong>${esc(p.vaga || '—')}</strong></div>
+        <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)}${escolhaTopo99 ? ` · ${escolhaTopo99}` : ''}${bolinhaScoreHtml(ctx.score, { botao: true })}</div>
         ${localLinhaHtml(p)}
         ${scoreExplicaHtml(ctx.score, ctx.areaInfo)}
         <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · Respondidas: ${esc(p.questoes_respondidas || '—')}/${esc(p.total_questoes || '—')} · Acertos: ${esc(p.acertos || '—')} · ${esc(p.data_hora || '')} · Origem: ${esc(p.origem || '—')}</div>
         ${atividadesHtml(p.atividades)}
-        ${areaBoxHtml(ctx.areaInfo)}
+        ${areaBoxHtml(ctx.areaInfo, { vaga: vagaEnvio99 })}
         ${destinoTopo ? `<div>${destinoTopo}</div>` : ''}
         ${pastasChips}
         ${p.tentativasUso ? `<div>🎯 Participações do Desafio neste envio: <strong>usou ${esc(p.tentativasUso.total)} de 6</strong> — Fácil ${esc(p.tentativasUso.facil)} · Médio ${esc(p.tentativasUso.medio)} · Desafiador ${esc(p.tentativasUso.desafiador)}${p.tentativasUso.outro ? ` · outras ${esc(p.tentativasUso.outro)}` : ''} <span class="muted">(usar todas = empenho; usar só a primeira = participou por participar)</span></div>` : ''}
@@ -6278,8 +6316,8 @@ $('an-conf-outra').addEventListener('click', () => {
       for (const f of fila) {
         var meta = [];
         if (f.recebidoRotulo) meta.push('🕐 ' + f.recebidoRotulo);
-        if (f.area) meta.push('🎯 ' + f.area);
-        if (f.vaga) meta.push('💼 ' + f.vaga);
+        if (f.area) meta.push('🎯 Área escolhida no envio: ' + f.area);
+        if (f.vaga && f.vaga !== 'Banco de Oportunidades') meta.push('🎯 Vaga escolhida no envio: ' + f.vaga);
         // ETAPA 77: o SCORE ganha coluna própria e DESTAQUE na
         // fila (bolinha cheia de 30px com o rótulo "Score" — antes
         // era a mini de 26px perdida no fim do nome). Sem leitura
@@ -7450,7 +7488,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '94.2';
+  var VERSAO_PAINEL = '94.4';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';

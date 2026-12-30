@@ -119,12 +119,12 @@ check('T5: tetos — até 2 áreas, até 2 relacionadas por área, relacionada n
 
 /* ================= PÁGINA (estático) ================= */
 check('P1: cartão — áreas indicadas vivem no BLOCO DE ÁREA (areaBoxHtml, Etapa 87), lendo ai.areasIndicadas; o bloco de score saiu (Etapa 89)',
-  html.includes('function areaBoxHtml') && html.includes('ai.areasIndicadas') && html.includes('Experiência recente') &&
+  html.includes('function areaBoxHtml') && html.includes('ai.areasIndicadas') && html.includes('Área profissional (do currículo)') &&
   html.includes("function scoreExplicaHtml(sc, ai) { return ''; }"));
 check('P2: a LISTA não mudou — scoreColunaHtml/scoreResumoHtml NÃO conhecem areasIndicadas',
   !html.slice(html.indexOf('function scoreColunaHtml'), html.indexOf('function scoreExplicaHtml')).includes('areasIndicadas'));
-check('P3: versão 94.0 na página e no versao.json',
-  html.includes("var VERSAO_PAINEL = '94.0'") && JSON.parse(versaoJson).versao === '94.0');
+check('P3: versão 94.4 na página e no versao.json',
+  html.includes("var VERSAO_PAINEL = '94.4'") && JSON.parse(versaoJson).versao === '94.4');
 
 /* ============ O CANDIDATO NUNCA VÊ (arquivos dele, estático) ============ */
 for (const arq of ['participante/index.html', 'desafios/profissoes.html']) {
@@ -167,8 +167,8 @@ try {
     const sem = areaBoxHtml({ pretendida: '', areasIndicadas: [], empresasRecentes: [], ultimasEmpresas: [], desencontro: '' });
     return { com, sem, semRolagemX: document.documentElement.scrollWidth <= window.innerWidth + 1 };
   });
-  check('N1: cartão COM áreas — o bloco de área mostra a experiência recente (Vendas)',
-    res.com.includes('🧰 Experiência recente') && res.com.includes('Vendas'),
+  check('N1: cartão COM áreas — o bloco de área mostra a área profissional do currículo (Vendas)',
+    res.com.includes('🧰 Área profissional (do currículo)') && res.com.includes('Vendas'),
     res.com.slice(0, 220));
   check('N2: cartão SEM áreas e sem nada — o bloco de área some (sem evidência, nada se mostra)',
     res.sem === '', res.sem.slice(0, 220));

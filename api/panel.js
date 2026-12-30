@@ -6948,6 +6948,20 @@ module.exports = async (req, res) => {
         const st = await loadState();
         return send(200, { ok: true, activity: st.activity });
       }
+      case 'limparMinhaAtividade': {
+        // ZERAR O PRÓPRIO HISTÓRICO (ordem do Augusto, 30 dez 2026 —
+        // conclusão da Parte 1 da limpeza): apaga SOMENTE a lista de
+        // atividades do usuário da PRÓPRIA sessão (panel:state:<ele
+        // mesmo>, via loadState/saveState, que já são escopados pelo
+        // user.id da sessão). Nenhum outro usuário, nenhum histórico
+        // de candidato. A ação NÃO registra linha nova (sem
+        // logActivity): o efeito final é a lista VAZIA ao consultar.
+        const st = await loadState();
+        const apagadas = Array.isArray(st.activity) ? st.activity.length : 0;
+        st.activity = [];
+        await saveState(st);
+        return send(200, { ok: true, apagadas, activity: [] });
+      }
       case 'adminListUsers': {
         if (user.role !== 'admin') return send(403, { error: 'Só o Augusto (admin).' });
         const ids = await listUserIds();
