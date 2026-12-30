@@ -208,6 +208,14 @@
 #env-btn-concluir{ width:100%; background:#087C49; font-size:20px; font-weight:900; padding:18px 16px; border-radius:14px; box-shadow:0 6px 16px rgba(8,124,73,.30); letter-spacing:.02em; }
 #env-area{ margin-top:8px; }
 #env-vaga-box{ margin-top:10px; }
+/* DESTINOS CLAROS (30 dez 2026): as duas opções de destino viram
+   frases completas, uma embaixo da outra em largura cheia — o
+   candidato LÊ as duas e se corrige sozinho antes de tocar. */
+.express-chips{ flex-direction:column; }
+.express-chips .cv-opcao{ flex:none; width:100%; }
+.express-chips .cv-frase{ display:block; font-size:16px; font-weight:600; line-height:1.4; margin-top:2px; }
+.express-chips .cv-explica{ display:block; margin-top:3px; }
+@media (min-width:361px){ body.modo-envio-limpo .express-chips .cv-opcao{ flex-basis:auto; } }
 @media (max-width:360px){
   .express-chips .cv-opcao{ flex-basis:100%; }
   #env-btn-concluir{ font-size:18px; padding:16px 12px; }
@@ -338,21 +346,25 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       </div>
 
       <div class="express-bloco">
-        <p class="express-rotulo" style="margin-top:2px">Enviar para: <span style="font-size:14px;font-weight:600;color:#5A6B7D">(pode escolher os dois)</span></p>
+        <p class="express-rotulo" style="margin-top:2px">Para onde vai o seu currículo? <span style="font-size:14px;font-weight:600;color:#5A6B7D">(pode escolher os dois)</span></p>
         <div class="express-chips">
           <label class="cv-opcao" for="env-dest-vaga">
             <input type="checkbox" id="env-dest-vaga" />
-            <span><strong>💼 Uma vaga</strong>
+            <span><strong>💼 VAGA ATIVA</strong>
+              <span class="cv-frase">Vi uma vaga e quero me candidatar a ELA</span>
+              <span class="muted pequeno cv-explica">Você viu o anúncio numa rede social ou site de empregos — ou foi indicado para uma vaga.</span>
               <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
           </label>
           <label class="cv-opcao" for="env-dest-banco">
             <input type="checkbox" id="env-dest-banco" />
-            <span><strong>🏦 Banco de Oportunidades</strong>
+            <span><strong>🏦 BANCO DE OPORTUNIDADES</strong>
+              <span class="cv-frase">Não estou me candidatando a nenhuma vaga agora</span>
+              <span class="muted pequeno cv-explica">Quero só deixar meu currículo para oportunidades futuras, quando aparecer algo na minha área de interesse.</span>
               <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
           </label>
         </div>
         <div id="env-vaga-box" class="escondido">
-          <label for="env-vaga">Qual vaga?</label>
+          <label for="env-vaga">Qual vaga você viu?</label>
           <input id="env-vaga" maxlength="120" placeholder="Ex.: auxiliar de estoque, atendente…" />
         </div>
         <div id="env-escolha-resumo" style="margin-top:10px"></div>
@@ -910,7 +922,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       try { sessionStorage.setItem('anm_vaga_link', r.vagaLinkId); } catch (e) { /* sem sessão: segue */ }
       const info = $('env-vaga-link-info');
       if (info) {
-        info.innerHTML = `🎯 <strong>Você veio pelo anúncio desta vaga:</strong><br>💼 <strong>${esc(r.vagaTexto || '')}</strong>${r.empresaNome ? `<br>🏢 ${esc(r.empresaNome)}` : ''}<br><span class="muted pequeno">O destino "vaga" já está marcado com ela — é só anexar o currículo e concluir.</span>`;
+        info.innerHTML = `🎯 <strong>Você está se candidatando a ESTA vaga:</strong><br>💼 <strong>${esc(r.vagaTexto || '')}</strong>${r.empresaNome ? `<br>🏢 ${esc(r.empresaNome)}` : ''}<br><span class="muted pequeno">Você entrou pelo anúncio dela, então o destino já é ESTA vaga — <strong>não é o Banco de Oportunidades</strong>. É só anexar o currículo e concluir.</span>`;
         info.classList.remove('escondido');
       }
       if (r.vagaTexto) {
@@ -2080,9 +2092,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     if (boxVaga) boxVaga.classList.toggle('escondido', !(vaga && !envio.vagaLinkId));
     const res = $('env-escolha-resumo');
     if (!res) return;
-    if (vaga && banco) okMsg(res, '✅ <strong>Suas escolhas:</strong> a vaga que você escolheu <strong>e</strong> o Banco de Oportunidades — os dois juntos!');
-    else if (vaga) okMsg(res, '✅ <strong>Sua escolha:</strong> enviar para a vaga que você escreveu aqui em cima.');
-    else if (banco) okMsg(res, '✅ <strong>Sua escolha:</strong> guardar no Banco de Oportunidades.');
+    if (vaga && banco) okMsg(res, '✅ <strong>Suas escolhas:</strong> a <strong>vaga ativa</strong> que você viu <strong>e</strong> o Banco de Oportunidades — os dois juntos!');
+    else if (vaga) okMsg(res, '✅ <strong>Sua escolha:</strong> me candidatar à <strong>vaga ativa</strong> que eu vi — é para ELA que o currículo vai.');
+    else if (banco) okMsg(res, '✅ <strong>Sua escolha:</strong> deixar meu currículo no <strong>Banco de Oportunidades</strong> — não é para uma vaga de agora; é para oportunidades futuras na minha área.');
     else res.innerHTML = '';
   }
 
@@ -2326,12 +2338,12 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     const destinos = {};
     const querVaga = $('env-dest-vaga').checked;
     const querBanco = $('env-dest-banco').checked;
-    if (!querVaga && !querBanco) { erro($('env-erro-dest'), 'Escolha pelo menos um destino: uma vaga, o Banco de Oportunidades — ou os dois.'); $('env-dest-vaga').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (!querVaga && !querBanco) { erro($('env-erro-dest'), 'Escolha para onde vai o seu currículo: a VAGA ATIVA que você viu, o Banco de Oportunidades — ou os dois.'); $('env-dest-vaga').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const areaUnica = $('env-area').value || '';
     if (!areaUnica) { erro($('env-erro-area'), 'Falta escolher a sua área: digite na busca e toque na sua área na lista — ou digite o nome dela e toque no botão que aparece. Sem área, o envio não conclui.'); $('env-area-busca').scrollIntoView({ behavior: 'smooth', block: 'center' }); try { $('env-area-busca').focus({ preventScroll: true }); } catch { /* ok */ } return; }
     if (querVaga) {
       const texto = $('env-vaga').value.trim();
-      if (!texto) { erro($('env-erro-dest'), 'Para o destino "vaga", escreva o nome da vaga no campo "Qual vaga?".'); $('env-vaga').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      if (!texto) { erro($('env-erro-dest'), 'Para a VAGA ATIVA, escreva o nome da vaga no campo "Qual vaga você viu?".'); $('env-vaga').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       destinos.vaga = { texto, origem: origemDoEnvio(), area: areaUnica };
     }
     if (querBanco) destinos.banco = { area: areaUnica };
@@ -2383,7 +2395,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       $('enviado-codigo').textContent = r.codigo;
       $('enviado-titulo').textContent = '✅ Currículo recebido!';
       const partes = [];
-      if (r.destinos && r.destinos.vaga) partes.push('para a vaga escolhida');
+      if (r.destinos && r.destinos.vaga) partes.push('para a vaga ativa que você escolheu');
       if (r.destinos && r.destinos.banco) partes.push('para o Banco de Oportunidades');
       let extra = r.resultadoAnexado ? ' Seu resultado do Desafio foi junto do currículo. 🏅' : '';
       if (r.avisoTentativas === 'limite-tentativas') extra += ' (Vale o limite de 2 participações por nível neste envio — este foi só com o currículo.)';
@@ -3278,7 +3290,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.13';
+  var VERSAO_CANDIDATO = '1.14';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
