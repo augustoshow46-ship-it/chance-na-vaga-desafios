@@ -1020,6 +1020,16 @@ async function kvCmd(args) {
       if (!it || !it.__set) return 0;
       return it.members.size;
     }
+    // ETAPA 86: MGET no KV local (leitura em lote — em produção quem
+    // responde é o Upstash, que já tem o comando).
+    if (cmd === 'MGET') {
+      return args.slice(1).map((k) => {
+        const it = localKv.get(k);
+        if (!it || it.__set) return null;
+        if (localExpired(it)) { localKv.delete(k); return null; }
+        return it.value;
+      });
+    }
     throw new Error(`KV local: comando não suportado ${cmd}`);
   }
   throw new Error('KV não configurado: conecte um KV Store ao projeto na Vercel (KV_REST_API_URL/KV_REST_API_TOKEN).');
@@ -1038,6 +1048,27 @@ async function kvIncrComJanela(key, janelaS) {
   const n = await kvCmd(['INCR', key]);
   if (n === 1) { try { await kvCmd(['EXPIRE', key, String(janelaS)]); } catch { /* sem TTL no pior caso */ } }
   return n;
+}
+function parseJsonSeguro(raw, fallback) {
+  if (raw == null) return fallback;
+  if (typeof raw === 'object') return raw;
+  try { return JSON.parse(raw); } catch { return fallback; }
+}
+// ETAPA 86 — LEITURA EM LOTE (MGET) no KV do painel: um valor por
+// chave, na mesma ordem (null onde não existe), em fatias de 400.
+// Usada onde a tela só precisa de POUCOS registros por vez (alertas
+// do grupo dos itens da página) ou de conferir muitos de uma vez
+// (listGroupAlerts) — nunca mais um GET sequencial por registro.
+async function kvMGetPainel(chaves) {
+  const saida = new Array(chaves.length).fill(null);
+  const LOTE = 400;
+  for (let i = 0; i < chaves.length; i += LOTE) {
+    const fatia = chaves.slice(i, i + LOTE);
+    if (!fatia.length) continue;
+    const r = await kvCmd(['MGET', ...fatia]);
+    if (Array.isArray(r)) for (let j = 0; j < fatia.length; j++) saida[i + j] = r[j] != null ? r[j] : null;
+  }
+  return saida;
 }
 // Trava curta por nome (SET NX com expiração): serializa mutações no MESMO
 // registro sem bloquear registros diferentes.
@@ -3669,40 +3700,60 @@ module.exports = async (req, res) => {
       }
       case 'listCurriculosImportados': {
         // Pasta "📥 Currículos Importados": visível para TODOS os
-        // recrutadores (importar é que é master). Busca desta etapa:
-        // texto livre (o código da série IMP, nome extraído, nome do
-        // arquivo, cidade e o texto do currículo — cobre
-        // cargo/profissão) + filtro por UF. O CEP guardado nos dados
-        // alimenta a busca por raio (ação buscarPorCep, item 16), que
-        // cobre as duas coleções. Contadores são da pasta inteira
-        // (não do filtro).
-        const metas = await curriculo.listarMetasImportados();
+        // recrutadores (importar é que é master). Busca: texto livre
+        // (o código da série IMP, nome extraído, nome do arquivo,
+        // cidade e o texto do currículo — cobre cargo/profissão) +
+        // filtro por UF + filtro por status (os botões da tela). O
+        // CEP guardado nos dados alimenta a busca por raio (ação
+        // buscarPorCep, item 16), que cobre as duas coleções.
+        // Contadores são da pasta inteira (não do filtro).
+        //
+        // ETAPA 86 — PAGINAÇÃO NO SERVIDOR: até a Etapa 85 esta ação
+        // carregava TODAS as metas (um GET sequencial por registro)
+        // e devolvia a lista inteira; com ~60 mil importados ela
+        // NÃO respondia em produção (timeout de 240s na varredura
+        // geral de 29/12). Agora quem pagina é o servidor
+        // (curriculo.listarImportadosPagina): UMA página por vez
+        // pela série IMP, contadores por contagem em cache — ver
+        // api/_curriculo.js. A resposta mantém os campos de sempre
+        // (contadores, itens, totalFiltrado, canImportCurriculos) e
+        // ganha pagina/porPagina/totalPaginas/temMais; `itens` agora
+        // traz SÓ a página pedida. Chamadas sem pagina/porPagina
+        // recebem a página 1 no tamanho padrão da Etapa 81 (10).
         const busca = textoChave(body.busca || '');
-        // Item 25: o selo 🔴 da pasta Candidatos em Alerta marca os
-        // itens que estão em alerta no grupo de quem consulta (outro
-        // grupo não recebe a marca — a chave do alerta é por grupo).
-        const grupoListaImp = grupoDoUsuario(user);
         // Item 14: busca só com os números da série IMP ("49", "0049")
         // ou com o código completo casa EXATO com o importado daquela
         // sequência — além da busca por texto de sempre, que continua.
         const impBusca = codigoImpDeEntrada(body.busca);
         const uf = String(body.uf || '').trim().toUpperCase();
-        const itens = [];
-        for (const meta of metas) {
-          const r = curriculo.resumoImportado(meta);
-          if (uf && r.dados.uf !== uf) continue;
-          if (busca) {
-            const alvo = textoChave([r.codigo, r.dados.nome, r.nomeArquivo, r.dados.cidade, meta.textoBusca || ''].join(' '));
-            const bateImp = impBusca !== null && r.codigo === impBusca;
-            if (!bateImp && !alvo.includes(busca)) continue;
-          }
-          if (grupoListaImp && (await getGroupAlert(grupoListaImp, r.codigo))) r.alertaGrupo = true;
-          itens.push(r);
+        const filtro = ['verde', 'amarelo', 'orientar', 'foto'].includes(String(body.filtro || ''))
+          ? String(body.filtro) : 'todos';
+        let porPagina = Math.floor(Number(body.porPagina) || 10);
+        if (!Number.isFinite(porPagina) || porPagina < 1) porPagina = 10;
+        if (porPagina > 50) porPagina = 50;
+        let pagina = Math.floor(Number(body.pagina) || 1);
+        if (!Number.isFinite(pagina) || pagina < 1) pagina = 1;
+        const pag = await curriculo.listarImportadosPagina({
+          buscaChave: busca, impBusca, uf, filtro, pagina, porPagina,
+        });
+        // Item 25: o selo 🔴 da pasta Candidatos em Alerta marca os
+        // itens que estão em alerta no grupo de quem consulta (outro
+        // grupo não recebe a marca — a chave do alerta é por grupo).
+        // ETAPA 86: a conferência é SÓ dos itens DESTA página, numa
+        // leitura em lote (antes: um GET por item da base inteira).
+        const grupoListaImp = grupoDoUsuario(user);
+        if (grupoListaImp && pag.itens.length) {
+          const brutos = await kvMGetPainel(pag.itens.map((r) => `panel:galert:${grupoListaImp}:${r.codigo}`));
+          pag.itens.forEach((r, i) => {
+            const a = parseJsonSeguro(brutos[i], null);
+            if (a && a.ativo) r.alertaGrupo = true;
+          });
         }
         return send(200, {
           ok: true,
-          contadores: curriculo.contadoresDeImportados(metas),
-          itens, totalFiltrado: itens.length,
+          contadores: pag.contadores,
+          itens: pag.itens, totalFiltrado: pag.totalFiltrado,
+          pagina: pag.pagina, porPagina, totalPaginas: pag.totalPaginas, temMais: pag.temMais,
           canImportCurriculos: diretoriaDesbloqueada(session, user),
         });
       }
@@ -5187,10 +5238,21 @@ module.exports = async (req, res) => {
           if (m && m.codigo) { impPorCodigo.set(m.codigo, m); codigos.add(m.codigo); }
         }
         const alertas = [];
-        for (const codigo of codigos) {
-          const a = await getGroupAlert(groupId, codigo);
+        // ETAPA 86: a conferência dos alertas era um GET sequencial
+        // por código do universo (participantes + TODOS os
+        // importados) — com 60 mil importados a aba não respondia
+        // (falha nº 3 da varredura de 29/12). Agora é leitura em
+        // LOTE (MGET), com a mesma semântica do getGroupAlert
+        // (só vale alerta ativo) e a mesma autocura do índice.
+        const codigosArr = [...codigos];
+        const alertasBrutos = await kvMGetPainel(codigosArr.map((c) => `panel:galert:${groupId}:${c}`));
+        const sadds = [];
+        for (let i = 0; i < codigosArr.length; i++) {
+          const codigo = codigosArr[i];
+          const bruto = parseJsonSeguro(alertasBrutos[i], null);
+          const a = bruto && bruto.ativo ? bruto : null;
           if (!a) continue;
-          await kvCmd(['SADD', `panel:galert:index:${groupId}`, codigo]);
+          sadds.push(kvCmd(['SADD', `panel:galert:index:${groupId}`, codigo]));
           const impMeta = impPorCodigo.get(codigo) || null;
           const part = impMeta ? null : await getParticipant(codigo);
           const pub = groupAlertPublico(a, user);
@@ -5207,6 +5269,7 @@ module.exports = async (req, res) => {
             podeRemover: alertaPodeRemover(a, user, session),
           });
         }
+        if (sadds.length) await Promise.all(sadds);
         alertas.sort((x, y) => String(y.ts).localeCompare(String(x.ts)));
         // Entradas dormentes da lista importada do grupo (item 10):
         // nome + celular da lista, quem importou e quando — e, quando
