@@ -547,6 +547,7 @@ button.bolinha-score{border:2px solid rgba(16,45,80,.35);cursor:pointer;backgrou
   @keyframes pulsar{0%,100%{opacity:1}50%{opacity:.45}}
   .grupo-obs{border-top:1px solid var(--borda);padding-top:10px;margin-top:10px}
   .tag.orientar{background:#fdebd0;color:#8a5200}
+  .tag.reenvio{background:#e3ecfd;color:#1d4fa1}
   .tag.foto{background:#e3e9f2;color:#33506e}
   .cv-bloco{border-radius:12px;padding:12px 14px;margin:10px 0;border:2px solid var(--borda)}
   .cv-bloco.verde{background:#e8f8ef;border-color:#a9dfc0}
@@ -2324,7 +2325,7 @@ function cartaoParticipante(p, clicavel = true) {
       <h3>${esc(p.nome || 'Participante')} <span class="muted">· código ${esc(p.codigo)}</span></h3>
       <div>📱 ${esc(mascaraCel(p.celular))}${waIconeHtml(p.celular)} · 🎯 ${esc(p.area || '—')} · 💼 ${esc(p.vaga || '—')}</div>
       ${scoreResumoHtml(p.scoreCandidato)}
-    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.nomeDivergente ? '· <span class="tag alerta">⚠️ nome digitado difere do currículo</span>' : ''} ${p.alertaIdade ? `· <span class="tag alerta">🎂 ${esc(p.alertaIdadeMotivo || 'verificar idade')}</span>` : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
+    <div class="muted">⭐ ${esc(p.pontuacao || '—')} pts · ${esc(p.data_hora || '')} ${p.completo ? '' : '· <span class="tag alerta">registro antigo/parcial</span>'} ${p.soParticipou ? '· <span class="tag">🧑 só participou — sem currículo</span>' : ''} ${p.celularValidado === false ? '· <span class="tag alerta">📵 celular não validado</span>' : ''} ${p.nomeDivergente ? '· <span class="tag alerta">⚠️ nome digitado difere do currículo</span>' : ''} ${p.reenvio ? `· <span class="tag reenvio">🔁 já tinha currículo — enviou de novo (${p.reenvio.total} envios)</span>` : ''} ${p.alertaIdade ? `· <span class="tag alerta">🎂 ${esc(p.alertaIdadeMotivo || 'verificar idade')}</span>` : ''} ${p.alertaGrupo ? '· <span class="tag grupo">🔴 ALERTA DO GRUPO</span>' : ''} ${p.alertaImportado ? '· <span class="tag importado">⚠️ LISTA DO GRUPO</span>' : ''} ${p.curriculoRotulo ? `· <span class="tag ${p.curriculoStatus === 'verde' ? 'verde' : p.curriculoStatus === 'orientar' ? 'orientar' : p.curriculoStatus === 'foto' || p.curriculoStatus === 'nao-lido' ? 'foto' : 'alerta'}">📄 ${esc(p.curriculoRotulo)}</span>` : ''}</div>
     </div>${scoreColunaHtml(p.scoreCandidato)}</div>
     ${clicavel && codigoSoNumeros(p.codigo) ? `<p style="margin:8px 0 0"><button class="cinza" onclick="consultarCodigo('${String(p.codigo).trim()}')">Ver cartão completo</button></p>` : ''}
   </div>`;
@@ -2450,6 +2451,7 @@ async function consultar() {
     if (p.soParticipou) tags.push('<span class="tag">🧑 Só participou — sem currículo</span>');
     if (p.celularValidado === false) tags.push('<span class="tag alerta">📵 Celular ainda não validado (valida no 1º acompanhar)</span>');
     if (p.nomeDivergente) tags.push('<span class="tag alerta">⚠️ Nome digitado difere do nome do currículo' + (p.nomeCurriculo ? ` (lá está: ${esc(p.nomeCurriculo)})` : '') + '</span>');
+    if (p.reenvio) tags.push('<span class="tag reenvio">🔁 Já tinha currículo com a gente — enviou de novo (' + p.reenvio.total + ' envios no total' + (p.reenvio.anteriorEm ? '; o anterior era de ' + esc(new Date(p.reenvio.anteriorEm).toLocaleString('pt-BR')) : '') + ')</span>');
     if (p.alertaIdade) tags.push('<span class="tag alerta">🎂 ' + esc(p.alertaIdadeMotivo || 'Verificar idade') + '</span>');
     if (r.avisosCelular) tags.push(`<span class="tag verde">🔔 Avisos ativados pelo participante${r.avisosPush ? ' (com aviso no aparelho)' : ''}</span>`);
     for (const c of cross.consultedByOthers) tags.push(`<span class="tag alerta">Já consultado por ${esc(c.nome)} · ${esc(c.nomeFantasia)}</span>`);
@@ -6821,7 +6823,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '83.0';
+  var VERSAO_PAINEL = '84.0';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
