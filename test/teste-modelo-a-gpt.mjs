@@ -123,7 +123,12 @@ const PAGINAS = [
   // (autoupdate-candidato-js, espelho da Etapa 75) e a GUARDA DE
   // ENTRADA independente (guarda-envio-js: ?ir=enviar sempre cai
   // no formulário Express, mesmo se o script principal falhar).
-  'autoupdate-candidato-js', 'guarda-envio-js'] },
+  'autoupdate-candidato-js', 'guarda-envio-js',
+  // Etapa 84 — BLOQUEIO DE MENOR DE 18 (29 dez 2026, ordem do
+  // Augusto): a tela gentil do menor (tela-menor) e o botão de
+  // voltar dela (btn-menor-voltar) somam os 2 ids abaixo —
+  // mudança estritamente aditiva, nenhum id da base removido.
+  'tela-menor', 'btn-menor-voltar'] },
   // idsNovos do painel: os da reorganização (btn-pesquisar-tudo) + os
   // da Etapa 30 / item 24 (botão "📣 Anunciar Vaga", autorizado pelo
   // Augusto em 23 dez 2026): abas anunciar/meuspedidos/central, a
