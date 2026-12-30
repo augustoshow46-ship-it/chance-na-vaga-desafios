@@ -912,6 +912,16 @@ function normalizarCelularBR(bruto) {
   if (n.length !== 11) return { ok: false, motivo: 'tamanho inválido (esperado DDD + celular)' };
   if (!DDDS_VALIDOS.has(n.slice(0, 2))) return { ok: false, motivo: 'DDD inválido' };
   if (n[2] !== '9') return { ok: false, motivo: 'celular sem o nono dígito em formato não reconhecido' };
+  // REAUDITORIA DE DDD (30 dez 2026): o "9 A MAIS" da Etapa 53-A
+  // também vale na importação. 11 dígitos com 9 depois do DDD e o
+  // número começando com 2, 3 ou 4 NÃO é celular (92xxx/93xxx/94xxx
+  // não são prefixos de celular em uso): é FIXO com um 9 digitado na
+  // frente. Sem esta trava, a linha entrava com uma chave-fantasma
+  // (11924507370) que nunca casa com o cadastro real da pessoa — o
+  // portão do candidato grava o número SEM o 9 (1124507370). A faixa
+  // é 2–4, igual à prevenção: o 5 fica fora porque celular 95xxx
+  // existe e é comum (o TIM do Augusto é 11 95247-1612).
+  if ('234'.includes(n[3])) return { ok: false, motivo: 'telefone fixo com o 9 a mais (a lista precisa do celular, sem o 9 depois do DDD)' };
   if (/^(\d)\1+$/.test(n.slice(2))) return { ok: false, motivo: 'número com dígitos repetidos (suspeito)' };
   return { ok: true, celular: n };
 }
@@ -1295,6 +1305,55 @@ async function coordenadasDoCep(cep8) {
 // ---------------------------------------------------------------- utilidades
 const now = () => new Date().toISOString();
 const firstName = (nome) => String(nome || '').trim().split(/\s+/)[0] || '';
+// ------------------------------------------------- NOME DO AUGUSTO NA EXIBIÇÃO
+// (30 dez 2026, pedido dele: "o meu nome tá aparecendo minúsculo...
+// coloca só Luis com L maiúsculo em tudo, Luis com S"). A identificação
+// dele foi salva como "luis augusto" (minúsculas) e CADA registro
+// histórico (consulta, visualização, importação, contratação, alerta)
+// gravou o primeiro nome DA ÉPOCA — "luis". A grafia que vale é a da
+// identificação ATUAL dele. Correção em duas camadas: (1) a FONTE — a
+// identificação dele passa a "Luis Augusto" (saveIdentification), e
+// todo registro NOVO já nasce certo; (2) a EXIBIÇÃO — as respostas do
+// painel normalizam o nome DELE onde o registro histórico aparece:
+// qualquer objeto {userId: 'augusto', nome: <mesmo nome, outra caixa>}
+// sai com o primeiro nome ATUAL. A troca só acontece quando o nome
+// gravado é o MESMO nome com caixa diferente (nunca troca um nome por
+// outro) e SÓ para a conta dele — registros de outras pessoas passam
+// intactos, byte a byte.
+const ID_DONO = 'augusto';
+let nomeDonoAtual = '';
+let nomeDonoAquecidoEm = 0;
+function registrarNomeDono(u) {
+  if (u && u.id === ID_DONO && u.ident && u.ident.nome) {
+    const n = firstName(u.ident.nome);
+    if (n) { nomeDonoAtual = n; nomeDonoAquecidoEm = Date.now(); }
+  }
+}
+function nomeExibicaoAutor(userId, snapshot) {
+  const s = snapshot || '';
+  if (userId === ID_DONO && nomeDonoAtual
+    && String(s).trim().toLocaleLowerCase('pt-BR') === nomeDonoAtual.toLocaleLowerCase('pt-BR')) {
+    return nomeDonoAtual;
+  }
+  return s;
+}
+function normalizarNomeDonoNaResposta(obj, prof) {
+  if (!nomeDonoAtual || !obj || typeof obj !== 'object') return obj;
+  const p = prof || 0;
+  if (p > 12) return obj;
+  if (Array.isArray(obj)) {
+    for (const it of obj) normalizarNomeDonoNaResposta(it, p + 1);
+    return obj;
+  }
+  if (obj.userId === ID_DONO && typeof obj.nome === 'string' && obj.nome) {
+    obj.nome = nomeExibicaoAutor(ID_DONO, obj.nome);
+  }
+  for (const k of Object.keys(obj)) {
+    const v = obj[k];
+    if (v && typeof v === 'object') normalizarNomeDonoNaResposta(v, p + 1);
+  }
+  return obj;
+}
 function soDigitos(v) {
   let n = String(v || '').replace(/\D/g, '');
   // FORMATOS QUE O POVO DIGITA (Augusto, 23 dez 2026): o MESMO número
@@ -1317,6 +1376,20 @@ function soDigitos(v) {
   }
   if (n.length === 10 && '6789'.includes(n[2])) n = `${n.slice(0, 2)}9${n.slice(2)}`;
   return n;
+}
+// A OUTRA forma de escrever o mesmo número, com e sem o "9 a mais"
+// (REAUDITORIA DE DDD, 30 dez 2026): a gêmea da varianteNoveAMais de
+// api/participante.js — as cópias andam juntas. Quem cadastrou o fixo
+// SEM o 9 (1124507370, a forma que o portão do candidato grava) tem
+// que ser achado também por quem busca COM o 9 (11924507370, a forma
+// que está no currículo e na boca do povo) — e vice-versa. A faixa é
+// 2–5 nos dois sentidos, igual à volta tolerante do candidato: na
+// BUSCA a tolerância nunca bloqueia ninguém, ela só resgata.
+function varianteNoveAMaisPainel(cel) {
+  const n = soDigitos(cel);
+  if (n.length === 11 && n[2] === '9' && '2345'.includes(n[3])) return n.slice(0, 2) + n.slice(3);
+  if (n.length === 10 && '2345'.includes(n[2])) return `${n.slice(0, 2)}9${n.slice(2)}`;
+  return '';
 }
 // Código do participante: SÓ dígitos, do primeiro ao último caractere.
 // Devolve o código limpo, ou null se tiver qualquer outra coisa (letra,
@@ -1895,7 +1968,7 @@ function recadoPublico(rec, user) {
     id: rec.id,
     texto: rec.texto || '',
     registradoPor: rec.registradoPor
-      ? { nome: rec.registradoPor.nome || '', nomeFantasia: rec.registradoPor.nomeFantasia || '' }
+      ? { nome: nomeExibicaoAutor(rec.registradoPor.userId, rec.registradoPor.nome), nomeFantasia: rec.registradoPor.nomeFantasia || '' }
       : { nome: '', nomeFantasia: '' },
     ts: rec.ts || '',
     editadoEm: rec.editadoEm || null,
@@ -2764,6 +2837,9 @@ async function anuncioApagarPng(p) {
 // ---------------------------------------------------------------- handler
 module.exports = async (req, res) => {
   const send = (status, obj) => {
+    // Nome do Augusto na exibição (30 dez 2026): registros históricos
+    // dele saem com a grafia atual — ver normalizarNomeDonoNaResposta.
+    if (obj && typeof obj === 'object') normalizarNomeDonoNaResposta(obj);
     res.statusCode = status;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.end(JSON.stringify(obj));
@@ -3312,6 +3388,7 @@ module.exports = async (req, res) => {
       // bloqueio de conta) e NENHUMA sessão nasce para o usuário
       // barrado.
       if (barradoNaManutencao(user)) return send(403, { error: MSG_MANUTENCAO, manutencao: true });
+      registrarNomeDono(user);
       const token = crypto.randomBytes(32).toString('hex');
       // Sessão nova nasce SEM o nível diretoria (item 13): o desbloqueio
       // com a segunda senha é por sessão e precisa ser refeito a cada
@@ -3340,6 +3417,15 @@ module.exports = async (req, res) => {
     const user = await getUser(session.userId);
     if (!user) return send(401, { error: 'Usuário não encontrado.' });
     if (user.blocked) return send(403, { error: 'Acesso bloqueado. Fale com o Augusto.' });
+    // Nome do Augusto na exibição: aquece o cache com o usuário da
+    // sessão e, a cada minuto, com o registro do próprio Augusto —
+    // assim a normalização vale também quando OUTRO recrutador abre
+    // um cartão com ato histórico dele.
+    registrarNomeDono(user);
+    if (user.id !== ID_DONO && Date.now() - nomeDonoAquecidoEm > 60000) {
+      nomeDonoAquecidoEm = Date.now();
+      getUser(ID_DONO).then((u) => registrarNomeDono(u)).catch(() => {});
+    }
     // TRAVA DE MANUTENÇÃO na validação da sessão: sessão já aberta de
     // qualquer usuário que não o Augusto PARA de funcionar enquanto a
     // trava estiver ativa — toda ação autenticada responde a mensagem
@@ -5386,7 +5472,7 @@ module.exports = async (req, res) => {
             // abertura é uma linha, inclusive as repetidas da mesma
             // pessoa (abriu de novo, aparece de novo).
             consultations: (cross.consultations || []).slice().reverse().map((c) => ({
-              nome: c.nome || '', nomeFantasia: c.nomeFantasia || '', ts: c.ts || '', meu: c.userId === user.id,
+              nome: nomeExibicaoAutor(c.userId, c.nome), nomeFantasia: c.nomeFantasia || '', ts: c.ts || '', meu: c.userId === user.id,
             })),
             reservation: (() => {
               const donoId = cross.reservation;
@@ -5420,10 +5506,36 @@ module.exports = async (req, res) => {
         if (cel.length !== 10 && cel.length !== 11) {
           return send(400, { error: 'Digite o celular com DDD (10 ou 11 números).' });
         }
-        const partsTodos = await participantesPorCelular(cel);
+        // REAUDITORIA DE DDD (30 dez 2026): a busca confere as DUAS
+        // formas do número — a digitada e a variante do "9 a mais"
+        // (varianteNoveAMaisPainel). Sem isso, buscar 11924507370
+        // respondia 404 para uma pessoa cadastrada como 1124507370
+        // (a forma que o portão grava) — "não encontrei" com a
+        // pessoa na base. A trava do Arquivo vale para as duas
+        // formas, do mesmo jeito.
+        const formas = [cel];
+        const variante = varianteNoveAMaisPainel(cel);
+        if (variante && variante !== cel) formas.push(variante);
+        const partsTodos = [];
+        const codigosVistos = new Set();
+        for (const forma of formas) {
+          for (const p of await participantesPorCelular(forma)) {
+            if (p && !codigosVistos.has(p.codigo)) { codigosVistos.add(p.codigo); partsTodos.push(p); }
+          }
+        }
         const parts = [];
         for (const p of partsTodos) if (await podeVerParticipante(user, p)) parts.push(p);
-        const imps = (await arquivoBloqueadoPara(session, user)) ? [] : await importadosPorCelular(cel);
+        let imps = [];
+        if (!(await arquivoBloqueadoPara(session, user))) {
+          const idsVistos = new Set();
+          for (const forma of formas) {
+            for (const m of await importadosPorCelular(forma)) {
+              const chave = m && (m.id || m.codigo);
+              if (m && chave && !idsVistos.has(chave)) { idsVistos.add(chave); imps.push(m); }
+              else if (m && !chave) imps.push(m);
+            }
+          }
+        }
         if (!parts.length && !imps.length) {
           return send(404, { error: 'Nenhum participante ou currículo do Arquivo de Currículos com esse celular.' });
         }
@@ -6534,6 +6646,54 @@ module.exports = async (req, res) => {
         await saveState(st);
         return send(200, { ok: true, resumo });
       }
+      case 'corrigirGrafiaNomeDono': {
+        // CORREÇÃO DA GRAFIA DO NOME DO AUGUSTO NOS REGISTROS QUE O
+        // CANDIDATO LÊ (30 dez 2026, complemento dele: "para não
+        // aparecer para o candidato 'luis' minúsculo"): a Área do
+        // Participante monta o "quem viu" e os recados a partir dos
+        // snapshots GRAVADOS (cross.consultations e panel:recados) —
+        // a normalização de exibição do painel não alcança lá. Esta
+        // ação (só o Augusto admin, com a diretoria desbloqueada)
+        // varre os participantes e regrava SÓ os snapshots da conta
+        // dele cujo nome é o MESMO nome com a caixa diferente, usando
+        // a grafia da identificação atual. Idempotente: rodar de novo
+        // não encontra mais nada. Nenhum outro autor é tocado, nenhum
+        // outro campo muda.
+        if (user.role !== 'admin' || user.id !== ID_DONO) return send(403, { error: 'Só o Augusto (admin).' });
+        if (!diretoriaDesbloqueada(session, user)) return send(403, { error: ERRO_DIRETORIA });
+        const donoReg = await getUser(ID_DONO);
+        const alvoNome = donoReg && donoReg.ident ? firstName(donoReg.ident.nome) : '';
+        if (!alvoNome) return send(400, { error: 'Identificação do Augusto não encontrada.' });
+        const ehVariante = (n) => typeof n === 'string' && n.trim() !== ''
+          && n !== alvoNome
+          && n.trim().toLocaleLowerCase('pt-BR') === alvoNome.toLocaleLowerCase('pt-BR');
+        let consultasCorrigidas = 0;
+        let recadosCorrigidos = 0;
+        let participantesVistos = 0;
+        const codigosDono = (await kvCmd(['SMEMBERS', 'panel:participants:index'])) || [];
+        for (const codigo of codigosDono) {
+          participantesVistos++;
+          const crossDono = await kvGetJson(`panel:cross:${codigo}`, null);
+          if (crossDono && Array.isArray(crossDono.consultations)) {
+            let mudou = false;
+            for (const c of crossDono.consultations) {
+              if (c && c.userId === ID_DONO && ehVariante(c.nome)) { c.nome = alvoNome; consultasCorrigidas++; mudou = true; }
+            }
+            if (mudou) await saveCross(codigo, crossDono);
+          }
+          const recsDono = await kvGetJson(`panel:recados:${codigo}`, null);
+          if (Array.isArray(recsDono)) {
+            let mudou = false;
+            for (const rec of recsDono) {
+              if (rec && rec.registradoPor && rec.registradoPor.userId === ID_DONO && ehVariante(rec.registradoPor.nome)) {
+                rec.registradoPor.nome = alvoNome; recadosCorrigidos++; mudou = true;
+              }
+            }
+            if (mudou) await kvSetJson(`panel:recados:${codigo}`, recsDono);
+          }
+        }
+        return send(200, { ok: true, nomeAtual: alvoNome, participantesVistos, consultasCorrigidas, recadosCorrigidos });
+      }
       case 'limparHistoricoParticipante': {
         // ZERAR O HISTÓRICO DE UM PARTICIPANTE (ordem do Augusto em
         // 26 dez 2026): apaga SÓ o histórico do código — as
@@ -7253,6 +7413,7 @@ module.exports.codigoImpDeEntrada = codigoImpDeEntrada;
 module.exports.ERRO_CODIGO = ERRO_CODIGO;
 module.exports.grupoIdDeCnpj = grupoIdDeCnpj;
 module.exports.normalizarCelularBR = normalizarCelularBR;
+module.exports.varianteNoveAMaisPainel = varianteNoveAMaisPainel;
 module.exports.processarLinhasImportacao = processarLinhasImportacao;
 module.exports.ALERTA_MOTIVOS = ALERTA_MOTIVOS;
 module.exports.ALERTA_MOTIVO_LABELS = ALERTA_MOTIVO_LABELS;
