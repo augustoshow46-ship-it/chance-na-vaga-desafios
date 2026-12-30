@@ -354,10 +354,10 @@ let codigoDois = '';
   const tokSess = await confirmar('11962223333');
   r = await area('consultar', { token: tokSess, codigo: codigoDois });
   const json = JSON.stringify(r.data);
-  check('M3b consultar: quem viu aparece com nome + empresa', r.status === 200 && (r.data.visualizacoes || []).length >= 1 && r.data.visualizacoes[0].nomeFantasia === 'Empresa Teste', JSON.stringify(r.data.visualizacoes || []));
+  check('M3b consultar: quem viu aparece com o 1º nome — ETAPA 98: SEM nome da empresa', r.status === 200 && (r.data.visualizacoes || []).length >= 1 && r.data.visualizacoes[0].nome === 'Danilo' && !JSON.stringify(r.data.visualizacoes).includes('Empresa Teste'), JSON.stringify(r.data.visualizacoes || []));
   check('M3c consultar: NENHUM CNPJ no retorno (nem o valor, nem a chave, nem o formato)',
     !json.includes(cnpjRecrutador) && !/cnpj/i.test(json) && !/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/.test(json), json.slice(0, 300));
-  check('M3d a vista expõe SÓ nome + empresa + quando', (r.data.visualizacoes || []).every((v) => Object.keys(v).sort().join(',') === 'nome,nomeFantasia,quando'), JSON.stringify(r.data.visualizacoes || []));
+  check('M3d a vista expõe SÓ nome + quando + entrouEmAnalise (ETAPA 98: sem campo de empresa)', (r.data.visualizacoes || []).every((v) => Object.keys(v).sort().join(',') === 'entrouEmAnalise,nome,quando'), JSON.stringify(r.data.visualizacoes || []));
 }
 
 /* M4 — botão de WhatsApp na Área (página) */

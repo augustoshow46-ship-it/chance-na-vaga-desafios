@@ -147,6 +147,16 @@
   .para-que-serve h3{margin:0 0 8px;color:var(--azul);font-size:19px}
   .para-que-serve li{margin:5px 0;line-height:1.5}
   .alerta-celular{background:#fff7e0;border:2px solid #f0d48a;border-radius:14px;padding:16px;margin-top:14px}
+  /* ===== ETAPA 98 — CARTÃO "QUEM VIU" SEM NOME DA EMPRESA (30 dez 2026) ===== */
+  .qv-cartao{padding:14px}
+  .qv-selos{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .qv-selo{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.4px;padding:4px 10px;border-radius:999px}
+  .qv-selo-vis{background:#e3f0ff;color:#102C67;border:1.5px solid #286BC3}
+  .qv-selo-anp{background:#FFF3D6;color:#7A5200;border:1.5px solid #E3A008}
+  .qv-nome{font-size:24px;font-weight:900;color:var(--azul);letter-spacing:.5px;line-height:1.1}
+  .qv-cnv{color:var(--suave);font-size:14px;margin-top:2px}
+  .qv-linha{margin-top:8px;font-size:15px}
+  .qv-tempo{color:var(--suave);font-size:13px;margin-top:6px}
 </style>
 
   <style id="modelo-a-gpt-css">
@@ -367,7 +377,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
             <input type="checkbox" id="env-dest-banco" />
             <span><strong>🏦 BANCO DE OPORTUNIDADES</strong>
               <span class="cv-frase">Não estou me candidatando a nenhuma vaga agora</span>
-              <span class="muted pequeno cv-explica">Quero só deixar meu currículo para oportunidades futuras, quando aparecer algo na minha área de interesse.</span>
+              <span class="muted pequeno cv-explica">Quero só deixar meu currículo para oportunidades futuras na minha área de interesse — ele fica visível e pode ser indicado para empresas parceiras.</span>
               <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
           </label>
         </div>
@@ -931,7 +941,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       try { sessionStorage.setItem('anm_vaga_link', r.vagaLinkId); } catch (e) { /* sem sessão: segue */ }
       const info = $('env-vaga-link-info');
       if (info) {
-        info.innerHTML = `🎯 <strong>Você está se candidatando a ESTA vaga:</strong><br>💼 <strong>${esc(r.vagaTexto || '')}</strong>${r.empresaNome ? `<br>🏢 ${esc(r.empresaNome)}` : ''}<br><span class="muted pequeno">Você entrou pelo anúncio dela, então o destino já é ESTA vaga — <strong>não é o Banco de Oportunidades</strong>. É só anexar o currículo e concluir.</span>`;
+        info.innerHTML = `🎯 <strong>Você está se candidatando a ESTA vaga:</strong><br>💼 <strong>${esc(r.vagaTexto || '')}</strong><br><span class="muted pequeno">Você entrou pelo anúncio dela, então o destino já é ESTA vaga — <strong>não é o Banco de Oportunidades</strong>. É só anexar o currículo e concluir.</span>`;
         info.classList.remove('escondido');
       }
       if (r.vagaTexto) {
@@ -1236,6 +1246,40 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     }
   });
 
+  // ETAPA 98 — QUEM VIU SEM NOME DA EMPRESA (Augusto, 30 dez 2026,
+  // prévia aprovada): cada visualização vira um cartão com, NESTA
+  // ORDEM: o selo do status (VISUALIZADO; e ANP · ENTROU EM ANÁLISE
+  // na vista que fez o perfil entrar em análise) → o PRIMEIRO NOME
+  // de quem viu, em destaque → "CNV · Chance na Vaga — equipe da
+  // central" → a linha da vaga ou da área de interesse que o próprio
+  // candidato escolheu → o tempo (hoje/ontem/data) por último.
+  // Nome de empresa NÃO entra aqui — nem vindo da API (ela nem
+  // manda mais), nem montado na página.
+  function fmtTempoVisto(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const agora = new Date();
+    const ontem = new Date(Date.now() - 86400000);
+    const mesmoDia = (a, b) => a.getDate() === b.getDate() && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+    if (mesmoDia(d, agora)) return 'hoje';
+    if (mesmoDia(d, ontem)) return 'ontem';
+    return 'em ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+  function cartaoQuemViu(v, r) {
+    const selos = ['<span class="qv-selo qv-selo-vis">👁️ VISUALIZADO</span>'];
+    if (v.entrouEmAnalise) selos.push('<span class="qv-selo qv-selo-anp">ANP · ENTROU EM ANÁLISE</span>');
+    const linhaDestino = r.vagaTexto
+      ? `<div class="qv-linha">💼 Vaga: <strong>${esc(r.vagaTexto)}</strong></div>`
+      : (r.areaInteresse ? `<div class="qv-linha">🎯 Área de interesse: <strong>${esc(r.areaInteresse)}</strong></div>` : '');
+    return `<div class="item qv-cartao">
+      <div class="qv-selos">${selos.join('')}</div>
+      <div class="qv-nome">${esc(String(v.nome || '').toUpperCase())}</div>
+      <div class="qv-cnv">CNV · Chance na Vaga — equipe da central</div>
+      ${linhaDestino}
+      <div class="qv-tempo">${esc(fmtTempoVisto(v.quando))}</div>
+    </div>`;
+  }
+
   function mostrar(r, opcoes = {}) {
     $('saudacao').textContent = `Olá, ${r.primeiroNome}! 👋`;
     $('status').textContent = r.status.rotulo;
@@ -1243,15 +1287,17 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       ? `<div class="ok" style="margin-top:12px">✉️ <strong>Enviaram uma mensagem pra você:</strong> uma empresa parceira tentou falar com você pelo WhatsApp. Dá uma olhada nas suas conversas e responde, pra não perder a oportunidade.</div>`
       : '';
     $('lista-visualizacoes').innerHTML = r.visualizacoes.length
-      ? r.visualizacoes.map((v) => `<div class="item">Seu currículo foi visualizado por <strong>${esc(v.nome)}</strong> · ${esc(v.nomeFantasia)}<br><span class="muted">em ${esc(fmtData(v.quando))}</span></div>`).join('')
+      ? r.visualizacoes.map((v) => cartaoQuemViu(v, r)).join('')
       : '<p class="muted">Por enquanto, nenhuma empresa parceira visualizou seu currículo por aqui. Assim que alguém olhar, aparece nesta tela.</p>';
     // ETAPA 64 (Fase 2C): bloco "✉️ Recados da equipe" — os recados
     // que a equipe escreveu no painel aparecem aqui (texto + quem
-    // mandou + empresa + quando). Resposta é pelo WhatsApp oficial:
-    // o aviso fixo mora logo abaixo da lista, no HTML da página.
+    // mandou + quando). ETAPA 98: SEM o nome da empresa de quem
+    // mandou — a assinatura é o 1º nome + CNV · Chance na Vaga.
+    // Resposta é pelo WhatsApp oficial: o aviso fixo mora logo
+    // abaixo da lista, no HTML da página.
     const recadosArea = Array.isArray(r.recados) ? r.recados : [];
     $('lista-recados').innerHTML = recadosArea.length
-      ? recadosArea.map((v) => `<div class="item">✉️ ${esc(v.texto)}<br><span class="muted">— ${esc(v.nome)}${v.nomeFantasia ? ' · ' + esc(v.nomeFantasia) : ''} · ${esc(fmtData(v.quando))}</span></div>`).join('')
+      ? recadosArea.map((v) => `<div class="item">✉️ ${esc(v.texto)}<br><span class="muted">— ${esc(v.nome)} · CNV · Chance na Vaga · ${esc(fmtData(v.quando))}</span></div>`).join('')
       : '<p class="muted">Nenhum recado da equipe por enquanto. Se alguma empresa parceira deixar um recado pra você, ele aparece aqui.</p>';
     $('lista-participacoes').innerHTML = r.participacoes.map((p) => `
       <div class="item">
@@ -2231,7 +2277,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     if (!res) return;
     if (vaga && banco) okMsg(res, '✅ <strong>Suas escolhas:</strong> a <strong>vaga ativa</strong> que você viu <strong>e</strong> o Banco de Oportunidades — os dois juntos!');
     else if (vaga) okMsg(res, '✅ <strong>Sua escolha:</strong> me candidatar à <strong>vaga ativa</strong> que eu vi — é para ELA que o currículo vai.');
-    else if (banco) okMsg(res, '✅ <strong>Sua escolha:</strong> deixar meu currículo no <strong>Banco de Oportunidades</strong> — não é para uma vaga de agora; é para oportunidades futuras na minha área.');
+    else if (banco) okMsg(res, '✅ <strong>Sua escolha:</strong> deixar meu currículo no <strong>Banco de Oportunidades</strong> — não é para uma vaga de agora; é para oportunidades futuras na minha área, e ele pode ser indicado para empresas parceiras.');
     else res.innerHTML = '';
   }
 
@@ -2547,12 +2593,12 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       const posOk = $('env-pos-desafio-ok');
       if (posOk) posOk.classList.toggle('escondido', !r.resultadoAnexado);
       // CENTRAL DIGITAL — FASE 1: a tela final combinada mostra o
-      // VÍNCULO (nome + vaga/empresa) e, quando a modalidade usa
+      // VÍNCULO (nome + vaga — ETAPA 98: sem o nome da empresa) e, quando a modalidade usa
       // WhatsApp, o botão verde com a mensagem já preenchida
       // (primeiro nome + código + vaga — ou destino/área no Banco).
       const vinc = [];
       if (r.nomeCompleto) vinc.push(`<div>👤 <strong>${esc(r.nomeCompleto)}</strong></div>`);
-      if (r.vagaTexto) vinc.push(`<div>💼 Vaga: <strong>${esc(r.vagaTexto)}</strong>${r.empresaNome ? ` — ${esc(r.empresaNome)}` : ''}</div>`);
+      if (r.vagaTexto) vinc.push(`<div>💼 Vaga: <strong>${esc(r.vagaTexto)}</strong></div>`);
       $('enviado-vinculo').innerHTML = vinc.length
         ? `<div style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:12px 14px;margin-top:12px;text-align:left;line-height:1.6">${vinc.join('')}</div>`
         : '';
@@ -3442,7 +3488,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.17';
+  var VERSAO_CANDIDATO = '1.19';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';

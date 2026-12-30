@@ -116,8 +116,8 @@ check('preparação: link de vaga criado', Boolean(linkId), String(linkId));
     htmlPagina.includes('Você viu o anúncio numa rede social ou site de empregos — ou foi indicado para uma vaga.'));
   check('F6 fonte com "BANCO DE OPORTUNIDADES" e a frase "Não estou me candidatando a nenhuma vaga agora"',
     htmlPagina.includes('🏦 BANCO DE OPORTUNIDADES') && htmlPagina.includes('Não estou me candidatando a nenhuma vaga agora'));
-  check('F7 fonte com a explicação do Banco (oportunidades futuras na área de interesse)',
-    htmlPagina.includes('Quero só deixar meu currículo para oportunidades futuras, quando aparecer algo na minha área de interesse.'));
+  check('F7 fonte com a explicação do Banco (oportunidades futuras na área de interesse + visível e indicado para empresas parceiras)',
+    htmlPagina.includes('Quero só deixar meu currículo para oportunidades futuras na minha área de interesse — ele fica visível e pode ser indicado para empresas parceiras.'));
   check('F8 cabeçalho novo "Para onde vai o seu currículo?"', htmlPagina.includes('Para onde vai o seu currículo?'));
   check('F9 campo novo "Qual vaga você viu?"', htmlPagina.includes('Qual vaga você viu?'));
   check('F10 termo proibido "prioridade" segue fora da página do candidato', !/prioridade/i.test(htmlPagina));
@@ -245,8 +245,8 @@ const textoDe = (page, sel) => page.evaluate((s) => (document.querySelector(s) |
     return el && !el.classList.contains('escondido') && el.textContent.includes('ESTA vaga');
   }, { timeout: 20000, polling: 250 });
   const caixa = await textoDe(page, '#env-vaga-link-info');
-  check('P11 caixa do link: "Você está se candidatando a ESTA vaga" + nome + empresa',
-    caixa.includes('Você está se candidatando a ESTA vaga') && caixa.includes('Auxiliar de Estoque') && caixa.includes('Empresa Fictícia Teste'), caixa);
+  check('P11 caixa do link: "Você está se candidatando a ESTA vaga" + nome da vaga — ETAPA 98: SEM o nome da empresa',
+    caixa.includes('Você está se candidatando a ESTA vaga') && caixa.includes('Auxiliar de Estoque') && !caixa.includes('Empresa Fictícia Teste'), caixa);
   check('P12 caixa do link: diz com todas as letras que NÃO é o Banco', caixa.includes('não é o Banco de Oportunidades'), caixa);
   const estado = await page.evaluate(() => ({
     vaga: document.getElementById('env-dest-vaga').checked,

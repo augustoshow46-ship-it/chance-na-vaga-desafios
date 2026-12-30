@@ -152,11 +152,12 @@ check('código de OUTRO celular é recusado com o erro neutro', r.status === 404
 r = await area('consultar', { token: tokDois, codigo: '7777' });
 check('código inexistente recebe EXATAMENTE o mesmo erro neutro', r.status === 404 && r.data.error === participante.ERRO_NEUTRO, JSON.stringify(r.data));
 
-// --- consulta certa: visualizações com nome + empresa + quando
+// --- consulta certa: visualizações com 1º nome + quando (ETAPA 98: SEM empresa)
 r = await area('consultar', { token: tokDois, codigo: '7002' });
 check('consulta certa abre o andamento', r.status === 200 && r.data.primeiroNome === 'Participante', JSON.stringify(r.data).slice(0, 200));
-check('visualizado por: Danilo · Empresa Teste, com data/hora', (r.data.visualizacoes || []).some((v) => v.nome === 'Danilo' && v.nomeFantasia === 'Empresa Teste' && v.quando), JSON.stringify(r.data.visualizacoes));
-check('visualizado por: Sueli · Outra Empresa também aparece', (r.data.visualizacoes || []).some((v) => v.nome === 'Sueli' && v.nomeFantasia === 'Outra Empresa'), JSON.stringify(r.data.visualizacoes));
+check('visualizado por: Danilo (1º nome), com data/hora — sem empresa', (r.data.visualizacoes || []).some((v) => v.nome === 'Danilo' && v.quando && !('nomeFantasia' in v)), JSON.stringify(r.data.visualizacoes));
+check('visualizado por: Sueli também aparece — sem empresa', (r.data.visualizacoes || []).some((v) => v.nome === 'Sueli' && !('nomeFantasia' in v)), JSON.stringify(r.data.visualizacoes));
+check('ETAPA 98: NENHUM nome de empresa em todo o payload do consultar', !JSON.stringify(r.data).includes('Empresa Teste') && !JSON.stringify(r.data).includes('Outra Empresa'), JSON.stringify(r.data.visualizacoes));
 check('status inicial é Em análise', r.data.status && r.data.status.rotulo === 'Em análise', JSON.stringify(r.data.status));
 check('sem convite ainda: mensagem.recebida = false', r.data.mensagem && r.data.mensagem.recebida === false, JSON.stringify(r.data.mensagem));
 check('participações trazem a pontuação 529', (r.data.participacoes || []).some((p) => String(p.pontuacao) === '529'), JSON.stringify(r.data.participacoes));

@@ -148,8 +148,8 @@ check('PREP leitura de B sugere nome+celular+profissão', Boolean(sugB.nome && s
     htmlPagina.includes('origemEnv') && htmlPagina.includes('escreverDaLeitura') && htmlPagina.includes('limparCamposDaLeitura'));
   check('F2 fonte com a zeragem do envio concluído (zerarTelaEnvio)',
     htmlPagina.includes('function zerarTelaEnvio()'));
-  check('F3 versão do candidato é 1.17 (página + json)',
-    htmlPagina.includes("var VERSAO_CANDIDATO = '1.17';") && JSON.parse(jsonVersao).versao === '1.17');
+  check('F3 versão do candidato é 1.19 (página + json) — pino atualizado na Etapa 98 (estava 1.17, já defasado na 1.18)',
+    htmlPagina.includes("var VERSAO_CANDIDATO = '1.19';") && JSON.parse(jsonVersao).versao === '1.19');
 }
 
 /* ---------- PÁGINA (caminho real, reproduzindo o vídeo) ---------- */

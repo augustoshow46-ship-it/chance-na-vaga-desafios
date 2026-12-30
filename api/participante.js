@@ -1141,6 +1141,19 @@ async function enviarCodigoConfirmacao(celular, codigo) {
   return true;
 }
 
+// ETAPA 98: o nome da vaga que o cartão "quem viu" mostra — SÓ
+// quando o envio teve destino de vaga de verdade. No Banco puro, o
+// registro guarda vaga='Banco de Oportunidades' como marcador de
+// destino: isso não é nome de vaga, e o cartão mostra a área.
+function vagaTextoDoCartao98(metaCv, p) {
+  const caminhos = metaCv && Array.isArray(metaCv.caminhos) ? metaCv.caminhos : [];
+  const bruta = String((metaCv && metaCv.vagaTexto) || (p && p.vaga) || '');
+  const foiVaga = caminhos.includes('vaga')
+    || (metaCv && metaCv.caminho === 'vaga')
+    || (bruta !== '' && bruta !== 'Banco de Oportunidades');
+  return foiVaga && bruta !== 'Banco de Oportunidades' ? bruta : '';
+}
+
 // Status suave a partir das pastas de TODOS os recrutadores + contratação.
 // Prioridade: contratado > entrevista > banco > espera (entrevistados) > análise.
 // A pasta negativa interna não entra nesta conta de propósito.
@@ -1314,16 +1327,19 @@ module.exports = async (req, res) => {
     }
 
     // CENTRAL DIGITAL — FASE 1: resolve o LINK EXCLUSIVO da vaga
-    // para a página montar o Passo 2 já amarrado (vaga + empresa).
+    // para a página montar o Passo 2 já amarrado à vaga.
     // Devolve só o que a tela pode mostrar: NUNCA o WhatsApp da
     // empresa (ele só aparece no botão da tela final, depois do
     // envio concluído) e nada de dado de candidato.
+    // ETAPA 98 (30 dez 2026): o NOME DA EMPRESA do link NÃO sai mais
+    // nesta resposta — pro candidato aparece só a vaga; a empresa é
+    // dado interno do painel (o CNV é a central que o atende).
     if (action === 'resolverVagaLink') {
       const link = await lerVagaLink(String(body.vagaLinkId || body.linkId || ''));
       if (!link) return send(404, { error: 'Link de vaga não encontrado ou encerrado.' });
       return send(200, {
         ok: true, vagaLinkId: link.id,
-        vagaTexto: link.vagaTexto || '', empresaNome: link.empresaNome || '',
+        vagaTexto: link.vagaTexto || '',
         modalidade: String(link.modalidade || 'A').toUpperCase(),
         temWhats: String(link.modalidade || 'A').toUpperCase() !== 'A',
       });
@@ -2249,7 +2265,9 @@ module.exports = async (req, res) => {
       return send(200, {
         ok: true, codigo, primeiroNome: firstName(nome),
         nomeCompleto: nome, vagaTexto: destVaga ? vagaTexto : '',
-        empresaNome: vagaLink ? (vagaLink.empresaNome || '') : '',
+        // ETAPA 98: sem empresaNome na resposta — a tela de recebido
+        // mostra só a vaga; a empresa segue gravada no registro
+        // interno (p.empresaNome), visível só no painel.
         whats: montarWhatsFinal({ link: vagaLink, codigo, nome, destVaga: Boolean(destVaga), vagaTexto, destBanco: Boolean(destBanco), areaBanco }),
         curriculo: curriculo.resumoPublico(metaCv),
         resultadoAnexado: Boolean(resultadoAnexado),
@@ -2404,14 +2422,32 @@ module.exports = async (req, res) => {
           }];
         }
         const cross = await kvGetJson(`panel:cross:${codigo}`, { consultations: [], reservation: null, hiring: null, invites: [] });
-        const visualizacoes = (cross.consultations || [])
-          .map((c) => ({ nome: c.nome || '', nomeFantasia: c.nomeFantasia || '', quando: c.ts || '' }))
+        // ETAPA 98 — QUEM VIU SEM NOME DA EMPRESA (Augusto, 30 dez
+        // 2026, prévia aprovada): a visualização sai daqui SEM o
+        // nomeFantasia (a empresa de quem abriu o cartão é dado
+        // interno do painel e NÃO aparece pro candidato em nenhuma
+        // tela). Sai só o PRIMEIRO NOME de quem viu (firstName de
+        // novo na saída, defesa para registros legados), o instante
+        // e a marca de quem fez o perfil ENTRAR EM ANÁLISE: pela
+        // definição do sistema (situacaoParticipante, no painel), é
+        // a PRIMEIRA consulta que vira a situação de "novo" para
+        // "em análise" — o cartão dela carrega o selo ANP.
+        const consultas98 = Array.isArray(cross.consultations) ? cross.consultations : [];
+        const primeiraConsultaTs = consultas98.length
+          ? consultas98.map((c) => String(c.ts || '')).sort()[0]
+          : '';
+        const visualizacoes = consultas98
+          .map((c) => ({
+            nome: firstName(c.nome || ''),
+            quando: c.ts || '',
+            entrouEmAnalise: Boolean(primeiraConsultaTs) && String(c.ts || '') === primeiraConsultaTs,
+          }))
           .sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
         // ETAPA 64 (Fase 2C): os RECADOS DA EQUIPE escritos no painel
         // (panel:recados:<codigo>) — a Área só chega aqui DEPOIS da
         // validação do celular nesta visita, então só candidato
-        // validado lê. Mesmo padrão de transparência das
-        // visualizações: texto + 1º nome + empresa + data/hora, mais
+        // validado lê. Transparência no padrão da Etapa 98: texto +
+        // 1º nome de quem escreveu + data/hora, SEM empresa, mais
         // recente primeiro. O candidato NÃO responde por aqui (o
         // bloco da página avisa que a conversa segue no WhatsApp
         // oficial).
@@ -2419,8 +2455,7 @@ module.exports = async (req, res) => {
         const recados = (Array.isArray(recadosLista) ? recadosLista : [])
           .map((r) => ({
             texto: r.texto || '',
-            nome: r.registradoPor ? (r.registradoPor.nome || '') : '',
-            nomeFantasia: r.registradoPor ? (r.registradoPor.nomeFantasia || '') : '',
+            nome: firstName(r.registradoPor ? (r.registradoPor.nome || '') : ''),
             quando: r.ts || '',
           }))
           .sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
@@ -2444,6 +2479,14 @@ module.exports = async (req, res) => {
           primeiroNome: firstName(p.nome),
           codigo,
           status,
+          // ETAPA 98: a linha obrigatória do cartão "quem viu" — a
+          // vaga do envio (quando o destino foi uma vaga) ou a área
+          // de interesse que o próprio candidato escolheu (Banco).
+          // No Banco puro o registro guarda vaga='Banco de
+          // Oportunidades' — isso NÃO é nome de vaga: a linha certa
+          // do cartão é a da área.
+          vagaTexto: vagaTextoDoCartao98(metaCv, p),
+          areaInteresse: (metaCv && metaCv.areaInteresse) || p.area || '',
           visualizacoes,
           recados,
           mensagem: { recebida: convites.length > 0, quantidade: convites.length },

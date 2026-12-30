@@ -523,8 +523,10 @@ const codU = await criarParticipante('cv-uli.pdf', pdfFake(CV_U), CEL_U, 'Uli Am
   const smsAntes = smsVezes.get(CEL_U) || 0;
   // O botão "Atualizar agora" chama a MESMA função do relógio de 10 min:
   await page.click('#btn-atualizar');
-  const trouxe = await page.waitForFunction(() => document.getElementById('lista-visualizacoes').textContent.includes('Empresa Vista Teste'), { timeout: 20000, polling: 200 }).then(() => true).catch(() => false);
+  const trouxe = await page.waitForFunction(() => document.getElementById('lista-visualizacoes').textContent.includes('RENATA'), { timeout: 20000, polling: 200 }).then(() => true).catch(() => false);
   check('U2b atualizar trouxe o DADO NOVO (quem viu) sem recarregar a página', trouxe);
+  const semEmpresa = await page.$eval('#lista-visualizacoes', (e) => e.textContent);
+  check('U2b2 ETAPA 98: o cartão de quem viu NÃO mostra o nome da empresa', !semEmpresa.includes('Empresa Vista Teste') && semEmpresa.includes('CNV · Chance na Vaga'), semEmpresa.slice(0, 160));
   check('U2c a atualização NÃO gastou SMS nenhum', (smsVezes.get(CEL_U) || 0) === smsAntes, String(smsVezes.get(CEL_U)));
   check('U2d o carimbo "Atualizado às" apareceu', (await page.$eval('#atualizado-as', (e) => e.textContent)).includes('Atualizado às'));
   // F5 NÃO derruba o acesso:

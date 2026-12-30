@@ -238,7 +238,7 @@ r = await painel('addCandidateNote', { token: tokDanilo, codigo: codigoArea, tex
 check('B4: Danilo escreve o recado pra candidata do fluxo real → 200', r.status === 200, `status=${r.status}`);
 const recadoArea = r.data.recado.id;
 r = await area('consultar', { token: tokSessArea, codigo: codigoArea });
-check('B5: a candidata VALIDADA lê o recado no consultar (texto + quem mandou + empresa)', r.status === 200 && Array.isArray(r.data.recados) && r.data.recados.length === 1 && r.data.recados[0].texto.includes('está em análise') && r.data.recados[0].nome === 'Danilo' && r.data.recados[0].nomeFantasia === 'Empresa Teste', `status=${r.status} ${JSON.stringify(r.data.recados || null)}`);
+check('B5: a candidata VALIDADA lê o recado no consultar (texto + 1º nome de quem mandou — ETAPA 98: SEM nome da empresa)', r.status === 200 && Array.isArray(r.data.recados) && r.data.recados.length === 1 && r.data.recados[0].texto.includes('está em análise') && r.data.recados[0].nome === 'Danilo' && !('nomeFantasia' in r.data.recados[0]) && !JSON.stringify(r.data.recados).includes('Empresa Teste'), `status=${r.status} ${JSON.stringify(r.data.recados || null)}`);
 r = await painel('editCandidateNote', { token: tokDanilo, codigo: codigoArea, recadoId: recadoArea, texto: 'Seu currículo foi recebido, passou pela triagem e está em análise.' });
 check('B6: Danilo edita o recado → 200', r.status === 200, `status=${r.status}`);
 r = await area('consultar', { token: tokSessArea, codigo: codigoArea });
