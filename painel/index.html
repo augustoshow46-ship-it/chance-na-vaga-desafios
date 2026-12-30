@@ -5294,13 +5294,40 @@ $('an-conf-outra').addEventListener('click', () => {
 });
 </script>
 
-  <script id="icone-painel-js">
+  <style id="instalar-painel-modal-css">
+  /* ETAPA 85 — telinha do Instalar do Painel: mesmo remédio do
+     candidato (fundo fixo por cima de tudo, sem depender de rolagem
+     nem de qual folha do painel está aberta). */
+  .ipm-fundo{ position:fixed; inset:0; z-index:100001; background:rgba(13,33,60,.58); display:flex; flex-direction:column; justify-content:flex-end; }
+  .ipm-fundo[hidden]{ display:none; }
+  .ipm-folha{ background:#fff; color:#102D50; width:100%; max-width:540px; margin:0 auto; max-height:88vh; overflow:auto; border-radius:22px 22px 0 0; padding:22px 20px 16px; box-shadow:0 -8px 32px rgba(0,0,0,.35); text-align:left; font-family:inherit; }
+  .ipm-topo{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .ipm-titulo{ font-size:1.16rem; font-weight:900; margin:0; line-height:1.3; }
+  .ipm-fechar{ flex:none; width:40px; height:40px; border-radius:50%; border:1.5px solid #CCD8E4; background:#fff; color:#174B83; font-size:18px; font-weight:800; cursor:pointer; line-height:1; }
+  .ipm-passo{ display:flex; gap:12px; align-items:flex-start; margin:16px 0 0; font-size:1.02rem; line-height:1.45; }
+  .ipm-num{ flex:none; width:30px; height:30px; border-radius:50%; background:#174B83; color:#fff; font-weight:900; display:flex; align-items:center; justify-content:center; font-size:1rem; }
+  .ipm-chip{ display:inline-flex; align-items:center; gap:6px; background:#EAF1FA; border:1.5px solid #174B83; color:#174B83; border-radius:10px; padding:2px 9px; font-weight:800; white-space:nowrap; }
+  .ipm-chip svg{ width:16px; height:16px; flex:none; }
+  .ipm-entendi{ display:block; width:100%; margin-top:18px; padding:14px; border:none; border-radius:999px; background:#16803D; color:#fff; font-family:inherit; font-size:1.05rem; font-weight:900; cursor:pointer; }
+  .ipm-seta{ display:none; text-align:center; font-size:30px; color:#fff; line-height:1; padding:8px 0 4px; text-shadow:0 2px 8px rgba(0,0,0,.4); animation:ipm-desce 1.1s ease-in-out infinite; }
+  .ipm-fundo.ipm-ios .ipm-seta{ display:block; }
+  @keyframes ipm-desce{ 0%,100%{ transform:translateY(0); opacity:.75; } 50%{ transform:translateY(7px); opacity:1; } }
+  @media (min-width:560px){ .ipm-fundo{ justify-content:center; padding:18px; } .ipm-folha{ border-radius:22px; } .ipm-fundo .ipm-seta{ display:none; } }
+  @media (prefers-reduced-motion: reduce){ .ipm-seta{ animation:none; } }
+</style>
+<script id="icone-painel-js">
   // ETAPA 59 — ÍCONE INSTALÁVEL DO PAINEL (pedido do Augusto em
   // 26 dez 2026): o botão mora dentro de #tela-painel, só visível
   // depois do login. Com beforeinstallprompt, o toque dispara o
-  // prompt nativo; sem prompt (iPhone/Safari), mostra a instrução
-  // curta na própria página. Aberto como aplicativo (standalone),
-  // o bloco some — já está instalado.
+  // prompt nativo. Aberto como aplicativo (standalone), o bloco
+  // some — já está instalado.
+  // ETAPA 85 (29 dez 2026): o fallback antigo (mostrar o
+  // #cardInstalarPainel escondido + scrollIntoView suave) tinha o
+  // MESMO defeito do botão do candidato — sem rolagem, nenhum efeito
+  // visível no ponto do toque. Substituído pela telinha própria
+  // (modal) criada por este script, por cima de tudo, na hora do
+  // toque. O cartão com as instruções continua na folha, como
+  // leitura; se até o modal falhar, o handler cai pra ele.
   (function () {
     'use strict';
     var box = document.getElementById('instalar-painel-box');
@@ -5320,19 +5347,91 @@ $('an-conf-outra').addEventListener('click', () => {
       convite = null;
       if (box) box.hidden = true;
       if (casca77) casca77.hidden = true;
+      fecharModal();
     });
-    btn.addEventListener('click', function () {
-      if (convite) {
-        var c = convite;
-        convite = null;
-        c.prompt();
-        if (c.userChoice && c.userChoice.then) c.userChoice.then(function () {}, function () {});
-        return;
+
+    function ehIOS() {
+      var ua = navigator.userAgent || '';
+      return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+    function ehAndroid() { return /Android/i.test(navigator.userAgent || ''); }
+
+    var modal = null;
+    function passosHTML() {
+      if (ehIOS()) {
+        return ''
+          + '<p class="ipm-passo"><span class="ipm-num">1</span><span>Toque em <span class="ipm-chip">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M7.2 9.8 12 5l4.8 4.8"/><path d="M5 13v7h14v-7"/></svg>' + 'Compartilhar</span> — o quadradinho com a seta pra cima, na barra de baixo do Safari (a seta aqui embaixo está apontando pra ele).</span></p>'
+          + '<p class="ipm-passo"><span class="ipm-num">2</span><span>Toque em <strong>“Adicionar à Tela de Início”</strong>.</span></p>'
+          + '<p class="ipm-passo"><span class="ipm-num">3</span><span>Toque em <strong>Adicionar</strong>, no alto da tela. Pronto: o ícone do Painel aparece na sua tela, como um aplicativo!</span></p>';
       }
-      var bloco = document.getElementById('cardInstalarPainel');
-      if (bloco) {
-        bloco.classList.remove('escondido');
-        bloco.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (ehAndroid()) {
+        return ''
+          + '<p class="ipm-passo"><span class="ipm-num">1</span><span>Toque no menu <strong>⋮</strong> (os três pontinhos no alto do Chrome).</span></p>'
+          + '<p class="ipm-passo"><span class="ipm-num">2</span><span>Toque em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>.</span></p>'
+          + '<p class="ipm-passo"><span class="ipm-num">3</span><span>Confirme em <strong>Instalar</strong>. Pronto: o ícone do Painel aparece na sua tela, como um aplicativo!</span></p>';
+      }
+      return ''
+        + '<p class="ipm-passo"><span class="ipm-num">1</span><span>Clique no <strong>ícone de instalar</strong> na barra de endereços do navegador — ou abra o menu <strong>⋮</strong>.</span></p>'
+        + '<p class="ipm-passo"><span class="ipm-num">2</span><span>Clique em <strong>“Instalar aplicativo”</strong> ou <strong>“Instalar página como app”</strong>.</span></p>'
+        + '<p class="ipm-passo"><span class="ipm-num">3</span><span>Pronto: o Painel vira um programa no seu computador!</span></p>';
+    }
+    function montarModal() {
+      if (modal) return modal;
+      var fundo = document.createElement('div');
+      fundo.className = 'ipm-fundo' + (ehIOS() ? ' ipm-ios' : '');
+      fundo.id = 'modalInstalarPainel';
+      fundo.hidden = true;
+      fundo.setAttribute('role', 'dialog');
+      fundo.setAttribute('aria-modal', 'true');
+      fundo.setAttribute('aria-label', 'Como instalar o Painel na tela do celular');
+      fundo.innerHTML = '<div class="ipm-folha">'
+        + '<div class="ipm-topo"><p class="ipm-titulo">📲 Deixe o Painel a um toque, sem digitar o endereço</p>'
+        + '<button type="button" class="ipm-fechar" data-ipm-fechar aria-label="Fechar">✕</button></div>'
+        + passosHTML()
+        + '<button type="button" class="ipm-entendi" data-ipm-fechar>Entendi</button>'
+        + '</div><div class="ipm-seta" aria-hidden="true">▼</div>';
+      fundo.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t === fundo || (t && t.closest && t.closest('[data-ipm-fechar]'))) fecharModal();
+      });
+      document.body.appendChild(fundo);
+      modal = fundo;
+      return modal;
+    }
+    function abrirModal() {
+      var m = montarModal();
+      m.hidden = false;
+      try { document.documentElement.style.overflow = 'hidden'; } catch (e) {}
+      var x = m.querySelector('.ipm-fechar');
+      if (x) { try { x.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    function fecharModal() {
+      if (modal) modal.hidden = true;
+      try { document.documentElement.style.overflow = ''; } catch (e) {}
+    }
+    document.addEventListener('keydown', function (e) {
+      if ((e.key === 'Escape' || e.keyCode === 27) && modal && !modal.hidden) fecharModal();
+    });
+
+    btn.addEventListener('click', function () {
+      try {
+        if (convite) {
+          var c = convite;
+          convite = null;
+          c.prompt();
+          if (c.userChoice && c.userChoice.then) c.userChoice.then(function () {}, function () {});
+          return;
+        }
+      } catch (e) { /* sem prompt: cai pra telinha */ }
+      try {
+        abrirModal();
+      } catch (e2) {
+        // Último recurso (o caminho antigo): mostra a instrução na página.
+        var bloco = document.getElementById('cardInstalarPainel');
+        if (bloco) {
+          bloco.classList.remove('escondido');
+          bloco.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
       }
     });
   })();
@@ -6823,7 +6922,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '84.0';
+  var VERSAO_PAINEL = '85.0';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
