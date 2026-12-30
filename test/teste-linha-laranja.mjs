@@ -156,6 +156,23 @@ check('S9: o dia de hoje somou +1 na série (INCR do fluxo)',
   hojeIdx >= 0 && r.data.serieSemana.importados[hojeIdx] === esperado[hojeIdx] + 1,
   `hoje=${hojeChave} idx=${hojeIdx} serie=${JSON.stringify(r.data.serieSemana.importados)}`);
 
+// ETAPA 83.1 — RECONTAGEM: um registro que entrou DIRETO no índice
+// (sem passar pelo fluxo, como os da janela do fechamento) é
+// recuperado pela recontagem, que re-grava os contadores das metas.
+{
+  const antes = Number(lerKv('panel:impserie:dia:' + hojeChave)) || 0;
+  semearImportado('imp-t83-perdido', isoDoDia(hojeChave, 16));
+  kv.get('panel:cvimp:index').members.add('imp-t83-perdido');
+  r = await painel('backfillSerieImportados', { recontar: true }, null, tok);
+  check('S10: recontagem reinicia a varredura', r.data.ok && r.data.fase === 'varrendo' && r.data.recontagem === true, JSON.stringify(r.data));
+  let guarda2 = 0;
+  while (r.data.fase === 'varrendo' && guarda2++ < 10) r = await painel('backfillSerieImportados', {}, null, tok);
+  if (r.data.fase === 'fechar') r = await painel('backfillSerieImportados', {}, null, tok);
+  const depois = Number(lerKv('panel:impserie:dia:' + hojeChave)) || 0;
+  check('S11: recontagem recupera o registro da janela (+1 no dia de hoje)',
+    r.data.ok && r.data.fase === 'pronto' && depois === antes + 1, `antes=${antes} depois=${depois}`);
+}
+
 server.close();
 
 /* ================= CLIENTE (navegador, série fictícia) ================= */
