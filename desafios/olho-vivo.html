@@ -471,10 +471,10 @@
     <script>
       "use strict";
       /* Contador anônimo de visitas: só registra a abertura da página, sem coletar nenhum dado do visitante. */
-      try { fetch('https://abacus.jasoncameron.dev/hit/anm-desafios-la/olho-vivo-visitas', {mode:'no-cors', keepalive:true}); } catch (e) {}
+      try { fetch('https://abacus.jasoncameron.dev/hit/anm-desafios-la/olho-vivo-visitas', {mode:'no-cors', keepalive:true}).catch(() => {}); } catch (e) {}
       /* Origem do link (ex.: ?origem=augustonamidia): higienizada e registrada em contador próprio. */
       var ANM_ORIGEM = (function(){ try { var o = new URLSearchParams(window.location.search).get('origem') || 'direto'; o = ('' + o).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20); return o || 'direto'; } catch (e) { return 'direto'; } })();
-      try { fetch('https://abacus.jasoncameron.dev/hit/anm-desafios-la/olho-vivo-visitas-' + ANM_ORIGEM, {mode:'no-cors', keepalive:true}); } catch (e) {}
+      try { fetch('https://abacus.jasoncameron.dev/hit/anm-desafios-la/olho-vivo-visitas-' + ANM_ORIGEM, {mode:'no-cors', keepalive:true}).catch(() => {}); } catch (e) {}
       /* ================= Data: themes & objects ================= */
       /* g: "m" | "f" for quantos/quantas. s: singular, p: plural. */
       var THEMES = [
@@ -1169,8 +1169,8 @@
 
       function showResults() {
         /* Contador anônimo de rodadas concluídas: só registra que uma partida terminou, sem coletar nenhum dado do visitante. */
-        try { fetch('https://abacus.jasoncameron.dev/hit/anm-desafios-la/olho-vivo-rodadas', {mode:'no-cors', keepalive:true}); } catch (e) {}
-        try { fetch('https://abacus.jasoncameron.dev/hit/anm-desafios-la/olho-vivo-rodadas-' + ANM_ORIGEM, {mode:'no-cors', keepalive:true}); } catch (e) {}
+        try { fetch('https://abacus.jasoncameron.dev/hit/anm-desafios-la/olho-vivo-rodadas', {mode:'no-cors', keepalive:true}).catch(() => {}); } catch (e) {}
+        try { fetch('https://abacus.jasoncameron.dev/hit/anm-desafios-la/olho-vivo-rodadas-' + ANM_ORIGEM, {mode:'no-cors', keepalive:true}).catch(() => {}); } catch (e) {}
         stopTimer();
         var elapsedMs = G && G.startedAt ? Date.now() - G.startedAt : 0;
         stopMatchClock();
