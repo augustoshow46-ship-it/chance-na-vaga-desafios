@@ -2046,6 +2046,36 @@ window.PAG81 = (function () {
     if (total > 0) partes.push(navHtml(chave, ini + 1, fim, total, pg, totalPaginas));
     return partes.join('');
   }
+  /* ETAPA 86 — montarServidor: a MESMA cara do montar (colchete de
+     "quantos por página" + navegação idêntica), mas a página já vem
+     pronta do servidor (itens = só a página) e o total vem de fora.
+     total === null (busca por texto sem total exato): a navegação
+     mostra "Página N" e anda pelo temMais. As setas usam as mesmas
+     classes/data-* do navHtml — o ouvinte global de cliques e o
+     renderer registrado (que busca a página nova) cuidam do resto. */
+  function montarServidor(chave, htmls, op) {
+    op = op || {};
+    var pp = porPagina();
+    var pg = op.pagina || paginas[chave] || 1;
+    paginas[chave] = pg;
+    var partes = [colcheteHtml(chave)];
+    if (op.prefixo) partes.push(op.prefixo);
+    htmls.forEach(function (h) { partes.push(h); });
+    if (op.sufixo) partes.push(op.sufixo);
+    var ini = (pg - 1) * pp;
+    var fim = ini + htmls.length;
+    if (op.total != null) {
+      var totalPaginas = Math.max(1, Math.ceil(op.total / pp));
+      if (op.total > 0) partes.push(navHtml(chave, ini + 1, fim, op.total, pg, totalPaginas));
+    } else {
+      partes.push('<div class="pag81-nav">'
+        + '<button type="button" class="pag81-ant" data-pag81-chave="' + chave + '"' + (pg <= 1 ? ' disabled' : '') + '>⬅ Anterior</button>'
+        + '<span class="pag81-info">Página ' + pg + '</span>'
+        + '<button type="button" class="pag81-prox" data-pag81-chave="' + chave + '"' + (op.temMais ? '' : ' disabled') + '>Próxima ➡</button>'
+        + '<span class="pag81-faixa">' + (htmls.length ? (ini + 1) + '–' + fim + ' desta busca' : '0 desta busca') + '</span></div>');
+    }
+    return partes.join('');
+  }
   document.addEventListener('click', function (ev) {
     var t = ev.target;
     if (!t || !t.closest) return;
@@ -2067,7 +2097,7 @@ window.PAG81 = (function () {
     var prox = t.closest('.pag81-prox');
     if (prox && !prox.disabled) { var cp = prox.getAttribute('data-pag81-chave'); paginas[cp] = (paginas[cp] || 1) + 1; repintar(cp); }
   });
-  return { OPCOES: OPCOES, porPagina: porPagina, registrar: registrar, reiniciar: reiniciar, montar: montar, repintar: repintar, _paginas: paginas };
+  return { OPCOES: OPCOES, porPagina: porPagina, registrar: registrar, reiniciar: reiniciar, montar: montar, montarServidor: montarServidor, repintar: repintar, _paginas: paginas };
 })();
 </script>
 
@@ -3716,7 +3746,29 @@ async function verCartaoImportado(id, codigo) {
   window._codigoAtual = '';
   rolarParaResultado();
 }
+// ETAPA 86 — a lista de Importados é paginada NO SERVIDOR: cada
+// página (e cada filtro/busca) é uma chamada que devolve só aquela
+// página. impModoServidor começa ligado; se uma resposta antiga
+// (sem os campos de paginação) chegar, a tela cai pro modo legado
+// abaixo (a lista inteira no cliente, como era até a Etapa 85).
+let impModoServidor = true;
+let impBuscaAtual = { busca: '', uf: '' };
+let impPaginaSeq = 0;
+function pintarImpContadores(c) {
+  if (!c) return;
+  $('imp-contadores').innerHTML =
+    `<span class="contador">Importados: ${c.importados}</span>` +
+    `<span class="contador">Varridos: ${c.varridos}</span>` +
+    `<span class="contador">🟢 Em ordem: ${c.verdes}</span>` +
+    `<span class="contador">🟡 Corrigir: ${c.amarelos}</span>` +
+    `<span class="contador">🟠 Orientar: ${c.orientar}</span>` +
+    `<span class="contador">📷 Fotos: ${c.fotos}</span>` +
+    `<span class="contador">❔ Não lidos: ${c.naoLidos}</span>`;
+  $('contador-imp').textContent = c.importados ? `(${c.importados})` : '';
+}
 function renderImpLista() {
+  // MODO LEGADO (resposta sem paginação do servidor): filtra e
+  // pagina no cliente, o comportamento de sempre da Etapa 81.
   const itens = impItensCache.filter((m) => {
     if (impFiltroAtual === 'todos') return true;
     if (impFiltroAtual === 'foto') return m.status === 'foto' || m.status === 'nao-lido';
@@ -3726,22 +3778,49 @@ function renderImpLista() {
   const htmls = itens.map(impItemHtml);
   $('imp-lista').innerHTML = window.PAG81 ? PAG81.montar('imp', htmls, scoreLegendaHtml()) : scoreLegendaHtml() + htmls.join('');
 }
-if (window.PAG81) PAG81.registrar('imp', renderImpLista);
-async function carregarImportados() {
+async function pintarImpPagina() {
+  const seq = ++impPaginaSeq;
+  const pg = (window.PAG81 && PAG81._paginas.imp) || 1;
+  const pp = window.PAG81 ? PAG81.porPagina() : 10;
+  $('imp-lista').innerHTML = '<p class="muted">Carregando importados…</p>';
   try {
-    const r = await api('listCurriculosImportados', { busca: $('imp-busca').value, uf: $('imp-uf').value });
-    const c = r.contadores;
-    $('imp-contadores').innerHTML =
-      `<span class="contador">Importados: ${c.importados}</span>` +
-      `<span class="contador">Varridos: ${c.varridos}</span>` +
-      `<span class="contador">🟢 Em ordem: ${c.verdes}</span>` +
-      `<span class="contador">🟡 Corrigir: ${c.amarelos}</span>` +
-      `<span class="contador">🟠 Orientar: ${c.orientar}</span>` +
-      `<span class="contador">📷 Fotos: ${c.fotos}</span>` +
-      `<span class="contador">❔ Não lidos: ${c.naoLidos}</span>`;
-    $('contador-imp').textContent = c.importados ? `(${c.importados})` : '';
-    impItensCache = r.itens;
-    if (window.PAG81) PAG81.reiniciar('imp');
+    const r = await api('listCurriculosImportados', {
+      busca: impBuscaAtual.busca, uf: impBuscaAtual.uf,
+      filtro: impFiltroAtual, pagina: pg, porPagina: pp,
+    });
+    if (seq !== impPaginaSeq) return; // chegou resposta velha: ignora
+    if (typeof r.pagina !== 'number') {
+      // Servidor sem a Etapa 86: cai pro modo legado com a lista toda.
+      impModoServidor = false;
+      pintarImpContadores(r.contadores);
+      impItensCache = r.itens || [];
+      renderImpLista();
+      return;
+    }
+    pintarImpContadores(r.contadores);
+    impItensCache = r.itens || [];
+    if (!impItensCache.length) {
+      $('imp-lista').innerHTML = '<p class="muted">Nenhum currículo importado neste filtro ainda.</p>';
+      return;
+    }
+    const htmls = impItensCache.map(impItemHtml);
+    $('imp-lista').innerHTML = (window.PAG81 && PAG81.montarServidor)
+      ? PAG81.montarServidor('imp', htmls, { total: r.totalFiltrado, temMais: r.temMais, pagina: r.pagina, prefixo: scoreLegendaHtml() })
+      : scoreLegendaHtml() + htmls.join('');
+  } catch (e) {
+    if (seq !== impPaginaSeq) return;
+    $('imp-lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`;
+  }
+}
+if (window.PAG81) PAG81.registrar('imp', () => { if (impModoServidor) pintarImpPagina(); else renderImpLista(); });
+async function carregarImportados() {
+  impBuscaAtual = { busca: $('imp-busca').value, uf: $('imp-uf').value };
+  if (window.PAG81) PAG81.reiniciar('imp');
+  if (impModoServidor) { await pintarImpPagina(); return; }
+  try {
+    const r = await api('listCurriculosImportados', { busca: impBuscaAtual.busca, uf: impBuscaAtual.uf });
+    pintarImpContadores(r.contadores);
+    impItensCache = r.itens || [];
     renderImpLista();
   } catch (e) { $('imp-lista').innerHTML = `<div class="erro">${esc(e.message)}</div>`; }
 }
@@ -3751,7 +3830,7 @@ document.querySelectorAll('#imp-filtros button').forEach((b) => {
     b.classList.add('ativa');
     impFiltroAtual = b.dataset.ifiltro;
     if (window.PAG81) PAG81.reiniciar('imp');
-    renderImpLista();
+    if (impModoServidor) pintarImpPagina(); else renderImpLista();
   });
 });
 $('btn-imp-buscar').addEventListener('click', carregarImportados);
@@ -6922,7 +7001,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '85.1';
+  var VERSAO_PAINEL = '86.0';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
