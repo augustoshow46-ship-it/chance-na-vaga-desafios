@@ -237,6 +237,41 @@ await page.screenshot({ path: path.join(CAPTURAS, 'local-painel-quem-viu-sem-emp
 check('(painel6) página do painel sem erros de JS', errors.length === 0, errors.join(' | '));
 await browser.close();
 
+// ---------- candidato pela PÁGINA (caminho real, 390px): a Área ----------
+{
+  const browser2 = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
+  const page2 = await browser2.newPage();
+  await page2.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  const errors2 = [];
+  page2.on('pageerror', (e) => errors2.push(String(e)));
+  await page2.goto(`${base}/participante/`, { waitUntil: 'load', timeout: 60000 });
+  await page2.type('#celular', CEL);
+  await page2.type('#codigo-entrada', cod);
+  await page2.click('#btn-conferir-antes');
+  await page2.waitForFunction(() => { const l = document.getElementById('linha-enviar-codigo'); return l && !l.classList.contains('escondido'); }, { timeout: 20000, polling: 150 });
+  await page2.click('#btn-enviar-codigo');
+  await page2.waitForFunction(() => !document.getElementById('passo-2').classList.contains('escondido'), { timeout: 20000, polling: 150 });
+  let codigoSms = '';
+  for (let i = 0; i < 40 && !codigoSms; i++) { codigoSms = enviados.get(CEL) || ''; if (!codigoSms) await esperar(250); }
+  await page2.type('#codigo-confirmacao', codigoSms);
+  await page2.click('#btn-confirmar');
+  await page2.waitForFunction(() => !document.getElementById('passo-3').classList.contains('escondido'), { timeout: 20000, polling: 150 });
+  await page2.click('#btn-consultar');
+  await page2.waitForFunction(() => !document.getElementById('tela-resultado').classList.contains('escondido'), { timeout: 20000, polling: 150 });
+  // >= 2: além das 2 vistas por API, a abertura do cartão pela
+  // PÁGINA do painel (seção anterior) registrou mais uma do Danilo.
+  await page2.waitForFunction(() => document.querySelectorAll('#lista-visualizacoes .qv-cartao').length >= 2, { timeout: 20000, polling: 150 });
+  const textoVistas = await page2.$eval('#lista-visualizacoes', (e) => e.textContent);
+  check('(cand5) Área na tela: quem-viu com Danilo e Luis, NENHUM nome de empresa', textoVistas.includes('DANILO') && textoVistas.includes('LUIS') && !textoVistas.includes('L A BRASIL') && !textoVistas.includes('Empresa Secreta Teste'), textoVistas.slice(0, 240));
+  const textoRecados = await page2.$eval('#lista-recados', (e) => e.textContent);
+  check('(cand6) Área na tela: recado assinado só com 1º nome + CNV, SEM empresa', textoRecados.includes('Danilo') && !textoRecados.includes('Empresa Secreta Teste'), textoRecados.slice(0, 200));
+  check('(cand7) Área sem erros de JS no caminho real inteiro', errors2.length === 0, errors2.join(' | '));
+  await page2.$eval('#lista-visualizacoes', (e) => e.scrollIntoView({ block: 'center' }));
+  await esperar(400);
+  await page2.screenshot({ path: path.join(CAPTURAS, 'local-candidato-quem-viu-390.png') });
+  await browser2.close();
+}
+
 // ---------- limpeza: o participante de teste é excluído ----------
 r = await area('excluirMeusDados', { token: tokCand, codigo: cod, confirmar: true });
 check('LIMPEZA1 candidato de teste se excluiu pela Área', r.status === 200 && r.data.excluido === true, `status=${r.status}`);
