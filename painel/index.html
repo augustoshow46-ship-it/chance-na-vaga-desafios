@@ -1991,6 +1991,15 @@
         <h2>Usuários do painel (admin)</h2>
         <div id="admin-lista"></div>
       </div>
+      <!-- ETAPA 104 — FUNIL DA VALIDAÇÃO DE CELULAR (só admin):
+           os contadores vêm da ação funilValidacao (403 para
+           qualquer outro usuário; a aba Admin nem abre para quem
+           não é admin). Entregues/falhas só contam com o relatório
+           de entrega da Infobip — disparo não é entrega. -->
+      <div class="cartao" id="admin-funil-box">
+        <h2>📲 Funil da validação de celular (só admin)</h2>
+        <div id="admin-funil-conteudo"><p class="muted">Carregando…</p></div>
+      </div>
       <!-- ETAPA 71 — ADMIN LOTE -->
       <div class="cartao" id="admin-lote-box">
         <h2>📣 Disparo de convites em lote (WhatsApp)</h2>
@@ -4563,6 +4572,7 @@ async function carregarDialogo() {
 }
 async function carregarAdmin() {
   const r = await api('adminListUsers');
+  carregarFunilValidacao();
   $('admin-lista').innerHTML = r.users.map((u) => `
     <div class="participante"><h3>${esc(u.label)} <span class="muted">(${esc(u.role)}${u.master && u.role !== 'admin' ? ' · ⭐ master' : ''}${u.temSenhaDiretoria ? ' · 🔒 diretoria' : ''})</span></h3>
     <div class="muted">${u.ident ? `Identificado: ${esc(u.ident.nome)} · ${esc(u.ident.nomeFantasia)}` : 'Ainda sem identificação'} · Estado: ${u.blocked ? '🚫 BLOQUEADO' : '✅ ativo'}</div>
@@ -4572,6 +4582,47 @@ async function carregarAdmin() {
 async function adminBloquear(userId, blocked) {
   await api('adminSetBlocked', { userId, blocked });
   await carregarAdmin();
+}
+
+// ETAPA 104 — o funil da validação carrega junto da aba Admin
+// (a ação do servidor é admin-only; falha aqui não derruba a
+// lista de usuários — o cartão só mostra o aviso).
+async function carregarFunilValidacao() {
+  const box = $('admin-funil-conteudo');
+  if (!box) return;
+  try {
+    const r = await api('funilValidacao');
+    const f = (r && r.funil) || {};
+    const t = f.total || {};
+    const h = f.hoje || {};
+    const linha = (rotulo, c) => `<tr>
+      <td style="padding:6px 8px">${rotulo}</td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.informados ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.solicitados ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.entregues ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.falhas ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.validados ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.taxaValidacao ?? 0}%</strong></td></tr>`;
+    const dlrNota = r && r.dlr && r.dlr.disponivel
+      ? `Relatórios de entrega da Infobip consultados agora: ${r.dlr.consultados} mensagem(ns), ${r.dlr.atualizados} estado(s) novo(s).`
+      : 'Consulta aos relatórios da Infobip indisponível neste ambiente — entregues/falhas andam pelo relatório de entrega (DLR) quando ele chega.';
+    box.innerHTML = `
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px">
+        <thead><tr style="background:#153B75;color:#fff">
+          <th style="padding:6px 8px;text-align:left">Período</th>
+          <th style="padding:6px 8px;text-align:right">Celulares informados</th>
+          <th style="padding:6px 8px;text-align:right">SMS solicitados</th>
+          <th style="padding:6px 8px;text-align:right">SMS entregues</th>
+          <th style="padding:6px 8px;text-align:right">SMS com falha</th>
+          <th style="padding:6px 8px;text-align:right">Celulares validados</th>
+          <th style="padding:6px 8px;text-align:right">Taxa de validação</th>
+        </tr></thead>
+        <tbody>${linha('Hoje', h)}${linha('Acumulado', t)}</tbody>
+      </table></div>
+      <p class="muted" style="margin:8px 0 0;font-size:13px">Taxa = validados ÷ celulares informados. SMS aguardando relatório de entrega: <strong>${f.smsPendentesDeEntrega ?? 0}</strong>. ${esc(dlrNota)} Disparo/débito NÃO conta como entregue.</p>`;
+  } catch (e) {
+    box.innerHTML = '<p class="muted">Indicadores indisponíveis agora.</p>';
+  }
 }
 
 // ---------- Quarentena da diretoria (retorno de excluídos) ----------
@@ -7509,7 +7560,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '94.6';
+  var VERSAO_PAINEL = '94.7';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
