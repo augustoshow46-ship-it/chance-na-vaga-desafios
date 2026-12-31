@@ -3,6 +3,10 @@
 // SMS de validação e alimenta o funil (entregues × falhas) em
 // api/_validacao.js. Documentação da Infobip:
 // https://www.infobip.com/docs/reporting/message-logs
+// ETAPA 105 (31 dez 2026): o MESMO endpoint recebe os relatórios
+// do WhatsApp (entregue e LIDO — status MESSAGE_SEEN); o canal de
+// cada mensagem é o gravado no registro dela, então SMS e
+// WhatsApp convivem aqui sem se misturar.
 //
 // COMO LIGAR (passo externo, na conta da Infobip): cadastrar esta
 // URL como destino dos delivery reports —
@@ -56,7 +60,10 @@ module.exports = async (req, res) => {
     for (const r of resultados) {
       const st = r && r.status;
       if (!r || !st) continue;
-      const aplicado = await validacao.aplicarStatusMensagem(r.messageId, st.groupId);
+      // ETAPA 105: o nome do status vai junto — é ele que traz o
+      // MESSAGE_SEEN (LEITURA) das mensagens de WhatsApp; no SMS
+      // o comportamento é o de sempre (só o grupo decide).
+      const aplicado = await validacao.aplicarStatusMensagem(r.messageId, st.groupId, st.name);
       if (aplicado) aplicados++;
     }
     return send(200, { ok: true, recebidos: resultados.length, aplicados });
