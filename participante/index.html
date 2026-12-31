@@ -449,28 +449,32 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         <p class="muted pequeno" style="margin:6px 0 0">É só tocar e enviar: a mensagem já leva o seu <strong>primeiro nome</strong>, o seu <strong>Código Único</strong> e a <strong>vaga</strong>. Nada de anexar o currículo de novo.</p>
       </div>
       <!-- ACESSO FÁCIL — FASE 1 (28 dez 2026): a confirmação do
-           celular mora AQUI, na tela final. Três botões grandes:
-           WhatsApp (Fase 2 — a API oficial ainda não foi contratada;
-           tocar explica e oferece o SMS, NUNCA finge enviar), SMS
-           (o fluxo real de sempre) e Confirmar mais tarde (fecha a
-           etapa sem cancelar nada). O bloco só aparece quando o
-           envio nasceu sem validação (celularValidado === false).
+           celular mora AQUI, na tela final. O bloco só aparece
+           quando o envio nasceu sem validação
+           (celularValidado === false).
            ENVIO EXPRESS (29 dez 2026): o bloco ganha o título do
-           desenho aprovado — "Proteja seu cadastro" — e o botão do
-           SMS vira "Validar meu celular"; a mecânica é a mesma. -->
+           desenho aprovado — "Proteja seu cadastro".
+           ETAPA 105 (31 dez 2026): o WhatsApp deixou de ser
+           promessa ("em breve — Fase 2") e virou o botão
+           PRINCIPAL de verdade: "📲 RECEBER CÓDIGO PELO
+           WHATSAPP" manda o código pelo template oficial; o SMS
+           virou o secundário, menor. Se o WhatsApp estiver
+           indisponível, o servidor cai pro SMS sozinho e a tela
+           avisa (conf-canal-aviso). "Confirmar mais tarde" fecha
+           a etapa sem cancelar nada, como sempre. -->
       <div id="enviado-confirmar" class="escondido" style="background:#F4F7FA;border:2px solid #153B75;border-radius:14px;padding:14px;margin-top:14px;text-align:left;line-height:1.55">
         <p style="margin:0 0 2px;font-size:19px"><strong>🛡️ Proteja seu cadastro</strong></p>
         <p style="margin:0 0 10px">Confirme que o celular é seu para acessar seus dados.</p>
         <p style="margin:0 0 4px;font-size:18px"><strong>🔔 Não perca uma entrevista!</strong></p>
         <p style="margin:0 0 12px">Confirme seu celular para acompanhar sua candidatura. É o <strong>Código de Validação de Acesso</strong>, temporário — diferente do seu Código Único aqui de cima, que é permanente.</p>
         <div id="conf-botoes">
-          <button id="btn-conf-whats" class="botao-desafio" type="button" style="background:#087C43;display:block;width:100%;text-align:center;font-size:18px;padding:15px 12px;min-height:52px;border:none;cursor:pointer">🟢 Confirmar pelo WhatsApp <span style="display:inline-block;background:#fff;color:#087C43;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:800;margin-left:6px">em breve — Fase 2</span></button>
-          <div id="conf-whats-aviso" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:10px 12px;margin-top:10px">💬 A confirmação pelo WhatsApp <strong>chega em breve</strong> — estamos ativando essa opção. Por enquanto, confirme pelo <strong>SMS</strong>, no botão azul aqui embaixo: funciona do mesmo jeito. 👇</div>
-          <button id="btn-conf-sms" class="botao-desafio" type="button" style="background:#1d9e57;display:block;width:100%;text-align:center;font-size:19px;font-weight:800;padding:16px 12px;min-height:56px;border:none;cursor:pointer;margin-top:10px">📲 RECEBER CÓDIGO POR SMS</button>
+          <button id="btn-conf-whats" class="botao-desafio" type="button" style="background:#1d9e57;display:block;width:100%;text-align:center;font-size:19px;font-weight:800;padding:16px 12px;min-height:56px;border:none;cursor:pointer">📲 RECEBER CÓDIGO PELO WHATSAPP</button>
+          <button id="btn-conf-sms" class="botao-desafio" type="button" style="background:#fff;color:#142D52;border:2px solid #1d9e57;display:block;width:100%;text-align:center;font-size:16px;font-weight:700;padding:12px;min-height:48px;cursor:pointer;margin-top:10px">📲 RECEBER CÓDIGO POR SMS</button>
           <p class="muted pequeno" style="margin:6px 0 0;text-align:center">Confirme seu celular para acompanhar suas candidaturas e receber convites para entrevistas.</p>
           <button id="btn-conf-depois" type="button" style="display:block;width:100%;text-align:center;font-size:16px;padding:13px 12px;min-height:48px;margin-top:10px;background:#fff;color:#142D52;border:1px solid #c9d9f6;border-radius:12px;cursor:pointer">⚪ Confirmar mais tarde</button>
         </div>
         <div id="conf-sms-box" class="escondido" style="margin-top:12px">
+          <div id="conf-canal-aviso" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:10px 12px;margin:0 0 10px;line-height:1.5"></div>
           <p style="margin:0 0 6px">📩 Enviamos o <strong>código temporário</strong>, de 6 dígitos, para o seu celular. Ele <strong>pode levar alguns minutos</strong> para chegar e vale <strong>10 minutos</strong> para digitar. Não é o seu Código Único — é só esta confirmação.</p>
           <label for="conf-codigo" style="font-weight:700">Código temporário (6 dígitos)</label>
           <input id="conf-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" style="font-size:22px;letter-spacing:4px;text-align:center;width:100%;padding:12px;border:2px solid #153B75;border-radius:12px;margin-top:4px" />
@@ -479,7 +483,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
           <p style="margin-top:8px"><button id="btn-conf-reenviar" type="button" class="cinza" style="min-height:44px;padding:10px 16px">Não chegou? Reenviar código</button> <span id="conf-reenvio-msg" class="muted pequeno"></span></p>
         </div>
         <div id="conf-ok" class="escondido" style="background:#e8f8ee;border:1px solid #9fd8b0;border-radius:12px;padding:12px 14px;margin-top:12px">✅ <strong>CELULAR VALIDADO COM SUCESSO!</strong> Agora você acompanha tudo por aqui — neste aparelho, sua entrada vale por <strong>24 horas</strong>, sem código novo, enquanto não tocar em Sair.</div>
-        <div id="conf-depois-msg" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:12px 14px;margin-top:12px">👍 Tudo bem! Seu currículo <strong>já foi recebido</strong> do mesmo jeito. Quando você voltar em <strong>Acompanhar minha candidatura</strong>, a gente confirma o seu celular com o código por SMS.</div>
+        <div id="conf-depois-msg" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:12px 14px;margin-top:12px">👍 Tudo bem! Seu currículo <strong>já foi recebido</strong> do mesmo jeito. Quando você voltar em <strong>Acompanhar minha candidatura</strong>, a gente confirma o seu celular com o código pelo WhatsApp ou por SMS.</div>
         <p class="muted pequeno" style="margin:12px 0 0">Confirmar mais tarde não cancela seu currículo.</p>
       </div>
       <!-- ENVIO EXPRESS: o convite do Desafio mora DEPOIS do envio
@@ -545,7 +549,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         <p style="margin:8px 0 0">Tire isso do currículo e envie ele de novo: aí ele é <strong>recepcionado na hora</strong>. Aproveite e confira se o <strong>celular do seu currículo está atualizado</strong>.</p>
       </div>
       <p id="pendente-prazo" style="line-height:1.55;margin-top:12px"></p>
-      <p style="line-height:1.55"><strong>Como corrigir:</strong> entre em <strong>Acompanhar minha candidatura</strong> com o seu <strong>celular</strong> e esse <strong>código</strong> — a gente manda o <strong>Código de Validação de Acesso</strong> por SMS, você digita e envia o currículo corrigido. Ele <strong>substitui</strong> o pendente.</p>
+      <p style="line-height:1.55"><strong>Como corrigir:</strong> entre em <strong>Acompanhar minha candidatura</strong> com o seu <strong>celular</strong> e esse <strong>código</strong> — a gente manda o <strong>Código de Validação de Acesso</strong> pelo WhatsApp (ou por SMS), você digita e envia o currículo corrigido. Ele <strong>substitui</strong> o pendente.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px">
         <button id="btn-pend-concordar" class="verde" type="button" style="font-size:17px;padding:14px 18px">Concordo — manter pendente pra eu corrigir</button>
         <button id="btn-pend-desistir" class="cinza" type="button" style="font-size:17px;padding:14px 18px">Não concordo, desisto</button>
@@ -562,16 +566,16 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       <p class="muted" style="margin:0">É uma tela só: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> preencha nome, WhatsApp e área → <strong>3)</strong> escolha o destino e toque em <strong>ENVIAR MEU CURRÍCULO</strong> — <strong>sem código por SMS agora</strong>. Seu <strong>Código Único do Participante</strong> nasce na hora, no fim do envio.</p>
     </div>
     <h2 id="titulo-consulta">Já participou? 👉 Acompanhe sua candidatura</h2>
-    <p style="font-size:16px;line-height:1.55;margin:0 0 10px">É rapidinho, em <strong>3 passos</strong>: <strong>1)</strong> confirme seu celular com o código que chega por SMS → <strong>2)</strong> digite seu <strong>Código Único</strong> → <strong>3)</strong> veja sua candidatura. Seus dados só aparecem <strong>para você</strong>.</p>
+    <p style="font-size:16px;line-height:1.55;margin:0 0 10px">É rapidinho, em <strong>3 passos</strong>: <strong>1)</strong> confirme seu celular com o código que chega no seu WhatsApp (ou por SMS) → <strong>2)</strong> digite seu <strong>Código Único</strong> → <strong>3)</strong> veja sua candidatura. Seus dados só aparecem <strong>para você</strong>.</p>
     <div class="dois-codigos" id="dois-codigos">
       <strong>🔑 São dois códigos:</strong><br />
-      <strong>1) Código de Validação de Acesso:</strong> chega por SMS a cada visita e prova que o celular é seu — vale <strong>10 minutos</strong>.<br />
+      <strong>1) Código de Validação de Acesso:</strong> chega no seu WhatsApp (ou por SMS) a cada visita e prova que o celular é seu — vale <strong>10 minutos</strong>.<br />
       <strong>2) Seu Código Único do Participante:</strong> é <strong>sempre o mesmo</strong> — com ele você consulta o seu currículo, vê quem viu o seu perfil, acompanha sua candidatura, recebe <strong>convites para entrevista</strong> e fica sabendo dos <strong>contatos de empresas</strong>. Guarde bem!
     </div>
     <div class="colchete">
       <button type="button" class="colchete-btn" id="abre-dois-codigos" aria-expanded="false">[ Entenda os dois códigos ]</button>
       <div class="colchete-corpo escondido" id="bloco-dois-codigos">
-        <p style="margin:0 0 8px"><strong>📩 Código de Validação de Acesso:</strong> ele chega por <strong>SMS</strong> no seu celular e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong> para digitar. Depois de validar, <strong>neste aparelho a sua entrada vale por 24 horas</strong> — você volta e entra direto, sem código novo, enquanto não tocar em Sair. Passaram as 24 horas, trocou de aparelho ou saiu? Aí chega um código novo — é assim que os seus dados ficam protegidos: sem essa validação, ninguém acessa as suas informações, nem com o seu código.</p>
+        <p style="margin:0 0 8px"><strong>📩 Código de Validação de Acesso:</strong> ele chega no seu <strong>WhatsApp</strong> (ou por <strong>SMS</strong>, se você escolher) e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong> para digitar. Depois de validar, <strong>neste aparelho a sua entrada vale por 24 horas</strong> — você volta e entra direto, sem código novo, enquanto não tocar em Sair. Passaram as 24 horas, trocou de aparelho ou saiu? Aí chega um código novo — é assim que os seus dados ficam protegidos: sem essa validação, ninguém acessa as suas informações, nem com o seu código.</p>
         <p style="margin:0 0 8px"><strong>🔑 Código Único do Participante — é o seu, para sempre:</strong> ele nasce no fim do envio e <strong>não muda nunca</strong>. É com ele que você consulta o seu currículo, vê quem viu o seu perfil, acompanha o seu andamento, recebe convites para entrevista e fica sabendo dos contatos de empresas que viram o seu perfil e querem falar com você. Guarde bem: é a sua chave aqui dentro.</p>
         <p style="margin:0">Resumindo: a <strong>validação de acesso</strong> prova que o celular é seu; o <strong>Código Único do Participante</strong> é a sua identidade no processo.</p>
       </div>
@@ -580,7 +584,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       <button type="button" class="colchete-btn" id="abre-como-funciona" aria-expanded="false">[ Como funciona a sua entrada ]</button>
       <div class="colchete-corpo escondido" id="bloco-como-funciona">
         <p style="margin:0 0 8px"><strong>Passo a passo, bem simples:</strong></p>
-        <p style="margin:0 0 8px"><strong>1)</strong> Você digita o seu <strong>celular</strong> e recebe o <strong>Código de Validação de Acesso</strong> por SMS.</p>
+        <p style="margin:0 0 8px"><strong>1)</strong> Você digita o seu <strong>celular</strong> e recebe o <strong>Código de Validação de Acesso</strong> pelo WhatsApp (ou por SMS).</p>
         <p style="margin:0 0 8px"><strong>2)</strong> Digitou o código? Pronto: <strong>neste aparelho, a sua entrada vale por 24 horas</strong>.</p>
         <p style="margin:0 0 8px"><strong>3)</strong> Nessas 24 horas, você pode <strong>sair e voltar pra mesma tela quantas vezes quiser, sem código novo</strong> — é só abrir a página de novo. A entrada só fecha quando você toca em <strong>Sair</strong> — ou quando passam as 24 horas.</p>
         <p style="margin:0 0 8px"><strong>4)</strong> Isso vale quando você entra pelo <strong>link direto no navegador do celular</strong> (Safari ou Chrome) ou <strong>no computador</strong>.</p>
@@ -637,18 +641,25 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       </div>
       <div id="scan-veredito"></div>
       <!-- ETAPA 104 (31 dez 2026): UM botão só, verde e grande,
-           logo abaixo do celular: 📲 RECEBER CÓDIGO POR SMS. Ele
-           nasce desabilitado e habilita quando o número digitado é
-           válido (DDD que existe + tamanho certo — a conferência
-           de verdade é a do servidor). O toque dispara o SMS na
-           hora; com o Código Único preenchido, a varredura do
-           currículo (Etapa da volta, 22 dez) roda DENTRO do mesmo
-           toque, antes do envio — divergência certa continua
-           segurando o SMS e oferecendo o "mesmo assim". O botão
-           antigo "Conferir e continuar" e o segundo botão que só
-           aparecia depois da varredura SAÍRAM: era toque demais. -->
+           logo abaixo do celular. Ele nasce desabilitado e
+           habilita quando o número digitado é válido (DDD que
+           existe + tamanho certo — a conferência de verdade é a
+           do servidor). O toque dispara o código na hora; com o
+           Código Único preenchido, a varredura do currículo
+           (Etapa da volta, 22 dez) roda DENTRO do mesmo toque,
+           antes do envio — divergência certa continua segurando
+           o envio e oferecendo o "mesmo assim".
+           ETAPA 105 (31 dez 2026): o botão principal virou o
+           WHATSAPP ("📲 RECEBER CÓDIGO PELO WHATSAPP", verde,
+           grande, largura cheia) e o SMS virou o botão
+           SECUNDÁRIO, menor, logo abaixo ("Receber por SMS").
+           Os dois disparam o MESMO código, pelo mesmo toque
+           único com a varredura dentro. Se o WhatsApp estiver
+           indisponível, o servidor cai pro SMS sozinho e a tela
+           avisa — ninguém fica travado. -->
       <div id="linha-enviar-codigo" style="margin-top:14px">
-        <button id="btn-enviar-codigo" class="verde" type="button" disabled>📲 RECEBER CÓDIGO POR SMS</button>
+        <button id="btn-enviar-codigo" class="verde" type="button" disabled>📲 RECEBER CÓDIGO PELO WHATSAPP</button>
+        <button id="btn-enviar-codigo-sms" type="button" disabled style="display:block;width:100%;margin-top:10px;background:#fff;color:#142D52;border:2px solid #1d9e57;border-radius:12px;font-size:16px;font-weight:700;padding:12px;min-height:48px;cursor:pointer">Receber por SMS</button>
         <p class="frase-validacao">Confirme seu celular para acompanhar suas candidaturas e receber convites para entrevistas.</p>
       </div>
     </div>
@@ -656,7 +667,8 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     <div id="passo-2" class="escondido">
       <div class="seta-baixo" aria-hidden="true">⬇</div>
       <p><span class="passo">Passo 2</span></p>
-      <p class="muted">Enviamos o seu <strong>Código de Validação de Acesso</strong>, de 6 dígitos, para o seu celular. <strong>Ele pode levar alguns minutos para chegar.</strong> Você tem <strong>até 10 minutos para digitar esse código; passou disso, é só pedir outro</strong>. Se não aparecer na hora, espere um pouquinho e olhe de novo no aplicativo de mensagens (SMS) do celular.</p>
+      <div id="passo2-aviso-canal" class="escondido" style="background:#eef4ff;border:1px solid #c9d9f6;border-radius:12px;padding:10px 12px;margin:0 0 10px;line-height:1.5"></div>
+      <p class="muted">Enviamos o seu <strong>Código de Validação de Acesso</strong>, de 6 dígitos, para o seu celular. <strong>Ele pode levar alguns minutos para chegar.</strong> Você tem <strong>até 10 minutos para digitar esse código; passou disso, é só pedir outro</strong>. Se não aparecer na hora, espere um pouquinho e olhe de novo no seu WhatsApp ou no aplicativo de mensagens (SMS) do celular.</p>
       <p style="font-size:17px;margin:10px 0 4px">🔵 <strong>Digite o código recebido.</strong></p>
       <label for="codigo-confirmacao">Código de Validação de Acesso</label>
       <input id="codigo-confirmacao" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ex.: 123456" />
@@ -1122,19 +1134,50 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
   // a conferência de verdade é a do servidor). Quem programa o
   // valor do campo (correção do "9 a mais", Sair) chama isto aqui
   // para o botão acompanhar.
+  // ETAPA 105: os DOIS botões de canal (WhatsApp principal e SMS
+  // secundário) seguem a mesma régua — habilitam e desabilitam
+  // juntos.
   function atualizarBotaoSms() {
+    const invalido = Boolean(problemaDoCelularDigitado($('celular').value));
     const btn = $('btn-enviar-codigo');
-    if (!btn) return;
-    btn.disabled = Boolean(problemaDoCelularDigitado($('celular').value));
+    if (btn) btn.disabled = invalido;
+    const btnSms = $('btn-enviar-codigo-sms');
+    if (btnSms) btnSms.disabled = invalido;
   }
   $('celular').addEventListener('input', atualizarBotaoSms);
 
-  async function pedirCodigoSms() {
+  // ETAPA 105: o canal em que o código REALMENTE viajou (o
+  // servidor pode ter caído pro SMS) — o reenvio do Passo 2 usa
+  // o mesmo canal, e o aviso do Passo 2 conta a verdade.
+  let canalAtualValidacao = 'whatsapp';
+  function mostrarAvisoCanalPasso2(r) {
+    const box = $('passo2-aviso-canal');
+    if (!box) return;
+    if (r && r.caiuParaSms) {
+      // Aviso DISCRETO e honesto (refino do Augusto, 31 dez
+      // 11:52): ela tocou no WhatsApp, mas desta vez o código
+      // foi por SMS — a tela conta, sem alarde e sem fingir.
+      box.textContent = '📩 Desta vez seu código foi por SMS — confira no aplicativo de mensagens do seu celular.';
+      box.classList.remove('escondido');
+    } else if (r && r.canal === 'whatsapp') {
+      box.textContent = '📲 Enviamos o código pelo seu WhatsApp — é só abrir a conversa do Chance na Vaga e copiar o código.';
+      box.classList.remove('escondido');
+    } else {
+      box.textContent = '';
+      box.classList.add('escondido');
+    }
+  }
+
+  async function pedirCodigoSms(canal) {
     erro($('erro-passo1'), '');
     const btn = $('btn-enviar-codigo');
     btn.disabled = true;
+    const btnSms = $('btn-enviar-codigo-sms');
+    if (btnSms) btnSms.disabled = true;
     try {
-      await api('solicitarConfirmacao', { celular: $('celular').value.trim() });
+      const r = await api('solicitarConfirmacao', { celular: $('celular').value.trim(), canal: canal === 'sms' ? 'sms' : 'whatsapp' });
+      canalAtualValidacao = (r && r.canal) || (canal === 'sms' ? 'sms' : 'whatsapp');
+      mostrarAvisoCanalPasso2(r);
       $('passo-1').classList.add('escondido');
       $('passo-2').classList.remove('escondido');
       $('codigo-confirmacao').focus();
@@ -1188,7 +1231,11 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     const btn = $('btn-passo2-reenviar');
     btn.disabled = true;
     try {
-      await api('solicitarConfirmacao', { celular: $('celular').value.trim() });
+      // ETAPA 105: o reenvio usa o MESMO canal do envio (se caiu
+      // pro SMS, reenvia por SMS; se foi WhatsApp, por WhatsApp).
+      const r = await api('solicitarConfirmacao', { celular: $('celular').value.trim(), canal: canalAtualValidacao });
+      canalAtualValidacao = (r && r.canal) || canalAtualValidacao;
+      mostrarAvisoCanalPasso2(r);
       $('codigo-confirmacao').value = '';
       if (msg) msg.textContent = '✅ Código reenviado — confira suas mensagens.';
       armarReenvioPasso2();
@@ -1229,16 +1276,18 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
   // SMS sai NO MESMO TOQUE (antes eram dois botões e dois toques).
   // Divergência certa continua segurando o SMS com o aviso e a
   // saída "mesmo assim"; par que não casa, o aviso neutro.
-  async function aoTocarReceberSms() {
+  async function aoTocarReceberSms(canal) {
     erro($('erro-passo1'), '');
     const codigo = $('codigo-entrada').value.trim();
     const celular = $('celular').value.trim();
-    if (!codigo) { pedirCodigoSms(); return; }
+    if (!codigo) { pedirCodigoSms(canal); return; }
     if (!/^\d+$/.test(codigo)) { erro($('erro-passo1'), 'Código inválido: o código do participante é formado só por números.'); return; }
     const probCel = problemaDoCelularDigitado(celular);
     if (probCel) { erro($('erro-passo1'), probCel); return; }
     const btn = $('btn-enviar-codigo');
     btn.disabled = true;
+    const btnSmsScan = $('btn-enviar-codigo-sms');
+    if (btnSmsScan) btnSmsScan.disabled = true;
     $('scan-veredito').innerHTML = '';
     $('scan-box').classList.remove('escondido');
     $('scan-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1248,7 +1297,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     const resto = SCAN_MIN_MS - (Date.now() - inicio);
     if (resto > 0) await new Promise((res) => setTimeout(res, resto));
     $('scan-box').classList.add('escondido');
-    btn.disabled = false;
+    atualizarBotaoSms();
     const veredito = (r && r.veredito) ? r.veredito : 'incerto';
     if (veredito === 'nao-encontrado') {
       erro($('erro-passo1'), 'Não encontrei esse código com esse celular. Confira os dois e tente de novo — se o seu cadastro foi com outro número, use o número do cadastro.');
@@ -1256,9 +1305,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       return;
     }
     if (veredito === 'divergente') {
-      $('scan-veredito').innerHTML = `<div class="erro scan-divergente">⚠️ <strong>Esse número não bate com o que está no currículo que você enviou.</strong><br>Confira o número que está no seu currículo: se você digitou errado aqui, corrija o celular ou o código aqui em cima e toque em <strong>RECEBER CÓDIGO POR SMS</strong> de novo. Se o número do currículo é que está errado, entre assim mesmo e envie o currículo corrigido lá dentro — ele substitui o antigo.<p style="margin:12px 0 0"><button id="btn-mesmo-assim" class="dourado" type="button">Receber o código mesmo assim</button></p></div>`;
+      $('scan-veredito').innerHTML = `<div class="erro scan-divergente">⚠️ <strong>Esse número não bate com o que está no currículo que você enviou.</strong><br>Confira o número que está no seu currículo: se você digitou errado aqui, corrija o celular ou o código aqui em cima e toque no botão de <strong>receber o código</strong> de novo. Se o número do currículo é que está errado, entre assim mesmo e envie o currículo corrigido lá dentro — ele substitui o antigo.<p style="margin:12px 0 0"><button id="btn-mesmo-assim" class="dourado" type="button">Receber o código mesmo assim</button></p></div>`;
       const b = $('btn-mesmo-assim');
-      if (b) b.addEventListener('click', pedirCodigoSms);
+      if (b) b.addEventListener('click', () => pedirCodigoSms(canal));
       $('scan-veredito').scrollIntoView({ behavior: 'smooth', block: 'center' });
       atualizarBotaoSms();
       return; // SMS NÃO sai: primeiro o aviso e o caminho de correção
@@ -1269,12 +1318,15 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       $('scan-veredito').innerHTML = '<div class="scan-simples">🟡 <strong>Quase lá:</strong> o número que está no seu currículo está sem o DDD (ou com um DDD diferente). Se o seu número é este mesmo, pode continuar — e, se precisar, você corrige o currículo lá dentro.</div>';
     }
     // 'bate', 'divergente-simples' e 'incerto' (foto/leitura incerta/sem
-    // currículo — sem aviso, trava de certeza): o SMS sai NO MESMO
+    // currículo — sem aviso, trava de certeza): o código sai NO MESMO
     // TOQUE (ETAPA 104 — antes este era o ponto em que um segundo
-    // botão aparecia e pedia outro toque).
-    await pedirCodigoSms();
+    // botão aparecia e pedia outro toque), pelo canal do botão
+    // tocado (ETAPA 105).
+    await pedirCodigoSms(canal);
   }
-  $('btn-enviar-codigo').addEventListener('click', aoTocarReceberSms);
+  $('btn-enviar-codigo').addEventListener('click', () => aoTocarReceberSms('whatsapp'));
+  const btnEnviarCodigoSms = $('btn-enviar-codigo-sms');
+  if (btnEnviarCodigoSms) btnEnviarCodigoSms.addEventListener('click', () => aoTocarReceberSms('sms'));
 
   // CONFIRMAÇÃO AUTOMÁTICA DO PASSO 2 (ETAPA 104 — 31 dez 2026):
   // o botão "Confirmar" SAIU. Completou os 6 dígitos — digitando,
@@ -1683,13 +1735,16 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     }
   });
   // ============ ACESSO FÁCIL — CONFIRMAÇÃO NA TELA FINAL ============
-  // (28 dez 2026, Fase 1): WhatsApp é Fase 2 (só explica — nunca
-  // envia); SMS usa o fluxo real de sempre (solicitarConfirmacao +
-  // confirmarCodigo) com o celular DESTE envio; "mais tarde" fecha
-  // a etapa sem cancelar nada. Confirmado o código, a sessão de 30
-  // dias nasce neste aparelho e o selo de validado cai no servidor
-  // (a consulta seguinte, com a sessão, é quem vira o
-  // celularValidado — mesma régua do Acompanhar).
+  // (28 dez 2026, Fase 1): a confirmação usa o fluxo real de
+  // sempre (solicitarConfirmacao + confirmarCodigo) com o celular
+  // DESTE envio; "mais tarde" fecha a etapa sem cancelar nada.
+  // ETAPA 105 (31 dez 2026): o WhatsApp virou o canal PRINCIPAL
+  // de verdade (a Fase 2 chegou — o botão manda o código pelo
+  // template oficial; indisponível, o servidor cai pro SMS e a
+  // tela avisa). Confirmado o código, a sessão nasce neste
+  // aparelho e o selo de validado cai no servidor (a consulta
+  // seguinte, com a sessão, é quem vira o celularValidado —
+  // mesma régua do Acompanhar).
   let confReenvioAte = 0;
   let confReenvioTimer = null;
   function pintarReenvioConf() {
@@ -1714,12 +1769,34 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     confReenvioTimer = setInterval(pintarReenvioConf, 500);
     pintarReenvioConf();
   }
-  async function enviarCodigoConfFinal() {
+  // ETAPA 105: o canal em que o código do pós-envio viajou —
+  // o reenvio usa o mesmo; o aviso conta a verdade (inclusive
+  // a queda pro SMS quando o WhatsApp está indisponível).
+  let confCanalAtual = 'whatsapp';
+  function mostrarAvisoCanalConf(r) {
+    const box = $('conf-canal-aviso');
+    if (!box) return;
+    if (r && r.caiuParaSms) {
+      // Aviso DISCRETO e honesto (refino do Augusto, 31 dez
+      // 11:52): desta vez o código foi por SMS — a tela conta.
+      box.textContent = '📩 Desta vez seu código foi por SMS — confira no aplicativo de mensagens do seu celular.';
+      box.classList.remove('escondido');
+    } else if (r && r.canal === 'whatsapp') {
+      box.textContent = '📲 Enviamos o código pelo seu WhatsApp — é só abrir a conversa do Chance na Vaga e copiar o código.';
+      box.classList.remove('escondido');
+    } else {
+      box.textContent = '';
+      box.classList.add('escondido');
+    }
+  }
+  async function enviarCodigoConfFinal(canal) {
     erro($('conf-erro'), '');
     const cel = (envio.celularConfirmacao || '').trim();
     if (!cel) { erro($('conf-erro'), 'Não achei o celular deste envio — confirme pelo Acompanhar, aqui embaixo.'); return; }
     try {
-      await api('solicitarConfirmacao', { celular: cel });
+      const r = await api('solicitarConfirmacao', { celular: cel, canal: canal === 'sms' ? 'sms' : 'whatsapp' });
+      confCanalAtual = (r && r.canal) || (canal === 'sms' ? 'sms' : 'whatsapp');
+      mostrarAvisoCanalConf(r);
       $('conf-sms-box').classList.remove('escondido');
       $('conf-codigo').focus();
       armarReenvioConf();
@@ -1730,14 +1807,11 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     }
   }
   const btnConfWhats = $('btn-conf-whats');
-  if (btnConfWhats) btnConfWhats.addEventListener('click', () => {
-    $('conf-whats-aviso').classList.remove('escondido');
-    $('conf-whats-aviso').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
+  if (btnConfWhats) btnConfWhats.addEventListener('click', () => enviarCodigoConfFinal('whatsapp'));
   const btnConfSms = $('btn-conf-sms');
-  if (btnConfSms) btnConfSms.addEventListener('click', enviarCodigoConfFinal);
+  if (btnConfSms) btnConfSms.addEventListener('click', () => enviarCodigoConfFinal('sms'));
   const btnConfReenviar = $('btn-conf-reenviar');
-  if (btnConfReenviar) btnConfReenviar.addEventListener('click', enviarCodigoConfFinal);
+  if (btnConfReenviar) btnConfReenviar.addEventListener('click', () => enviarCodigoConfFinal(confCanalAtual));
   const btnConfDepois = $('btn-conf-depois');
   if (btnConfDepois) btnConfDepois.addEventListener('click', () => {
     $('conf-botoes').classList.add('escondido');
@@ -3450,13 +3524,13 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
           pergunta: 'Qual é o seu celular cadastrado, com DDD? Fale número por número.',
           leitura: function (v) { return formatarCelularLeitura(v); }
         }, sessao);
-        if (r === 'digitar') { await guia.caiuProTeclado('Digite o seu celular no Passo 1, toque em RECEBER CÓDIGO POR SMS e depois em Continuar aqui.', sessao); return; }
+        if (r === 'digitar') { await guia.caiuProTeclado('Digite o seu celular no Passo 1, toque em RECEBER CÓDIGO PELO WHATSAPP e depois em Continuar aqui.', sessao); return; }
         var rc = await guia.perguntarValor({
           campo: 'codigo-entrada', tipo: 'digitos', confirmar: true,
           pergunta: 'Agora fale o seu Código Único do Participante.',
           leitura: function (v) { return v.split('').join(' '); }
         }, sessao);
-        if (rc === 'digitar') { await guia.caiuProTeclado('Digite o seu código único no Passo 1, toque em RECEBER CÓDIGO POR SMS e depois em Continuar aqui.', sessao); return; }
+        if (rc === 'digitar') { await guia.caiuProTeclado('Digite o seu código único no Passo 1, toque em RECEBER CÓDIGO PELO WHATSAPP e depois em Continuar aqui.', sessao); return; }
         // ETAPA 104: um toque só no botão verde — a conferência com
         // o currículo roda dentro dele e o SMS sai no mesmo toque.
         await guia.dizer('Vou conferir o número com o seu currículo e já te mandar o código por mensagem. Um instante.', sessao);
@@ -3615,7 +3689,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.21';
+  var VERSAO_CANDIDATO = '1.22';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
