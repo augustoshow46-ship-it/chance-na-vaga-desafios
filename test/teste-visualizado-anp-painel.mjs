@@ -16,7 +16,7 @@
 // verificada aqui).
 // O que este teste prova:
 // (fonte) quemViuHtml com VISUALIZADO + selo ANP e sem nomeFantasia;
-//     a etiqueta sem VISUALIZADO; versão 94.6; a API segue gravando
+//     a etiqueta sem VISUALIZADO; versão 94.7; a API segue gravando
 //     nomeFantasia nas consultas (interno intacto);
 // (painel/API) 3 consultas (Danilo 1º, Augusto 2×): o cross interno
 //     segue com a empresa de cada um;
@@ -141,7 +141,7 @@ function check(nome, cond, extra = '') {
   check('FONTE3 quemViuHtml NÃO cita nomeFantasia (101 intacta)', !fn.includes('nomeFantasia'), fn.slice(0, 200));
   const linhaEtiqueta = html.split('\n').find((l) => l.includes('Já consultado por ${esc(c.nome)}')) || '';
   check('FONTE4 etiqueta "Já consultado por" SEM VISUALIZADO (decisão: não duplicar na mesma tela)', linhaEtiqueta.length > 0 && !linhaEtiqueta.includes('VISUALIZADO'), linhaEtiqueta.slice(0, 160));
-  check('FONTE5 versão do painel = 94.6 (página e versao.json)', html.includes("var VERSAO_PAINEL = '94.6'") && JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8')).versao === '94.6');
+  check('FONTE5 versão do painel = 94.7 (página e versao.json)', html.includes("var VERSAO_PAINEL = '94.7'") && JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8')).versao === '94.7');
   const apiP = fs.readFileSync(path.join(RAIZ, 'api', 'panel.js'), 'utf8');
   check('FONTE6 API do painel SEGUE gravando nomeFantasia nas consultas (interno intacto)', /nomeFantasia: user\.ident\.nomeFantasia/.test(apiP));
 }
