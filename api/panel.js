@@ -611,6 +611,10 @@
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
 const scoreMotor = require('./_score.js');
+// ETAPA 104 (31 dez 2026): funil da validação de celular — os
+// contadores vivem em api/_validacao.js (quem escreve é a Área do
+// Participante); aqui só se LÊ, na ação admin-only funilValidacao.
+const validacaoFunil = require('./_validacao.js');
 
 const PBKDF2_ITER = 210000;
 const SESSION_TTL_S = 12 * 60 * 60;
@@ -6976,6 +6980,23 @@ module.exports = async (req, res) => {
           });
         }
         return send(200, { ok: true, users: list });
+      }
+      case 'funilValidacao': {
+        // ETAPA 104 (31 dez 2026): indicadores do funil da
+        // validação de celular — SÓ o Augusto (admin), igual à
+        // gestão de usuários: recrutador comum recebe 403 e a tela
+        // dele não muda em nada. Antes de responder, reconcilia as
+        // entregas pendentes com os RELATÓRIOS DA INFOBIP (logs):
+        // `entregues`/`falhas` só andam com estado final comprovado
+        // (DLR ou log) — disparo/débito nunca conta como entrega.
+        // Sem as credenciais da Infobip no ambiente, a reconciliação
+        // volta disponivel:false e os contadores de entrega ficam
+        // como estão (nada é inventado).
+        if (user.role !== 'admin') return send(403, { error: 'Só o Augusto (admin).' });
+        let dlr = { disponivel: false, consultados: 0, atualizados: 0 };
+        try { dlr = await validacaoFunil.reconciliarPendentes(30); } catch { /* indicadores seguem sem reconciliar */ }
+        const funil = await validacaoFunil.lerFunil();
+        return send(200, { ok: true, funil, dlr });
       }
       case 'adminSetBlocked': {
         if (user.role !== 'admin') return send(403, { error: 'Só o Augusto (admin).' });
