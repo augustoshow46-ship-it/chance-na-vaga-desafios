@@ -2046,3 +2046,22 @@ Reauditoria completa e atualizada da Blitz da Etapa 60, pedida pelo Augusto ("au
 **Baterias:** nova `test/teste-validacao-whatsapp-105.mjs` (**43 PASS · 0 FAIL** — Infobip falsa local controlável + ponte real: WA sem env → fallback; WA aceito → template certo; WA recusado → fallback; teto somado; funil pedido × usado; DLR entregue/lido sem duplicar; página 390px/360px com o aviso discreto). Atualizadas: teste-validacao-sms-104 (56·0), teste-acesso-facil (45·0 — saiu a checagem do "em breve" superado), pinos 94.8/1.22 nas demais. Suíte completa comparada contra a cópia pristine pré-etapa: nenhuma falha nova.
 
 **Backup:** `hidden_files/etapa105-validacao-whatsapp/backup-pre/` + capturas antes/depois em `hidden_files/etapa105-validacao-whatsapp/capturas/`.
+
+## ETAPA 106 — DESTINO DO WHATSAPP DO CANDIDATO DE VOLTA AO OFICIAL 7806 (31 dez 2026, ordem do Augusto às 13:28 por toque em opção; execução autorizada por ele às 13:31 — a primeira tentativa parou numa verificação de segurança antes de editar)
+
+**Objetivo:** reverter a TROCA TEMPORÁRIA da Etapa 56 (campanha de 25 dez 2026), que apontava o destino padrão do WhatsApp do candidato pro número direto dele, (11) 2450-7370. Ele testou a ferramenta ao vivo, viu o botão "Avisar pelo WhatsApp" abrindo conversa no 7370 (L A Brasil) e mandou trocar AGORA pro (11) 2450-7806, o WhatsApp oficial do Chance na Vaga (com o Gustavo em Londrina).
+
+**Mudanças (só 2 pontos vivos):**
+- `api/participante.js`: `montarWhatsFinal` voltou a usar `WHATS_OFICIAL_DIGITOS` ('551124507806') no destino padrão e na reserva da Modalidade B sem número próprio; a constante `WHATS_CAMPANHA_DIGITOS` foi APOSENTADA e os marcadores [CAMPANHA-7370] sumiram (registro histórico em comentário). A mensagem pré-preenchida (1º nome + Código Único + vaga/Banco) NÃO mudou.
+- `participante/index.html`: botão "💬 Falar no WhatsApp" da Área — href `wa.me/551124507806` e exibição (11) 2450-7806; comentário atualizado.
+- Versão do candidato: **1.22 → 1.23** (página + `versao-candidato.json`). Painel intocado (94.8).
+
+**NÃO mexido (de propósito):** o 2450-7370 como EXEMPLO da regra do "9 a mais" (`ERRO_NOVE_A_MAIS`, caixa de aviso da página, comentário em `api/_curriculo.js`) e as fixtures de DDD/9-a-mais — texto explicativo e dados de teste; no painel, o 7370 só existe em comentários da busca com/sem o 9.
+
+**Baterias:** atualizadas `teste-troca-whats-7370` (15·0 — agora afirma a reversão: T1/T3/T4/T6 no OFICIAL, T9 constante aposentada, T10 sem marcadores, T11/T12/T13 no 7806), `teste-central-fase1` G2/G3/I5 (60·0) e `teste-homologacao-central` 1c (30·0) de volta pra 551124507806, `teste-correcao-envio-0836` M4a (a Etapa 56 também a tinha virado pro 7370) e os pinos de versão 1.23 (instalar-toque, proveniencia-envio, quem-viu-sem-empresa, validacao-104, validacao-105). Vizinhas: acesso-facil 45·0, exibicao 28·0, validacao-104 56·0, validacao-105 43·0, varredura 94·0. **Suíte inteira (118 arquivos) × pristine pré-etapa: resultados idênticos, nenhuma falha nova** — os únicos arquivos com números diferentes são os 2 artefatos de caminho já documentados na Etapa 105 (icone-painel 47·1 no vivo × 45·1 na cópia; modelo-a-gpt 60·5 no vivo × ERRO de caminho na cópia), com as mesmas contagens de FAIL.
+
+**Cruzamento de formatos de telefone (instrução adicional dele, 13:49):** contra o pacote já trocado — formatos-celular 38·0, ddd-formatos 110·0, nove-a-mais 36·0, reauditoria-ddd 668·0, verificacao-ddd-completa 384·0, varredura 94·0, leitura-varredura 31·0 = **1.361 casos · 0 falhas** (DDD com/sem zero à esquerda, espaços, traço, parênteses, +55, com/sem o 9; "9 a mais" e DDD inexistente barrando ANTES do SMS). Único vizinho com falhas: busca-imp-digitos 12·13 — pré-existente e idêntico na pristine: a bateria importa currículos e o ACD está TRAVADO "em manutenção" pela Etapa 90 (recusa por desenho, não por formato).
+
+**Grep final:** ZERO '551124507370'/'wa.me/551124507370' no código vivo do candidato (restou só no histórico desta ARQUITETURA e nas baterias, como constante de negação/fixture).
+
+**Backup:** `hidden_files/etapa106-troca-whats-7806/backup-pre/` + suítes em `suite-depois.txt`/`suite-pristine.txt` na mesma pasta.
