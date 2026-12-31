@@ -131,7 +131,7 @@ function check(nome, cond, extra = '') {
   const html = fs.readFileSync(path.join(RAIZ, 'participante', 'index.html'), 'utf8');
   check('FONTE1 página tem o cartão novo (cartaoQuemViu + selos + CNV)', html.includes('function cartaoQuemViu') && html.includes('qv-selo-vis') && html.includes('ANP · ENTROU EM ANÁLISE') && html.includes('CNV · Chance na Vaga — equipe da central'));
   check('FONTE2 página NÃO cita empresaNome nem nomeFantasia em lugar nenhum', !html.includes('empresaNome') && !html.includes('nomeFantasia'));
-  check('FONTE3 versão do candidato = 1.20 (página + versao-candidato.json)', html.includes("var VERSAO_CANDIDATO = '1.20'") && JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.20');
+  check('FONTE3 versão do candidato = 1.21 (página + versao-candidato.json)', html.includes("var VERSAO_CANDIDATO = '1.21'") && JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.21');
   const api = fs.readFileSync(path.join(RAIZ, 'api', 'participante.js'), 'utf8');
   check('FONTE4 API do candidato não monta nomeFantasia em visualizações/recados', !/nomeFantasia: c\./.test(api) && !/nomeFantasia: r\.registradoPor/.test(api));
 }
@@ -232,14 +232,14 @@ page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(`${base}/participante/`, { waitUntil: 'load', timeout: 60000 });
 await page.type('#celular', CEL_A);
 await page.type('#codigo-entrada', codA);
-await page.click('#btn-conferir-antes');
-await page.waitForFunction(() => { const l = document.getElementById('linha-enviar-codigo'); return l && !l.classList.contains('escondido'); }, { timeout: 20000, polling: 150 });
+// ETAPA 104: um toque só no botão verde (a varredura roda dentro
+// dele) e a confirmação do código é AUTOMÁTICA ao completar os 6
+// dígitos — não existe mais botão de conferir nem de confirmar.
 await page.click('#btn-enviar-codigo');
 await page.waitForFunction(() => !document.getElementById('passo-2').classList.contains('escondido'), { timeout: 20000, polling: 150 });
 let codigoSms = '';
 for (let i = 0; i < 40 && !codigoSms; i++) { codigoSms = enviados.get(CEL_A) || ''; if (!codigoSms) await esperar(250); }
 await page.type('#codigo-confirmacao', codigoSms);
-await page.click('#btn-confirmar');
 await page.waitForFunction(() => !document.getElementById('passo-3').classList.contains('escondido'), { timeout: 20000, polling: 150 });
 await page.click('#btn-consultar');
 await page.waitForFunction(() => !document.getElementById('tela-resultado').classList.contains('escondido'), { timeout: 20000, polling: 150 });
