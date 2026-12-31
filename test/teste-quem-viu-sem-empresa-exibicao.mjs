@@ -130,7 +130,7 @@ function check(nome, cond, extra = '') {
   // segue intacta nas demais asserções desta bateria.
   check('FONTE2 quemViuHtml mostra 👁️ VISUALIZADO + nome forte + data (formato 101+102)', fn.includes('👁️ VISUALIZADO · <strong>') && fn.includes('toLocaleString'), fn.slice(0, 200));
   check('FONTE3 etiqueta "Já consultado por" sem nomeFantasia', !/Já consultado por[^;]*nomeFantasia/.test(html));
-  check('FONTE4 versão do painel = 94.6', JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8')).versao === '94.6');
+  check('FONTE4 versão do painel = 94.7', JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8')).versao === '94.7');
   const apiP = fs.readFileSync(path.join(RAIZ, 'api', 'panel.js'), 'utf8');
   check('FONTE5 API do painel SEGUE gravando nomeFantasia nas consultas (interno intacto)', /nomeFantasia: user\.ident\.nomeFantasia/.test(apiP));
   const apiC = fs.readFileSync(path.join(RAIZ, 'api', 'participante.js'), 'utf8');
@@ -250,14 +250,13 @@ await browser.close();
   await page2.goto(`${base}/participante/`, { waitUntil: 'load', timeout: 60000 });
   await page2.type('#celular', CEL);
   await page2.type('#codigo-entrada', cod);
-  await page2.click('#btn-conferir-antes');
-  await page2.waitForFunction(() => { const l = document.getElementById('linha-enviar-codigo'); return l && !l.classList.contains('escondido'); }, { timeout: 20000, polling: 150 });
+  // ETAPA 104: um toque só no botão verde e confirmação AUTOMÁTICA
+  // do código ao completar os 6 dígitos (sem botões antigos).
   await page2.click('#btn-enviar-codigo');
   await page2.waitForFunction(() => !document.getElementById('passo-2').classList.contains('escondido'), { timeout: 20000, polling: 150 });
   let codigoSms = '';
   for (let i = 0; i < 40 && !codigoSms; i++) { codigoSms = enviados.get(CEL) || ''; if (!codigoSms) await esperar(250); }
   await page2.type('#codigo-confirmacao', codigoSms);
-  await page2.click('#btn-confirmar');
   await page2.waitForFunction(() => !document.getElementById('passo-3').classList.contains('escondido'), { timeout: 20000, polling: 150 });
   await page2.click('#btn-consultar');
   await page2.waitForFunction(() => !document.getElementById('tela-resultado').classList.contains('escondido'), { timeout: 20000, polling: 150 });
