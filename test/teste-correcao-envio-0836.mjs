@@ -366,13 +366,13 @@ let codigoDois = '';
   await page.goto(`${base}/participante/`, { waitUntil: 'load', timeout: 60000 });
   await esperar(400);
   const wpp = await page.evaluate(() => {
-    const a = Array.from(document.querySelectorAll('a')).find((x) => (x.href || '').startsWith('https://wa.me/551124507370')); // TROCA TEMPORÁRIA campanha 25 dez 2026 (oficial: 551124507806)
+    const a = Array.from(document.querySelectorAll('a')).find((x) => (x.href || '').startsWith('https://wa.me/551124507806')); // OFICIAL 7806 (a troca temporária da campanha foi revertida na Etapa 106)
     if (!a) return null;
     let bloco = a;
     for (let i = 0; i < 4 && bloco.parentElement; i++) bloco = bloco.parentElement;
     return { href: a.href, texto: (bloco.textContent || '').replace(/\s+/g, ' ') };
   });
-  check('M4a botão de WhatsApp pro destino da CAMPANHA (wa.me/551124507370; oficial é 551124507806) na entrada da Área', Boolean(wpp), '');
+  check('M4a botão de WhatsApp pro destino OFICIAL (wa.me/551124507806 — Etapa 106) na entrada da Área', Boolean(wpp), '');
   check('M4b o bloco diz que um caminho só basta (aqui OU WhatsApp vale igual)', Boolean(wpp) && wpp.texto.includes('um caminho só basta'), wpp ? wpp.texto.slice(0, 200) : '');
   check('M4c o link leva mensagem pronta', Boolean(wpp) && wpp.href.includes('text='), wpp ? wpp.href : '');
   await page.close();
