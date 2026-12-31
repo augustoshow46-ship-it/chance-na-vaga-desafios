@@ -117,7 +117,17 @@ const PAGINAS = [
   // entram na lista do participante; os 7 do cartão de validação do
   // painel (inicio-validacao-box, validacao-pilula, val-*) entram
   // na lista do painel, mais abaixo.
-  { nome: 'participante', antes: 'participante-ANTES-CORRECAO.html', depois: path.join(pacote, 'participante', 'index.html'), script: false, idsRemovidos: ['enviado-validacao', 'env-passo1', 'abre-dicas-curriculo', 'bloco-dicas-curriculo', 'env-passo2', 'env-origem', 'env-area-vaga-busca', 'env-area-vaga', 'env-area-vaga-livre', 'env-area-vaga-livre-ok', 'env-banco-box', 'env-passo3', 'env-convite-com', 'env-anexar', 'abre-partic-convite', 'bloco-partic-convite', 'env-convite-sem', 'abre-convite-beneficios', 'bloco-convite-beneficios', 'env-convite-prazo', 'env-passo4', 'env-confere-celular'], funcoesRemovidas: ['atualizarConvite'], idsNovos: ['env-express', 'env-sugestoes', 'env-erro-nome', 'env-erro-area', 'env-pos-desafio', 'env-pos-desafio-ok', 'env-ajuda-maga', 'envio-express-css', 'tela-limpa-css', 'env-link-acompanhar', 'env-cel-opcoes', 'env-div-nome', 'env-div-nome-usar', 'env-div-tel', 'enviado-confirmar', 'conf-botoes', 'btn-conf-whats', 'conf-whats-aviso', 'btn-conf-sms', 'btn-conf-depois', 'conf-sms-box', 'conf-codigo', 'btn-conf-confirmar', 'btn-conf-reenviar', 'conf-reenvio-msg', 'conf-erro', 'conf-ok', 'conf-depois-msg', 'bloco-reconfirmar', 'reconf-codigo', 'btn-reconf-enviar', 'btn-reconf-confirmar', 'reconf-envio-msg', 'erro-reconfirmar', 'env-cartao-unico', 'bloco-pendente', 'btn-pend-concordar', 'btn-pend-corrigir', 'btn-pend-desistir', 'btn-pend-desistir-area', 'pendente-area-msg', 'pendente-codigo', 'pendente-motivos', 'pendente-msg', 'pendente-prazo', 'tela-pendente', 'alerta-excesso-msg', 'bloco-alerta-excesso', 'btn-copiar-codigo', 'btn-excesso-deixar', 'btn-excesso-trocar', 'btn-whats-enviado', 'copiar-codigo-msg', 'env-vaga-link-info', 'enviado-rodape-whats', 'enviado-vinculo', 'enviado-whats-wrap', 'env-nove-box', 'env-nove-certo', 'env-nove-usar', 'env-nove-btn-num', 'btn-usar-sugerido', 'botao-voltar-css', 'botao-voltar-js', 'btn-voltar-passo2', 'btn-voltar-passo3', 'consulta-btn-voltar', 'resultado-btn-voltar', 'lista-recados',
+  // ETAPA 104 — VALIDAÇÃO DE CELULAR (31 dez 2026, ordem do
+  // Augusto): os botões "Conferir e continuar" (btn-conferir-antes),
+  // "Confirmar" do Passo 2 (btn-confirmar) e a linha que os cercava
+  // (linha-conferir) SAEM com aval — o toque único no botão verde
+  // "RECEBER CÓDIGO POR SMS" faz a varredura + o envio, e a
+  // confirmação do código virou AUTOMÁTICA; os botões de confirmar
+  // do pós-envio e da reconfirmação (btn-conf-confirmar e
+  // btn-reconf-confirmar, da Etapa 80) saem pelo mesmo motivo. O
+  // reenvio do Passo 2 soma passo2-reenvio-box, btn-passo2-reenviar
+  // e passo2-reenvio-msg.
+  { nome: 'participante', antes: 'participante-ANTES-CORRECAO.html', depois: path.join(pacote, 'participante', 'index.html'), script: false, idsRemovidos: ['enviado-validacao', 'env-passo1', 'abre-dicas-curriculo', 'bloco-dicas-curriculo', 'env-passo2', 'env-origem', 'env-area-vaga-busca', 'env-area-vaga', 'env-area-vaga-livre', 'env-area-vaga-livre-ok', 'env-banco-box', 'env-passo3', 'env-convite-com', 'env-anexar', 'abre-partic-convite', 'bloco-partic-convite', 'env-convite-sem', 'abre-convite-beneficios', 'bloco-convite-beneficios', 'env-convite-prazo', 'env-passo4', 'env-confere-celular', 'btn-conferir-antes', 'btn-confirmar', 'linha-conferir'], funcoesRemovidas: ['atualizarConvite'], idsNovos: ['env-express', 'env-sugestoes', 'env-erro-nome', 'env-erro-area', 'env-pos-desafio', 'env-pos-desafio-ok', 'env-ajuda-maga', 'envio-express-css', 'tela-limpa-css', 'env-link-acompanhar', 'env-cel-opcoes', 'env-div-nome', 'env-div-nome-usar', 'env-div-tel', 'enviado-confirmar', 'conf-botoes', 'btn-conf-whats', 'conf-whats-aviso', 'btn-conf-sms', 'btn-conf-depois', 'conf-sms-box', 'conf-codigo', 'btn-conf-reenviar', 'conf-reenvio-msg', 'conf-erro', 'conf-ok', 'conf-depois-msg', 'bloco-reconfirmar', 'reconf-codigo', 'btn-reconf-enviar', 'reconf-envio-msg', 'erro-reconfirmar', 'env-cartao-unico', 'bloco-pendente', 'btn-pend-concordar', 'btn-pend-corrigir', 'btn-pend-desistir', 'btn-pend-desistir-area', 'pendente-area-msg', 'pendente-codigo', 'pendente-motivos', 'pendente-msg', 'pendente-prazo', 'tela-pendente', 'alerta-excesso-msg', 'bloco-alerta-excesso', 'btn-copiar-codigo', 'btn-excesso-deixar', 'btn-excesso-trocar', 'btn-whats-enviado', 'copiar-codigo-msg', 'env-vaga-link-info', 'enviado-rodape-whats', 'enviado-vinculo', 'enviado-whats-wrap', 'env-nove-box', 'env-nove-certo', 'env-nove-usar', 'env-nove-btn-num', 'btn-usar-sugerido', 'botao-voltar-css', 'botao-voltar-js', 'btn-voltar-passo2', 'btn-voltar-passo3', 'consulta-btn-voltar', 'resultado-btn-voltar', 'lista-recados', 'passo2-reenvio-box', 'btn-passo2-reenviar', 'passo2-reenvio-msg',
   // CORREÇÃO DO CAMINHO DO ENVIO (29 dez 2026, ordem do Augusto):
   // somam o script da AUTOATUALIZAÇÃO do candidato
   // (autoupdate-candidato-js, espelho da Etapa 75) e a GUARDA DE
@@ -304,7 +314,11 @@ const PAGINAS = [
     // NENHUM handler on*= novo e NENHUM id da base removido: o menu
     // clica nos botões de aba de sempre e a avançada usa os campos
     // e a ação pesquisaAvancada da Etapa 88.
-    'etapa91-css', 'etapa91-js', 'nav91', 'nav91-mais', 'av91-tagsbar', 'av91-tags', 'av91-editar', 'btn-avancada-limpar2', 'av91-limpar2wrap', 'av91-hint', 'av91-undernote'] },
+    'etapa91-css', 'etapa91-js', 'nav91', 'nav91-mais', 'av91-tagsbar', 'av91-tags', 'av91-editar', 'btn-avancada-limpar2', 'av91-limpar2wrap', 'av91-hint', 'av91-undernote',
+    // ETAPA 104 (31 dez 2026, ordem do Augusto): o cartão do FUNIL
+    // da validação de celular na aba Admin, SÓ para o admin —
+    // admin-funil-box + admin-funil-conteudo. Estritamente aditivo.
+    'admin-funil-box', 'admin-funil-conteudo'] },
 ];
 const PALETA = ['#123D80', '#087E53', '#F4A72A', '#C62828', '#EDF3F9'];
 const TEXTOS_TRAVADOS = {
