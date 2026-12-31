@@ -72,7 +72,11 @@ ok(!part.includes('id="env-btn-voltar-topo"'), 'A4 envio: tela LIMPA sem voltar 
 ok(!part.includes('id="env-btn-voltar-fim"'), 'A5 envio: tela LIMPA sem voltar no fim (reconstrução visual 29 dez — no lugar, o link discreto de acompanhar)');
 ok(entre(part, 'id="passo-2"', 'id="passo-3"').includes('id="btn-voltar-passo2"'), 'A6 Área: Passo 2 tem o "⬅ Voltar"');
 ok(entre(part, 'id="passo-3"', 'id="tela-resultado"').includes('id="btn-voltar-passo3"'), 'A7 Área: Passo 3 tem o "⬅ Voltar"');
-ok(contar(part, '>⬅ Voltar</button>') === 2, 'A8 rótulo "⬅ Voltar" nos dois passos');
+// ETAPA 104 (31 dez 2026, ordem do Augusto): o voltar do Passo 2
+// virou "⬅ Corrigir o número" (é a opção de corrigir o celular sem
+// perder o restante); o do Passo 3 segue "⬅ Voltar". Os DOIS
+// botões de voltar continuam existindo, um por passo.
+ok(contar(part, '>⬅ Voltar</button>') === 1 && contar(part, '>⬅ Corrigir o número</button>') === 1, 'A8 rótulos dos voltar: "⬅ Corrigir o número" (Passo 2, Etapa 104) e "⬅ Voltar" (Passo 3)');
 ok(contar(part, 'class="btn-voltar"') === 4, 'A9 quatro controles .btn-voltar (consulta + resultado + 2 botões de passo — os 2 do envio saíram na tela limpa de 29 dez)', String(contar(part, 'class="btn-voltar"')));
 ok(contar(part, 'href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a>') === 2, 'A10 dois links "⬆ Voltar ao painel principal" (consulta + resultado — os do envio saíram na tela limpa de 29 dez)');
 
