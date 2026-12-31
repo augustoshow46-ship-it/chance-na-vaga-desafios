@@ -249,10 +249,10 @@ let codF = '';
   let r = await enviar('cv-linka.pdf', pdfFake(limpo('Link Aaa Teste', '(11) 98200-0004')), '11982000004', 'Link Aaa Teste', { vaga: { texto: 'Atendente de Loja', origem: 'LinkedIn', area: 'Vendas' } }, { vagaLinkId: linkA });
   check('G1 Modalidade A → whats NULO (telefone da empresa não aparece)', r.status === 200 && r.data.whats === null, `status=${r.status} ${JSON.stringify(r.data.whats)}`);
   r = await enviar('cv-linkc.pdf', pdfFake(limpo('Link Cee Teste', '(11) 98200-0005')), '11982000005', 'Link Cee Teste', { vaga: { texto: 'Motorista de Entrega', origem: 'LinkedIn', area: 'Logística' } }, { vagaLinkId: linkC });
-  // TROCA TEMPORÁRIA (campanha 25 dez 2026): o destino PADRÃO é o (11) 2450-7370; o oficial é o 2450-7806 — ao reverter, voltar as asserções G2/G3/I5 pra 551124507806.
-  check('G2 Modalidade C → botão no destino PADRÃO (campanha: 2450-7370)', r.status === 200 && r.data.whats && r.data.whats.url.startsWith('https://wa.me/551124507370?text='), JSON.stringify(r.data.whats || {}).slice(0, 160));
+  // ETAPA 106 (31 dez 2026): a troca temporária da campanha foi REVERTIDA — o destino PADRÃO voltou ao oficial (11) 2450-7806; asserções G2/G3/I5 de volta pra 551124507806.
+  check('G2 Modalidade C → botão no destino PADRÃO (oficial: 2450-7806)', r.status === 200 && r.data.whats && r.data.whats.url.startsWith('https://wa.me/551124507806?text='), JSON.stringify(r.data.whats || {}).slice(0, 160));
   r = await enviar('cv-semlink.pdf', pdfFake(limpo('Sem Link Teste', '(11) 98200-0006')), '11982000006', 'Sem Link Teste', { vaga: { texto: 'Vendedor Externo', origem: 'Indeed', area: 'Vendas' } });
-  check('G3 sem link (vaga) → botão no destino PADRÃO (campanha: 2450-7370) com a vaga digitada', r.status === 200 && r.data.whats && r.data.whats.url.startsWith('https://wa.me/551124507370?text=') && decodeURIComponent(r.data.whats.url.split('?text=')[1]).includes('Vaga: Vendedor Externo'), JSON.stringify(r.data.whats || {}).slice(0, 200));
+  check('G3 sem link (vaga) → botão no destino PADRÃO (oficial: 2450-7806) com a vaga digitada', r.status === 200 && r.data.whats && r.data.whats.url.startsWith('https://wa.me/551124507806?text=') && decodeURIComponent(r.data.whats.url.split('?text=')[1]).includes('Vaga: Vendedor Externo'), JSON.stringify(r.data.whats || {}).slice(0, 200));
   r = await enviar('cv-banco.pdf', pdfFake(limpo('Banco Teste', '(11) 98200-0007')), '11982000007', 'Banco Teste', { banco: { area: 'Administração' } });
   const msgBanco = r.data.whats ? decodeURIComponent(r.data.whats.url.split('?text=')[1]) : '';
   check('G4 sem link (Banco) → mensagem com destino + área, sem linha de vaga', r.status === 200 && msgBanco.includes('Destino: Banco de Oportunidades') && msgBanco.includes('Área de interesse: Administração') && !msgBanco.includes('Vaga:'), msgBanco);
@@ -287,7 +287,7 @@ let codF = '';
   check('I3 Modalidade B → número da empresa com 55', b && b.numero === '5511988887777' && b.url.startsWith('https://wa.me/5511988887777?text='), JSON.stringify(b));
   check('I4 a mensagem usa o PRIMEIRO nome', b && b.texto.includes('Nome: Maria') && !b.texto.includes('Souza'), b && b.texto);
   const sem = M({ link: null, codigo: '87654321', nome: 'João Prado', destVaga: false, vagaTexto: '', destBanco: true, areaBanco: 'Vendas' });
-  check('I5 sem link + Banco → destino padrão (campanha: 2450-7370), destino e área', sem && sem.numero === '551124507370' && sem.texto.includes('Destino: Banco de Oportunidades') && sem.texto.includes('Área de interesse: Vendas'), JSON.stringify(sem));
+  check('I5 sem link + Banco → destino padrão (oficial: 2450-7806), destino e área', sem && sem.numero === '551124507806' && sem.texto.includes('Destino: Banco de Oportunidades') && sem.texto.includes('Área de interesse: Vendas'), JSON.stringify(sem));
 }
 
 /* ============ J) TEXTOS DAS TELAS (páginas reais) ============ */
