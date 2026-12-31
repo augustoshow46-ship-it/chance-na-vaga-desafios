@@ -128,14 +128,12 @@ const ORIGENS_VAGA = ['chancenavaga.com.br', 'LinkedIn', 'Indeed', 'InfoJobs', '
 //     novo para o candidato (o Código Único continua sendo O
 //     código dele; decisão registrada no desenho combinado).
 const WHATS_OFICIAL_DIGITOS = '551124507806'; // (11) 2450-7806 — canal oficial Chance na Vaga/LA Brasil
-// TROCA TEMPORÁRIA — campanha de 25 dez 2026 (ordem do Augusto, 23:54):
-// por umas semanas, o destino PADRÃO do botão 🟢 da tela final (e a
-// reserva da Modalidade B sem número próprio) é o número direto dele,
-// (11) 2450-7370 — ele vai subir um anúncio e quer receber os
-// candidatos lá. REVERSÃO (a pedido dele, de volta ao 7806 oficial):
-// em montarWhatsFinal, trocar WHATS_CAMPANHA_DIGITOS por
-// WHATS_OFICIAL_DIGITOS nas duas linhas marcadas com [CAMPANHA-7370].
-const WHATS_CAMPANHA_DIGITOS = '551124507370'; // (11) 2450-7370 — TEMPORÁRIO (campanha 25 dez 2026)
+// ETAPA 106 (31 dez 2026, ordem do Augusto às 13:28, autorizada às
+// 13:31): a TROCA TEMPORÁRIA da campanha de 25 dez 2026 — que apontava
+// o destino padrão pro (11) 2450-7370 — foi REVERTIDA. O destino
+// padrão do botão 🟢 da tela final (e a reserva da Modalidade B sem
+// número próprio) voltou ao OFICIAL (11) 2450-7806, e a constante
+// WHATS_CAMPANHA_DIGITOS foi aposentada (não existe mais).
 const chaveVagaLink = (id) => `panel:vagalink:${id}`;
 function vagaLinkIdValido(id) {
   return /^[a-z0-9][a-z0-9-]{2,40}$/.test(String(id || '').toLowerCase());
@@ -156,15 +154,15 @@ function digitosInternacional(tel) {
 // LA Brasil) NÃO tem botão — o telefone da empresa não é divulgado.
 // Modalidade B: número da EMPRESA (o do link; sem número no link,
 // cai no destino padrão). Modalidade C e envios sem link: destino
-// padrão. O destino padrão é o número oficial — EXCETO durante a
-// TROCA TEMPORÁRIA da campanha de 25 dez 2026 (ver WHATS_CAMPANHA_DIGITOS).
+// padrão. O destino padrão é o número oficial (11) 2450-7806 — a
+// troca temporária pro 7370 foi revertida na Etapa 106 (31 dez 2026).
 // A mensagem segue o modelo do desenho: saudação, PRIMEIRO nome,
 // Código Único e a vaga — ou, no Banco, o destino e a área.
 function montarWhatsFinal({ link, codigo, nome, destVaga, vagaTexto, destBanco, areaBanco }) {
   if (link && String(link.modalidade || 'A').toUpperCase() === 'A') return null;
-  let numero = WHATS_CAMPANHA_DIGITOS; // [CAMPANHA-7370] destino padrão temporário — reverter p/ WHATS_OFICIAL_DIGITOS
+  let numero = WHATS_OFICIAL_DIGITOS; // destino padrão = oficial 7806 (Etapa 106: reversão da campanha 7370)
   if (link && String(link.modalidade || '').toUpperCase() === 'B' && link.whatsapp) {
-    numero = digitosInternacional(link.whatsapp) || WHATS_CAMPANHA_DIGITOS; // [CAMPANHA-7370] idem na reserva da Modalidade B
+    numero = digitosInternacional(link.whatsapp) || WHATS_OFICIAL_DIGITOS; // idem na reserva da Modalidade B
   }
   const linhas = [
     'Olá! Enviei meu currículo pelo Desafio das Profissões.',
