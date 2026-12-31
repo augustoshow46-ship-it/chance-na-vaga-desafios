@@ -145,7 +145,30 @@ module.exports = async (req, res) => {
       console.error(`enviar-codigo: Infobip respondeu HTTP ${resp.status}${detalhe}`);
       return send(502, { error: 'O serviço de envio recusou a mensagem. Tente de novo em instantes.' });
     }
-    return send(200, { ok: true });
+    // ETAPA 104 (31 dez 2026): devolve à Área o messageId e o status
+    // que a Infobip deu NA RESPOSTA DO ENVIO — é com eles que o funil
+    // de validação (api/_validacao.js) registra a mensagem e, depois,
+    // comprova a ENTREGA pelos relatórios (DLR/logs). O status do
+    // envio sozinho NÃO é tratado como entrega: PENDING segue
+    // pendente; só grupo final (DELIVERED/UNDELIVERABLE/EXPIRED/
+    // REJECTED) conta na hora. Corpo ilegível = comportamento de
+    // sempre ({ok:true} sem os campos).
+    let messageId = '';
+    let statusGrupoId = null;
+    let statusGrupoNome = '';
+    let statusNome = '';
+    try {
+      const data = await resp.json();
+      const msg = data && data.messages && data.messages[0];
+      if (msg) {
+        messageId = String(msg.messageId || '');
+        const st = msg.status || {};
+        if (st.groupId != null && Number.isFinite(Number(st.groupId))) statusGrupoId = Number(st.groupId);
+        statusGrupoNome = String(st.groupName || '');
+        statusNome = String(st.name || '');
+      }
+    } catch { /* corpo ilegível: segue sem os campos */ }
+    return send(200, { ok: true, messageId, statusGrupoId, statusGrupoNome, statusNome });
   } catch (err) {
     return send(500, { error: String(err && err.message ? err.message : err).slice(0, 300) });
   }
