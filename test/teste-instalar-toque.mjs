@@ -69,7 +69,7 @@ ok(htmlProfissoes.includes('id="icone-app-head-js"'), 'estrutura: dono novo no <
 ok(htmlProfissoes.indexOf('id="icone-app-head-js"') < htmlProfissoes.indexOf('</head>'), 'estrutura: dono novo está dentro do <head>');
 ok((htmlProfissoes.match(/id="instalar-modal-css"/g) || []).length === 1, 'estrutura: um único CSS da telinha');
 ok(!fs.readFileSync(path.join(RAIZ, 'participante', 'index.html'), 'utf8').includes('btnInstalarApp'), 'participante: não tem pílula de instalar (nada a tocar lá)');
-ok(JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.22', 'versão do candidato = 1.22');
+ok(JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.23', 'versão do candidato = 1.23');
 
 // ---------- WebKit (iPhone de verdade) ----------
 const wk = await webkit.launch({ headless: true });
