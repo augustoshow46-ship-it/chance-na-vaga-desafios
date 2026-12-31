@@ -42,6 +42,10 @@
 const crypto = require('crypto');
 const curriculo = require('./_curriculo.js');
 const score = require('./_score.js');
+// ETAPA 104 (31 dez 2026): funil da validação de celular —
+// contadores administrativos e comprovação de entrega dos SMS
+// (api/_validacao.js). Só registra eventos; nunca trava o fluxo.
+const validacaoFunil = require('./_validacao.js');
 // Emissor oficial do código único (api/codigo.js): o FLUXO NOVO usa a
 // MESMA emissão de sempre (sorteio amplo + SET NX + nunca reutiliza
 // código de excluído) — o código nasce na CONCLUSÃO do envio.
@@ -49,7 +53,15 @@ const emitirCodigoUnico = require('./codigo.js').emitirCodigo;
 
 const CONFIRM_TTL_S = 10 * 60;
 const CONFIRM_MAX_TENTATIVAS = 3;
-const CONFIRM_RL_S = 60;
+// REENVIO EM 30 SEGUNDOS (ETAPA 104 — Augusto, 31 dez 2026): a
+// espera entre um pedido de código e outro caiu de 60s para 30s,
+// para a pessoa não desistir esperando; e nasceu o TETO de envios
+// por número (abaixo), que não existia: no máximo 5 códigos por
+// número em cada janela de 1 hora — passou disso, 429 com a
+// explicação, e o contador fica no KV (part:confirm:envios:<hash>).
+const CONFIRM_RL_S = 30;
+const CONFIRM_MAX_ENVIOS_JANELA = 5;
+const CONFIRM_JANELA_ENVIOS_S = 3600;
 // SESSÃO DE 24 HORAS (ordem do Augusto, 30 dez 2026 — SUBSTITUI os
 // 30 dias do Acesso Fácil/Etapa 80, de 28 dez 2026; volta ao prazo
 // do desenho original de 22 dez 2026): depois que a pessoa valida o
@@ -1125,8 +1137,12 @@ async function gravarPrefAvisos(codigo, body) {
 }
 
 // ------------------------------------------------------- confirmação de posse
-// Envia o código pelo provedor configurado. Retorna true se o envio foi
-// disparado; false se NÃO há provedor (fluxo falha fechado).
+// Envia o código pelo provedor configurado. Retorna false se NÃO há
+// provedor (fluxo falha fechado); com o provedor respondendo 2xx,
+// devolve o CORPO da resposta (objeto) — desde a ETAPA 104 a ponte
+// (api/enviar-codigo.js) devolve messageId + status da Infobip, e é
+// com eles que o funil registra a mensagem para comprovar a entrega
+// depois. Provedor que responde 2xx sem JSON devolve { ok: true }.
 async function enviarCodigoConfirmacao(celular, codigo) {
   const url = process.env.CONFIRM_WEBHOOK_URL || '';
   if (!url) return false;
@@ -1138,7 +1154,8 @@ async function enviarCodigoConfirmacao(celular, codigo) {
     body: JSON.stringify({ celular, codigo, finalidade: 'confirmacao-area-participante' }),
   });
   if (!resp.ok) throw new Error(`Provedor de envio respondeu HTTP ${resp.status}`);
-  return true;
+  const data = await resp.json().catch(() => null);
+  return (data && typeof data === 'object') ? data : { ok: true };
 }
 
 // ETAPA 98: o nome da vaga que o cartão "quem viu" mostra — SÓ
@@ -1388,21 +1405,50 @@ module.exports = async (req, res) => {
       const corrSms = correcaoNoveAMais(cel);
       if (corrSms) return respostaNoveAMais(send, corrSms);
       const chaveCel = sha256(cel);
+      // FUNIL DA VALIDAÇÃO (ETAPA 104): o número passou nas
+      // conferências (formato, DDD, "9 a mais") — a pessoa INICIOU
+      // uma validação de verdade. Conta aqui, antes das travas de
+      // ritmo: quem é barrado pelo ritmo também informou o celular.
+      // Best-effort: indicador nunca derruba o fluxo.
+      try { await validacaoFunil.registrarEventoFunil('informados'); } catch { /* segue */ }
       const rlKey = `part:confirm:rl:${chaveCel}`;
       if (await kvCmd(['GET', rlKey])) {
-        return send(429, { error: 'Um código já foi pedido há pouco. Aguarde um minutinho e tente de novo.' });
+        return send(429, { error: 'Um código já foi pedido há pouco. Aguarde 30 segundos e tente de novo.' });
+      }
+      // TETO DE ENVIOS POR NÚMERO (ETAPA 104): no máximo
+      // CONFIRM_MAX_ENVIOS_JANELA códigos por número em cada janela
+      // de 1 hora — protege o saldo de SMS e o número da pessoa de
+      // virar alvo de disparo. Passou do teto: 429 com explicação.
+      const enviosKey = `part:confirm:envios:${chaveCel}`;
+      const enviosJanela = await kvCmd(['INCR', enviosKey]);
+      if (enviosJanela === 1) { try { await kvCmd(['EXPIRE', enviosKey, String(CONFIRM_JANELA_ENVIOS_S)]); } catch { /* segue */ } }
+      if (enviosJanela > CONFIRM_MAX_ENVIOS_JANELA) {
+        return send(429, { error: 'Você já pediu muitos códigos para este número em pouco tempo. Aguarde um pouco e tente de novo — e confira se o número está certinho.', limiteEnvios: true });
       }
       const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
-      let enviado = false;
+      let respEnvio = null;
       try {
-        enviado = await enviarCodigoConfirmacao(cel, codigo);
+        respEnvio = await enviarCodigoConfirmacao(cel, codigo);
       } catch {
-        enviado = false;
+        respEnvio = null;
       }
-      if (!enviado) {
+      if (!respEnvio) {
         // FALHA FECHADO: sem provedor de envio, nada é gerado nem mostrado.
         return send(503, { error: MSG_SEM_PROVEDOR, confirmacaoIndisponivel: true });
       }
+      // FUNIL (ETAPA 104): o provedor ACEITOU o disparo — conta o
+      // SMS solicitado e registra a mensagem (messageId + status da
+      // resposta) para a entrega ser comprovada depois pelos
+      // relatórios da Infobip. Disparo NÃO é entrega: sem messageId
+      // (provedor que não devolve), só o contador anda.
+      try {
+        await validacaoFunil.registrarEventoFunil('solicitados');
+        if (respEnvio.messageId) {
+          await validacaoFunil.registrarMensagemSms({
+            messageId: respEnvio.messageId, celHash: chaveCel, grupoEnvio: respEnvio.statusGrupoId,
+          });
+        }
+      } catch { /* segue */ }
       // Guarda SÓ o hash do código (nunca o código), com validade e tentativas.
       await kvSetJson(`part:confirm:${chaveCel}`, {
         codeHash: sha256(`${cel}:${codigo}`), celular: cel, attempts: 0, criadoEm: now(),
@@ -1480,6 +1526,10 @@ module.exports = async (req, res) => {
           return send(200, { ok: true, token: String(body.token), reconfirmado: true, validadeMin: SESSAO_TTL_S / 60 });
         }
       }
+      // FUNIL (ETAPA 104): uma validação NOVA se concluiu (a
+      // reconfirmação de ação sensível retorna antes, acima, e não
+      // conta — quem reconfirma já validou uma vez). Best-effort.
+      try { await validacaoFunil.registrarEventoFunil('validados'); } catch { /* segue */ }
       const token = crypto.randomBytes(32).toString('hex');
       await kvSetJson(`part:session:${token}`, { celular: cel, criadoEm: now() }, SESSAO_TTL_S);
       return send(200, { ok: true, token, validadeMin: SESSAO_TTL_S / 60 });
@@ -2684,6 +2734,9 @@ module.exports.RESULT_TTL_S = RESULT_TTL_S;
 // bateria de testes.
 module.exports.SESSAO_TTL_S = SESSAO_TTL_S;
 module.exports.CONFIRM_TTL_S = CONFIRM_TTL_S;
+module.exports.CONFIRM_RL_S = CONFIRM_RL_S;
+module.exports.CONFIRM_MAX_ENVIOS_JANELA = CONFIRM_MAX_ENVIOS_JANELA;
+module.exports.CONFIRM_JANELA_ENVIOS_S = CONFIRM_JANELA_ENVIOS_S;
 module.exports.RECONFIRM_TTL_MS = RECONFIRM_TTL_MS;
 module.exports.ORIGENS_VAGA = ORIGENS_VAGA;
 module.exports.resumoEstagiado = resumoEstagiado;
