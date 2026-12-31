@@ -1138,12 +1138,17 @@ async function gravarPrefAvisos(codigo, body) {
 
 // ------------------------------------------------------- confirmação de posse
 // Envia o código pelo provedor configurado. Retorna false se NÃO há
-// provedor (fluxo falha fechado); com o provedor respondendo 2xx,
-// devolve o CORPO da resposta (objeto) — desde a ETAPA 104 a ponte
+// provedor (fluxo falha fechado); devolve o CORPO da resposta
+// (objeto) com o httpStatus anotado — desde a ETAPA 104 a ponte
 // (api/enviar-codigo.js) devolve messageId + status da Infobip, e é
 // com eles que o funil registra a mensagem para comprovar a entrega
-// depois. Provedor que responde 2xx sem JSON devolve { ok: true }.
-async function enviarCodigoConfirmacao(celular, codigo) {
+// depois. Provedor que responde sem JSON devolve { ok: true }.
+// ETAPA 105: o CANAL escolhido (whatsapp|sms) vai no corpo. Se a
+// ponte responder que o canal está INDISPONÍVEL (canalIndisponivel
+// — WhatsApp sem configuração ou recusado pela Infobip), o corpo
+// volta mesmo com HTTP de erro: quem chama decide a queda pro SMS.
+// Erro de REDE continua lançando (quem chama trata como falha).
+async function enviarCodigoConfirmacao(celular, codigo, canal) {
   const url = process.env.CONFIRM_WEBHOOK_URL || '';
   if (!url) return false;
   const headers = { 'Content-Type': 'application/json' };
@@ -1151,11 +1156,19 @@ async function enviarCodigoConfirmacao(celular, codigo) {
   const resp = await fetch(url, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ celular, codigo, finalidade: 'confirmacao-area-participante' }),
+    body: JSON.stringify({ celular, codigo, finalidade: 'confirmacao-area-participante', canal: canal === 'whatsapp' ? 'whatsapp' : 'sms' }),
   });
-  if (!resp.ok) throw new Error(`Provedor de envio respondeu HTTP ${resp.status}`);
   const data = await resp.json().catch(() => null);
-  return (data && typeof data === 'object') ? data : { ok: true };
+  const corpo = (data && typeof data === 'object') ? data : { ok: resp.ok };
+  corpo.httpStatus = resp.status;
+  return corpo;
+}
+
+// O envio deu certo de verdade? (2xx e sem a marca de canal
+// indisponível — a ponte usa a marca justamente nas respostas de
+// erro do canal WhatsApp.)
+function envioAceito(respEnvio) {
+  return Boolean(respEnvio) && !respEnvio.canalIndisponivel && !(respEnvio.httpStatus >= 400);
 }
 
 // ETAPA 98: o nome da vaga que o cartão "quem viu" mostra — SÓ
@@ -1426,32 +1439,62 @@ module.exports = async (req, res) => {
         return send(429, { error: 'Você já pediu muitos códigos para este número em pouco tempo. Aguarde um pouco e tente de novo — e confira se o número está certinho.', limiteEnvios: true });
       }
       const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+      // ETAPA 105 — CANAL DO CÓDIGO: a página manda o canal que a
+      // pessoa tocou ('whatsapp' no botão principal, 'sms' no
+      // secundário); sem canal no pedido, o padrão é o WhatsApp
+      // (é a primeira opção da tela). Se o WhatsApp estiver
+      // INDISPONÍVEL (ponte sem configuração ou Infobip recusando
+      // o template), o envio cai pro SMS SOZINHO, na mesma
+      // resposta — o candidato NUNCA fica travado por causa do
+      // canal, e a página avisa que o código foi por SMS.
+      const canalPedido = body.canal === 'sms' ? 'sms' : 'whatsapp';
+      let canalUsado = canalPedido;
+      let caiuParaSms = false;
       let respEnvio = null;
       try {
-        respEnvio = await enviarCodigoConfirmacao(cel, codigo);
+        respEnvio = await enviarCodigoConfirmacao(cel, codigo, canalPedido);
       } catch {
         respEnvio = null;
       }
-      if (!respEnvio) {
-        // FALHA FECHADO: sem provedor de envio, nada é gerado nem mostrado.
+      if (!envioAceito(respEnvio) && canalPedido === 'whatsapp' && respEnvio && respEnvio.canalIndisponivel) {
+        try {
+          const respSms = await enviarCodigoConfirmacao(cel, codigo, 'sms');
+          if (envioAceito(respSms)) {
+            respEnvio = respSms;
+            canalUsado = 'sms';
+            caiuParaSms = true;
+          }
+        } catch { /* o SMS também falhou: segue pro 503 de sempre */ }
+      }
+      if (!envioAceito(respEnvio)) {
+        // FALHA FECHADO: sem provedor de envio (ou os dois canais
+        // fora), nada é gerado nem mostrado.
         return send(503, { error: MSG_SEM_PROVEDOR, confirmacaoIndisponivel: true });
       }
-      // FUNIL (ETAPA 104): o provedor ACEITOU o disparo — conta o
-      // SMS solicitado e registra a mensagem (messageId + status da
-      // resposta) para a entrega ser comprovada depois pelos
-      // relatórios da Infobip. Disparo NÃO é entrega: sem messageId
-      // (provedor que não devolve), só o contador anda.
+      // FUNIL (ETAPA 104 + 105): o provedor ACEITOU o disparo —
+      // conta o solicitado NO CANAL USADO e registra a mensagem
+      // (messageId + status da resposta + canal) para a entrega
+      // ser comprovada depois pelos relatórios da Infobip.
+      // Disparo NÃO é entrega: sem messageId (provedor que não
+      // devolve), só o contador anda.
       try {
-        await validacaoFunil.registrarEventoFunil('solicitados');
+        // Canal SOLICITADO × canal EFETIVAMENTE USADO (refino
+        // do Augusto, 31 dez 11:52): os dois ficam registrados —
+        // 'pedidos' no canal do toque, 'solicitados' no canal
+        // que de fato enviou (diferem na queda pro SMS).
+        await validacaoFunil.registrarEventoFunil('pedidos', canalPedido);
+        await validacaoFunil.registrarEventoFunil('solicitados', canalUsado);
         if (respEnvio.messageId) {
           await validacaoFunil.registrarMensagemSms({
-            messageId: respEnvio.messageId, celHash: chaveCel, grupoEnvio: respEnvio.statusGrupoId,
+            messageId: respEnvio.messageId, celHash: chaveCel, grupoEnvio: respEnvio.statusGrupoId, canal: canalUsado, canalPedido,
           });
         }
       } catch { /* segue */ }
       // Guarda SÓ o hash do código (nunca o código), com validade e tentativas.
+      // ETAPA 105: o canal usado fica no registro — é ele que diz
+      // em qual canal a validação conta quando o código confere.
       await kvSetJson(`part:confirm:${chaveCel}`, {
-        codeHash: sha256(`${cel}:${codigo}`), celular: cel, attempts: 0, criadoEm: now(),
+        codeHash: sha256(`${cel}:${codigo}`), celular: cel, attempts: 0, criadoEm: now(), canal: canalUsado, canalPedido,
       }, CONFIRM_TTL_S);
       await kvSetJson(rlKey, { ts: now() }, CONFIRM_RL_S);
       // Costura de TESTE LOCAL (só existe com PANEL_LOCAL_KV=1, nunca em produção):
@@ -1459,7 +1502,7 @@ module.exports = async (req, res) => {
       if (process.env.PANEL_LOCAL_KV === '1') {
         globalThis.__partTestConfirm = { celular: cel, codigo };
       }
-      return send(200, { ok: true, enviado: true, validadeMin: CONFIRM_TTL_S / 60 });
+      return send(200, { ok: true, enviado: true, validadeMin: CONFIRM_TTL_S / 60, canal: canalUsado, caiuParaSms });
     }
 
     // --- passo 2 da confirmação: conferir o código e abrir a sessão curta
@@ -1529,7 +1572,9 @@ module.exports = async (req, res) => {
       // FUNIL (ETAPA 104): uma validação NOVA se concluiu (a
       // reconfirmação de ação sensível retorna antes, acima, e não
       // conta — quem reconfirma já validou uma vez). Best-effort.
-      try { await validacaoFunil.registrarEventoFunil('validados'); } catch { /* segue */ }
+      // ETAPA 105: a validação conta TAMBÉM no canal em que o
+      // código viajou (guardado no registro da confirmação).
+      try { await validacaoFunil.registrarEventoFunil('validados', reg.canal); } catch { /* segue */ }
       const token = crypto.randomBytes(32).toString('hex');
       await kvSetJson(`part:session:${token}`, { celular: cel, criadoEm: now() }, SESSAO_TTL_S);
       return send(200, { ok: true, token, validadeMin: SESSAO_TTL_S / 60 });
