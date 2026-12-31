@@ -4606,20 +4606,52 @@ async function carregarFunilValidacao() {
     const dlrNota = r && r.dlr && r.dlr.disponivel
       ? `Relatórios de entrega da Infobip consultados agora: ${r.dlr.consultados} mensagem(ns), ${r.dlr.atualizados} estado(s) novo(s).`
       : 'Consulta aos relatórios da Infobip indisponível neste ambiente — entregues/falhas andam pelo relatório de entrega (DLR) quando ele chega.';
+    // ETAPA 105 — recorte POR CANAL: WhatsApp × SMS separados
+    // (o WhatsApp tem a coluna a mais: LIDOS, do relatório de
+    // leitura). Taxa do canal = validados ÷ solicitados dele.
+    const pc = f.porCanal || {};
+    const linhaCanal = (rotulo, c) => `<tr>
+      <td style="padding:6px 8px">${rotulo}</td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.pedidos ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.solicitados ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.entregues ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.lidos ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.falhas ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.validados ?? 0}</strong></td>
+      <td style="padding:6px 8px;text-align:right"><strong>${c.taxaValidacao ?? 0}%</strong></td></tr>`;
+    const tabelaCanal = (titulo, canal) => {
+      const cc = pc[canal] || {};
+      return `<p style="margin:14px 0 6px;font-size:15px"><strong>${titulo}</strong></p>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px">
+        <thead><tr style="background:#1d9e57;color:#fff">
+          <th style="padding:6px 8px;text-align:left">Período</th>
+          <th style="padding:6px 8px;text-align:right">Pedidos neste canal</th>
+          <th style="padding:6px 8px;text-align:right">Enviados por este canal</th>
+          <th style="padding:6px 8px;text-align:right">Entregues</th>
+          <th style="padding:6px 8px;text-align:right">Lidos</th>
+          <th style="padding:6px 8px;text-align:right">Com falha</th>
+          <th style="padding:6px 8px;text-align:right">Validados</th>
+          <th style="padding:6px 8px;text-align:right">Taxa do canal</th>
+        </tr></thead>
+        <tbody>${linhaCanal('Hoje', cc.hoje || {})}${linhaCanal('Acumulado', cc.total || {})}</tbody>
+      </table></div>`;
+    };
     box.innerHTML = `
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px">
         <thead><tr style="background:#153B75;color:#fff">
           <th style="padding:6px 8px;text-align:left">Período</th>
           <th style="padding:6px 8px;text-align:right">Celulares informados</th>
-          <th style="padding:6px 8px;text-align:right">SMS solicitados</th>
-          <th style="padding:6px 8px;text-align:right">SMS entregues</th>
-          <th style="padding:6px 8px;text-align:right">SMS com falha</th>
+          <th style="padding:6px 8px;text-align:right">Códigos solicitados</th>
+          <th style="padding:6px 8px;text-align:right">Códigos entregues</th>
+          <th style="padding:6px 8px;text-align:right">Códigos com falha</th>
           <th style="padding:6px 8px;text-align:right">Celulares validados</th>
           <th style="padding:6px 8px;text-align:right">Taxa de validação</th>
         </tr></thead>
         <tbody>${linha('Hoje', h)}${linha('Acumulado', t)}</tbody>
       </table></div>
-      <p class="muted" style="margin:8px 0 0;font-size:13px">Taxa = validados ÷ celulares informados. SMS aguardando relatório de entrega: <strong>${f.smsPendentesDeEntrega ?? 0}</strong>. ${esc(dlrNota)} Disparo/débito NÃO conta como entregue.</p>`;
+      ${tabelaCanal('🟢 Por canal — WhatsApp', 'whatsapp')}
+      ${tabelaCanal('📩 Por canal — SMS', 'sms')}
+      <p class="muted" style="margin:8px 0 0;font-size:13px">Taxa = validados ÷ celulares informados. Mensagens aguardando relatório de entrega: <strong>${f.smsPendentesDeEntrega ?? 0}</strong>. ${esc(dlrNota)} Disparo/débito NÃO conta como entregue. "Lidos" só existe no WhatsApp (relatório de leitura). Nas tabelas por canal: <strong>"Pedidos neste canal"</strong> = onde a pessoa tocou; <strong>"Enviados por este canal"</strong> = por onde o código realmente saiu — a diferença entre os dois é a queda automática pro SMS (WhatsApp indisponível).</p>`;
   } catch (e) {
     box.innerHTML = '<p class="muted">Indicadores indisponíveis agora.</p>';
   }
@@ -7560,7 +7592,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '94.7';
+  var VERSAO_PAINEL = '94.8';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
