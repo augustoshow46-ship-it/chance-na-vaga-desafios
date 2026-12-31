@@ -16,6 +16,19 @@
 //   INFOBIP_API_KEY       = chave de API da conta Infobip (Portal)
 //   INFOBIP_BASE_URL      = domínio da conta no Portal (ex.: xxxxx.api.infobip.com)
 //   INFOBIP_SENDER        = remetente (padrão: InfoSMS)
+// ETAPA 105 (31 dez 2026): a ponte ganhou o canal WHATSAPP. O
+// pedido pode trazer "canal": "whatsapp" — aí o código vai pelo
+// template de AUTENTICAÇÃO do WhatsApp Business (POST
+// /whatsapp/1/message/template), com o código no corpo e no botão
+// de copiar (copy-code). Configuração extra:
+//   WA_SENDER             = número remetente (o oficial:
+//                           551124507806, o (11) 2450-7806)
+//   WA_TEMPLATE_NOME      = nome do template (codigo_validacao)
+// Sem as DUAS variáveis, o canal WhatsApp responde 503 com
+// canalIndisponivel:true — e a Área cai pro SMS sozinha, sem
+// travar o candidato. Se a Infobip RECUSAR o template (remetente
+// ainda não cadastrado, template inexistente), a resposta é 502
+// com o mesmo canalIndisponivel:true. O canal SMS não muda nada.
 // FALHA FECHADA, igual ao padrão do projeto: sem token ou sem chave da
 // Infobip configurados, responde 503 e NADA é enviado — a Área mostra a
 // explicação ao participante. Nenhum segredo vive neste código, e nem a chave
@@ -105,7 +118,77 @@ module.exports = async (req, res) => {
     const codigo = String(body.codigo == null ? '' : body.codigo).trim();
     if (!/^\d{6}$/.test(codigo)) return send(400, { error: 'Código de confirmação inválido.' });
 
-    // 5) Tradução para o formato da Infobip e envio.
+    // 4B) ETAPA 105 — canal WHATSAPP: template de autenticação.
+    // O código é o mesmo de sempre (gerado e conferido pela Área);
+    // aqui muda só o transporte. Canal indisponível (sem as envs
+    // ou com recusa da Infobip) volta com canalIndisponivel:true
+    // para a Área cair pro SMS automaticamente.
+    if (String(body.canal || '').toLowerCase() === 'whatsapp') {
+      const waSender = String(process.env.WA_SENDER || '').trim() || '551124507806';
+      const waTemplate = String(process.env.WA_TEMPLATE_NOME || '').trim() || 'codigo_validacao';
+      if (!String(process.env.WA_SENDER || '').trim() || !String(process.env.WA_TEMPLATE_NOME || '').trim()) {
+        return send(503, { error: 'Canal WhatsApp ainda não configurado neste ambiente.', canalIndisponivel: true, canal: 'whatsapp' });
+      }
+      let respWa;
+      try {
+        respWa = await fetch(`https://${base}/whatsapp/1/message/template`, {
+          method: 'POST',
+          headers: {
+            Authorization: `App ${apiKey}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            messages: [{
+              from: waSender,
+              to: celular,
+              content: {
+                templateName: waTemplate,
+                templateData: {
+                  body: { placeholders: [codigo] },
+                  buttons: [{ type: 'COPY_CODE', parameter: codigo }],
+                },
+                language: 'pt_BR',
+              },
+            }],
+          }),
+        });
+      } catch (err) {
+        console.error(`enviar-codigo: falha de rede ao chamar o WhatsApp da Infobip (${err && err.name ? err.name : 'erro'})`);
+        return send(502, { error: 'O WhatsApp não respondeu.', canalIndisponivel: true, canal: 'whatsapp' });
+      }
+      if (!respWa.ok) {
+        let detalhe = '';
+        try {
+          const data = await respWa.json();
+          const ex = data && data.requestError && data.requestError.serviceException;
+          if (ex && (ex.messageId || ex.text)) detalhe = ` — ${`${ex.messageId || ''} ${ex.text || ''}`.trim()}`;
+        } catch { /* corpo ilegível: segue só com o HTTP */ }
+        console.error(`enviar-codigo: WhatsApp da Infobip respondeu HTTP ${respWa.status}${detalhe}`);
+        return send(502, { error: 'O WhatsApp recusou a mensagem.', canalIndisponivel: true, canal: 'whatsapp' });
+      }
+      // Mesmo retorno do SMS: messageId + status da resposta —
+      // o funil registra e comprova a entrega (e a LEITURA)
+      // pelos relatórios depois. PENDING não é entrega.
+      let messageIdWa = '';
+      let statusGrupoIdWa = null;
+      let statusGrupoNomeWa = '';
+      let statusNomeWa = '';
+      try {
+        const data = await respWa.json();
+        const msg = data && data.messages && data.messages[0];
+        if (msg) {
+          messageIdWa = String(msg.messageId || '');
+          const st = msg.status || {};
+          if (st.groupId != null && Number.isFinite(Number(st.groupId))) statusGrupoIdWa = Number(st.groupId);
+          statusGrupoNomeWa = String(st.groupName || '');
+          statusNomeWa = String(st.name || '');
+        }
+      } catch { /* corpo ilegível: segue sem os campos */ }
+      return send(200, { ok: true, canal: 'whatsapp', messageId: messageIdWa, statusGrupoId: statusGrupoIdWa, statusGrupoNome: statusGrupoNomeWa, statusNome: statusNomeWa });
+    }
+
+    // 5) Tradução para o formato da Infobip e envio (SMS).
     const sender = process.env.INFOBIP_SENDER || 'InfoSMS';
     // Sem acentos de propósito: com acentos o SMS vira 2 partes e cobra o
     // dobro (visto no teste de 20 dez 2026); assim cabe numa parte só.
@@ -168,7 +251,7 @@ module.exports = async (req, res) => {
         statusNome = String(st.name || '');
       }
     } catch { /* corpo ilegível: segue sem os campos */ }
-    return send(200, { ok: true, messageId, statusGrupoId, statusGrupoNome, statusNome });
+    return send(200, { ok: true, canal: 'sms', messageId, statusGrupoId, statusGrupoNome, statusNome });
   } catch (err) {
     return send(500, { error: String(err && err.message ? err.message : err).slice(0, 300) });
   }
