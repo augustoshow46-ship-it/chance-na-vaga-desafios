@@ -400,14 +400,14 @@ let codigoSessao = '';
   // Código Único e confere ANTES de liberar o botão do SMS — o CV da
   // Sessao Teste tem o MESMO número (11966661111) → veredito "bate".
   await page.type('#codigo-entrada', codigoSessao);
-  await page.click('#btn-conferir-antes');
-  await page.waitForFunction(() => !document.getElementById('linha-enviar-codigo').classList.contains('escondido'), { timeout: 20000, polling: 200 });
+  // ETAPA 104: um toque só no botão verde — a varredura roda dentro
+  // dele e o SMS sai no mesmo toque; a confirmação é AUTOMÁTICA ao
+  // completar os 6 dígitos (não existe mais botão de confirmar).
   await page.click('#btn-enviar-codigo');
   await page.waitForFunction(() => !document.getElementById('passo-2').classList.contains('escondido'), { timeout: 20000, polling: 200 });
   const codigoSms = enviados.get('11966661111');
   check('M5b código de validação saiu pelo provedor (1 SMS)', /^\d{6}$/.test(codigoSms || ''), String(codigoSms));
   await page.type('#codigo-confirmacao', codigoSms);
-  await page.click('#btn-confirmar');
   await page.waitForFunction(() => !document.getElementById('passo-3').classList.contains('escondido'), { timeout: 20000, polling: 200 });
   const gravada = await page.evaluate(() => ({
     token: localStorage.getItem('part_token') || '',
