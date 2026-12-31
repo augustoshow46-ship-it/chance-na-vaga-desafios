@@ -54,7 +54,7 @@ check('servidor: sessão validada segue de 24h (SESSAO_TTL_S)', participante.SES
 // ---------- 1) a PÁGINA do candidato (fonte) ----------
 const pagina = fs.readFileSync(new URL('../participante/index.html', import.meta.url), 'utf8');
 const FRASE = 'Confirme seu celular para acompanhar suas candidaturas e receber convites para entrevistas.';
-check('página: botão verde "📲 RECEBER CÓDIGO POR SMS" no Passo 1', pagina.includes('id="btn-enviar-codigo"') && pagina.includes('📲 RECEBER CÓDIGO POR SMS'));
+check('página: botão verde do Passo 1 (ETAPA 105: virou "📲 RECEBER CÓDIGO PELO WHATSAPP"; o SMS segue no convite pós-envio)', pagina.includes('id="btn-enviar-codigo"') && pagina.includes('📲 RECEBER CÓDIGO PELO WHATSAPP') && pagina.includes('📲 RECEBER CÓDIGO POR SMS'));
 check('página: a frase do Augusto aparece (Passo 1 + convite pós-envio)', (pagina.split(FRASE).length - 1) >= 2, `vezes=${pagina.split(FRASE).length - 1}`);
 check('página: botão do Passo 1 nasce DESABILITADO', /id="btn-enviar-codigo"[^>]*disabled/.test(pagina));
 check('página: convite pós-envio com o mesmo rótulo novo', pagina.includes('id="btn-conf-sms"') && pagina.includes('RECEBER CÓDIGO POR SMS'));
@@ -66,13 +66,13 @@ check('página: banner "✅ CELULAR VALIDADO COM SUCESSO" (Passo 3 + tela final)
 check('página: reenvio do Passo 2 existe (btn-passo2-reenviar)', pagina.includes('id="btn-passo2-reenviar"'));
 check('página: corrigir o número no Passo 2 (btn-voltar-passo2)', pagina.includes('id="btn-voltar-passo2"') && pagina.includes('Corrigir o número'));
 check('página: reenvio pós-envio com espera de 30s', pagina.includes('Date.now() + 30 * 1000'));
-check('página: versão do candidato = 1.21', pagina.includes("var VERSAO_CANDIDATO = '1.21';"));
+check('página: versão do candidato = 1.22', pagina.includes("var VERSAO_CANDIDATO = '1.22';"));
 
 // ---------- 2) o PAINEL (fonte): funil só na aba Admin ----------
 const painelHtml = fs.readFileSync(new URL('../painel/index.html', import.meta.url), 'utf8');
 check('painel: cartão do funil na aba Admin (admin-funil-box)', painelHtml.includes('id="admin-funil-box"') && painelHtml.includes('Funil da validação de celular'));
 check('painel: carregarFunilValidacao ligada no carregarAdmin', painelHtml.includes('carregarFunilValidacao'));
-check('painel: VERSAO_PAINEL = 94.7', painelHtml.includes("var VERSAO_PAINEL = '94.7'"));
+check('painel: VERSAO_PAINEL = 94.8', painelHtml.includes("var VERSAO_PAINEL = '94.8'"));
 
 // ---------- servidor + provedor falso (formato Infobip) ----------
 const enviados = new Map(); // celular -> {codigo, messageId}
@@ -236,7 +236,7 @@ const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox']
     const frase = document.body.textContent.includes('Confirme seu celular para acompanhar suas candidaturas');
     return { existe: Boolean(b), desabilitado: b.disabled, rotulo: b.textContent.replace(/\s+/g, ' ').trim(), frase };
   });
-  check('tela 390px: botão verde visível com o rótulo e a frase', estado0.existe && estado0.rotulo.includes('RECEBER CÓDIGO POR SMS') && estado0.frase, JSON.stringify(estado0));
+  check('tela 390px: botão verde visível com o rótulo e a frase', estado0.existe && estado0.rotulo.includes('RECEBER CÓDIGO PELO WHATSAPP') && estado0.frase, JSON.stringify(estado0));
   check('tela 390px: botão DESABILITADO sem número', estado0.desabilitado === true);
   await page.type('#celular', '10987650109'); // DDD 10: inválido
   const disInvalido = await page.evaluate(() => document.getElementById('btn-enviar-codigo').disabled);
