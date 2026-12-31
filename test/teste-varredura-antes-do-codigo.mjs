@@ -19,6 +19,16 @@
 // API real (KV em memória, provedor falso) + página real no
 // puppeteer contra o MESMO servidor. TUDO fictício.
 // Rode: node test/teste-varredura-antes-do-codigo.mjs
+//
+// ETAPA 104 (31 dez 2026): o DESENHO mudou por ordem do Augusto —
+// não existem mais dois botões. O toque único no botão verde
+// "📲 RECEBER CÓDIGO POR SMS" roda a MESMA varredura por dentro e,
+// nos vereditos que liberam ('bate', 'divergente-simples',
+// 'incerto'), o SMS sai NO MESMO TOQUE; 'divergente' e
+// 'nao-encontrado' seguem segurando o SMS exatamente como antes.
+// A confirmação do código virou AUTOMÁTICA (sem botão Confirmar).
+// As checagens de página abaixo foram reescritas para esse desenho;
+// as de API/vereditos seguem idênticas.
 import http from 'node:http';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -302,12 +312,16 @@ const visivel = (page, sel) => page.evaluate((s) => {
 
 {
   const { page, errors } = await novaPagina();
-  check('P1a Passo 1 aberto com o botão "Conferir e continuar"', await visivel(page, '#btn-conferir-antes'));
-  check('P1b o botão do SMS começa ESCONDIDO (só libera depois da varredura)', !(await visivel(page, '#btn-enviar-codigo')));
+  // ETAPA 104 (31 dez 2026): o Passo 1 tem UM botão só — o verde
+  // "📲 RECEBER CÓDIGO POR SMS", sempre visível, que começa
+  // DESABILITADO e habilita com número válido. A varredura segue
+  // existindo, mas roda DENTRO desse toque.
+  check('P1a Passo 1 aberto com o botão verde "RECEBER CÓDIGO POR SMS" visível', await visivel(page, '#btn-enviar-codigo'));
+  check('P1b o botão começa DESABILITADO (sem número válido digitado)', await page.evaluate(() => document.getElementById('btn-enviar-codigo').disabled === true));
   await page.type('#celular', CEL_PAG);
   await page.type('#codigo-entrada', codPag);
   const t0 = Date.now();
-  await page.click('#btn-conferir-antes');
+  await page.click('#btn-enviar-codigo');
   const viuScan = await page.waitForFunction(() => {
     const b = document.getElementById('scan-box');
     return b && !b.classList.contains('escondido');
@@ -320,11 +334,8 @@ const visivel = (page, sel) => page.evaluate((s) => {
   const dt = Date.now() - t0;
   check('P2b o veredito ✅ "Número bateu!" aparece', viuVeredito);
   check(`P2c a esperinha é visível de verdade (≥2,8s; foi ${dt}ms)`, dt >= 2800, `dt=${dt}`);
-  check('P3a depois do veredito, o botão do SMS está LIBERADO', await visivel(page, '#btn-enviar-codigo'));
-  check('P3b e o SMS AINDA não saiu (a ordem é: veredito → clique → SMS)', semSms(CEL_PAG));
-  await page.click('#btn-enviar-codigo');
   await page.waitForFunction(() => !document.getElementById('passo-2').classList.contains('escondido'), { timeout: 20000, polling: 200 });
-  check('P4 clicou em receber → Passo 2 abriu e o SMS saiu', enviados.has(CEL_PAG));
+  check('P3 o SMS saiu NO MESMO TOQUE e o Passo 2 abriu (sem segundo botão)', enviados.has(CEL_PAG));
   check('P5 zero erros de JS na página (fluxo bate)', errors.length === 0, errors.join(' | '));
   await page.close();
 }
@@ -333,13 +344,13 @@ const visivel = (page, sel) => page.evaluate((s) => {
   const { page, errors } = await novaPagina();
   await page.type('#celular', CEL_DIV);
   await page.type('#codigo-entrada', codDiv);
-  await page.click('#btn-conferir-antes');
+  await page.click('#btn-enviar-codigo');
   const viuAviso = await page.waitForFunction(() => {
     const v = document.getElementById('scan-veredito');
     return v && v.textContent.includes('não bate com o que está no currículo');
   }, { timeout: 15000, polling: 150 }).then(() => true).catch(() => false);
   check('P6a divergência CERTA → o ⚠️ aparece na tela', viuAviso);
-  check('P6b o botão principal do SMS segue escondido', !(await visivel(page, '#btn-enviar-codigo')));
+  check('P6b o Passo 2 NÃO abriu (o SMS segue segurado na divergência)', await page.evaluate(() => document.getElementById('passo-2').classList.contains('escondido')));
   check('P6c a saída "Receber o código mesmo assim" existe (ninguém trancado)', await visivel(page, '#btn-mesmo-assim'));
   check('P6d NENHUM SMS saiu com a divergência', semSms(CEL_DIV));
   await page.click('#btn-mesmo-assim');
@@ -353,14 +364,11 @@ const visivel = (page, sel) => page.evaluate((s) => {
   const { page, errors } = await novaPagina();
   await page.type('#celular', CEL_FOTO);
   await page.type('#codigo-entrada', codFoto);
-  await page.click('#btn-conferir-antes');
-  const liberou = await page.waitForFunction(() => {
-    const l = document.getElementById('linha-enviar-codigo');
-    return l && !l.classList.contains('escondido');
-  }, { timeout: 15000, polling: 150 }).then(() => true).catch(() => false);
+  await page.click('#btn-enviar-codigo');
+  const liberou = await page.waitForFunction(() => !document.getElementById('passo-2').classList.contains('escondido'), { timeout: 15000, polling: 150 }).then(() => true).catch(() => false);
   const txtVeredito = await page.$eval('#scan-veredito', (e) => e.textContent || '');
-  check('P8a foto (incerto) → o botão do SMS libera em silêncio', liberou && !txtVeredito.includes('não bate') && !txtVeredito.includes('bateu'), txtVeredito.slice(0, 120));
-  check('P8b NENHUM SMS saiu na conferência da foto', semSms(CEL_FOTO));
+  check('P8a foto (incerto) → o Passo 2 abre em silêncio (sem aviso de divergência nem de "bateu")', liberou && !txtVeredito.includes('não bate') && !txtVeredito.includes('bateu'), txtVeredito.slice(0, 120));
+  check('P8b o SMS saiu (no mesmo toque, depois da conferência — ETAPA 104)', enviados.has(CEL_FOTO));
   check('P8c zero erros de JS na página (fluxo incerto)', errors.length === 0, errors.join(' | '));
   await page.close();
 }
@@ -369,13 +377,13 @@ const visivel = (page, sel) => page.evaluate((s) => {
   const { page, errors } = await novaPagina();
   await page.type('#celular', CEL_BATE);
   await page.type('#codigo-entrada', '999003');
-  await page.click('#btn-conferir-antes');
+  await page.click('#btn-enviar-codigo');
   const viuErro = await page.waitForFunction(() => {
     const e = document.getElementById('erro-passo1');
     return e && e.textContent.includes('Não encontrei esse código com esse celular');
   }, { timeout: 15000, polling: 150 }).then(() => true).catch(() => false);
   check('P9a par que não casa → aviso neutro "Não encontrei…"', viuErro);
-  check('P9b o botão do SMS segue escondido', !(await visivel(page, '#btn-enviar-codigo')));
+  check('P9b o Passo 2 NÃO abriu', await page.evaluate(() => document.getElementById('passo-2').classList.contains('escondido')));
   check('P9c NENHUM SMS saiu', semSms(CEL_BATE));
   check('P9d zero erros de JS na página (fluxo não-encontrado)', errors.length === 0, errors.join(' | '));
   await page.close();
@@ -393,23 +401,18 @@ async function paginaCrua(ua) {
   await page.goto(`${base}/participante/`, { waitUntil: 'load', timeout: 60000 });
   return { page, errors };
 }
-// Fluxo completo pela tela: conferir (bate) → SMS → confirmar →
+// Fluxo completo pela tela (ETAPA 104): UM toque no botão verde
+// (varredura + SMS) → digitar o código (confirmação AUTOMÁTICA) →
 // consultar → tela do resultado.
 async function validarEConsultar(page, celular, codigo) {
   await page.type('#celular', celular);
   await page.type('#codigo-entrada', codigo);
-  await page.click('#btn-conferir-antes');
-  await page.waitForFunction(() => {
-    const l = document.getElementById('linha-enviar-codigo');
-    return l && !l.classList.contains('escondido');
-  }, { timeout: 20000, polling: 150 });
   await page.click('#btn-enviar-codigo');
   await page.waitForFunction(() => !document.getElementById('passo-2').classList.contains('escondido'), { timeout: 20000, polling: 150 });
   let codigoSms = '';
   for (let i = 0; i < 40 && !codigoSms; i++) { codigoSms = enviados.get(celular) || ''; if (!codigoSms) await esperar(250); }
   if (!codigoSms) throw new Error(`SMS não chegou no provedor falso p/ ${celular}`);
   await page.type('#codigo-confirmacao', codigoSms);
-  await page.click('#btn-confirmar');
   await page.waitForFunction(() => !document.getElementById('passo-3').classList.contains('escondido'), { timeout: 20000, polling: 150 });
   await page.click('#btn-consultar'); // #codigo já vem pré-preenchido da conferência
   await page.waitForFunction(() => !document.getElementById('tela-resultado').classList.contains('escondido'), { timeout: 20000, polling: 150 });
