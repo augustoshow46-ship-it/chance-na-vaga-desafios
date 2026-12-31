@@ -38,8 +38,8 @@ const RAIZ = path.join(aqui, '..');
 /* ---------- 0) fontes ---------- */
 const painelHtml = fs.readFileSync(path.join(RAIZ, 'painel', 'index.html'), 'utf8');
 const versaoJson = JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8'));
-check('F1: painel 94.6 na página e no versao.json',
-  painelHtml.includes("var VERSAO_PAINEL = '94.6'") && versaoJson.versao === '94.6');
+check('F1: painel 94.7 na página e no versao.json',
+  painelHtml.includes("var VERSAO_PAINEL = '94.7'") && versaoJson.versao === '94.7');
 const fontePanel = fs.readFileSync(path.join(RAIZ, 'api', 'panel.js'), 'utf8');
 const iniAcao = fontePanel.indexOf("case 'limparMinhaAtividade'");
 const blocoAcao = iniAcao >= 0 ? fontePanel.slice(iniAcao, fontePanel.indexOf("case '", iniAcao + 10)) : '';
