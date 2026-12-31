@@ -2065,3 +2065,5 @@ Reauditoria completa e atualizada da Blitz da Etapa 60, pedida pelo Augusto ("au
 **Grep final:** ZERO '551124507370'/'wa.me/551124507370' no código vivo do candidato (restou só no histórico desta ARQUITETURA e nas baterias, como constante de negação/fixture).
 
 **Backup:** `hidden_files/etapa106-troca-whats-7806/backup-pre/` + suítes em `suite-depois.txt`/`suite-pristine.txt` na mesma pasta.
+
+**Publicação (31 dez 2026):** commits no repo `augustoshow46-ship-it/chance-na-vaga-desafios` — api/participante.js `66decb98`, participante/index.html `17301570`, versao-candidato.json `a116125e`, ARQUITETURA `eb9ced5a` + 9 arquivos de teste (troca-whats e homologacao-central criados no repo nesta etapa: `63aabc45`/`020f0ef1`). **Conferido nos bytes servidos:** `versao-candidato.json` = 1.23; página `/participante/` servida byte a byte idêntica à testada (sha256 b21348fb…), com `wa.me/551124507806` e a exibição (11) 2450-7806, ZERO `wa.me/551124507370`; `/api/ping` ok (kv + panelKey).
