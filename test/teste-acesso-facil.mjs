@@ -40,8 +40,8 @@ check('servidor: janela de reconfirmação = 10 min', participante.RECONFIRM_TTL
 const pagina = readFileSync(new URL('../participante/index.html', import.meta.url), 'utf8');
 check('página: bloco novo da tela final (enviado-confirmar)', pagina.includes('id="enviado-confirmar"'));
 check('página: título do bloco "Não perca uma entrevista!"', pagina.includes('🔔 Não perca uma entrevista!'));
-check('página: botão WhatsApp com selo "em breve — Fase 2"', pagina.includes('id="btn-conf-whats"') && pagina.includes('em breve — Fase 2'));
-check('página: aviso do WhatsApp explica e oferece o SMS (não envia)', pagina.includes('id="conf-whats-aviso"') && pagina.includes('chega em breve'));
+check('página: botão WhatsApp do pós-envio (ETAPA 105: envio REAL, sem o selo "em breve")', (() => { const t = pagina.slice(pagina.indexOf('id="btn-conf-whats"'), pagina.indexOf('id="btn-conf-whats"') + 500); return t.includes('RECEBER CÓDIGO PELO WHATSAPP') && !t.includes('em breve'); })());
+check('página: aviso honesto do fallback pro SMS no pós-envio (ETAPA 105: conf-canal-aviso)', pagina.includes('id="conf-canal-aviso"'));
 check('página: botão SMS (fluxo real)', pagina.includes('id="btn-conf-sms"') && pagina.includes('RECEBER CÓDIGO POR SMS')); // ETAPA 104 (31 dez): rótulo novo do Augusto — era 'Validar meu celular'
 check('página: botão "Confirmar mais tarde"', pagina.includes('id="btn-conf-depois"') && pagina.includes('Confirmar mais tarde'));
 check('página: rodapé "Confirmar mais tarde não cancela seu currículo."', pagina.includes('Confirmar mais tarde não cancela seu currículo.'));
@@ -62,9 +62,9 @@ const painelHtml = readFileSync(new URL('../painel/index.html', import.meta.url)
 check('painel: cartão de validação no Início', painelHtml.includes('id="inicio-validacao-box"'));
 check('painel: três contadores (validados/pendentes/recebidos)', painelHtml.includes('id="val-validados"') && painelHtml.includes('id="val-pendentes"') && painelHtml.includes('id="val-recebidos"'));
 check('painel: barra de percentual', painelHtml.includes('id="val-barra"') && painelHtml.includes('desenharValidacao'));
-check('painel: VERSAO_PAINEL = 94.7', painelHtml.includes("var VERSAO_PAINEL = '94.7'"));
+check('painel: VERSAO_PAINEL = 94.8', painelHtml.includes("var VERSAO_PAINEL = '94.8'"));
 const versaoJson = JSON.parse(readFileSync(new URL('../painel/versao.json', import.meta.url), 'utf8'));
-check('painel: versao.json = 94.7', versaoJson.versao === '94.7', JSON.stringify(versaoJson));
+check('painel: versao.json = 94.8', versaoJson.versao === '94.8', JSON.stringify(versaoJson));
 
 // ---------- servidor + provedor falso ----------
 const enviados = new Map();
