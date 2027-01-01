@@ -22,9 +22,10 @@
 // (e) LIBERAÇÃO pela flag: gravando '0' na chave 'panel:acd:travado',
 //     as regras antigas voltam (pasta visível a todos, diretoria
 //     importa); voltando a '1', a trava fecha de novo.
-// Front: quadrado discreto (ACD pequeno + "em manutenção", SEM o
-// contador), aba e legenda com o nome novo, bloco de manutenção na
-// aba e a versão 90.0.
+// Front: quadrado discreto (ACD pequeno + "em manutenção" + o
+// TOTAL da base — Etapa 108, 31 dez 2026, 23:47: "Pode contar e
+// mostrar os 66 mil — só não permita consultar eles"), aba e
+// legenda com o nome novo, bloco de manutenção na aba.
 // TUDO fictício. Rode: node test/teste-trava-arquivo.mjs
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -117,7 +118,7 @@ const ehManutencao = (r) => r.status === 403 && /manutenção/i.test(String((r.d
   const html = readFileSync(new URL('../painel/index.html', import.meta.url), 'utf-8');
   const versao = JSON.parse(readFileSync(new URL('../painel/versao.json', import.meta.url), 'utf-8'));
   check('front: quadrado só com ACD pequeno + "em manutenção"', html.includes('<span class="acd-sigla">ACD</span>') && html.includes('<span class="acd-manut">🔧 em manutenção</span>'));
-  check('front: quadrado SEM o contador dos importados', !html.includes('id="cont-importados"'));
+  check('front: quadrado MOSTRA o total (só a contagem — Etapa 108)', html.includes('id="cont-importados"') && html.includes('currículos arquivados'));
   check('front: botão da aba com o nome novo e sem contador', html.includes('<button data-aba="importados">📥 Arquivo de Currículos</button>') && !html.includes('id="contador-imp"'));
   check('front: título da aba = Arquivo de Currículos', html.includes('<h2>📥 Arquivo de Currículos</h2>'));
   check('front: legenda do gráfico = Arquivo de Currículos', html.includes('id="graf-leg-imp"') && html.includes('</span> Arquivo de Currículos</button>'));
