@@ -66,7 +66,7 @@ check('página: banner "✅ CELULAR VALIDADO COM SUCESSO" (Passo 3 + tela final)
 check('página: reenvio do Passo 2 existe (btn-passo2-reenviar)', pagina.includes('id="btn-passo2-reenviar"'));
 check('página: corrigir o número no Passo 2 (btn-voltar-passo2)', pagina.includes('id="btn-voltar-passo2"') && pagina.includes('Corrigir o número'));
 check('página: reenvio pós-envio com espera de 30s', pagina.includes('Date.now() + 30 * 1000'));
-check('página: versão do candidato = 1.23', pagina.includes("var VERSAO_CANDIDATO = '1.23';"));
+check('página: versão do candidato = 1.24', pagina.includes("var VERSAO_CANDIDATO = '1.24';"));
 
 // ---------- 2) o PAINEL (fonte): funil só na aba Admin ----------
 const painelHtml = fs.readFileSync(new URL('../painel/index.html', import.meta.url), 'utf8');
