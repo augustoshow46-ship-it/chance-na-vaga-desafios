@@ -395,6 +395,15 @@ let codigoSessao = '';
   const page = await browser.newPage();
   await page.goto(`${base}/participante/`, { waitUntil: 'load', timeout: 60000 });
   await esperar(400);
+  // ETAPA 107: o campo pode vir PRÉ-PREENCHIDO com o celular do
+  // último envio neste aparelho (cenários anteriores desta
+  // bateria) — a pessoa que quer OUTRO número apaga e digita;
+  // aqui a bateria faz o mesmo antes de digitar.
+  await page.evaluate(() => {
+    const c = document.getElementById('celular');
+    c.value = '';
+    c.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   await page.type('#celular', '11966661111');
   // VARREDURA NA VOLTA (22 dez, 09:04): o Passo 1 agora pede também o
   // Código Único e confere ANTES de liberar o botão do SMS — o CV da
@@ -408,22 +417,18 @@ let codigoSessao = '';
   const codigoSms = enviados.get('11966661111');
   check('M5b código de validação saiu pelo provedor (1 SMS)', /^\d{6}$/.test(codigoSms || ''), String(codigoSms));
   await page.type('#codigo-confirmacao', codigoSms);
-  await page.waitForFunction(() => !document.getElementById('passo-3').classList.contains('escondido'), { timeout: 20000, polling: 200 });
+  // ETAPA 107: com o Código Único digitado no Passo 1, a validação
+  // conduz DIRETO à consulta (ela roda sozinha com o código que a
+  // varredura pré-preencheu) — a tela do resultado abre sem o
+  // toque em "Ver meu andamento".
+  await page.waitForFunction(() => !document.getElementById('tela-resultado').classList.contains('escondido'), { timeout: 20000, polling: 200 });
   const gravada = await page.evaluate(() => ({
     token: localStorage.getItem('part_token') || '',
     expira: Number(localStorage.getItem('part_token_expira') || 0),
   }));
   check('M5c sessão gravada NO APARELHO (localStorage) valendo ~24 horas (ordem do Augusto, 30 dez 2026 — substitui os 30 dias do Acesso Fácil)',
     gravada.token.length >= 32 && gravada.expira > Date.now() + 23 * 3600 * 1000 && gravada.expira < Date.now() + 25 * 3600 * 1000, JSON.stringify(gravada));
-  // A varredura PRÉ-PREENCHE o #codigo com o código digitado no
-  // Passo 1 (prova do dump de 22 dez: o campo já vem com o código —
-  // um page.type por cima ANEXA e o código dobra, caindo no erro
-  // neutro). Aqui o valor é posto direto, como quem confere o que já
-  // está preenchido e só toca em consultar.
-  await page.evaluate((cod) => { document.getElementById('codigo').value = cod; }, codigoSessao);
-  await page.click('#btn-consultar');
-  await page.waitForFunction(() => !document.getElementById('tela-resultado').classList.contains('escondido'), { timeout: 20000, polling: 200 });
-  check('M5d consulta completa na primeira visita', true);
+  check('M5d consulta completa na primeira visita (automática pós-validação — Etapa 107)', true);
 
   // Nova aba (sessionStorage NÃO atravessa; localStorage sim):
   // entra DIRETO no Passo 3, sem pedir código novo.
