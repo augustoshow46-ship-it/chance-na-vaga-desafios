@@ -131,7 +131,7 @@ function check(nome, cond, extra = '') {
   const html = fs.readFileSync(path.join(RAIZ, 'participante', 'index.html'), 'utf8');
   check('FONTE1 página tem o cartão novo (cartaoQuemViu + selos + CNV)', html.includes('function cartaoQuemViu') && html.includes('qv-selo-vis') && html.includes('ANP · ENTROU EM ANÁLISE') && html.includes('CNV · Chance na Vaga — equipe da central'));
   check('FONTE2 página NÃO cita empresaNome nem nomeFantasia em lugar nenhum', !html.includes('empresaNome') && !html.includes('nomeFantasia'));
-  check('FONTE3 versão do candidato = 1.23 (página + versao-candidato.json)', html.includes("var VERSAO_CANDIDATO = '1.23'") && JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.23');
+  check('FONTE3 versão do candidato = 1.24 (página + versao-candidato.json)', html.includes("var VERSAO_CANDIDATO = '1.24'") && JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.24');
   const api = fs.readFileSync(path.join(RAIZ, 'api', 'participante.js'), 'utf8');
   check('FONTE4 API do candidato não monta nomeFantasia em visualizações/recados', !/nomeFantasia: c\./.test(api) && !/nomeFantasia: r\.registradoPor/.test(api));
 }
@@ -240,8 +240,8 @@ await page.waitForFunction(() => !document.getElementById('passo-2').classList.c
 let codigoSms = '';
 for (let i = 0; i < 40 && !codigoSms; i++) { codigoSms = enviados.get(CEL_A) || ''; if (!codigoSms) await esperar(250); }
 await page.type('#codigo-confirmacao', codigoSms);
-await page.waitForFunction(() => !document.getElementById('passo-3').classList.contains('escondido'), { timeout: 20000, polling: 150 });
-await page.click('#btn-consultar');
+// ETAPA 107: com o Código Único digitado no Passo 1, a consulta
+// abre SOZINHA depois da validação (sem o clique no Passo 3).
 await page.waitForFunction(() => !document.getElementById('tela-resultado').classList.contains('escondido'), { timeout: 20000, polling: 150 });
 await page.waitForFunction(() => document.querySelectorAll('#lista-visualizacoes .qv-cartao').length === 2, { timeout: 20000, polling: 150 });
 
