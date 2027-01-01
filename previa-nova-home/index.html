@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chance na Vaga — Sua próxima oportunidade começa aqui!</title>
+<meta name="description" content="Envie seu currículo grátis, acompanhe suas candidaturas e encontre vagas e oportunidades." />
+<style>
+  :root{
+    --fundo:#F5F7FA; --texto:#142F4C; --verde:#087B43; --azul:#153F82; --laranja:#C56B08;
+    --cartao:#ffffff; --borda:#d7dee8; --suave:#5A6B7D;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--fundo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+  .wrap{max-width:560px;margin:0 auto;padding:18px 14px 28px}
+  .previa-faixa{background:#fff4d6;border:1px solid #e3c86e;color:#6b5410;border-radius:12px;padding:8px 12px;font-size:13.5px;text-align:center;margin:0 0 14px}
+  header{text-align:center;padding:10px 4px 4px}
+  .marca{font-size:15px;font-weight:800;letter-spacing:.14em;color:var(--azul)}
+  h1{font-size:27px;line-height:1.25;margin:6px 0 4px}
+  .sub{color:var(--suave);font-size:16px;margin:0}
+  .botoes{display:flex;flex-direction:column;gap:14px;margin-top:22px}
+  a.botao{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;border-radius:18px;padding:20px 18px;box-shadow:0 4px 14px rgba(20,47,76,.16)}
+  a.botao .icone{font-size:34px;line-height:1;flex:0 0 auto}
+  a.botao .tt{display:block;font-size:21px;font-weight:800;line-height:1.2}
+  a.botao .dd{display:block;font-size:15px;opacity:.92;margin-top:2px}
+  a.botao.verde{background:var(--verde)}
+  a.botao.azul{background:var(--azul)}
+  a.botao.laranja{background:var(--laranja)}
+  a.botao:active{transform:scale(.99)}
+  .ajuda{display:block;text-align:center;margin:20px auto 0;background:#fff;color:var(--suave);border:1px solid var(--borda);border-radius:999px;padding:10px 18px;font-size:15px;text-decoration:none;max-width:280px}
+  footer{text-align:center;color:var(--suave);font-size:14.5px;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="previa-faixa">🧪 <strong>PRÉVIA</strong> — nova experiência em testes, para aprovação. A página oficial continua a mesma.</p>
+  <header>
+    <div class="marca">CHANCE NA VAGA</div>
+    <h1>Sua próxima oportunidade começa aqui!</h1>
+    <p class="sub">Três caminhos, sem complicação:</p>
+  </header>
+
+  <nav class="botoes">
+    <a class="botao verde" id="btn-enviar" href="area.html?ir=enviar">
+      <span class="icone" aria-hidden="true">📄</span>
+      <span><span class="tt">ENVIAR MEU CURRÍCULO</span><span class="dd">100% gratuito</span></span>
+    </a>
+    <a class="botao azul" id="btn-candidaturas" href="area.html?ir=acompanhar">
+      <span class="icone" aria-hidden="true">📋</span>
+      <span><span class="tt">MINHAS CANDIDATURAS</span><span class="dd">Acompanhe o andamento e os convites para entrevistas</span></span>
+    </a>
+    <a class="botao laranja" id="btn-vagas" href="vagas.html">
+      <span class="icone" aria-hidden="true">💼</span>
+      <span><span class="tt">VAGAS E OPORTUNIDADES</span><span class="dd">Encontre vagas disponíveis</span></span>
+    </a>
+  </nav>
+
+  <a class="ajuda" href="ajuda.html">🎧 Preciso de ajuda</a>
+
+  <footer>🔒 Candidatura gratuita</footer>
+</div>
+<script>
+  // Repasse de origem/vaga (mesmo padrão da home atual): quem chega
+  // de um anúncio (?vaga=<id>) cai no envio já amarrado à vaga, e a
+  // origem (?origem=) segue junto pro registro do envio.
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var vaga = q.get('vaga') || '';
+    var origem = q.get('origem') || '';
+    var enviar = document.getElementById('btn-enviar');
+    if (enviar && (vaga || origem)) {
+      var extra = '';
+      if (vaga) extra += '&vaga=' + encodeURIComponent(vaga);
+      if (origem) extra += '&origem=' + encodeURIComponent(origem);
+      enviar.href = 'area.html?ir=enviar' + extra;
+    }
+    var cand = document.getElementById('btn-candidaturas');
+    if (cand && vaga) cand.href = 'area.html?ir=acompanhar&vaga=' + encodeURIComponent(vaga);
+  })();
+</script>
+</body>
+</html>
