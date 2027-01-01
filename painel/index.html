@@ -322,9 +322,18 @@
   /* ACD — QUADRADO DISCRETO (30 dez 2026, ordem do Augusto): o 5º
      quadrado perde o destaque laranja, a sombra e o contador: só a
      sigla ACD pequena e CENTRALIZADA, com "em manutenção" pequeno
-     junto. Quadrado neutro, de fundo cinza claro. */
+     junto. Quadrado neutro, de fundo cinza claro.
+     ETAPA 108 (31 dez 2026, 23:47 — ordem nova dele): "Pode contar
+     e mostrar os 66 mil — só não permita consultar eles. Somente
+     eu." O quadrado volta a mostrar o TOTAL da base (só a CONTAGEM,
+     formatada: 60.366), com o rótulo "currículos arquivados" e o
+     selo "em manutenção". A CONSULTA segue travada no servidor
+     para toda a equipe — o número é só um número: não abre lista,
+     não mostra nome, não baixa nada. */
   #inicio-contadores .inicio-contador.importados{ background:#F4F6F8; border-color:#D9E1E8; box-shadow:none; padding:9px 10px 8px; text-align:center; }
   #inicio-contadores .inicio-contador.importados .acd-sigla{ display:block; font-size:17px; font-weight:800; letter-spacing:2px; line-height:1.15; color:#64798A; }
+  #inicio-contadores .inicio-contador.importados .acd-total{ display:block; font-size:12.5px; font-weight:700; color:#42586A; margin-top:3px; white-space:nowrap; }
+  #inicio-contadores .inicio-contador.importados .acd-total #cont-importados{ font-weight:800; color:#102D50; }
   #inicio-contadores .inicio-contador.importados .acd-manut{ display:block; font-size:11px; font-weight:600; color:#8CA0B0; margin-top:3px; }
 </style>
 <style id="consulta-colchetes-css">
@@ -1254,10 +1263,14 @@
         <button class="inicio-contador pendencias" id="btn-cont-pendencias" type="button"><span class="cont-icone" aria-hidden="true">🕐</span><span class="num" id="cont-pendencias">–</span><span class="rot">Pendências</span></button>
         <!-- ACD (30 dez 2026): o 5º quadrado virou a entrada DISCRETA
              do Arquivo de Currículos — só a sigla ACD pequena e
-             centralizada + "em manutenção", SEM contador (ordem do
-             Augusto: nada dos 60 mil na cara da equipe). O toque abre
-             a aba, que nasce TRAVADA no servidor. -->
-        <button class="inicio-contador importados" id="btn-cont-importados" type="button" aria-label="ACD — Arquivo de Currículos, em manutenção"><span class="acd-sigla">ACD</span><span class="acd-manut">🔧 em manutenção</span></button>
+             centralizada + "em manutenção". O toque abre a aba, que
+             nasce TRAVADA no servidor.
+             ETAPA 108 (31 dez 2026, 23:47): ordem nova dele — o
+             quadrado MOSTRA O TOTAL da base (só a contagem, campo
+             importados do resumoInicio), com "currículos arquivados"
+             e o selo "em manutenção". Consultar segue proibido pra
+             equipe inteira: a trava é do servidor, não desta tela. -->
+        <button class="inicio-contador importados" id="btn-cont-importados" type="button" aria-label="ACD — Arquivo de Currículos, em manutenção"><span class="acd-sigla">ACD</span><span class="acd-total"><span id="cont-importados">–</span> currículos arquivados</span><span class="acd-manut">🔧 em manutenção</span></button>
       </div>
       <!-- ETAPA 77 — GRÁFICO DE LINHAS: a série da semana (campo
            serieSemana da ação resumoInicio), logo abaixo dos
@@ -6310,7 +6323,10 @@ $('an-conf-outra').addEventListener('click', () => {
         // ETAPA 82: 5º quadrado — total de importados (campo novo do
         // resumoInicio; servidor antigo sem o campo = traço, sem
         // número inventado, como nos demais indicadores).
-        animarContador(el('cont-importados'), c.importados);
+        // ETAPA 108: o quadrado ACD voltou a EXIBIR esse total (só a
+        // contagem) — o preenchimento é direto e formatado, sem a
+        // animação dos demais (o quadrado é discreto por desenho).
+        mostrarTotalArquivo(el('cont-importados'), c.importados);
         desenharValidacao(r && r.validacao);
         desenharGrafico(r && r.serieSemana);
         fila = Array.isArray(r.fila) ? r.fila.slice() : [];
@@ -6595,6 +6611,16 @@ $('an-conf-outra').addEventListener('click', () => {
        os dados são os mesmos de sempre, das mesmas ações.
        ============================================================ */
     var reduzMovimento = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    // ETAPA 108 — total do Arquivo de Currículos no quadrado ACD:
+    // só a CONTAGEM, formatada no padrão brasileiro (60.366), sem
+    // animação. A consulta à coleção segue travada no servidor —
+    // este número não abre lista nem mostra registro nenhum.
+    function mostrarTotalArquivo(elm, valor) {
+      if (!elm) return;
+      if (valor == null) { elm.textContent = '–'; return; }
+      elm.textContent = (Number(valor) || 0).toLocaleString('pt-BR');
+    }
+
     function animarContador(elm, valor) {
       if (!elm) return;
       if (valor == null) { elm.textContent = '–'; return; }
@@ -7592,7 +7618,7 @@ $('an-conf-outra').addEventListener('click', () => {
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_PAINEL = '94.8';
+  var VERSAO_PAINEL = '94.9';
   window.VERSAO_PAINEL = VERSAO_PAINEL;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'painel-autoupdate-tentativa';
