@@ -1388,6 +1388,40 @@ module.exports = async (req, res) => {
       return send(200, { ok: true });
     }
 
+    // ETAPA 109 (PRÉVIA da reestruturação, 01 jan 2027): lista
+    // pública das vagas anunciadas na plataforma, para a porta
+    // "Vagas Chance na Vaga" da tela Vagas e Oportunidades. Ação
+    // NOVA e aditiva — nenhum comportamento existente muda. Sai SÓ
+    // o que a tela pode mostrar: texto da vaga e prazo. NUNCA o
+    // nome da empresa (Etapa 98), NUNCA o WhatsApp do link e NUNCA
+    // a modalidade A/B/C (é o canal interno de entrega, não a
+    // modalidade de trabalho). Regra nova da especificação: vaga
+    // com o período encerrado (periodoAte anterior a hoje, em
+    // America/Sao_Paulo) NÃO entra na lista de ativas; link
+    // desativado no painel (ativo === false) também fica fora.
+    if (action === 'listarVagasPlataforma') {
+      if (await limitePorIp(req, 'listar-vagas-plataforma', 60, 3600)) {
+        return send(429, { error: 'Muitas consultas em pouco tempo.' });
+      }
+      const ids = (await kvCmd(['SMEMBERS', 'panel:vagalink:index'])) || [];
+      const hoje = diaSP(new Date());
+      const vagas = [];
+      for (const idBruto of ids) {
+        const link = await lerVagaLink(String(idBruto || ''));
+        if (!link) continue;
+        if (link.ativo === false) continue;
+        const ate = String(link.periodoAte || '').slice(0, 10);
+        if (ate && ate < hoje) continue; // prazo encerrado: fora das ativas
+        vagas.push({
+          id: link.id,
+          vagaTexto: link.vagaTexto || '',
+          periodoAte: ate,
+        });
+      }
+      vagas.sort((a, b) => String(a.vagaTexto).localeCompare(String(b.vagaTexto), 'pt-BR'));
+      return send(200, { ok: true, vagas });
+    }
+
     // --- passo 1 da confirmação: gerar e ENVIAR o código ao celular
     if (action === 'solicitarConfirmacao') {
       // ACESSO FÁCIL (28 dez 2026): na RECONFIRMAÇÃO de ação
