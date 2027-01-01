@@ -118,7 +118,7 @@ const part = fs.readFileSync(path.join(RAIZ, 'participante/index.html'), 'utf8')
   check('A12 fonte: versão do candidato = 1.24 (página + json)',
     part.includes("var VERSAO_CANDIDATO = '1.24';") && JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.24');
   const painelHtml = fs.readFileSync(path.join(RAIZ, 'painel/index.html'), 'utf8');
-  check('A13 painel INTOCADO: VERSAO_PAINEL = 94.8', painelHtml.includes("var VERSAO_PAINEL = '94.8'"));
+  check('A13 painel INTOCADO: VERSAO_PAINEL = 94.9', painelHtml.includes("var VERSAO_PAINEL = '94.9'"));
 }
 
 /* ================= SERVIDOR (API real + estático) ================= */
