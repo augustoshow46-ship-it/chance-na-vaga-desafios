@@ -403,7 +403,10 @@ async function paginaCrua(ua) {
 }
 // Fluxo completo pela tela (ETAPA 104): UM toque no botão verde
 // (varredura + SMS) → digitar o código (confirmação AUTOMÁTICA) →
-// consultar → tela do resultado.
+// tela do resultado. ETAPA 107: com o Código Único digitado no
+// Passo 1, a consulta abre SOZINHA depois da validação — o clique
+// em "Ver meu andamento" saiu deste caminho (ele segue vivo no
+// Passo 3 manual, quando o código não foi digitado).
 async function validarEConsultar(page, celular, codigo) {
   await page.type('#celular', celular);
   await page.type('#codigo-entrada', codigo);
@@ -413,8 +416,6 @@ async function validarEConsultar(page, celular, codigo) {
   for (let i = 0; i < 40 && !codigoSms; i++) { codigoSms = enviados.get(celular) || ''; if (!codigoSms) await esperar(250); }
   if (!codigoSms) throw new Error(`SMS não chegou no provedor falso p/ ${celular}`);
   await page.type('#codigo-confirmacao', codigoSms);
-  await page.waitForFunction(() => !document.getElementById('passo-3').classList.contains('escondido'), { timeout: 20000, polling: 150 });
-  await page.click('#btn-consultar'); // #codigo já vem pré-preenchido da conferência
   await page.waitForFunction(() => !document.getElementById('tela-resultado').classList.contains('escondido'), { timeout: 20000, polling: 150 });
 }
 
