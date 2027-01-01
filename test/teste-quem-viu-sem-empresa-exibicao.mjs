@@ -257,8 +257,8 @@ await browser.close();
   let codigoSms = '';
   for (let i = 0; i < 40 && !codigoSms; i++) { codigoSms = enviados.get(CEL) || ''; if (!codigoSms) await esperar(250); }
   await page2.type('#codigo-confirmacao', codigoSms);
-  await page2.waitForFunction(() => !document.getElementById('passo-3').classList.contains('escondido'), { timeout: 20000, polling: 150 });
-  await page2.click('#btn-consultar');
+  // ETAPA 107: com o Código Único digitado no Passo 1, a consulta
+  // abre SOZINHA depois da validação (sem o clique no Passo 3).
   await page2.waitForFunction(() => !document.getElementById('tela-resultado').classList.contains('escondido'), { timeout: 20000, polling: 150 });
   // >= 2: além das 2 vistas por API, a abertura do cartão pela
   // PÁGINA do painel (seção anterior) registrou mais uma do Danilo.
