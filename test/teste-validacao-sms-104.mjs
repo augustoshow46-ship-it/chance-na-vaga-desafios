@@ -72,7 +72,7 @@ check('página: versão do candidato = 1.24', pagina.includes("var VERSAO_CANDID
 const painelHtml = fs.readFileSync(new URL('../painel/index.html', import.meta.url), 'utf8');
 check('painel: cartão do funil na aba Admin (admin-funil-box)', painelHtml.includes('id="admin-funil-box"') && painelHtml.includes('Funil da validação de celular'));
 check('painel: carregarFunilValidacao ligada no carregarAdmin', painelHtml.includes('carregarFunilValidacao'));
-check('painel: VERSAO_PAINEL = 94.8', painelHtml.includes("var VERSAO_PAINEL = '94.8'"));
+check('painel: VERSAO_PAINEL = 94.9', painelHtml.includes("var VERSAO_PAINEL = '94.9'"));
 
 // ---------- servidor + provedor falso (formato Infobip) ----------
 const enviados = new Map(); // celular -> {codigo, messageId}
