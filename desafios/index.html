@@ -111,13 +111,13 @@
         min-height: 76px;
         border: none;
         border-radius: 14px;
-        background: var(--verde);
+        background: #087D49;
         color: #FFFFFF;
         padding: 0.85rem 1rem;
-        box-shadow: 0 4px 14px rgba(22, 131, 71, 0.35);
+        box-shadow: 0 4px 14px rgba(8, 125, 73, 0.35);
         animation: pulsar 1.6s ease-in-out 5;
       }
-      .btn-envio:active { background: var(--verde-escuro); }
+      .btn-envio:active { background: #065C36; }
       .btn-envio .linha1 {
         display: block;
         font-size: 1.18rem;
@@ -132,20 +132,71 @@
         font-weight: 600;
       }
       @keyframes pulsar {
-        0%, 100% { transform: scale(1); box-shadow: 0 4px 14px rgba(22, 131, 71, 0.35); }
-        50% { transform: scale(1.025); box-shadow: 0 6px 22px rgba(22, 131, 71, 0.55); }
+        0%, 100% { transform: scale(1); box-shadow: 0 4px 14px rgba(8, 125, 73, 0.35); }
+        50% { transform: scale(1.025); box-shadow: 0 6px 22px rgba(8, 125, 73, 0.55); }
       }
-      .linha-independe {
+      /* ETAPA 107 (31 dez 2026): o segundo botão principal nasce
+         COLADO no de envio, no mesmo bloco visual — azul-escuro
+         #12376B da especificação, com o selo do acesso. */
+      .btn-acompanhar {
+        display: block;
+        width: 100%;
+        min-height: 76px;
+        margin-top: 0.6rem;
+        border: none;
+        border-radius: 14px;
+        background: #12376B;
+        color: #FFFFFF;
+        padding: 0.85rem 1rem;
+        box-shadow: 0 4px 14px rgba(18, 55, 107, 0.35);
+        text-decoration: none;
+        text-align: center;
+      }
+      .btn-acompanhar:active { background: #0C274D; }
+      .btn-acompanhar .linha1 {
+        display: block;
+        font-size: 1.18rem;
+        font-weight: 900;
+        line-height: 1.25;
+        letter-spacing: 0.01em;
+      }
+      .btn-acompanhar .linha2 {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+      /* A explicação do envio independente virou COLCHETE
+         recolhível (padrão da Etapa 94): a jornada fica limpa e a
+         orientação continua a um toque de distância. */
+      .colchete-btn {
+        width: 100%;
+        margin-top: 0.6rem;
+        text-align: left;
+        background: var(--cartao);
+        color: var(--texto);
+        border: 2px dashed #c9cede;
+        border-radius: 12px;
+        font-weight: 800;
+        font-size: 1rem;
+        padding: 0.7rem 0.8rem;
+        cursor: pointer;
+      }
+      .colchete-btn::after { content: "▾"; display: inline-block; margin-left: 8px; font-weight: 900; }
+      .colchete-btn[aria-expanded="true"]::after { content: "▴"; }
+      .bloco-independe {
         margin: 0.6rem 0 0;
         font-size: 0.95rem;
         color: var(--texto);
         background: var(--verde-fundo);
         border-radius: 10px;
         padding: 0.55rem 0.7rem;
+        text-align: left;
       }
-      .linha-independe strong { color: var(--verde); }
+      .bloco-independe p { margin: 0; }
+      .bloco-independe strong { color: var(--verde); }
       @media (prefers-color-scheme: dark) {
-        .linha-independe strong { color: #7ED491; }
+        .bloco-independe strong { color: #7ED491; }
       }
 
       /* ---------- 3. Painel de 8 cartões ---------- */
@@ -369,7 +420,14 @@
           <span class="linha1">🟩 ENVIE SEU CURRÍCULO — 100% GRATUITO</span>
           <span class="linha2">👆 Clique aqui para enviar</span>
         </a>
-        <p class="linha-independe">O envio <strong>não depende</strong> dos desafios nem de serviços pagos: você envia o currículo direto, sem pagar nada.</p>
+        <a class="btn-acompanhar" href="/participante/?ir=acompanhar" data-dest>
+          <span class="linha1">🔵 ACOMPANHAR MINHAS CANDIDATURAS</span>
+          <span class="linha2">Acesso pelo WhatsApp ou SMS</span>
+        </a>
+        <button class="colchete-btn" type="button" id="abre-independe" aria-expanded="false">[ O envio depende de alguma coisa? ]</button>
+        <div class="bloco-independe" id="bloco-independe" hidden>
+          <p>O envio <strong>não depende</strong> dos desafios nem de serviços pagos: você envia o currículo direto, sem pagar nada.</p>
+        </div>
       </section>
 
       <!-- 3. Painel de 8 cartões (acordeão) -->
@@ -550,6 +608,17 @@
           });
         });
 
+        // ETAPA 107: colchete da explicação do envio (abre/fecha)
+        var btnIndepende = document.getElementById("abre-independe");
+        var blocoIndepende = document.getElementById("bloco-independe");
+        if (btnIndepende && blocoIndepende) {
+          btnIndepende.addEventListener("click", function () {
+            var aberto = btnIndepende.getAttribute("aria-expanded") === "true";
+            btnIndepende.setAttribute("aria-expanded", String(!aberto));
+            blocoIndepende.hidden = aberto;
+          });
+        }
+
         // Faixa de alerta
         var btnAlerta = document.getElementById("btn-alerta");
         var painelAlerta = document.getElementById("painel-alerta");
@@ -599,7 +668,7 @@
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.22';
+  var VERSAO_CANDIDATO = '1.24';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
