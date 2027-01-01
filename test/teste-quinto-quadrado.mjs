@@ -41,7 +41,7 @@ check('S2: camada de CSS da etapa presente, com a grade 3+2 e as cores fortes da
   ['#0057C8', '#BF7D00', '#00913F', '#D92D20', '#E85D04'].every((c) => html.includes(c)) &&
   html.includes('grid-template-columns:repeat(5, minmax(0,1fr))'));
 check('S3: Início preenche o 5º número do resumoInicio e o toque abre a aba Importados',
-  html.includes("animarContador(el('cont-importados'), c.importados);") &&
+  html.includes("mostrarTotalArquivo(el('cont-importados'), c.importados);") &&
   html.includes("el('btn-cont-importados').addEventListener('click', function () { irParaAba('importados'); });"));
 check('S4: API — resumoInicio devolve contadores.importados pela cardinalidade do índice cvimp (aditivo)',
   apiJs.includes("const importadosIni = Number(await kvCmd(['SCARD', 'panel:cvimp:index'])) || 0;") &&
@@ -107,7 +107,7 @@ try {
   check('N2: grade 3+2 — 3 na primeira fileira (mesmo y) e 2 na segunda',
     info.r[0].y === info.r[1].y && info.r[1].y === info.r[2].y && info.r[3].y > info.r[0].y && info.r[3].y === info.r[4].y, JSON.stringify(info.r));
   check('N3: todos os quadrados tocáveis (≥44px de altura)', info.r.every((c) => c.h >= 44), JSON.stringify(info.r.map((c) => c.h)));
-  check('N4: número do Importados vem do resumoInicio (4378)', info.imp === '4378', `imp=${info.imp}`);
+  check('N4: número do Importados vem do resumoInicio (4378, formatado 4.378 desde a Etapa 108)', info.imp === '4.378', `imp=${info.imp}`);
   check('N5: cores fortes da prévia aplicadas aos números',
     info.cores.join('|') === 'rgb(0, 87, 200)|rgb(191, 125, 0)|rgb(0, 145, 63)|rgb(217, 45, 32)|rgb(232, 93, 4)', info.cores.join('|'));
   await page.screenshot({ path: path.join(CAP_DIR, 'teste-inicio-5-quadrados-390.png') });
