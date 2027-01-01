@@ -62,9 +62,10 @@
   @keyframes pulsoCv{ 0%,100%{ box-shadow:0 0 0 0 rgba(242,183,5,0);} 50%{ box-shadow:0 0 0 6px rgba(242,183,5,.5);} }
   .destaque-cv{ animation:pulsoCv 1.1s ease-in-out 2; }
   @media (prefers-reduced-motion: reduce){ .destaque-cv{ animation:none; outline:3px solid var(--dourado); outline-offset:3px; } }
-  .passos-setas{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;font-weight:900;color:var(--azul);margin:12px 0 0}
-  .passos-setas .n{width:34px;height:34px;border-radius:50%;background:var(--azul);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px}
-  .btn-comecar{margin-top:14px;background:var(--verde);font-size:19px;padding:16px 20px;animation:comecarPulso 1.6s ease-in-out infinite}
+  /* ETAPA 107 (31 dez 2026): as regras de .passos-setas e
+     .btn-comecar SAÍRAM junto com os elementos — o Passo 1 abre
+     a tela de consulta e não precisa mais de botão de rolagem
+     nem da fileira 1→2→3. */
   /* ETAPA 104 (31 dez 2026): o botão de pedir o código por SMS é
      GRANDE e VERDE, largura cheia — é o botão principal do Passo 1.
      Desabilitado (número ainda inválido) ele fica apagado, sem
@@ -72,8 +73,6 @@
   #btn-enviar-codigo{display:block;width:100%;font-size:21px;font-weight:800;padding:18px 16px;min-height:60px;border-radius:14px}
   #btn-enviar-codigo:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
   .frase-validacao{margin:8px 0 0;text-align:center;font-size:15px;color:#40506b}
-  @keyframes comecarPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(29,158,87,0);} 50%{ box-shadow:0 0 0 7px rgba(29,158,87,.35);} }
-  .seta-pisca{text-align:center;font-size:26px;color:var(--verde);line-height:1.1;animation:setaDesce 1.2s ease-in-out infinite}
   @keyframes setaDesce{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(6px);} }
   .seta-baixo{text-align:center;font-size:26px;color:var(--azul2);line-height:1.1;margin-bottom:2px}
   .passo-next{animation:proximoPulso 1.6s ease-in-out infinite;border-radius:12px}
@@ -91,7 +90,7 @@
   button.colchete-btn.vermelho{background:#fdecec;color:#a31d12;border:3px solid #c4281c;animation:piscaDivergencia 1s ease-in-out infinite}
   .colchete-corpo.vermelho{border-color:#c4281c;background:#fff7f7}
   @media (prefers-reduced-motion: reduce){button.colchete-btn.vermelho{animation:none;outline:3px solid #c4281c;outline-offset:2px}}
-  @media (prefers-reduced-motion: reduce){ .btn-comecar,.seta-pisca,.passo-next{ animation:none; } .passo-next{ outline:3px solid var(--azul2); outline-offset:3px; } }
+  @media (prefers-reduced-motion: reduce){ .passo-next{ animation:none; } .passo-next{ outline:3px solid var(--azul2); outline-offset:3px; } }
   @media (max-width:560px){ header h1{font-size:22px} }
   /* ===== VARREDURA VISÍVEL NA VOLTA (22 dez 2026): a esperinha com o
      bonequinho pensando + os vereditos da conferência antes do código ===== */
@@ -178,14 +177,13 @@
   .cartao{ border-radius:18px; box-shadow:0 4px 14px rgba(18,61,128,.08); }
   input{ border-radius:12px; }
   button{ border-radius:14px; }
-  button.verde, button.dourado, .btn-comecar, .btn-notif, .cv-botao, a.botao-desafio{ box-shadow:0 4px 12px rgba(18,61,128,.14); }
+  button.verde, button.dourado, .btn-notif, .cv-botao, a.botao-desafio{ box-shadow:0 4px 12px rgba(18,61,128,.14); }
   .cv-botao{ color:#3A2703; }
   .cv-opcao{ border-radius:14px; }
   .cv-opcao.sel{ border-color:#087E53; background:#E5F5EE; }
   .cv-opcao .cv-escolhido{ background:#087E53; }
   .alerta-divergencia{ border-color:#C62828; }
   @keyframes piscaDivergencia{ 0%,100%{ box-shadow:0 0 0 0 rgba(198,40,40,0);} 50%{ box-shadow:0 0 0 8px rgba(198,40,40,.45);} }
-  @keyframes comecarPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(8,126,83,0);} 50%{ box-shadow:0 0 0 7px rgba(8,126,83,.35);} }
   @keyframes proximoPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(18,61,128,0);} 50%{ box-shadow:0 0 0 7px rgba(18,61,128,.30);} }
   @keyframes micPulso{ 0%,100%{ box-shadow:0 0 0 0 rgba(198,40,40,0);} 50%{ box-shadow:0 0 0 6px rgba(198,40,40,.35);} }
   .status{ background:#EDF3F9; border-color:#C8D6E8; }
@@ -269,6 +267,22 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 #env-link-acompanhar{ display:block; text-align:center; margin:12px 0 6px; font-size:15px; color:#153B75; font-weight:700; }
 .express-convite{ font-size:15.5px; color:#153B75; background:#eef4ff; border:1px solid #c9d9f6; border-radius:10px; padding:9px 12px; margin:12px 0 0; line-height:1.5 }
 @media (min-width:361px){ body.modo-envio-limpo .express-chips .cv-opcao{ flex-basis:140px; } }
+</style>
+<style id="jornada-107-css">
+/* ETAPA 107 (31 dez 2026) — AJUSTE FINAL DA JORNADA DO CANDIDATO:
+   - botão WhatsApp da validação no verde oficial #168549 (Passo 1
+     do Acompanhar e convite pós-envio);
+   - botão ACOMPANHAR da tela de recebido com pulso SUAVE e
+     TEMPORÁRIO (5 voltas e para — chama a atenção sem piscar
+     para sempre), no azul-escuro #12376B do próprio botão. */
+#btn-enviar-codigo{background:#168549}
+#btn-conf-whats{background:#168549!important}
+#btn-acompanhar-enviado{animation:acompanharPulso107 1.2s ease-in-out 5}
+@keyframes acompanharPulso107{
+  0%,100%{transform:scale(1);box-shadow:0 4px 14px rgba(18,55,107,.35)}
+  50%{transform:scale(1.03);box-shadow:0 6px 22px rgba(18,55,107,.55)}
+}
+@media (prefers-reduced-motion: reduce){ #btn-acompanhar-enviado{animation:none} }
 </style>
 </head>
 <body>
@@ -430,8 +444,8 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
        das modalidades B/C continuam todos aqui. -->
   <section id="tela-enviado" class="escondido">
     <div class="cartao" style="text-align:center">
-      <h2 id="enviado-titulo">✅ Currículo recebido!</h2>
-      <p class="muted" id="enviado-texto">Pronto! Seu currículo foi enviado. Guarde seu código de acompanhamento.</p>
+      <h2 id="enviado-titulo">✅ PARABÉNS! SEU CURRÍCULO FOI RECEBIDO.</h2>
+      <p class="muted" id="enviado-texto">Agora você pode acompanhar suas candidaturas, consultar visualizações e verificar convites para entrevistas.</p>
       <p style="margin:10px 0 2px;font-weight:700;color:#153B75">CÓDIGO DO PARTICIPANTE</p>
       <div id="enviado-codigo" style="font-size:clamp(46px,15vw,78px);font-weight:900;color:#153B75;letter-spacing:3px;line-height:1.1;background:#eef4ff;border:3px solid #153B75;border-radius:16px;padding:12px 6px;margin:6px 0 4px">—</div>
       <p style="margin-top:10px;text-align:left">
@@ -443,7 +457,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       <div id="enviado-detalhes"></div>
       <div id="enviado-excesso-box" style="text-align:left"></div>
       <div id="enviado-vinculo"></div>
-      <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:#153B75">📋 Acompanhar candidatura</a></p>
+      <p style="margin-top:14px"><a class="botao-desafio" id="btn-acompanhar-enviado" href="/participante/" style="background:#12376B">🔵 ACOMPANHAR MINHA CANDIDATURA</a></p>
       <div id="enviado-whats-wrap" class="escondido" style="margin-top:14px;text-align:left">
         <a id="btn-whats-enviado" class="botao-desafio" style="background:#1d9e57;display:block;text-align:center" href="#" target="_blank" rel="noopener">🟢 Avisar pelo WhatsApp — a mensagem já vai preenchida</a>
         <p class="muted pequeno" style="margin:6px 0 0">É só tocar e enviar: a mensagem já leva o seu <strong>primeiro nome</strong>, o seu <strong>Código Único</strong> e a <strong>vaga</strong>. Nada de anexar o currículo de novo.</p>
@@ -566,54 +580,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       <p class="muted" style="margin:0">É uma tela só: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> preencha nome, WhatsApp e área → <strong>3)</strong> escolha o destino e toque em <strong>ENVIAR MEU CURRÍCULO</strong> — <strong>sem código por SMS agora</strong>. Seu <strong>Código Único do Participante</strong> nasce na hora, no fim do envio.</p>
     </div>
     <h2 id="titulo-consulta">Já participou? 👉 Acompanhe sua candidatura</h2>
-    <p style="font-size:16px;line-height:1.55;margin:0 0 10px">É rapidinho, em <strong>3 passos</strong>: <strong>1)</strong> confirme seu celular com o código que chega no seu WhatsApp (ou por SMS) → <strong>2)</strong> digite seu <strong>Código Único</strong> → <strong>3)</strong> veja sua candidatura. Seus dados só aparecem <strong>para você</strong>.</p>
-    <div class="dois-codigos" id="dois-codigos">
-      <strong>🔑 São dois códigos:</strong><br />
-      <strong>1) Código de Validação de Acesso:</strong> chega no seu WhatsApp (ou por SMS) a cada visita e prova que o celular é seu — vale <strong>10 minutos</strong>.<br />
-      <strong>2) Seu Código Único do Participante:</strong> é <strong>sempre o mesmo</strong> — com ele você consulta o seu currículo, vê quem viu o seu perfil, acompanha sua candidatura, recebe <strong>convites para entrevista</strong> e fica sabendo dos <strong>contatos de empresas</strong>. Guarde bem!
-    </div>
-    <div class="colchete">
-      <button type="button" class="colchete-btn" id="abre-dois-codigos" aria-expanded="false">[ Entenda os dois códigos ]</button>
-      <div class="colchete-corpo escondido" id="bloco-dois-codigos">
-        <p style="margin:0 0 8px"><strong>📩 Código de Validação de Acesso:</strong> ele chega no seu <strong>WhatsApp</strong> (ou por <strong>SMS</strong>, se você escolher) e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong> para digitar. Depois de validar, <strong>neste aparelho a sua entrada vale por 24 horas</strong> — você volta e entra direto, sem código novo, enquanto não tocar em Sair. Passaram as 24 horas, trocou de aparelho ou saiu? Aí chega um código novo — é assim que os seus dados ficam protegidos: sem essa validação, ninguém acessa as suas informações, nem com o seu código.</p>
-        <p style="margin:0 0 8px"><strong>🔑 Código Único do Participante — é o seu, para sempre:</strong> ele nasce no fim do envio e <strong>não muda nunca</strong>. É com ele que você consulta o seu currículo, vê quem viu o seu perfil, acompanha o seu andamento, recebe convites para entrevista e fica sabendo dos contatos de empresas que viram o seu perfil e querem falar com você. Guarde bem: é a sua chave aqui dentro.</p>
-        <p style="margin:0">Resumindo: a <strong>validação de acesso</strong> prova que o celular é seu; o <strong>Código Único do Participante</strong> é a sua identidade no processo.</p>
-      </div>
-    </div>
-    <div class="colchete">
-      <button type="button" class="colchete-btn" id="abre-como-funciona" aria-expanded="false">[ Como funciona a sua entrada ]</button>
-      <div class="colchete-corpo escondido" id="bloco-como-funciona">
-        <p style="margin:0 0 8px"><strong>Passo a passo, bem simples:</strong></p>
-        <p style="margin:0 0 8px"><strong>1)</strong> Você digita o seu <strong>celular</strong> e recebe o <strong>Código de Validação de Acesso</strong> pelo WhatsApp (ou por SMS).</p>
-        <p style="margin:0 0 8px"><strong>2)</strong> Digitou o código? Pronto: <strong>neste aparelho, a sua entrada vale por 24 horas</strong>.</p>
-        <p style="margin:0 0 8px"><strong>3)</strong> Nessas 24 horas, você pode <strong>sair e voltar pra mesma tela quantas vezes quiser, sem código novo</strong> — é só abrir a página de novo. A entrada só fecha quando você toca em <strong>Sair</strong> — ou quando passam as 24 horas.</p>
-        <p style="margin:0 0 8px"><strong>4)</strong> Isso vale quando você entra pelo <strong>link direto no navegador do celular</strong> (Safari ou Chrome) ou <strong>no computador</strong>.</p>
-        <p style="margin:0">⚠️ <strong>Pelos navegadores de dentro dos aplicativos</strong> (Instagram, Facebook, WhatsApp), o próprio aplicativo pode <strong>fechar a página sozinho</strong> — aí o código pode ser pedido de novo. Pra não passar por isso, abra o link no navegador do celular.</p>
-      </div>
-    </div>
-
-    <div class="colchete">
-      <button type="button" class="colchete-btn" id="abre-porque-whats" aria-expanded="false">[ Por que deixar seu currículo por aqui? ]</button>
-      <div class="colchete-corpo escondido" id="bloco-porque-whats">
-        <ul style="margin:0 0 10px;padding-left:20px;line-height:1.55">
-          <li>As <strong>empresas e os RHs estão no sistema o dia todo</strong>, procurando candidatos.</li>
-          <li>Seu currículo fica <strong>visível e organizado</strong> pra elas, do jeitinho que elas gostam de receber.</li>
-          <li>Você <strong>acompanha quem viu</strong> o seu currículo.</li>
-          <li>O <strong>resultado do seu Desafio vai junto</strong> com o currículo.</li>
-          <li>Fica <strong>tudo num lugar só</strong>: currículo, resultado e acompanhamento.</li>
-        </ul>
-        <p style="margin:0 0 6px;font-size:17px"><strong>💬 E pelo WhatsApp?</strong></p>
-        <p style="margin:0 0 10px;line-height:1.55">O WhatsApp oficial do Chance na Vaga é um <strong>complemento</strong>: você pode enviar o seu currículo <strong>pelos dois</strong>, se quiser — mas <strong>por aqui é o caminho principal</strong>. E vale o de sempre: <strong>um caminho só basta</strong> — enviando por aqui OU pelo WhatsApp, a sua participação vale do mesmo jeito. Se tiver qualquer dúvida — ou quiser avisar que deixou o seu currículo no Desafio — é só chamar a equipe por lá.</p>
-        <p style="margin:0"><a class="botao-desafio" style="background:#1d9e57" href="https://wa.me/551124507806?text=Oi!%20Deixei%20meu%20curr%C3%ADculo%20no%20Desafio%20das%20Profiss%C3%B5es%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">💬 Falar no WhatsApp (11) 2450-7806</a></p>
-        <!-- ETAPA 106 (31 dez 2026): reversão da troca temporária da campanha de 25 dez 2026 — este botão voltou ao oficial (11) 2450-7806, por ordem do Augusto. -->
-        <p class="muted pequeno" style="margin:8px 0 0">A equipe responde quando estiver disponível — sem compromisso de horário.</p>
-      </div>
-    </div>
-
-    <button id="btn-comecar" class="btn-comecar" type="button">▶ Começar: confirmar meu celular</button>
-    <div class="seta-pisca" aria-hidden="true">⬇</div>
-    <div class="passos-setas" aria-hidden="true"><span class="n">1</span> ➜ <span class="n">2</span> ➜ <span class="n">3</span></div>
-
+    <p style="font-size:16px;line-height:1.55;margin:0 0 10px">Confirme seu celular com o código que chega no seu WhatsApp (ou por SMS) e veja sua candidatura. Seus dados só aparecem <strong>para você</strong>.</p>
     <div id="passo-1">
       <p><span class="passo">Passo 1</span></p>
       <label for="celular">Celular cadastrado (com DDD) — o mesmo do seu currículo</label>
@@ -703,6 +670,49 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         </div>
       </div>
     </div>
+    <div class="dois-codigos" id="dois-codigos">
+      <strong>🔑 São dois códigos:</strong><br />
+      <strong>1) Código de Validação de Acesso:</strong> chega no seu WhatsApp (ou por SMS) a cada visita e prova que o celular é seu — vale <strong>10 minutos</strong>.<br />
+      <strong>2) Seu Código Único do Participante:</strong> é <strong>sempre o mesmo</strong> — com ele você consulta o seu currículo, vê quem viu o seu perfil, acompanha sua candidatura, recebe <strong>convites para entrevista</strong> e fica sabendo dos <strong>contatos de empresas</strong>. Guarde bem!
+    </div>
+    <div class="colchete">
+      <button type="button" class="colchete-btn" id="abre-dois-codigos" aria-expanded="false">[ Entenda os dois códigos ]</button>
+      <div class="colchete-corpo escondido" id="bloco-dois-codigos">
+        <p style="margin:0 0 8px"><strong>📩 Código de Validação de Acesso:</strong> ele chega no seu <strong>WhatsApp</strong> (ou por <strong>SMS</strong>, se você escolher) e serve para provar que o celular é seu mesmo. Vale <strong>10 minutos</strong> para digitar. Depois de validar, <strong>neste aparelho a sua entrada vale por 24 horas</strong> — você volta e entra direto, sem código novo, enquanto não tocar em Sair. Passaram as 24 horas, trocou de aparelho ou saiu? Aí chega um código novo — é assim que os seus dados ficam protegidos: sem essa validação, ninguém acessa as suas informações, nem com o seu código.</p>
+        <p style="margin:0 0 8px"><strong>🔑 Código Único do Participante — é o seu, para sempre:</strong> ele nasce no fim do envio e <strong>não muda nunca</strong>. É com ele que você consulta o seu currículo, vê quem viu o seu perfil, acompanha o seu andamento, recebe convites para entrevista e fica sabendo dos contatos de empresas que viram o seu perfil e querem falar com você. Guarde bem: é a sua chave aqui dentro.</p>
+        <p style="margin:0">Resumindo: a <strong>validação de acesso</strong> prova que o celular é seu; o <strong>Código Único do Participante</strong> é a sua identidade no processo.</p>
+      </div>
+    </div>
+    <div class="colchete">
+      <button type="button" class="colchete-btn" id="abre-como-funciona" aria-expanded="false">[ Como funciona a sua entrada ]</button>
+      <div class="colchete-corpo escondido" id="bloco-como-funciona">
+        <p style="margin:0 0 8px"><strong>Passo a passo, bem simples:</strong></p>
+        <p style="margin:0 0 8px"><strong>1)</strong> Você digita o seu <strong>celular</strong> e recebe o <strong>Código de Validação de Acesso</strong> pelo WhatsApp (ou por SMS).</p>
+        <p style="margin:0 0 8px"><strong>2)</strong> Digitou o código? Pronto: <strong>neste aparelho, a sua entrada vale por 24 horas</strong>.</p>
+        <p style="margin:0 0 8px"><strong>3)</strong> Nessas 24 horas, você pode <strong>sair e voltar pra mesma tela quantas vezes quiser, sem código novo</strong> — é só abrir a página de novo. A entrada só fecha quando você toca em <strong>Sair</strong> — ou quando passam as 24 horas.</p>
+        <p style="margin:0 0 8px"><strong>4)</strong> Isso vale quando você entra pelo <strong>link direto no navegador do celular</strong> (Safari ou Chrome) ou <strong>no computador</strong>.</p>
+        <p style="margin:0">⚠️ <strong>Pelos navegadores de dentro dos aplicativos</strong> (Instagram, Facebook, WhatsApp), o próprio aplicativo pode <strong>fechar a página sozinho</strong> — aí o código pode ser pedido de novo. Pra não passar por isso, abra o link no navegador do celular.</p>
+      </div>
+    </div>
+
+    <div class="colchete">
+      <button type="button" class="colchete-btn" id="abre-porque-whats" aria-expanded="false">[ Por que deixar seu currículo por aqui? ]</button>
+      <div class="colchete-corpo escondido" id="bloco-porque-whats">
+        <ul style="margin:0 0 10px;padding-left:20px;line-height:1.55">
+          <li>As <strong>empresas e os RHs estão no sistema o dia todo</strong>, procurando candidatos.</li>
+          <li>Seu currículo fica <strong>visível e organizado</strong> pra elas, do jeitinho que elas gostam de receber.</li>
+          <li>Você <strong>acompanha quem viu</strong> o seu currículo.</li>
+          <li>O <strong>resultado do seu Desafio vai junto</strong> com o currículo.</li>
+          <li>Fica <strong>tudo num lugar só</strong>: currículo, resultado e acompanhamento.</li>
+        </ul>
+        <p style="margin:0 0 6px;font-size:17px"><strong>💬 E pelo WhatsApp?</strong></p>
+        <p style="margin:0 0 10px;line-height:1.55">O WhatsApp oficial do Chance na Vaga é um <strong>complemento</strong>: você pode enviar o seu currículo <strong>pelos dois</strong>, se quiser — mas <strong>por aqui é o caminho principal</strong>. E vale o de sempre: <strong>um caminho só basta</strong> — enviando por aqui OU pelo WhatsApp, a sua participação vale do mesmo jeito. Se tiver qualquer dúvida — ou quiser avisar que deixou o seu currículo no Desafio — é só chamar a equipe por lá.</p>
+        <p style="margin:0"><a class="botao-desafio" style="background:#1d9e57" href="https://wa.me/551124507806?text=Oi!%20Deixei%20meu%20curr%C3%ADculo%20no%20Desafio%20das%20Profiss%C3%B5es%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">💬 Falar no WhatsApp (11) 2450-7806</a></p>
+        <!-- ETAPA 106 (31 dez 2026): reversão da troca temporária da campanha de 25 dez 2026 — este botão voltou ao oficial (11) 2450-7806, por ordem do Augusto. -->
+        <p class="muted pequeno" style="margin:8px 0 0">A equipe responde quando estiver disponível — sem compromisso de horário.</p>
+      </div>
+    </div>
+
     <p style="margin-top:16px"><a class="btn-voltar" id="consulta-btn-voltar" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a></p>
   </section>
 
@@ -1007,6 +1017,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     document.body.classList.add('modo-envio-limpo');
     prepararVagaLink();
   }
+  // ETAPA 107: chegando no Acompanhar, o celular do último envio
+  // neste aparelho já vem preenchido (quando houver).
+  if (!veioEnviar) preencherCelularRecente();
 
   // ---- Desenho da prévia aprovada (22 dez 2026): colchetes que abrem,
   // setas ligando os passos e destaque piscando no PRÓXIMO passo — quem
@@ -1068,11 +1081,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       if (el) el.classList.toggle('passo-next', i === n);
     });
   }
-  $('btn-comecar').addEventListener('click', () => {
-    const alvo = !$('passo-3').classList.contains('escondido') ? $('passo-3')
-      : (!$('passo-2').classList.contains('escondido') ? $('passo-2') : $('passo-1'));
-    alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+  // ETAPA 107 (31 dez 2026): o botão "▶ Começar: confirmar meu
+  // celular" SAIU — o Passo 1 agora é a primeira coisa da tela de
+  // consulta (a validação aparece direto, sem clique de rolagem).
 
   async function api(action, extra) {
     const resp = await fetch('/api/participante', {
@@ -1127,6 +1138,26 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     marcarProximo(1);
     erro($('erro-passo1'), 'A confirmação venceu. Peça um código novo para continuar.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ETAPA 107 (31 dez 2026): o celular que a pessoa ACABOU de
+  // informar no envio fica guardado NO APARELHO (a mesma régua
+  // do rascunho e da sessão: localStorage com espelho) e
+  // pré-preenche a validação do Acompanhar — sem redigitar.
+  // Só preenche campo VAZIO: o que a pessoa digitar manda.
+  // Sair e Excluir meus dados apagam o número guardado.
+  function guardarCelularRecente() {
+    const dig = ($('env-celular').value || '').replace(/\D/g, '');
+    if (dig.length >= 10 && dig.length <= 11) { try { ssSet('anm_ultimo_celular', dig); } catch (e) {} }
+  }
+  function preencherCelularRecente() {
+    const campo = $('celular');
+    if (!campo || campo.value.trim()) return;
+    let dig = '';
+    try { dig = (ssGet('anm_ultimo_celular') || '').replace(/\D/g, ''); } catch (e) {}
+    if (dig.length < 10 || dig.length > 11) return;
+    campo.value = formatarCelularBR(dig);
+    atualizarBotaoSms();
   }
 
   // ETAPA 104 (31 dez 2026): o botão verde habilita SÓ com o
@@ -1351,14 +1382,24 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       sessao.token = r.token;
       gravarSessaoAparelho(r.token);
       // Código Único digitado lá no Passo 1 (pra varredura): ele já
-      // vem preenchido no Passo 3 — a pessoa só toca em consultar.
+      // vem preenchido no Passo 3.
       const codEntrada = $('codigo-entrada').value.trim();
       if (/^\d+$/.test(codEntrada) && !$('codigo').value.trim()) $('codigo').value = codEntrada;
       $('passo-2').classList.add('escondido');
       $('passo-3').classList.remove('escondido');
-      $('codigo').focus();
       marcarProximo(3);
-      $('passo-3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // ETAPA 107 (31 dez 2026): com o Código Único já conhecido, a
+      // validação conduz DIRETO à consulta — ela roda sozinha, sem
+      // o toque extra em "Ver meu andamento". A segurança é a
+      // mesma (sessão validada + código conferido no servidor).
+      // Se a consulta falhar, o Passo 3 fica na tela com o erro e
+      // a pessoa resolve ali, como sempre.
+      if (/^\d+$/.test($('codigo').value.trim())) {
+        await consultarAgora();
+      } else {
+        $('codigo').focus();
+        $('passo-3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     } catch (e) { erro($('erro-passo2'), e.message); }
     confirmandoPasso2 = false;
   }
@@ -1368,7 +1409,10 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     autoPasso2Timer = setTimeout(confirmarPasso2, 350);
   });
 
-  $('btn-consultar').addEventListener('click', async () => {
+  // A consulta em si, num lugar só: o botão "Ver meu andamento"
+  // chama ela no toque; a ETAPA 107 chama sozinha logo depois da
+  // validação quando o Código Único já está na tela.
+  async function consultarAgora() {
     erro($('erro-consulta'), '');
     const codigo = $('codigo').value.trim();
     // O código de participação é SÓ NÚMEROS (o servidor confere de novo e
@@ -1385,7 +1429,8 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       if (e.precisaConfirmar) { sessaoExpirou(); } else { erro($('erro-consulta'), e.message); }
     }
     btn.disabled = false;
-  });
+  }
+  $('btn-consultar').addEventListener('click', consultarAgora);
 
   $('abre-recuperar').addEventListener('click', () => {
     const bloco = $('bloco-recuperar');
@@ -1871,6 +1916,8 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     pararAtualizacaoAutomatica();
     if (tok) { try { await api('encerrarSessao', { token: tok }); } catch (e) { /* já limpou aqui */ } }
     $('codigo').value = ''; $('celular').value = ''; $('codigo-confirmacao').value = '';
+    // ETAPA 107: Sair também apaga o celular guardado do aparelho.
+    try { ssDel('anm_ultimo_celular'); } catch (e) {}
     atualizarBotaoSms();
     $('tela-resultado').classList.add('escondido');
     $('tela-consulta').classList.remove('escondido');
@@ -1896,6 +1943,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       await api('excluirMeusDados', { token: sessao.token, codigo: sessao.codigo, confirmar: true, stagedToken: stagedTok });
       sessao = { token: '', codigo: '' };
       limparSessaoAparelho();
+      // ETAPA 107: excluir os dados apaga também o celular
+      // guardado neste aparelho — nada da pessoa fica.
+      try { ssDel('anm_ultimo_celular'); } catch (e) {}
       document.querySelector('main').innerHTML = `<div class="cartao"><h2>✅ Pronto: seus dados foram eliminados do nosso sistema</h2><p class="muted">Seu currículo, seu cadastro e suas participações foram apagados. Se um dia quiser participar de novo, é só fazer uma participação nova na página do Desafio das Profissões — você vai receber um código novo. Obrigado e boa sorte! 🍀</p></div>`;
       window.scrollTo({ top: 0 });
     } catch (e) {
@@ -2775,6 +2825,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         $('env-status-concluir').innerHTML = '';
         // O pendente também é um envio CONCLUÍDO: a tela de envio
         // zera por completo atrás do aviso (nada da pessoa fica).
+        guardarCelularRecente();
         zerarTelaEnvio();
         mostrarTelaPendente(r);
         return;
@@ -2784,7 +2835,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       envio.stagedToken = '';
       sessao.codigo = r.codigo;
       $('enviado-codigo').textContent = r.codigo;
-      $('enviado-titulo').textContent = '✅ Currículo recebido!';
+      $('enviado-titulo').textContent = '✅ PARABÉNS! SEU CURRÍCULO FOI RECEBIDO.';
       const partes = [];
       if (r.destinos && r.destinos.vaga) partes.push('para a vaga ativa que você escolheu');
       if (r.destinos && r.destinos.banco) partes.push('para o Banco de Oportunidades');
@@ -2823,6 +2874,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       // ACESSO FÁCIL (28 dez 2026): o celular digitado neste envio
       // alimenta a confirmação por SMS da própria tela final.
       envio.celularConfirmacao = ($('env-celular').value || '').trim();
+      // ETAPA 107: o mesmo número alimenta o pré-preenchimento do
+      // Acompanhar neste aparelho (guardar ANTES de zerar a tela).
+      guardarCelularRecente();
       $('enviado-confirmar').classList.toggle('escondido', r.celularValidado !== false);
       pintarNotificacoes(false);
       $('tela-envio').classList.add('escondido');
@@ -3569,8 +3623,11 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
           // ETAPA 104: sem botão de confirmar — a página confere
           // sozinha quando os 6 números entram no campo.
           await guia.dizer('Vou confirmar o código.', sessao);
-          await esperarCondicao(function () { return visivel($id('passo-3')) || textoErro('erro-passo2') !== ''; }, 10);
-          if (visivel($id('passo-3'))) break;
+          // ETAPA 107: com o Código Único já digitado no Passo 1, a
+          // consulta abre SOZINHA depois da validação — a guia aceita
+          // a tela de resultado como chegada, sem esperar o Passo 3.
+          await esperarCondicao(function () { return visivel($id('passo-3')) || visivel($id('tela-resultado')) || textoErro('erro-passo2') !== ''; }, 10);
+          if (visivel($id('passo-3')) || visivel($id('tela-resultado'))) break;
           if (tentativas >= 2) {
             await guia.dizer('O código não conferiu. Sem problema: digite o código na tela — a confirmação é automática — e depois toque em Continuar aqui.', sessao);
             await guia.caiuProTeclado(null, sessao);
@@ -3581,6 +3638,13 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         }
       },
       async function (guia, sessao) {
+        // ETAPA 107: se a consulta automática pós-validação já
+        // abriu o andamento, a guia só comemora — nada de clicar
+        // de novo numa tela que já passou.
+        if (visivel($id('tela-resultado'))) {
+          await guia.dizer('Pronto! O seu andamento está na tela. Boa sorte e sucesso!', sessao);
+          return;
+        }
         // Código digitado lá no Passo 1 (pra varredura) já vem
         // preenchido aqui — não pergunta de novo, só consulta.
         if (!(($id('codigo').value || '').trim())) {
@@ -3614,7 +3678,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     });
     var guiaConsulta = criarGuia({
       telaId: 'tela-consulta', fluxo: 'consulta', comPesquisa: false,
-      inserir: function (cartao) { var t = $id('tela-consulta'); t.insertBefore(cartao, $id('btn-comecar')); },
+      inserir: function (cartao) { var t = $id('tela-consulta'); t.insertBefore(cartao, $id('passo-1')); },
       pesquisar: null,
       passos: passosConsulta()
     });
@@ -3689,7 +3753,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.23';
+  var VERSAO_CANDIDATO = '1.24';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
