@@ -244,7 +244,7 @@ check('página: convite pós-envio — WhatsApp virou envio de verdade (sem "em 
 check('página: convite pós-envio mantém o SMS secundário', pagina.includes('id="btn-conf-sms"') && pagina.includes('RECEBER CÓDIGO POR SMS'));
 check('página: aviso de fallback existe (passo2-aviso-canal e conf-canal-aviso)', pagina.includes('id="passo2-aviso-canal"') && pagina.includes('id="conf-canal-aviso"'));
 check('página: aviso do fallback é o DISCRETO e honesto do Augusto ("Desta vez seu código foi por SMS")', pagina.includes('Desta vez seu código foi por SMS'));
-check('página: versão do candidato = 1.23', pagina.includes("var VERSAO_CANDIDATO = '1.23';"));
+check('página: versão do candidato = 1.24', pagina.includes("var VERSAO_CANDIDATO = '1.24';"));
 const painelHtml = fs.readFileSync(new URL('../painel/index.html', import.meta.url), 'utf8');
 check('painel: VERSAO_PAINEL = 94.8', painelHtml.includes("var VERSAO_PAINEL = '94.8'"));
 check('painel: cartão do funil mostra os canais separados', painelHtml.includes('porCanal') && painelHtml.includes('WhatsApp'));
