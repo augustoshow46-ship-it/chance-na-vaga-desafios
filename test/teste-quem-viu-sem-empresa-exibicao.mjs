@@ -130,7 +130,7 @@ function check(nome, cond, extra = '') {
   // segue intacta nas demais asserções desta bateria.
   check('FONTE2 quemViuHtml mostra 👁️ VISUALIZADO + nome forte + data (formato 101+102)', fn.includes('👁️ VISUALIZADO · <strong>') && fn.includes('toLocaleString'), fn.slice(0, 200));
   check('FONTE3 etiqueta "Já consultado por" sem nomeFantasia', !/Já consultado por[^;]*nomeFantasia/.test(html));
-  check('FONTE4 versão do painel = 94.8', JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8')).versao === '94.8');
+  check('FONTE4 versão do painel = 94.9', JSON.parse(fs.readFileSync(path.join(RAIZ, 'painel', 'versao.json'), 'utf8')).versao === '94.9');
   const apiP = fs.readFileSync(path.join(RAIZ, 'api', 'panel.js'), 'utf8');
   check('FONTE5 API do painel SEGUE gravando nomeFantasia nas consultas (interno intacto)', /nomeFantasia: user\.ident\.nomeFantasia/.test(apiP));
   const apiC = fs.readFileSync(path.join(RAIZ, 'api', 'participante.js'), 'utf8');
