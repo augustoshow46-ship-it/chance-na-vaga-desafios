@@ -40,8 +40,8 @@ function check(nome, cond, extra = '') {
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- F) fonte: versão, CSS, rótulos e fronteiras ---------- */
-check('F1: painel 94.8 na página e no versao.json',
-  painelHtml.includes("var VERSAO_PAINEL = '94.8'") && versaoJson.versao === '94.8');
+check('F1: painel 94.9 na página e no versao.json',
+  painelHtml.includes("var VERSAO_PAINEL = '94.9'") && versaoJson.versao === '94.9');
 check('F2: destaque da escolha no CSS (.area-escolhida verde) e helpers presentes',
   painelHtml.includes('.area-escolhida{') && painelHtml.includes('function vagaEscolhidaEnvio(')
   && painelHtml.includes('function escolhaEnvioHtml(') && painelHtml.includes('function areaBoxHtml(ai, escolha)'));
