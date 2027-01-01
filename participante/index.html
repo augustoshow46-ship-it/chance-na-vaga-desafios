@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Acompanhe sua candidatura — Desafio das Profissões</title>
+<title>Chance na Vaga — Enviar currículo e Minhas Candidaturas</title>
 <style>
   :root{
-    --azul:#0b3d91; --azul2:#1266d6; --dourado:#f2b705; --fundo:#fdf8ec;
-    --cartao:#ffffff; --texto:#1c2733; --suave:#5a6b7d; --verde:#1d9e57;
+    --azul:#153F82; --azul2:#1d5cb8; --dourado:#f2b705; --fundo:#F5F7FA;
+    --cartao:#ffffff; --texto:#142F4C; --suave:#5a6b7d; --verde:#087B43;
     --vermelho:#d23b3b; --borda:#e6ddc4;
   }
   *{box-sizing:border-box}
@@ -287,8 +287,8 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 </head>
 <body>
 <header>
-  <h1 id="titulo-pagina">Acompanhe sua candidatura</h1>
-  <p id="subtitulo-pagina">Desafio das Profissões — veja como está o seu currículo</p>
+  <h1 id="titulo-pagina">Minhas Candidaturas</h1>
+  <p id="subtitulo-pagina">Chance na Vaga — veja como está o seu currículo</p>
   <div class="selo">Chance na Vaga — uma parceria com a LA Brasil · Apoio: Augusto na Mídia</div>
 </header>
 <main>
@@ -389,7 +389,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         <div class="express-chips">
           <label class="cv-opcao" for="env-dest-vaga">
             <input type="checkbox" id="env-dest-vaga" />
-            <span><strong>💼 VAGA ATIVA</strong>
+            <span><strong>💼 VAGA ANUNCIADA</strong>
               <span class="cv-frase">Vi uma vaga e quero me candidatar a ELA</span>
               <span class="muted pequeno cv-explica">Você viu o anúncio numa rede social ou site de empregos — ou foi indicado para uma vaga.</span>
               <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
@@ -399,6 +399,13 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
             <span><strong>🏦 BANCO DE OPORTUNIDADES</strong>
               <span class="cv-frase">Não estou me candidatando a nenhuma vaga agora</span>
               <span class="muted pequeno cv-explica">Quero só deixar meu currículo para oportunidades futuras na minha área de interesse — ele fica visível e pode ser indicado para empresas parceiras.</span>
+              <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
+          </label>
+          <label class="cv-opcao" for="env-dest-ambas">
+            <input type="checkbox" id="env-dest-ambas" />
+            <span><strong>🔀 AMBAS AS OPÇÕES</strong>
+              <span class="cv-frase">Quero me candidatar à vaga E ficar no Banco</span>
+              <span class="muted pequeno cv-explica">Os dois juntos: seu currículo vai para a vaga anunciada e também fica guardado no Banco de Oportunidades, para oportunidades futuras na sua área.</span>
               <span class="cv-escolhido">✅ SUA ESCOLHA</span></span>
           </label>
         </div>
@@ -429,7 +436,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       <p class="muted pequeno" style="text-align:center;margin:8px 0 0">Seus dados serão usados para oportunidades de emprego.</p>
     </div>
     <p style="margin:14px 0 2px"><button id="env-ajuda-maga" type="button">🎙️ Preciso de ajuda? Fale com a Maga</button></p>
-    <a id="env-link-acompanhar" href="/participante/">Já enviou? Acompanhe sua candidatura</a>
+    <a id="env-link-acompanhar" href="/participante/?ir=acompanhar">Já enviou? Veja em Minhas Candidaturas</a>
     </div>
   </section>
 
@@ -457,7 +464,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       <div id="enviado-detalhes"></div>
       <div id="enviado-excesso-box" style="text-align:left"></div>
       <div id="enviado-vinculo"></div>
-      <p style="margin-top:14px"><a class="botao-desafio" id="btn-acompanhar-enviado" href="/participante/" style="background:#12376B">🔵 ACOMPANHAR MINHA CANDIDATURA</a></p>
+      <p style="margin-top:14px"><a class="botao-desafio" id="btn-acompanhar-enviado" href="/participante/?ir=acompanhar" style="background:#153F82">🔵 ACOMPANHAR MINHA CANDIDATURA</a></p>
       <div id="enviado-whats-wrap" class="escondido" style="margin-top:14px;text-align:left">
         <a id="btn-whats-enviado" class="botao-desafio" style="background:#1d9e57;display:block;text-align:center" href="#" target="_blank" rel="noopener">🟢 Avisar pelo WhatsApp — a mensagem já vai preenchida</a>
         <p class="muted pequeno" style="margin:6px 0 0">É só tocar e enviar: a mensagem já leva o seu <strong>primeiro nome</strong>, o seu <strong>Código Único</strong> e a <strong>vaga</strong>. Nada de anexar o currículo de novo.</p>
@@ -569,7 +576,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
         <button id="btn-pend-desistir" class="cinza" type="button" style="font-size:17px;padding:14px 18px">Não concordo, desisto</button>
       </div>
       <div id="pendente-msg" style="margin-top:10px"></div>
-      <p style="margin-top:14px"><a class="botao-desafio" href="/participante/" style="background:var(--azul2)">👉 Acompanhar minha candidatura</a></p>
+      <p style="margin-top:14px"><a class="botao-desafio" href="/participante/?ir=acompanhar" style="background:var(--azul2)">👉 Ver Minhas Candidaturas</a></p>
     </div>
   </section>
 
@@ -579,7 +586,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       <h2>📎 Você veio para ENVIAR SEU CURRÍCULO</h2>
       <p class="muted" style="margin:0">É uma tela só: <strong>1)</strong> anexe seu currículo (foto ou arquivo) → <strong>2)</strong> preencha nome, WhatsApp e área → <strong>3)</strong> escolha o destino e toque em <strong>ENVIAR MEU CURRÍCULO</strong> — <strong>sem código por SMS agora</strong>. Seu <strong>Código Único do Participante</strong> nasce na hora, no fim do envio.</p>
     </div>
-    <h2 id="titulo-consulta">Já participou? 👉 Acompanhe sua candidatura</h2>
+    <h2 id="titulo-consulta">🔵 Minhas Candidaturas</h2>
     <p style="font-size:16px;line-height:1.55;margin:0 0 10px">Confirme seu celular com o código que chega no seu WhatsApp (ou por SMS) e veja sua candidatura. Seus dados só aparecem <strong>para você</strong>.</p>
     <div id="passo-1">
       <p><span class="passo">Passo 1</span></p>
@@ -713,7 +720,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       </div>
     </div>
 
-    <p style="margin-top:16px"><a class="btn-voltar" id="consulta-btn-voltar" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a></p>
+    <p style="margin-top:16px"><a class="btn-voltar" id="consulta-btn-voltar" href="/">⬆ Voltar ao início</a></p>
   </section>
 
   <!-- RESULTADO -->
@@ -722,6 +729,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       <h2 id="saudacao">Olá!</h2>
       <p class="muted">Este é o andamento do seu currículo nas empresas parceiras:</p>
       <div class="status" id="status">Em análise</div>
+      <div id="mc-resumo" style="background:#eef4ff;border:2px solid #153F82;border-radius:14px;padding:14px;margin-top:14px;text-align:left;line-height:1.55"></div>
       <div id="bloco-alerta-celular"></div>
       <div id="bloco-pendente"></div>
       <div id="bloco-alerta-excesso"></div>
@@ -782,13 +790,12 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
           <div id="lista-participacoes"></div>
         </div>
       </div>
-      <p class="muted">Lembrete de sempre: a pontuação não aprova nem reprova ninguém — ela mostra o seu desempenho e ajuda você a evoluir. A contratação depende da análise e da entrevista com a empresa parceira.</p>
-      <p class="muted">Quer treinar de novo e melhorar? É grátis — é só participar outra vez na página do Desafio das Profissões.</p>
+      <p class="muted">Lembrete de sempre: quem decide a contratação é a empresa parceira, depois da análise do seu currículo e da entrevista.</p>
 
       <p class="muted" style="margin-top:16px">Esta área é só para você <strong>acompanhar</strong>. Para falar com a equipe do Chance na Vaga, o canal é o WhatsApp <strong>(11) 2450-7806</strong>.</p>
       <p class="muted">⏰ Neste aparelho, a sua validação vale por <strong>24 horas</strong>: se você voltar por este mesmo celular/navegador dentro desse prazo, entra direto, sem código novo — enquanto não tocar em Sair.</p>
       <p><button id="btn-sair" class="cinza" type="button">Sair / Fechar acesso</button></p>
-      <p><a class="btn-voltar" id="resultado-btn-voltar" href="/desafios/profissoes.html">⬆ Voltar ao painel principal</a></p>
+      <p><a class="btn-voltar" id="resultado-btn-voltar" href="/">⬆ Voltar ao início</a></p>
 
       <div class="perigo-zona">
         <p class="pequeno" style="margin:0 0 8px"><strong>Não quer mais ficar?</strong> Manter seu currículo aqui é a opção normal — mas, se um dia quiser sair de vez, excluir seus dados é um direito seu: funciona na hora e apaga tudo.</p>
@@ -1006,7 +1013,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     // acompanhar (ou sem parâmetro), NADA muda.
     document.title = 'Enviar seu currículo — Desafio das Profissões';
     $('titulo-pagina').textContent = 'Enviar seu currículo';
-    $('subtitulo-pagina').textContent = 'Desafio das Profissões — envie por aqui, com o seu código de participação';
+    $('subtitulo-pagina').textContent = 'Chance na Vaga — envie por aqui: no fim, você recebe o seu Código Único';
     $('titulo-consulta').textContent = 'Envie seu currículo por aqui 📎';
     // FLUXO NOVO (22 dez 2026): no modo enviar, a tela de consulta some
     // e quem aparece é o fluxo novo (anexar -> confirmar -> destinos ->
@@ -1485,6 +1492,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
   function mostrar(r, opcoes = {}) {
     $('saudacao').textContent = `Olá, ${r.primeiroNome}! 👋`;
     $('status').textContent = r.status.rotulo;
+    pintarResumoMC(r);
     $('bloco-mensagem').innerHTML = r.mensagem.recebida
       ? `<div class="ok" style="margin-top:12px">✉️ <strong>Enviaram uma mensagem pra você:</strong> uma empresa parceira tentou falar com você pelo WhatsApp. Dá uma olhada nas suas conversas e responde, pra não perder a oportunidade.</div>`
       : '';
@@ -1587,6 +1595,30 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       });
     });
   });
+  // ETAPA 109 (prévia): resumo de MINHAS CANDIDATURAS no topo da
+  // área — só campos REAIS da resposta do consultar (código,
+  // currículo, destino, visualizações, contatos e recados). Nada é
+  // simulado: contagem zero aparece como zero.
+  function pintarResumoMC(r) {
+    const box = $('mc-resumo'); if (!box) return;
+    const cv = r.curriculo || null;
+    const cvTxt = cv ? '✅ Recebido' + (cv.enviadoEm ? ' em ' + new Date(cv.enviadoEm).toLocaleDateString('pt-BR') : '') : 'Ainda não enviado por aqui';
+    const dest = [];
+    if (r.vagaTexto) dest.push('Vaga: ' + r.vagaTexto);
+    if (r.areaInteresse) dest.push('Área: ' + r.areaInteresse);
+    const linhas = [
+      ['🔑 Seu Código Único', '<strong style="font-size:22px;letter-spacing:.06em">' + esc(r.codigo || '') + '</strong>'],
+      ['📱 Celular', 'Validado ✅'],
+      ['📄 Currículo', cvTxt],
+      ['🎯 Sua candidatura', dest.length ? esc(dest.join(' · ')) : '—'],
+      ['👀 Visualizações do currículo', String((r.visualizacoes || []).length)],
+      ['✉️ Empresas que tentaram contato', String((r.mensagem && r.mensagem.quantidade) || 0)],
+      ['💬 Recados da equipe', String((r.recados || []).length)],
+    ];
+    box.innerHTML = '<h3 style="margin:0 0 6px">📋 Resumo das suas candidaturas</h3>' + linhas.map(function (l) {
+      return '<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #dbe5f3"><span class="muted">' + l[0] + '</span><span style="text-align:right">' + l[1] + '</span></div>';
+    }).join('');
+  }
   function mostrarCvAtual(cv) {
     if (!cv) { $('cv-atual').innerHTML = ''; return; }
     const quando = cv.enviadoEm ? new Date(cv.enviadoEm).toLocaleString('pt-BR') : '';
@@ -1946,7 +1978,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
       // ETAPA 107: excluir os dados apaga também o celular
       // guardado neste aparelho — nada da pessoa fica.
       try { ssDel('anm_ultimo_celular'); } catch (e) {}
-      document.querySelector('main').innerHTML = `<div class="cartao"><h2>✅ Pronto: seus dados foram eliminados do nosso sistema</h2><p class="muted">Seu currículo, seu cadastro e suas participações foram apagados. Se um dia quiser participar de novo, é só fazer uma participação nova na página do Desafio das Profissões — você vai receber um código novo. Obrigado e boa sorte! 🍀</p></div>`;
+      document.querySelector('main').innerHTML = `<div class="cartao"><h2>✅ Pronto: seus dados foram eliminados do nosso sistema</h2><p class="muted">Seu currículo, seu cadastro e suas participações foram apagados. Se um dia quiser voltar, é só enviar seu currículo de novo pela página inicial — você vai receber um código novo. Obrigado e boa sorte! 🍀</p></div>`;
       window.scrollTo({ top: 0 });
     } catch (e) {
       if (e.precisaReconfirmar) {
@@ -2426,6 +2458,10 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     $('env-arquivo').addEventListener('change', (e) => { anexarEstagiado(e.target.files[0]); e.target.value = ''; });
     $('env-dest-vaga').addEventListener('change', pintarDestinos);
     $('env-dest-banco').addEventListener('change', pintarDestinos);
+    // ETAPA 109 (prévia): tocar em AMBAS marca/desmarca vaga + Banco
+    // juntos — por baixo, são os mesmos dois destinos de sempre.
+    const ambCb109 = $('env-dest-ambas');
+    if (ambCb109) ambCb109.addEventListener('change', () => { $('env-dest-vaga').checked = ambCb109.checked; $('env-dest-banco').checked = ambCb109.checked; pintarDestinos(); });
     pintarDestinos();
     $('env-celular').addEventListener('input', esconderAlertaDivergencia);
     // PROVENIÊNCIA: digitar (ou ditar por voz, que dispara os
@@ -2524,6 +2560,9 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
     const banco = $('env-dest-banco').checked;
     document.querySelector('label[for="env-dest-vaga"]').classList.toggle('sel', vaga);
     document.querySelector('label[for="env-dest-banco"]').classList.toggle('sel', banco);
+    // ETAPA 109 (prévia): o chip AMBAS reflete os dois marcados juntos.
+    const amb109 = $('env-dest-ambas');
+    if (amb109) { amb109.checked = vaga && banco; const lb = document.querySelector('label[for="env-dest-ambas"]'); if (lb) lb.classList.toggle('sel', vaga && banco); }
     // ENVIO EXPRESS: "Qual vaga?" aparece só com o chip da vaga
     // marcado SEM link de vaga (com link, ela já vem identificada).
     const boxVaga = $('env-vaga-box');
@@ -3729,7 +3768,6 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
   } catch (e) { /* a guarda nunca pode quebrar a página */ }
 })();
 </script>
-
 <script id="autoupdate-candidato-js">
 /* AUTOATUALIZAÇÃO DAS PÁGINAS DO CANDIDATO (29 dez 2026 —
    espelho da Etapa 75 do painel, ordem do Augusto: "a atualização
@@ -3753,7 +3791,7 @@ body.modo-envio-limpo #env-ajuda-maga{ display:block; width:100%; background:#EE
 (function () {
   'use strict';
   if (!window.fetch) return;
-  var VERSAO_CANDIDATO = '1.24';
+  var VERSAO_CANDIDATO = '1.25';
   window.VERSAO_CANDIDATO = VERSAO_CANDIDATO;
   var CICLO_MS = 5 * 60 * 1000;
   var CHAVE_TENTATIVA = 'candidato-autoupdate-tentativa';
