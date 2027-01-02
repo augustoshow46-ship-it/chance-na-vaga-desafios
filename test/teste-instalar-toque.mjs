@@ -49,7 +49,7 @@ const server = http.createServer((req, res) => {
   if (url === '/desafios/sabotada.html') { res.statusCode = 200; res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.end(htmlSabotado); }
   if (url === '/desafios/profissoes-sem-manifest.html') { res.statusCode = 200; res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.end(htmlSemManifest); }
   let rel = decodeURIComponent(url);
-  if (rel === '/') rel = '/desafios/index.html';
+  if (rel === '/') rel = '/index.html'; // Etapa 110: a home mora na raiz
   if (rel.endsWith('/')) rel += 'index.html';
   const arq = path.join(RAIZ, rel);
   if (arq.startsWith(RAIZ) && fs.existsSync(arq) && fs.statSync(arq).isFile()) {
@@ -69,7 +69,7 @@ ok(htmlProfissoes.includes('id="icone-app-head-js"'), 'estrutura: dono novo no <
 ok(htmlProfissoes.indexOf('id="icone-app-head-js"') < htmlProfissoes.indexOf('</head>'), 'estrutura: dono novo está dentro do <head>');
 ok((htmlProfissoes.match(/id="instalar-modal-css"/g) || []).length === 1, 'estrutura: um único CSS da telinha');
 ok(!fs.readFileSync(path.join(RAIZ, 'participante', 'index.html'), 'utf8').includes('btnInstalarApp'), 'participante: não tem pílula de instalar (nada a tocar lá)');
-ok(JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.24', 'versão do candidato = 1.24');
+ok(JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.26', 'versão do candidato = 1.26 (Etapa 111)');
 
 // ---------- WebKit (iPhone de verdade) ----------
 const wk = await webkit.launch({ headless: true });
