@@ -21,14 +21,19 @@
 // template de AUTENTICAÇÃO do WhatsApp Business (POST
 // /whatsapp/1/message/template), com o código no corpo e no botão
 // de copiar (copy-code). Configuração extra:
-//   WA_SENDER             = número remetente (o oficial:
-//                           551124507806, o (11) 2450-7806)
+//   WA_SENDER             = número remetente (o oficial desde
+//                           02 jan 2027: 551124507370, o (11) 2450-7370
+//                           da L A Brasil — decisão do Augusto na sessão
+//                           guiada de 02 jan, trocando o 7806)
 //   WA_TEMPLATE_NOME      = nome do template (codigo_validacao)
-// Sem as DUAS variáveis, o canal WhatsApp responde 503 com
-// canalIndisponivel:true — e a Área cai pro SMS sozinha, sem
-// travar o candidato. Se a Infobip RECUSAR o template (remetente
-// ainda não cadastrado, template inexistente), a resposta é 502
-// com o mesmo canalIndisponivel:true. O canal SMS não muda nada.
+// ETAPA 112 (02 jan 2027): remetente 7370 cadastrado e ATIVADO na
+// Infobip e template codigo_validacao ATIVO (pt-BR) na mesma sessão,
+// então os padrões abaixo já são os valores oficiais e o canal
+// WhatsApp funciona mesmo sem as variáveis; as variáveis, quando
+// existirem na Vercel, continuam valendo por cima dos padrões.
+// Se a Infobip RECUSAR o template (remetente ou template com
+// problema), a resposta é 502 com canalIndisponivel:true — e a Área
+// cai pro SMS sozinha, sem travar o candidato. O canal SMS não muda.
 // FALHA FECHADA, igual ao padrão do projeto: sem token ou sem chave da
 // Infobip configurados, responde 503 e NADA é enviado — a Área mostra a
 // explicação ao participante. Nenhum segredo vive neste código, e nem a chave
@@ -124,9 +129,9 @@ module.exports = async (req, res) => {
     // ou com recusa da Infobip) volta com canalIndisponivel:true
     // para a Área cair pro SMS automaticamente.
     if (String(body.canal || '').toLowerCase() === 'whatsapp') {
-      const waSender = String(process.env.WA_SENDER || '').trim() || '551124507806';
+      const waSender = String(process.env.WA_SENDER || '').trim() || '551124507370';
       const waTemplate = String(process.env.WA_TEMPLATE_NOME || '').trim() || 'codigo_validacao';
-      if (!String(process.env.WA_SENDER || '').trim() || !String(process.env.WA_TEMPLATE_NOME || '').trim()) {
+      if (!waSender || !waTemplate) {
         return send(503, { error: 'Canal WhatsApp ainda não configurado neste ambiente.', canalIndisponivel: true, canal: 'whatsapp' });
       }
       let respWa;
@@ -258,3 +263,4 @@ module.exports = async (req, res) => {
 };
 
 module.exports.normalizarCelular = normalizarCelular;
+
