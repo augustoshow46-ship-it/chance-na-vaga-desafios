@@ -52,7 +52,11 @@ for (const p of ['/versao-candidato.json', '/painel/versao.json', '/desafios/man
 ok(regras.some((r) => r.source === '/(.*)' && (r.headers || []).some((h) => h.key === 'X-Content-Type-Options')),
   'regra genérica /(.*) com nosniff preservada');
 // Redirects e rewrites intactos
-ok((cfg.redirects || []).some((r) => r.source === '/' && r.destination === '/desafios/'), 'redirect / -> /desafios/ intacto');
+ok(!(cfg.redirects || []).some((r) => r.source === '/'), 'Etapa 110: raiz SEM redirect (a home nova mora na raiz)');
+ok(!(cfg.redirects || []).some((r) => ['/desafios', '/desafios/', '/desafios/index.html'].includes(r.source)), 'Etapa 111: endereços antigos do candidato SEM redirect');
+ok(['/desafios', '/desafios/', '/desafios/index.html'].every((s) => (cfg.rewrites || []).some((r) => r.source === s && r.destination === '/index.html')), 'Etapa 111: /desafios, /desafios/ e /desafios/index.html reescrevem pra home nova (/index.html)');
+ok(ehNoStore(cacheDe('/sw.js')), 'Etapa 111: /sw.js com no-store (o worker novo chega na hora)', 'veio: ' + cacheDe('/sw.js'));
+ok((cfg.redirects || []).some((r) => r.source === '/previa-nova-home/:path*' && r.destination === '/'), 'Etapa 110: prévia aposentada redireciona pra raiz');
 ok((cfg.rewrites || []).filter((r) => r.source.startsWith('/painel1')).length === 3, 'rewrites do /painel1 intactos');
 
 console.log(`\nTOTAL: ${pass} PASS · ${fail} FAIL`);
