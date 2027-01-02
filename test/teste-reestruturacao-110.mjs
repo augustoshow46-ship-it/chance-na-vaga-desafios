@@ -1,14 +1,14 @@
 // Teste da ETAPA 110 — PUBLICAÇÃO DA NOVA HOME (o Augusto aprovou
 // a prévia da Etapa 109 em 01 jan 2027, 13:28: "Pode publicar a
 // nova home"). A experiência da prévia foi PROMOVIDA às rotas
-// oficiais do candidato (versão 1.25):
+// oficiais do candidato (versão 1.25; 1.26 na Etapa 111):
 //   HOME NA RAIZ (/ = index.html): SOMENTE os 3 botões grandes
 //   (🟢 ENVIAR MEU CURRÍCULO "100% gratuito" · 🔵 MINHAS
 //   CANDIDATURAS · 🟠 VAGAS E OPORTUNIDADES) + "🎧 Preciso de
 //   ajuda" pequeno + rodapé "🔒 Candidatura gratuita"; paleta
 //   nova (#087B43 / #153F82 / #C56B08 / fundo #F5F7FA / texto
 //   #142F4C); SEM faixa de prévia; autoatualização do candidato
-//   ATIVA (1.25) com o selo de atualizações. FORA da home:
+//   ATIVA (1.25; 1.26 na Etapa 111) com o selo de atualizações. FORA da home:
 //   Desafio, Simulador, Profissões e Salários, Radar, Acompanhar
 //   duplicado, Como funciona, faixa de plataformas, Instalar.
 //   ÁREA OFICIAL (/participante/): as adaptações da prévia —
@@ -78,9 +78,9 @@ const home = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
     home.includes('href="/vagas.html"') && home.includes('href="/ajuda.html"'));
   check('H7 home: repasse de ?vaga= e ?origem= pro botão de envio (padrão da home atual)',
     home.includes('URLSearchParams') && home.includes("q.get('vaga')") && home.includes("q.get('origem')"));
-  check('H8 home OFICIAL: SEM faixa de prévia, COM autoatualização 1.25 e o selo de atualizações',
+  check('H8 home OFICIAL: SEM faixa de prévia, COM autoatualização 1.26 e o selo de atualizações',
     !home.includes('PRÉVIA') && !home.includes('previa-nova-home') &&
-    home.includes("var VERSAO_CANDIDATO = '1.25';") && home.includes('class="selo-atualizado"'));
+    home.includes("var VERSAO_CANDIDATO = '1.26';") && home.includes('class="selo-atualizado"'));
   // CORREÇÃO DO AUGUSTO (01 jan 2027, 13:51): o banner rolante das
   // plataformas (Etapa 54) FICA — sobrescreve o item 3 da spec.
   const iFaixa = home.indexOf('class="bp-faixa"');
@@ -112,8 +112,8 @@ const area = fs.readFileSync(path.join(RAIZ, 'participante/index.html'), 'utf8')
   check('A6 área: regras sagradas preservadas — "Confirmar mais tarde" + WhatsApp #168549 + código no envio',
     area.includes('Confirmar mais tarde') && area.includes('#btn-enviar-codigo{background:#168549}') &&
     area.includes('id="enviado-codigo"') && area.includes('id="btn-conf-depois"'));
-  check('A7 área OFICIAL: autoatualização 1.25 ATIVA, cookie /participante/, links oficiais, zero rastro da prévia',
-    area.includes("var VERSAO_CANDIDATO = '1.25';") && area.includes('Path=/participante/') &&
+  check('A7 área OFICIAL: autoatualização 1.26 ATIVA, cookie /participante/, links oficiais, zero rastro da prévia',
+    area.includes("var VERSAO_CANDIDATO = '1.26';") && area.includes('Path=/participante/') &&
     area.includes('href="/participante/?ir=acompanhar"') && area.includes('href="/"') && !area.includes('previa-nova-home'));
   check('A8 área: botão pós-envio ACOMPANHAR no azul novo #153F82',
     area.includes('id="btn-acompanhar-enviado" href="/participante/?ir=acompanhar" style="background:#153F82"'));
@@ -138,10 +138,10 @@ const ajudaHtml = fs.readFileSync(path.join(RAIZ, 'ajuda.html'), 'utf8');
     ajudaHtml.includes('Esqueci meu Código Único') && ajudaHtml.includes('Dúvidas sobre as minhas candidaturas') &&
     ajudaHtml.includes('Segurança e privacidade') && ajudaHtml.includes('Atendimento da Maga') &&
     ajudaHtml.includes('não é um canal de conversa'));
-  check('V5 vagas/ajuda OFICIAIS: voltar pra raiz, links oficiais, autoatualização 1.25, zero rastro da prévia',
+  check('V5 vagas/ajuda OFICIAIS: voltar pra raiz, links oficiais, autoatualização 1.26, zero rastro da prévia',
     vagasHtml.includes('href="/"') && ajudaHtml.includes('href="/"') &&
     !vagasHtml.includes('previa-nova-home') && !ajudaHtml.includes('previa-nova-home') &&
-    vagasHtml.includes("var VERSAO_CANDIDATO = '1.25';") && ajudaHtml.includes("var VERSAO_CANDIDATO = '1.25';") &&
+    vagasHtml.includes("var VERSAO_CANDIDATO = '1.26';") && ajudaHtml.includes("var VERSAO_CANDIDATO = '1.26';") &&
     ajudaHtml.includes('href="/participante/?ir=enviar"') && ajudaHtml.includes('href="/participante/?ir=acompanhar"'));
 }
 
@@ -156,13 +156,17 @@ const ajudaHtml = fs.readFileSync(path.join(RAIZ, 'ajuda.html'), 'utf8');
   const vercel = JSON.parse(fs.readFileSync(path.join(RAIZ, 'vercel.json'), 'utf8'));
   const red = (s) => (vercel.redirects || []).find((r) => r.source === s);
   check('T4 vercel.json: a raiz NÃO redireciona mais pra /desafios/ (a home mora na raiz)', !red('/'));
-  check('T5 vercel.json: /desafios/ e /previa-nova-home/* redirecionam pra raiz oficial',
-    Boolean(red('/desafios/')) && red('/desafios/').destination === '/' &&
+  const rew = (s) => (vercel.rewrites || []).find((r) => r.source === s);
+  check('T5 vercel.json (Etapa 111): /desafios, /desafios/ e /desafios/index.html REESCREVEM pra home nova (sem redirect); prévia segue redirecionando',
+    !red('/desafios') && !red('/desafios/') && !red('/desafios/index.html') &&
+    Boolean(rew('/desafios')) && rew('/desafios').destination === '/index.html' &&
+    Boolean(rew('/desafios/')) && rew('/desafios/').destination === '/index.html' &&
+    Boolean(rew('/desafios/index.html')) && rew('/desafios/index.html').destination === '/index.html' &&
     Boolean(red('/previa-nova-home/:path*')) && red('/previa-nova-home/:path*').destination === '/');
   check('T6 vercel.json: no-store nas páginas novas da raiz (index/vagas/ajuda)',
     ['/index.html', '/vagas.html', '/ajuda.html'].every((s) => vercel.headers.some((h) => h.source === s)));
-  check('T7 versão do candidato = 1.25 (versao-candidato.json)',
-    JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.25');
+  check('T7 versão do candidato = 1.26 (versao-candidato.json)',
+    JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.26');
 }
 
 /* ================= SERVIDOR (API real + estático) ================= */
@@ -200,7 +204,7 @@ process.env.CONFIRM_WEBHOOK_URL = `${base}/fake-send`;
 {
   const r404a = await fetch(`${base}/previa-nova-home/`);
   const r404b = await fetch(`${base}/desafios/`);
-  check('T8 rotas aposentadas NÃO servem a experiência antiga (404 local; em produção o vercel.json redireciona — T5)',
+  check('T8 rotas aposentadas NÃO servem a experiência antiga (404 local; em produção o vercel.json reescreve /desafios/ pra home nova — T5)',
     r404a.status === 404 && r404b.status === 404, `${r404a.status}/${r404b.status}`);
 }
 
