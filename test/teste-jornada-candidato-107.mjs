@@ -1,11 +1,10 @@
 // Teste da ETAPA 107 — AJUSTE FINAL DA JORNADA DO CANDIDATO
 // (Augusto, 31 dez 2026, 20:29). O que esta bateria prova:
-//   HOME (desafios/index.html): os dois botões principais COLADOS
-//   num bloco só — 🟢 ENVIAR MEU CURRÍCULO (#087D49, selo "100%
-//   gratuito") e logo abaixo 🔵 ACOMPANHAR MINHAS CANDIDATURAS
-//   (#12376B, selo "Acesso pelo WhatsApp ou SMS") — sem nada
-//   entre eles; a explicação do envio independente virou
-//   COLCHETE recolhível; os 8 cartões seguem abaixo.
+//   HOME: na Etapa 107 era desafios/index.html com o par colado;
+//   na ETAPA 110 a home mudou pra NOVA HOME DA REESTRUTURAÇÃO
+//   (raiz /, 3 botões, paleta nova) — a seção H desta bateria foi
+//   adaptada pra ela; o restante (profissões, pós-envio,
+//   acompanhar e a jornada) segue provando a Etapa 107.
 //   PROFISSÕES: o mesmo par colado no bloco .ni-envio, a
 //   .ni-nota virou fold recolhível e o INSTALAR fica ABAIXO do
 //   par; os 8 cartões do painel v2 intactos.
@@ -49,24 +48,24 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const conta = (s, t) => s.split(t).length - 1;
 
 /* ================= FONTE — HOME ================= */
-const home = fs.readFileSync(path.join(RAIZ, 'desafios/index.html'), 'utf8');
+const home = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8'); // Etapa 110: home na raiz
 {
-  const iEnvio = home.indexOf('class="btn-envio"');
-  const iAcomp = home.indexOf('class="btn-acompanhar"');
-  const iCartao = home.indexOf('data-cartao="candidaturas"');
-  check('H1 home: par colado na ordem envio → acompanhar → cartões',
-    iEnvio > 0 && iAcomp > iEnvio && iCartao > iAcomp, `${iEnvio}/${iAcomp}/${iCartao}`);
-  check('H2 home: acompanhar aponta pra Área (?ir=acompanhar)',
-    home.includes('class="btn-acompanhar" href="/participante/?ir=acompanhar"'));
-  check('H3 home: selos oficiais (100% GRATUITO no verde; WhatsApp ou SMS no azul)',
-    home.includes('ENVIE SEU CURRÍCULO — 100% GRATUITO') && home.includes('ACOMPANHAR MINHAS CANDIDATURAS') && home.includes('Acesso pelo WhatsApp ou SMS'));
-  check('H4 home: cores da especificação (envio #087D49, acompanhar #12376B)',
-    /\.btn-envio \{[^}]*background: #087D49/.test(home) && /\.btn-acompanhar \{[^}]*background: #12376B/.test(home));
-  check('H5 home: a linha solta de explicação SAIU (linha-independe fora)',
-    !home.includes('linha-independe'));
-  check('H6 home: a explicação virou colchete recolhível (abre-independe + bloco-independe)',
-    home.includes('id="abre-independe"') && home.includes('id="bloco-independe"') && home.includes('não depende'));
-  check('H7 home: versão do candidato = 1.24', home.includes("var VERSAO_CANDIDATO = '1.24';"));
+  const iV = home.indexOf('ENVIAR MEU CURRÍCULO');
+  const iA = home.indexOf('MINHAS CANDIDATURAS');
+  const iO = home.indexOf('VAGAS E OPORTUNIDADES');
+  check('H1 home (Etapa 110): a nova home mora na RAIZ — 3 botões na ordem enviar → candidaturas → vagas',
+    iV > 0 && iA > iV && iO > iA, `${iV}/${iA}/${iO}`);
+  check('H2 home: candidaturas aponta pra Área oficial (?ir=acompanhar)',
+    home.includes('href="/participante/?ir=acompanhar"'));
+  check('H3 home: textos oficiais (100% gratuito; acompanhar andamento e convites)',
+    home.includes('ENVIAR MEU CURRÍCULO') && home.includes('100% gratuito') && home.includes('Acompanhe o andamento e os convites para entrevistas'));
+  check('H4 home: paleta da reestruturação (verde #087B43, azul #153F82, laranja #C56B08)',
+    home.includes('--verde:#087B43') && home.includes('--azul:#153F82') && home.includes('--laranja:#C56B08'));
+  check('H5 home: o par da Etapa 107 SAIU da home (sem btn-envio/btn-acompanhar, sem o fold da independência)',
+    !home.includes('btn-envio') && !home.includes('btn-acompanhar') && !home.includes('bloco-independe'));
+  check('H6 home: ajuda discreta + rodapé de candidatura gratuita',
+    home.includes('🎧 Preciso de ajuda') && home.includes('🔒 Candidatura gratuita'));
+  check('H7 home: versão do candidato = 1.26', home.includes("var VERSAO_CANDIDATO = '1.26';"));
 }
 
 /* ================= FONTE — PROFISSÕES ================= */
@@ -86,7 +85,7 @@ const prof = fs.readFileSync(path.join(RAIZ, 'desafios/profissoes.html'), 'utf8'
   check('P5 profissões: a nota virou fold recolhível ligado (btnFoldIndepende)',
     prof.includes('id="btnFoldIndepende"') && prof.includes('id="foldIndepende"') && prof.includes('wireFold("btnFoldIndepende", "foldIndepende"'));
   check('P6 profissões: painel v2 segue com 8 cartões', conta(prof, '<button type="button" class="v2-cartao') === 8);
-  check('P7 profissões: versão do candidato = 1.24', prof.includes("var VERSAO_CANDIDATO = '1.24';"));
+  check('P7 profissões: versão do candidato = 1.26', prof.includes("var VERSAO_CANDIDATO = '1.26';"));
 }
 
 /* ================= FONTE — PARTICIPANTE ================= */
@@ -97,8 +96,8 @@ const part = fs.readFileSync(path.join(RAIZ, 'participante/index.html'), 'utf8')
     part.includes("$('enviado-titulo').textContent = '✅ PARABÉNS! SEU CURRÍCULO FOI RECEBIDO.';"));
   check('A2 pós-envio: a frase oficial do Augusto',
     part.includes('Agora você pode acompanhar suas candidaturas, consultar visualizações e verificar convites para entrevistas.'));
-  check('A3 pós-envio: botão ACOMPANHAR MINHA CANDIDATURA em #12376B',
-    part.includes('id="btn-acompanhar-enviado"') && part.includes('style="background:#12376B"') && part.includes('🔵 ACOMPANHAR MINHA CANDIDATURA'));
+  check('A3 pós-envio: botão ACOMPANHAR MINHA CANDIDATURA no azul da reestruturação #153F82 (Etapa 110)',
+    part.includes('id="btn-acompanhar-enviado"') && part.includes('style="background:#153F82"') && part.includes('🔵 ACOMPANHAR MINHA CANDIDATURA'));
   check('A4 pós-envio: pulso TEMPORÁRIO (animação com 5 voltas, não infinita)',
     part.includes('#btn-acompanhar-enviado{animation:acompanharPulso107 1.2s ease-in-out 5}') && !part.includes('acompanharPulso107 1.2s ease-in-out infinite'));
   check('A5 pós-envio: bloco do Código Único + Copiar + Avisar CONTINUA (Etapa 80)',
@@ -115,8 +114,8 @@ const part = fs.readFileSync(path.join(RAIZ, 'participante/index.html'), 'utf8')
     part.includes('function guardarCelularRecente()') && part.includes('function preencherCelularRecente()') && part.includes("ssSet('anm_ultimo_celular', dig)") && part.includes("ssGet('anm_ultimo_celular')"));
   check('A11 fonte: "Confirmar mais tarde" continua no pós-envio (Etapa 104/105)',
     part.includes('id="btn-conf-depois"') && part.includes('Confirmar mais tarde'));
-  check('A12 fonte: versão do candidato = 1.24 (página + json)',
-    part.includes("var VERSAO_CANDIDATO = '1.24';") && JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.24');
+  check('A12 fonte: versão do candidato = 1.26 (página + json)',
+    part.includes("var VERSAO_CANDIDATO = '1.26';") && JSON.parse(fs.readFileSync(path.join(RAIZ, 'versao-candidato.json'), 'utf8')).versao === '1.26');
   const painelHtml = fs.readFileSync(path.join(RAIZ, 'painel/index.html'), 'utf8');
   check('A13 painel INTOCADO: VERSAO_PAINEL = 94.9', painelHtml.includes("var VERSAO_PAINEL = '94.9'"));
 }
@@ -137,7 +136,7 @@ const server = http.createServer((req, res) => {
     if (req.url.startsWith('/api/panel')) return panel(req, res);
     if (req.method === 'GET') {
       let rel = decodeURIComponent(req.url.split('?')[0]);
-      if (rel === '/' || rel === '/desafios/' || rel === '/desafios') rel = '/desafios/index.html';
+      if (rel === '/' || rel === '/desafios/' || rel === '/desafios') rel = '/index.html'; // Etapa 110: home na raiz (/desafios/ redireciona pra ela)
       if (rel === '/participante' || rel === '/participante/') rel = '/participante/index.html';
       const arq = path.join(RAIZ, rel);
       if (arq.startsWith(RAIZ) && fs.existsSync(arq) && fs.statSync(arq).isFile()) {
@@ -208,26 +207,22 @@ const semRolagem = (page) => page.evaluate(() => document.documentElement.scroll
 {
   const { page, errors } = await novaPagina(`${base}/`);
   const g = await page.evaluate(() => {
-    const r = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { top: b.top + window.scrollY, bottom: b.bottom + window.scrollY }; };
-    const envio = r('.btn-envio'), acomp = r('.btn-acompanhar');
+    const botoes = Array.from(document.querySelectorAll('a.botao'));
     return {
-      envio, acomp,
-      gap: envio && acomp ? Math.round(acomp.top - envio.bottom) : -1,
-      corEnvio: getComputedStyle(document.querySelector('.btn-envio')).backgroundColor,
-      corAcomp: getComputedStyle(document.querySelector('.btn-acompanhar')).backgroundColor,
-      blocoFechado: document.getElementById('bloco-independe').hidden,
+      textos: botoes.map((a) => a.textContent.replace(/\s+/g, ' ').trim()),
+      cores: botoes.map((a) => getComputedStyle(a).backgroundColor),
+      ajuda: !!document.querySelector('a.ajuda'),
+      faixa: !!document.querySelector('.bp-faixa'),
+      semPar107: !document.querySelector('.btn-envio') && !document.getElementById('bloco-independe'),
     };
   });
-  check('N1 home: acompanhar COLADO no envio (gap pequeno, mesma coluna)',
-    g.gap >= 0 && g.gap <= 24, `gap=${g.gap}`);
-  check('N2 home: cores computadas #087D49 e #12376B',
-    g.corEnvio === 'rgb(8, 125, 73)' && g.corAcomp === 'rgb(18, 55, 107)', `${g.corEnvio} / ${g.corAcomp}`);
-  check('N3 home: colchete nasce FECHADO e abre/fecha no toque', g.blocoFechado === true);
-  await page.click('#abre-independe');
-  const abriu = await page.evaluate(() => !document.getElementById('bloco-independe').hidden);
-  await page.click('#abre-independe');
-  const fechou = await page.evaluate(() => document.getElementById('bloco-independe').hidden);
-  check('N4 home: colchete abriu e fechou', abriu && fechou);
+  check('N1 home (Etapa 110): exatamente 3 botões grandes na ordem da reestruturação',
+    g.textos.length === 3 && g.textos[0].includes('ENVIAR MEU CURRÍCULO') && g.textos[1].includes('MINHAS CANDIDATURAS') && g.textos[2].includes('VAGAS E OPORTUNIDADES'), JSON.stringify(g.textos));
+  check('N2 home: cores computadas da paleta nova (verde/azul/laranja)',
+    g.cores[0] === 'rgb(8, 123, 67)' && g.cores[1] === 'rgb(21, 63, 130)' && g.cores[2] === 'rgb(197, 107, 8)', g.cores.join(' / '));
+  check('N3 home: ajuda discreta presente e banner das plataformas no topo (correção dele, 01 jan 13:51)',
+    g.ajuda && g.faixa);
+  check('N4 home: sem a estrutura da Etapa 107 (nada de par colado nem fold)', g.semPar107);
   check('N5 home: sem rolagem horizontal em 390px', await semRolagem(page));
   check('N6 home: zero erros de JS', errors.length === 0, errors.join(' | '));
   await page.close();
@@ -324,8 +319,8 @@ let codigoUnico = '';
     fim.titulo.includes('PARABÉNS! SEU CURRÍCULO FOI RECEBIDO.') && fim.frase.includes('consultar visualizações e verificar convites'), JSON.stringify(fim));
   check('J2 pós-envio: Código Único gigante presente + Copiar presente (Etapa 80)',
     /^\d{8}$/.test(fim.codigo) && fim.copiarExiste, fim.codigo);
-  check('J3 pós-envio: acompanhar com pulso temporário (nome da animação, 5 voltas, #12376B)',
-    fim.animNome === 'acompanharPulso107' && fim.animVezes === '5' && fim.corAcomp === 'rgb(18, 55, 107)', JSON.stringify(fim));
+  check('J3 pós-envio: acompanhar com pulso temporário (nome da animação, 5 voltas, no azul da reestruturação #153F82 — Etapa 110)',
+    fim.animNome === 'acompanharPulso107' && fim.animVezes === '5' && fim.corAcomp === 'rgb(21, 63, 130)', JSON.stringify(fim));
   check('J4 pós-envio: celular do envio guardado no aparelho pra pré-preencher',
     fim.guardado === CEL, String(fim.guardado));
 
